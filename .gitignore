@@ -1,0 +1,34 @@
+# Gradle & build outputs
+.gradle/
+build/
+**/build/
+.kotlin/
+captures/
+release-staging/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# IDE & local config
+.idea/
+*.iml
+local.properties
+.DS_Store
+Thumbs.db
+
+# Signing keys, credentials & secrets (NUNCA versionar credenciales en Git)
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+keystore.properties
+signing.properties
+secrets.properties
+.env
+.env.*
+*api_key*
+*apikey*
+mcp_config.json

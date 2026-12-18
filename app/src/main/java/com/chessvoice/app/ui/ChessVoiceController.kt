@@ -1,0 +1,1680 @@
+package com.chessvoice.app.ui
+
+import android.content.Context
+import android.content.Intent
+import com.chessvoice.app.core.engine.EngineRuntimeDiagnostics
+import com.chessvoice.app.core.engine.StockfishAndroidEngineGateway
+import com.chessvoice.app.core.updater.GitHubReleaseUpdater
+import com.chessvoice.app.core.updater.OfficialUpdateChannel
+import com.chessvoice.app.core.updater.ReleaseUpdateInfo
+import com.chessvoice.app.core.updater.UpdateCheckResult
+import com.chessvoice.app.core.updater.UpdateInstallResult
+import com.chessvoice.app.core.voice.AndroidVoiceBridge
+import com.chessvoice.app.core.voice.VoiceBridgeState
+import com.chessvoice.core.chess.ChessBoard
+import com.chessvoice.core.chess.ChessGame
+import com.chessvoice.core.chess.Color
+import com.chessvoice.core.chess.GameStatus
+import com.chessvoice.core.chess.Move
+import com.chessvoice.core.chess.MoveResolution
+import com.chessvoice.core.chess.PgnHeaders
+import com.chessvoice.core.chess.PieceType
+import com.chessvoice.core.chess.Square
+import com.chessvoice.core.data.ActiveSessionSnapshot
+import com.chessvoice.core.data.AppPreferences
+import com.chessvoice.core.data.AppThemeMode
+import com.chessvoice.core.data.BuiltInTacticsPack
+import com.chessvoice.core.data.CompletedMatchRecord
+import com.chessvoice.core.data.FileActiveSessionStore
+import com.chessvoice.core.data.FileAppPreferencesStore
+import com.chessvoice.core.data.FileSavedGamesStore
+import com.chessvoice.core.data.FileTacticsProgressStore
+import com.chessvoice.core.data.FileUserTrainingStatsStore
+import com.chessvoice.core.data.MatchOutcome
+import com.chessvoice.core.data.PersistedClockConfig
+import com.chessvoice.core.data.SavedGameRecord
+import com.chessvoice.core.data.TacticsDifficulty
+import com.chessvoice.core.data.TacticsProgress
+import com.chessvoice.core.data.TacticsPuzzle
+import com.chessvoice.core.data.TrainingModality
+import com.chessvoice.core.data.UserTrainingStats
+import com.chessvoice.core.personalities.BuiltInPersonalities
+import com.chessvoice.core.personalities.EngineBackedPersonalitySelector
+import com.chessvoice.core.personalities.PersonalityProfile
+import com.chessvoice.core.voice.ChessMoveSpeechFormatter
+import com.chessvoice.core.voice.SpanishChessVoiceParser
+import com.chessvoice.core.voice.VoiceCommand
+import com.chessvoice.core.voice.VoiceInputMode
+import com.chessvoice.core.voice.VoiceUtteranceOutcome
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import java.io.File
+import java.util.UUID
+import kotlin.random.Random
+
+enum class AppScreen {
+    MENU,
+    OPPONENTS,
+    MATCH_SETUP,
+    GAME,
+    PHYSICAL_BOARD,
+    TACTICS,
+    HISTORY,
+    STATS,
+    SETTINGS
+}
+
+enum class ColorChoice(val displayName: String) {
+    WHITE("Blancas"),
+    BLACK("Negras"),
+    RANDOM("Aleatorio")
+}
+
+data class NewGameConfig(
+    val personalityId: String = BuiltInPersonalities.ATACANTE.id,
+    val colorChoice: ColorChoice = ColorChoice.WHITE,
+    val thinkingTimeMs: Long = 600L,
+    val timeControlEnabled: Boolean = false,
+    val initialMinutes: Int = 10,
+    val incrementSeconds: Int = 5,
+    val continuousVoiceEnabled: Boolean = false,
+    val physicalBoardMode: Boolean = false
+)
+
+data class ClockUiState(
+    val whiteRemainingMs: Long = 600_000L,
+    val blackRemainingMs: Long = 600_000L
+)
+
+data class GameUiState(
+    val gameId: String = "active",
+    val title: String = "Partida contra Mateo Vega",
+    val board: ChessBoard = ChessBoard.initial(),
+    val fen: String = ChessBoard.INITIAL_FEN,
+    val status: GameStatus = GameStatus.Ongoing(false),
+    val moveHistorySan: List<String> = emptyList(),
+    val lastMove: Move? = null,
+    val lastSpokenAnnouncement: String = "",
+    val lastMachineMoveAnnouncement: String = "",
+    val lastMachineMoveSan: String = "",
+    val userColor: Color = Color.WHITE,
+    val flipped: Boolean = false,
+    val personality: PersonalityProfile = BuiltInPersonalities.ATACANTE,
+    val thinkingTimeMs: Long = 600L,
+    val engineThinking: Boolean = false,
+    val engineDisplayName: String = "Stockfish NNUE (verificando…)",
+    val selectedSquare: Square? = null,
+    val legalTargets: Set<Square> = emptySet(),
+    val pendingPromotionMoves: List<Move> = emptyList(),
+    val ambiguousCandidates: List<Move> = emptyList(),
+    val feedbackBanner: String = "",
+    val isFeedbackError: Boolean = false,
+    val timeControlEnabled: Boolean = false,
+    val clockConfig: PersistedClockConfig = PersistedClockConfig(),
+    val whiteRemainingMs: Long = 600_000L,
+    val blackRemainingMs: Long = 600_000L,
+    val timeoutWinner: Color? = null,
+    val modality: TrainingModality = TrainingModality.DIGITAL_BOARD,
+    val hasActiveGame: Boolean = false,
+    val hintFromSquare: Square? = null,
+    val hintToSquare: Square? = null
+) {
+    val isGameOver: Boolean
+        get() = status.isGameOver || timeoutWinner != null
+
+    val isUserTurn: Boolean
+        get() = !isGameOver && !engineThinking && board.sideToMove == userColor
+}
+
+data class TacticsUiState(
+    val selectedDifficulty: TacticsDifficulty? = null,
+    val currentPuzzle: TacticsPuzzle = BuiltInTacticsPack.puzzles.first(),
+    val puzzleIndex: Int = 0,
+    val totalInFilter: Int = BuiltInTacticsPack.puzzles.size,
+    val board: ChessBoard = ChessBoard.fromFen(BuiltInTacticsPack.puzzles.first().fen).getOrThrow(),
+    val flipped: Boolean = false,
+    val stepIndex: Int = 0,
+    val solvedCurrent: Boolean = false,
+    val failedAttemptCount: Int = 0,
+    val hintLevel: Int = 0,
+    val hintFromSquare: Square? = null,
+    val hintToSquare: Square? = null,
+    val selectedSquare: Square? = null,
+    val legalTargets: Set<Square> = emptySet(),
+    val pendingPromotionMoves: List<Move> = emptyList(),
+    val lastMove: Move? = null,
+    val feedbackMessage: String = "Encuentra la mejor jugada táctica.",
+    val isErrorFeedback: Boolean = false,
+    val progress: TacticsProgress = TacticsProgress()
+)
+
+data class AnalysisUiState(
+    val record: SavedGameRecord? = null,
+    val sanMoves: List<String> = emptyList(),
+    val currentPly: Int = 0,
+    val board: ChessBoard = ChessBoard.initial(),
+    val lastMove: Move? = null,
+    val evaluating: Boolean = false,
+    val evalCentipawnsWhite: Int? = null,
+    val evalMateWhite: Int? = null,
+    val evalBestMoveSan: String? = null
+)
+
+data class UpdaterUiState(
+    val checking: Boolean = false,
+    val downloading: Boolean = false,
+    val downloadProgress: Float = 0f,
+    val statusMessage: String = "Listo para comprobar actualizaciones en GitHub Releases.",
+    val availableRelease: ReleaseUpdateInfo? = null,
+    val needsUnknownSourcesPermission: Boolean = false
+)
+
+class ChessVoiceController(
+    context: Context
+) {
+    private val appContext = context.applicationContext
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    private val prefsStore = FileAppPreferencesStore(File(appContext.filesDir, "preferences.json"))
+    private val activeSessionStore = FileActiveSessionStore(File(appContext.filesDir, "active_session.json"))
+    private val savedGamesStore = FileSavedGamesStore(File(appContext.filesDir, "saved_games.json"))
+    private val tacticsProgressStore = FileTacticsProgressStore(File(appContext.filesDir, "tactics_progress.json"))
+    private val statsStore = FileUserTrainingStatsStore(File(appContext.filesDir, "training_stats.json"))
+
+    val engineGateway = StockfishAndroidEngineGateway(appContext)
+    private val personalitySelector = EngineBackedPersonalitySelector(engineGateway)
+    val updater = GitHubReleaseUpdater(appContext)
+    val voiceBridge = AndroidVoiceBridge(appContext) { spoken ->
+        handleSpokenUtterance(spoken)
+    }
+
+    private var activeGame: ChessGame = ChessGame.newGame().getOrThrow()
+    private var tacticsGame: ChessGame = ChessGame.newGame(BuiltInTacticsPack.puzzles.first().fen).getOrThrow()
+    private var analysisFullGame: ChessGame? = null
+    private var matchStartedAtMs: Long = 0L
+    private var recordedOutcomeForGameId: String? = null
+
+    private var engineJob: Job? = null
+    private var analysisJob: Job? = null
+    private var clockJob: Job? = null
+    private var physicalModeEnteredAtMs: Long? = null
+
+    private val _screen = MutableStateFlow(AppScreen.MENU)
+    val screen: StateFlow<AppScreen> = _screen.asStateFlow()
+
+    private val _preferences = MutableStateFlow(prefsStore.load())
+    val preferences: StateFlow<AppPreferences> = _preferences.asStateFlow()
+
+    private val _setupConfig = MutableStateFlow(
+        NewGameConfig(
+            thinkingTimeMs = _preferences.value.defaultThinkingTimeMs,
+            continuousVoiceEnabled = _preferences.value.defaultVoiceInputMode == VoiceInputMode.AUTO_ON_USER_TURN
+        )
+    )
+    val setupConfig: StateFlow<NewGameConfig> = _setupConfig.asStateFlow()
+
+    private val _savedGames = MutableStateFlow(savedGamesStore.listAll())
+    val savedGames: StateFlow<List<SavedGameRecord>> = _savedGames.asStateFlow()
+
+    private val _stats = MutableStateFlow(statsStore.load())
+    val stats: StateFlow<UserTrainingStats> = _stats.asStateFlow()
+
+    private val _gameState = MutableStateFlow(GameUiState())
+    val gameState: StateFlow<GameUiState> = _gameState.asStateFlow()
+
+    private val _clockState = MutableStateFlow(ClockUiState())
+    val clockState: StateFlow<ClockUiState> = _clockState.asStateFlow()
+
+    private val _engineDiagnostics = MutableStateFlow(engineGateway.currentDiagnostics())
+    val engineDiagnostics: StateFlow<EngineRuntimeDiagnostics> = _engineDiagnostics.asStateFlow()
+
+    private val _tacticsState = MutableStateFlow(TacticsUiState())
+    val tacticsState: StateFlow<TacticsUiState> = _tacticsState.asStateFlow()
+
+    private val _analysisState = MutableStateFlow(AnalysisUiState())
+    val analysisState: StateFlow<AnalysisUiState> = _analysisState.asStateFlow()
+
+    private val _updaterState = MutableStateFlow(UpdaterUiState())
+    val updaterState: StateFlow<UpdaterUiState> = _updaterState.asStateFlow()
+
+    val voiceState: StateFlow<VoiceBridgeState> = voiceBridge.state
+
+    init {
+        applyPreferencesToVoice(_preferences.value)
+        restoreActiveSessionIfPresent()
+        initTacticsState()
+        verifyStockfishAtStartup()
+        maybeAutoCheckUpdates()
+    }
+
+    private fun verifyStockfishAtStartup() {
+        scope.launch {
+            val diag = engineGateway.warmUpAndVerify()
+            _engineDiagnostics.value = diag
+            _gameState.value = _gameState.value.copy(engineDisplayName = engineGateway.engineDisplayName)
+        }
+    }
+
+    fun navigateTo(target: AppScreen) {
+        flushPhysicalBoardDurationIfLeaving(target)
+        _screen.value = target
+        when (target) {
+            AppScreen.GAME, AppScreen.PHYSICAL_BOARD -> {
+                if (target == AppScreen.PHYSICAL_BOARD) {
+                    physicalModeEnteredAtMs = System.currentTimeMillis()
+                }
+                syncVoiceContextForCurrentScreen()
+                if (!_gameState.value.isGameOver &&
+                    _gameState.value.board.sideToMove != _gameState.value.userColor &&
+                    !_gameState.value.engineThinking
+                ) {
+                    triggerEngineMove()
+                }
+                startClockIfNeeded()
+            }
+            AppScreen.TACTICS -> {
+                stopClock()
+                syncVoiceContextForCurrentScreen()
+            }
+            AppScreen.HISTORY -> {
+                stopClock()
+                voiceBridge.stopListening()
+                if (_analysisState.value.record == null && _savedGames.value.isNotEmpty()) {
+                    openGameForAnalysis(_savedGames.value.first())
+                }
+            }
+            else -> {
+                stopClock()
+                voiceBridge.stopListening()
+            }
+        }
+    }
+
+    fun openMatchSetup(
+        personalityId: String? = null,
+        physicalBoardMode: Boolean? = null
+    ) {
+        val current = _setupConfig.value
+        _setupConfig.value = current.copy(
+            personalityId = personalityId ?: current.personalityId,
+            physicalBoardMode = physicalBoardMode ?: current.physicalBoardMode,
+            continuousVoiceEnabled = if (physicalBoardMode == true) true else current.continuousVoiceEnabled,
+            thinkingTimeMs = _preferences.value.defaultThinkingTimeMs
+        )
+        navigateTo(AppScreen.MATCH_SETUP)
+    }
+
+    fun updateSetupConfig(transform: (NewGameConfig) -> NewGameConfig) {
+        _setupConfig.value = transform(_setupConfig.value)
+    }
+
+    fun selectOpponentAndOpenSetup(profile: PersonalityProfile) {
+        _setupConfig.value = _setupConfig.value.copy(personalityId = profile.id)
+        navigateTo(AppScreen.MATCH_SETUP)
+    }
+
+    fun toggleThemeMode() {
+        updatePreferences { prefs ->
+            prefs.copy(
+                themeMode = if (prefs.themeMode == AppThemeMode.DARK) AppThemeMode.LIGHT else AppThemeMode.DARK
+            )
+        }
+    }
+
+    fun startNewGame(config: NewGameConfig) {
+        engineJob?.cancel()
+        stopClock()
+
+        val personality = BuiltInPersonalities.findById(config.personalityId)
+        val resolvedColor = when (config.colorChoice) {
+            ColorChoice.WHITE -> Color.WHITE
+            ColorChoice.BLACK -> Color.BLACK
+            ColorChoice.RANDOM -> if (Random.nextBoolean()) Color.WHITE else Color.BLACK
+        }
+        val initialMs = config.initialMinutes.coerceIn(1, 120) * 60_000L
+        val voiceMode = if (config.continuousVoiceEnabled) {
+            VoiceInputMode.AUTO_ON_USER_TURN
+        } else {
+            VoiceInputMode.MANUAL_PUSH_TO_TALK
+        }
+
+        activeGame = ChessGame.newGame().getOrThrow()
+        voiceBridge.setInputMode(voiceMode)
+        matchStartedAtMs = System.currentTimeMillis()
+        recordedOutcomeForGameId = null
+
+        val newId = "game_${UUID.randomUUID().toString().take(8)}"
+        val modality = if (config.physicalBoardMode) {
+            TrainingModality.PHYSICAL_BOARD_VOICE
+        } else {
+            TrainingModality.DIGITAL_BOARD
+        }
+
+        _setupConfig.value = config
+        _clockState.value = ClockUiState(initialMs, initialMs)
+        _gameState.value = GameUiState(
+            gameId = newId,
+            title = "Contra ${personality.personaName}",
+            board = activeGame.currentBoard.copy(),
+            fen = activeGame.toFen(),
+            status = activeGame.status(),
+            moveHistorySan = emptyList(),
+            lastMove = null,
+            lastSpokenAnnouncement = "",
+            lastMachineMoveAnnouncement = "",
+            lastMachineMoveSan = "",
+            userColor = resolvedColor,
+            flipped = resolvedColor == Color.BLACK,
+            personality = personality,
+            thinkingTimeMs = config.thinkingTimeMs.coerceIn(150L, 4000L),
+            engineThinking = false,
+            engineDisplayName = engineGateway.engineDisplayName,
+            timeControlEnabled = config.timeControlEnabled,
+            clockConfig = PersistedClockConfig(config.initialMinutes, config.incrementSeconds),
+            whiteRemainingMs = initialMs,
+            blackRemainingMs = initialMs,
+            timeoutWinner = null,
+            modality = modality,
+            hasActiveGame = true,
+            feedbackBanner = if (resolvedColor == Color.WHITE) {
+                "Tu turno con blancas. Toca el tablero o pulsa el micrófono."
+            } else {
+                "Juegas con negras. ${personality.personaName} realiza la primera jugada…"
+            }
+        )
+
+        persistActiveSession()
+        val destScreen = if (config.physicalBoardMode) AppScreen.PHYSICAL_BOARD else AppScreen.GAME
+        if (destScreen == AppScreen.PHYSICAL_BOARD) {
+            physicalModeEnteredAtMs = System.currentTimeMillis()
+        }
+        _screen.value = destScreen
+        syncVoiceContextForCurrentScreen()
+        startClockIfNeeded()
+
+        if (resolvedColor == Color.BLACK) {
+            triggerEngineMove()
+        } else {
+            voiceBridge.speak("Nueva partida contra ${personality.personaName}. Juegas con blancas.")
+        }
+    }
+
+    fun resumeActiveGame(forcePhysicalBoard: Boolean = false) {
+        if (!_gameState.value.hasActiveGame) {
+            openMatchSetup(physicalBoardMode = forcePhysicalBoard)
+            return
+        }
+        val target = if (forcePhysicalBoard || _gameState.value.modality == TrainingModality.PHYSICAL_BOARD_VOICE) {
+            AppScreen.PHYSICAL_BOARD
+        } else {
+            AppScreen.GAME
+        }
+        navigateTo(target)
+    }
+
+    fun loadSavedGame(record: SavedGameRecord) {
+        engineJob?.cancel()
+        stopClock()
+
+        val restored = record.snapshot.restoreGame().getOrNull() ?: return
+        activeGame = restored
+        val personality = BuiltInPersonalities.findById(record.snapshot.personalityId)
+        voiceBridge.setInputMode(record.snapshot.voiceInputMode)
+        matchStartedAtMs = System.currentTimeMillis()
+        recordedOutcomeForGameId = if (activeGame.status().isGameOver) record.id else null
+
+        _clockState.value = ClockUiState(record.snapshot.whiteRemainingMs, record.snapshot.blackRemainingMs)
+        val (reconstructedText, reconstructedSan) = reconstructLastMachineMove(activeGame, record.snapshot.userColor)
+        _gameState.value = GameUiState(
+            gameId = record.id,
+            title = record.title,
+            board = activeGame.currentBoard.copy(),
+            fen = activeGame.toFen(),
+            status = activeGame.status(),
+            moveHistorySan = activeGame.history.map { it.san },
+            lastMove = activeGame.history.lastOrNull()?.move,
+            lastSpokenAnnouncement = reconstructedText,
+            lastMachineMoveAnnouncement = reconstructedText,
+            lastMachineMoveSan = reconstructedSan,
+            userColor = record.snapshot.userColor,
+            flipped = record.snapshot.boardFlipped,
+            personality = personality,
+            thinkingTimeMs = record.snapshot.thinkingTimeMs,
+            engineThinking = false,
+            engineDisplayName = engineGateway.engineDisplayName,
+            timeControlEnabled = record.snapshot.timeControlEnabled,
+            clockConfig = record.snapshot.clockConfig,
+            whiteRemainingMs = record.snapshot.whiteRemainingMs,
+            blackRemainingMs = record.snapshot.blackRemainingMs,
+            modality = record.snapshot.modality,
+            hasActiveGame = true,
+            feedbackBanner = "Partida «${record.title}» cargada."
+        )
+        persistActiveSession()
+        val target = if (record.snapshot.modality == TrainingModality.PHYSICAL_BOARD_VOICE) {
+            AppScreen.PHYSICAL_BOARD
+        } else {
+            AppScreen.GAME
+        }
+        navigateTo(target)
+    }
+
+    fun saveCurrentGameToLibrary(customTitle: String? = null) {
+        val st = _gameState.value
+        val snap = buildActiveSnapshot()
+        val finalTitle = customTitle?.takeIf { it.isNotBlank() } ?: st.title
+        val pgn = activeGame.toPgn(
+            PgnHeaders(
+                white = if (st.userColor == Color.WHITE) "Usuario" else st.personality.personaName,
+                black = if (st.userColor == Color.BLACK) "Usuario" else st.personality.personaName
+            )
+        )
+        val resultLabel = when {
+            st.timeoutWinner != null -> if (st.timeoutWinner == st.userColor) "Victoria · Tiempo" else "Derrota · Tiempo"
+            st.status is GameStatus.Checkmate -> if (st.status.winner == st.userColor) "Victoria · 1-0" else "Derrota · 0-1"
+            st.status.isGameOver -> "Tablas · 1/2-1/2"
+            else -> "En curso"
+        }
+        val record = SavedGameRecord(
+            id = st.gameId,
+            title = finalTitle,
+            personalityName = "${st.personality.personaName} · ${st.personality.displayName}",
+            snapshot = snap.copy(title = finalTitle),
+            pgn = pgn,
+            moveCount = activeGame.history.size,
+            resultLabel = resultLabel,
+            updatedAtEpochMs = System.currentTimeMillis()
+        )
+        savedGamesStore.saveOrUpdate(record)
+        _savedGames.value = savedGamesStore.listAll()
+        _gameState.value = st.copy(
+            title = finalTitle,
+            feedbackBanner = "Partida guardada correctamente.",
+            isFeedbackError = false
+        )
+        persistActiveSession()
+    }
+
+    fun deleteSavedGame(id: String) {
+        savedGamesStore.delete(id)
+        _savedGames.value = savedGamesStore.listAll()
+        if (_analysisState.value.record?.id == id) {
+            val next = _savedGames.value.firstOrNull()
+            if (next != null) openGameForAnalysis(next) else _analysisState.value = AnalysisUiState()
+        }
+    }
+
+    // === ANÁLISIS REAL DE PARTIDAS GUARDADAS ===
+
+    fun openGameForAnalysis(record: SavedGameRecord) {
+        analysisJob?.cancel()
+        val restored = record.snapshot.restoreGame().getOrNull() ?: return
+        analysisFullGame = restored
+        val sanList = restored.history.map { it.san }
+        val finalPly = sanList.size
+        _analysisState.value = AnalysisUiState(
+            record = record,
+            sanMoves = sanList,
+            currentPly = finalPly,
+            board = restored.currentBoard.copy(),
+            lastMove = restored.history.lastOrNull()?.move
+        )
+        evaluateCurrentAnalysisPosition()
+    }
+
+    fun stepAnalysisToPly(ply: Int) {
+        val full = analysisFullGame ?: return
+        val clamped = ply.coerceIn(0, full.history.size)
+        val replay = ChessGame.newGame(full.initialFen).getOrNull() ?: return
+        var lastM: Move? = null
+        for (i in 0 until clamped) {
+            val rec = replay.playMove(full.history[i].move)
+            if (rec != null) lastM = rec.move
+        }
+        _analysisState.value = _analysisState.value.copy(
+            currentPly = clamped,
+            board = replay.currentBoard.copy(),
+            lastMove = lastM,
+            evalCentipawnsWhite = null,
+            evalMateWhite = null,
+            evalBestMoveSan = null
+        )
+        evaluateCurrentAnalysisPosition()
+    }
+
+    private fun evaluateCurrentAnalysisPosition() {
+        analysisJob?.cancel()
+        val board = _analysisState.value.board.copy()
+        if (board.legalMoves().isEmpty()) {
+            _analysisState.value = _analysisState.value.copy(evaluating = false)
+            return
+        }
+        _analysisState.value = _analysisState.value.copy(evaluating = true)
+        analysisJob = scope.launch {
+            val fen = board.toFen()
+            val lines = runCatching {
+                engineGateway.evaluatePosition(
+                    fen = fen,
+                    config = BuiltInPersonalities.AVANZADO.toEngineSearchConfig(baseMoveTimeMs = 350L)
+                )
+            }.getOrDefault(emptyList())
+            val top = lines.firstOrNull()
+            val sign = if (board.sideToMove == Color.WHITE) 1 else -1
+            val cpWhite = top?.centipawns?.let { it * sign }
+            val mateWhite = top?.mateIn?.let { it * sign }
+            val bestSan = top?.move?.let { com.chessvoice.core.chess.SanCodec.toSan(board, it) }
+            _analysisState.value = _analysisState.value.copy(
+                evaluating = false,
+                evalCentipawnsWhite = cpWhite,
+                evalMateWhite = mateWhite,
+                evalBestMoveSan = bestSan
+            )
+        }
+    }
+
+    // === INTERACCIÓN EN PARTIDA ===
+
+    fun onGameSquareClicked(square: Square) {
+        val st = _gameState.value
+        if (!st.isUserTurn) return
+
+        val selected = st.selectedSquare
+        if (selected != null) {
+            val matchingMoves = activeGame.legalMovesFrom(selected).filter { it.to == square }
+            if (matchingMoves.isNotEmpty()) {
+                if (matchingMoves.size == 1) {
+                    applyUserMoveInGame(matchingMoves.first())
+                } else {
+                    _gameState.value = st.copy(
+                        pendingPromotionMoves = matchingMoves,
+                        selectedSquare = null,
+                        legalTargets = emptySet()
+                    )
+                }
+                return
+            }
+        }
+
+        val piece = activeGame.currentBoard.pieceAt(square)
+        if (piece != null && piece.color == st.userColor) {
+            val moves = activeGame.legalMovesFrom(square)
+            _gameState.value = st.copy(
+                selectedSquare = square,
+                legalTargets = moves.map { it.to }.toSet(),
+                ambiguousCandidates = emptyList()
+            )
+        } else {
+            _gameState.value = st.copy(selectedSquare = null, legalTargets = emptySet())
+        }
+    }
+
+    fun onGamePromotionSelected(pieceType: PieceType) {
+        val move = _gameState.value.pendingPromotionMoves.firstOrNull { it.promotion == pieceType }
+        _gameState.value = _gameState.value.copy(pendingPromotionMoves = emptyList())
+        if (move != null) applyUserMoveInGame(move)
+    }
+
+    fun dismissGamePromotion() {
+        _gameState.value = _gameState.value.copy(pendingPromotionMoves = emptyList())
+    }
+
+    fun resolveAmbiguousMove(move: Move) {
+        _gameState.value = _gameState.value.copy(ambiguousCandidates = emptyList())
+        applyUserMoveInGame(move)
+    }
+
+    fun undoLastMoveInGame() {
+        engineJob?.cancel()
+        val st = _gameState.value
+        if (!activeGame.canUndo()) {
+            _gameState.value = st.copy(feedbackBanner = "No hay jugadas para deshacer.", isFeedbackError = false)
+            return
+        }
+
+        activeGame.undo()
+        if (activeGame.sideToMove != st.userColor && activeGame.canUndo()) {
+            activeGame.undo()
+        }
+
+        val (lastMachText, lastMachSan) = reconstructLastMachineMove(activeGame, st.userColor)
+        val refreshed = st.copy(
+            board = activeGame.currentBoard.copy(),
+            fen = activeGame.toFen(),
+            status = activeGame.status(),
+            moveHistorySan = activeGame.history.map { it.san },
+            lastMove = activeGame.history.lastOrNull()?.move,
+            lastMachineMoveAnnouncement = lastMachText,
+            lastMachineMoveSan = lastMachSan,
+            engineThinking = false,
+            selectedSquare = null,
+            legalTargets = emptySet(),
+            ambiguousCandidates = emptyList(),
+            timeoutWinner = null,
+            hintFromSquare = null,
+            hintToSquare = null,
+            feedbackBanner = "Jugada deshecha.",
+            isFeedbackError = false
+        )
+        _gameState.value = refreshed
+        persistActiveSession()
+        syncVoiceContextForCurrentScreen()
+        voiceBridge.speak("Jugada deshecha.")
+    }
+
+    fun toggleBoardFlip() {
+        val st = _gameState.value
+        _gameState.value = st.copy(flipped = !st.flipped)
+        persistActiveSession()
+    }
+
+    fun repeatLastSpokenMove() {
+        val st = _gameState.value
+        val toSpeak = when {
+            st.lastMachineMoveAnnouncement.isNotBlank() -> st.lastMachineMoveAnnouncement
+            else -> {
+                val (reconstructed, _) = reconstructLastMachineMove(activeGame, st.userColor)
+                if (reconstructed.isNotBlank()) {
+                    reconstructed
+                } else if (st.lastSpokenAnnouncement.isNotBlank()) {
+                    st.lastSpokenAnnouncement
+                } else {
+                    "La máquina aún no ha realizado ninguna jugada."
+                }
+            }
+        }
+        _gameState.value = st.copy(feedbackBanner = toSpeak, isFeedbackError = false)
+        voiceBridge.speak(toSpeak, forceEvenIfDisabled = true)
+    }
+
+    fun requestGameHint() {
+        val st = _gameState.value
+        if (!st.isUserTurn) return
+        scope.launch {
+            _gameState.value = st.copy(feedbackBanner = "Calculando pista…", isFeedbackError = false)
+            val boardBefore = activeGame.currentBoard.copy()
+            val lines = engineGateway.evaluatePosition(
+                fen = activeGame.toFen(),
+                config = BuiltInPersonalities.AVANZADO.toEngineSearchConfig(baseMoveTimeMs = 350L)
+            )
+            val best = lines.firstOrNull()?.move ?: return@launch
+            val nextBoard = boardBefore.copy().apply { makeMove(best) }
+            val spoken = ChessMoveSpeechFormatter.formatSpokenMove(
+                boardBefore = boardBefore,
+                move = best,
+                statusAfter = nextBoard.gameStatus(),
+                verboseFullAnnouncement = _preferences.value.verboseMoveAnnouncement
+            )
+            _gameState.value = _gameState.value.copy(
+                hintFromSquare = best.from,
+                hintToSquare = best.to,
+                feedbackBanner = "Pista sugerida: $spoken",
+                isFeedbackError = false
+            )
+            voiceBridge.speak("Pista: $spoken")
+        }
+    }
+
+    fun toggleContinuousVoiceMode() {
+        val current = voiceBridge.state.value.inputMode
+        val next = if (current == VoiceInputMode.AUTO_ON_USER_TURN) {
+            VoiceInputMode.MANUAL_PUSH_TO_TALK
+        } else {
+            VoiceInputMode.AUTO_ON_USER_TURN
+        }
+        voiceBridge.setInputMode(next)
+        persistActiveSession()
+        val msg = if (next == VoiceInputMode.AUTO_ON_USER_TURN) {
+            "Escucha continua activada en tu turno."
+        } else {
+            "Modo pulsar para hablar activado."
+        }
+        if (_screen.value == AppScreen.GAME || _screen.value == AppScreen.PHYSICAL_BOARD) {
+            _gameState.value = _gameState.value.copy(feedbackBanner = msg, isFeedbackError = false)
+        }
+    }
+
+    fun pauseVoiceExplicitly() {
+        voiceBridge.stopListening()
+        _gameState.value = _gameState.value.copy(
+            feedbackBanner = "Micrófono en pausa. Pulsa el botón para volver a hablar.",
+            isFeedbackError = false
+        )
+    }
+
+    fun onMicButtonPressed() {
+        voiceBridge.toggleManualListen()
+    }
+
+    fun onMicPermissionResult() {
+        voiceBridge.refreshPermissionState()
+        syncVoiceContextForCurrentScreen()
+    }
+
+    fun getCurrentGamePgn(): String {
+        val st = _gameState.value
+        return activeGame.toPgn(
+            PgnHeaders(
+                white = if (st.userColor == Color.WHITE) "Usuario" else st.personality.personaName,
+                black = if (st.userColor == Color.BLACK) "Usuario" else st.personality.personaName
+            )
+        )
+    }
+
+    fun buildSharePgnIntent(pgn: String, title: String): Intent =
+        Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "Chess Voice · $title")
+            putExtra(Intent.EXTRA_TEXT, pgn)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+
+    // === TÁCTICAS ===
+
+    fun selectTacticsDifficulty(difficulty: TacticsDifficulty?) {
+        val filtered = BuiltInTacticsPack.byDifficulty(difficulty)
+        val firstUnsolvedIdx = filtered.indexOfFirst { it.id !in _tacticsState.value.progress.solvedPuzzleIds }
+            .takeIf { it >= 0 } ?: 0
+        loadTacticsPuzzle(difficulty, firstUnsolvedIdx)
+    }
+
+    fun nextTacticsPuzzle() {
+        val diff = _tacticsState.value.selectedDifficulty
+        val list = BuiltInTacticsPack.byDifficulty(diff)
+        val nextIdx = (_tacticsState.value.puzzleIndex + 1) % list.size
+        loadTacticsPuzzle(diff, nextIdx)
+    }
+
+    fun resetCurrentTacticsPuzzle() {
+        loadTacticsPuzzle(_tacticsState.value.selectedDifficulty, _tacticsState.value.puzzleIndex)
+    }
+
+    fun requestTacticsHint() {
+        val st = _tacticsState.value
+        if (st.solvedCurrent) return
+        val expectedUci = st.currentPuzzle.solutionUci.getOrNull(st.stepIndex) ?: return
+        val expectedMove = tacticsGame.legalMoves().firstOrNull { it.toUci() == expectedUci } ?: return
+
+        val nextLevel = (st.hintLevel + 1).coerceAtMost(3)
+        when (nextLevel) {
+            1 -> {
+                val msg = "Pista: ${st.currentPuzzle.hintText}"
+                _tacticsState.value = st.copy(hintLevel = 1, feedbackMessage = msg, isErrorFeedback = false)
+                voiceBridge.speak(msg)
+            }
+            2 -> {
+                val msg = "Pista: mueve la pieza situada en ${expectedMove.from.algebraic}."
+                _tacticsState.value = st.copy(
+                    hintLevel = 2,
+                    hintFromSquare = expectedMove.from,
+                    feedbackMessage = msg,
+                    isErrorFeedback = false
+                )
+                voiceBridge.speak(msg)
+            }
+            else -> {
+                val boardBefore = tacticsGame.currentBoard.copy()
+                val after = boardBefore.copy().apply { makeMove(expectedMove) }
+                val spoken = ChessMoveSpeechFormatter.formatSpokenMove(boardBefore, expectedMove, after.gameStatus())
+                val msg = "Solución: $spoken (${expectedMove.toUci()})."
+                _tacticsState.value = st.copy(
+                    hintLevel = 3,
+                    hintFromSquare = expectedMove.from,
+                    hintToSquare = expectedMove.to,
+                    feedbackMessage = msg,
+                    isErrorFeedback = false
+                )
+                voiceBridge.speak(msg)
+            }
+        }
+    }
+
+    fun repeatTacticsInstruction() {
+        val st = _tacticsState.value
+        val sideText = if (tacticsGame.sideToMove == Color.WHITE) "blancas" else "negras"
+        val msg = "${st.currentPuzzle.title}. Juegan $sideText. ${st.feedbackMessage}"
+        voiceBridge.speak(msg, forceEvenIfDisabled = true)
+    }
+
+    fun onTacticsSquareClicked(square: Square) {
+        val st = _tacticsState.value
+        if (st.solvedCurrent) return
+
+        val selected = st.selectedSquare
+        if (selected != null) {
+            val matching = tacticsGame.legalMovesFrom(selected).filter { it.to == square }
+            if (matching.isNotEmpty()) {
+                if (matching.size == 1) {
+                    applyTacticsUserMove(matching.first())
+                } else {
+                    _tacticsState.value = st.copy(
+                        pendingPromotionMoves = matching,
+                        selectedSquare = null,
+                        legalTargets = emptySet()
+                    )
+                }
+                return
+            }
+        }
+
+        val piece = tacticsGame.currentBoard.pieceAt(square)
+        if (piece != null && piece.color == tacticsGame.sideToMove) {
+            val moves = tacticsGame.legalMovesFrom(square)
+            _tacticsState.value = st.copy(
+                selectedSquare = square,
+                legalTargets = moves.map { it.to }.toSet()
+            )
+        } else {
+            _tacticsState.value = st.copy(selectedSquare = null, legalTargets = emptySet())
+        }
+    }
+
+    fun onTacticsPromotionSelected(pieceType: PieceType) {
+        val move = _tacticsState.value.pendingPromotionMoves.firstOrNull { it.promotion == pieceType }
+        _tacticsState.value = _tacticsState.value.copy(pendingPromotionMoves = emptyList())
+        if (move != null) applyTacticsUserMove(move)
+    }
+
+    fun dismissTacticsPromotion() {
+        _tacticsState.value = _tacticsState.value.copy(pendingPromotionMoves = emptyList())
+    }
+
+    // === AJUSTES Y ACTUALIZACIONES ===
+
+    fun updatePreferences(transform: (AppPreferences) -> AppPreferences) {
+        val updated = transform(_preferences.value)
+        _preferences.value = updated
+        prefsStore.save(updated)
+        applyPreferencesToVoice(updated)
+        _gameState.value = _gameState.value.copy(thinkingTimeMs = updated.defaultThinkingTimeMs)
+    }
+
+    fun testVoiceSynthesis() {
+        voiceBridge.speak(
+            "Chess Voice listo. Caballo a efe tres. Velocidad de voz configurada.",
+            forceEvenIfDisabled = true
+        )
+    }
+
+    fun checkUpdatesManually() {
+        val prefs = _preferences.value
+        val (owner, repo) = OfficialUpdateChannel.resolveRepo(prefs.updateRepoOwner, prefs.updateRepoName)
+        scope.launch {
+            _updaterState.value = _updaterState.value.copy(
+                checking = true,
+                statusMessage = "Comprobando $owner/$repo por HTTPS…",
+                availableRelease = null
+            )
+            when (val res = updater.checkForUpdates(owner, repo)) {
+                UpdateCheckResult.NotConfigured -> {
+                    _updaterState.value = UpdaterUiState(
+                        statusMessage = "Canal oficial de actualizaciones pendiente de publicación."
+                    )
+                }
+                is UpdateCheckResult.UpToDate -> {
+                    updatePreferences { it.copy(lastUpdateCheckEpochMs = System.currentTimeMillis()) }
+                    _updaterState.value = UpdaterUiState(
+                        statusMessage = "Ya tienes la versión más reciente (${res.currentVersion})."
+                    )
+                }
+                is UpdateCheckResult.UpdateAvailable -> {
+                    updatePreferences { it.copy(lastUpdateCheckEpochMs = System.currentTimeMillis()) }
+                    _updaterState.value = UpdaterUiState(
+                        statusMessage = "Nueva versión ${res.info.versionName} disponible (SHA-256 y firma verificables).",
+                        availableRelease = res.info
+                    )
+                }
+                is UpdateCheckResult.Error -> {
+                    _updaterState.value = UpdaterUiState(statusMessage = res.message)
+                }
+            }
+        }
+    }
+
+    fun downloadAndInstallUpdate() {
+        val info = _updaterState.value.availableRelease ?: return
+        scope.launch {
+            _updaterState.value = _updaterState.value.copy(
+                downloading = true,
+                downloadProgress = 0f,
+                statusMessage = "Descargando y verificando SHA-256 y firma criptográfica…"
+            )
+            val result = updater.downloadAndVerifyApk(info) { progress ->
+                _updaterState.value = _updaterState.value.copy(downloadProgress = progress)
+            }
+            when (result) {
+                is UpdateInstallResult.ReadyToInstall -> {
+                    val launched = updater.launchApkInstaller(result.apkFile)
+                    val schemeSuffix = result.verifiedScheme.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""
+                    _updaterState.value = _updaterState.value.copy(
+                        downloading = false,
+                        needsUnknownSourcesPermission = false,
+                        statusMessage = if (launched) {
+                            "APK verificado$schemeSuffix + SHA-256. Instalador abierto."
+                        } else {
+                            "APK verificado$schemeSuffix, pero no se pudo abrir el instalador del sistema."
+                        }
+                    )
+                }
+                UpdateInstallResult.NeedsUnknownSourcesPermission -> {
+                    _updaterState.value = _updaterState.value.copy(
+                        downloading = false,
+                        needsUnknownSourcesPermission = true,
+                        statusMessage = "Autoriza «Instalar aplicaciones desconocidas» para completar la actualización."
+                    )
+                }
+                is UpdateInstallResult.Failed -> {
+                    _updaterState.value = _updaterState.value.copy(
+                        downloading = false,
+                        statusMessage = result.message
+                    )
+                }
+            }
+        }
+    }
+
+    fun buildUnknownSourcesIntent(): Intent = updater.buildUnknownSourcesSettingsIntent()
+
+    fun onPauseApp() {
+        flushPhysicalBoardDurationIfLeaving(null)
+        stopClock()
+        engineGateway.stopSearch()
+        voiceBridge.stopListening()
+        if (_gameState.value.hasActiveGame) {
+            persistActiveSession()
+        }
+    }
+
+    fun onStopApp() {
+        flushPhysicalBoardDurationIfLeaving(null)
+        stopClock()
+        engineGateway.releaseIdleProcess()
+        voiceBridge.stopListening()
+        if (_gameState.value.hasActiveGame) {
+            persistActiveSession()
+        }
+    }
+
+    fun destroy() {
+        flushPhysicalBoardDurationIfLeaving(null)
+        engineJob?.cancel()
+        analysisJob?.cancel()
+        stopClock()
+        if (_gameState.value.hasActiveGame) {
+            persistActiveSession()
+        }
+        voiceBridge.destroy()
+        engineGateway.close()
+        scope.cancel()
+    }
+
+    // === LÓGICA INTERNA ===
+
+    private fun recordVoiceStat(recognized: Boolean) {
+        val cur = _stats.value
+        val updated = cur.copy(
+            voiceUtterancesTotal = cur.voiceUtterancesTotal + 1,
+            voiceUtterancesRecognized = cur.voiceUtterancesRecognized + if (recognized) 1 else 0
+        )
+        _stats.value = updated
+        statsStore.save(updated)
+    }
+
+    private fun recordCompletedMatchIfNeeded(outcome: MatchOutcome) {
+        val st = _gameState.value
+        if (recordedOutcomeForGameId == st.gameId) return
+        recordedOutcomeForGameId = st.gameId
+        val cur = _stats.value
+        val prevElo = cur.currentEstimatedElo ?: 1000
+        val nextElo = UserTrainingStats.computeNextEstimatedElo(prevElo, st.personality.targetElo, outcome)
+        val duration = if (matchStartedAtMs > 0L) (System.currentTimeMillis() - matchStartedAtMs).coerceAtLeast(1000L) else 0L
+        val record = CompletedMatchRecord(
+            id = st.gameId,
+            personalityId = st.personality.id,
+            personalityName = st.personality.personaName,
+            opponentEstimatedElo = st.personality.targetElo,
+            outcome = outcome,
+            movesCount = activeGame.history.size,
+            physicalBoardMode = st.modality == TrainingModality.PHYSICAL_BOARD_VOICE,
+            durationMs = duration,
+            estimatedPlayerEloAfter = nextElo,
+            finishedAtEpochMs = System.currentTimeMillis()
+        )
+        val updated = cur.copy(matches = cur.matches + record)
+        _stats.value = updated
+        statsStore.save(updated)
+        saveCurrentGameToLibrary()
+    }
+
+    private fun flushPhysicalBoardDurationIfLeaving(nextScreen: AppScreen?) {
+        val start = physicalModeEnteredAtMs ?: return
+        if (nextScreen == AppScreen.PHYSICAL_BOARD) return
+        val delta = (System.currentTimeMillis() - start).coerceAtLeast(0L)
+        physicalModeEnteredAtMs = null
+        if (delta >= 2000L) {
+            val updated = _stats.value.copy(
+                physicalBoardTrainingMs = _stats.value.physicalBoardTrainingMs + delta
+            )
+            _stats.value = updated
+            statsStore.save(updated)
+        }
+    }
+
+    private fun handleSpokenUtterance(rawText: String) {
+        when (_screen.value) {
+            AppScreen.GAME, AppScreen.PHYSICAL_BOARD -> handleGameVoiceInput(rawText)
+            AppScreen.TACTICS -> handleTacticsVoiceInput(rawText)
+            else -> Unit
+        }
+    }
+
+    private fun handleGameVoiceInput(rawText: String) {
+        val st = _gameState.value
+        val outcome = SpanishChessVoiceParser.parse(activeGame.currentBoard, rawText)
+        when (outcome) {
+            is VoiceUtteranceOutcome.Command -> {
+                recordVoiceStat(true)
+                when (outcome.command) {
+                    VoiceCommand.REPEAT_LAST_MOVE -> repeatLastSpokenMove()
+                    VoiceCommand.UNDO_MOVE -> undoLastMoveInGame()
+                    VoiceCommand.HINT -> requestGameHint()
+                    VoiceCommand.SHOW_BOARD_STATUS -> {
+                        val turn = if (activeGame.sideToMove == Color.WHITE) "blancas" else "negras"
+                        val msg = "Turno de $turn. Jugadas realizadas: ${activeGame.history.size}."
+                        _gameState.value = st.copy(feedbackBanner = msg, isFeedbackError = false)
+                        voiceBridge.speak(msg)
+                    }
+                    VoiceCommand.PAUSE_GAME -> pauseVoiceExplicitly()
+                    VoiceCommand.RESIGN_OR_NEW_GAME_PROMPT -> {
+                        _gameState.value = st.copy(
+                            feedbackBanner = "Usa «Nueva» para configurar otra partida.",
+                            isFeedbackError = false
+                        )
+                    }
+                }
+            }
+            is VoiceUtteranceOutcome.MoveAttempt -> {
+                if (!st.isUserTurn) return
+                when (val res = outcome.resolution) {
+                    is MoveResolution.Resolved -> {
+                        recordVoiceStat(true)
+                        applyUserMoveInGame(res.move)
+                    }
+                    is MoveResolution.Ambiguous -> {
+                        recordVoiceStat(true)
+                        val question = ChessMoveSpeechFormatter.formatAmbiguityQuestion(
+                            activeGame.currentBoard,
+                            res.candidates
+                        )
+                        _gameState.value = st.copy(
+                            ambiguousCandidates = res.candidates,
+                            feedbackBanner = question,
+                            isFeedbackError = false
+                        )
+                        voiceBridge.speak(question)
+                    }
+                    MoveResolution.Invalid -> {
+                        recordVoiceStat(false)
+                        val msg = "Jugada ilegal o no válida: «$rawText». No se realizó ningún movimiento."
+                        _gameState.value = st.copy(feedbackBanner = msg, isFeedbackError = true)
+                        voiceBridge.speak("Jugada ilegal. Intenta de nuevo.")
+                    }
+                }
+            }
+            VoiceUtteranceOutcome.Unrecognized -> {
+                recordVoiceStat(false)
+                _gameState.value = st.copy(
+                    feedbackBanner = "No entendí «$rawText». Ejemplo: «Peón a e4» o «Caballo f3».",
+                    isFeedbackError = true
+                )
+            }
+        }
+    }
+
+    private fun handleTacticsVoiceInput(rawText: String) {
+        val st = _tacticsState.value
+        val outcome = SpanishChessVoiceParser.parse(tacticsGame.currentBoard, rawText)
+        when (outcome) {
+            is VoiceUtteranceOutcome.Command -> {
+                recordVoiceStat(true)
+                when (outcome.command) {
+                    VoiceCommand.REPEAT_LAST_MOVE -> repeatTacticsInstruction()
+                    VoiceCommand.HINT -> requestTacticsHint()
+                    VoiceCommand.UNDO_MOVE -> resetCurrentTacticsPuzzle()
+                    else -> Unit
+                }
+            }
+            is VoiceUtteranceOutcome.MoveAttempt -> {
+                if (st.solvedCurrent) return
+                when (val res = outcome.resolution) {
+                    is MoveResolution.Resolved -> {
+                        recordVoiceStat(true)
+                        applyTacticsUserMove(res.move)
+                    }
+                    is MoveResolution.Ambiguous -> {
+                        recordVoiceStat(true)
+                        val q = ChessMoveSpeechFormatter.formatAmbiguityQuestion(tacticsGame.currentBoard, res.candidates)
+                        _tacticsState.value = st.copy(feedbackMessage = q, isErrorFeedback = false)
+                        voiceBridge.speak(q)
+                    }
+                    MoveResolution.Invalid -> {
+                        recordVoiceStat(false)
+                        val msg = "Jugada ilegal en esta posición: «$rawText»."
+                        _tacticsState.value = st.copy(feedbackMessage = msg, isErrorFeedback = true)
+                        voiceBridge.speak("Jugada ilegal.")
+                    }
+                }
+            }
+            VoiceUtteranceOutcome.Unrecognized -> {
+                recordVoiceStat(false)
+                _tacticsState.value = st.copy(
+                    feedbackMessage = "No entendí «$rawText». Di tu jugada o toca el tablero.",
+                    isErrorFeedback = true
+                )
+            }
+        }
+    }
+
+    private fun applyUserMoveInGame(move: Move) {
+        val st = _gameState.value
+        val boardBefore = activeGame.currentBoard.copy()
+        val played = activeGame.playMove(move) ?: return
+        val statusAfter = activeGame.status()
+
+        val incMs = if (st.timeControlEnabled) st.clockConfig.incrementSeconds * 1000L else 0L
+        val curClock = _clockState.value
+        val nextWhiteMs = if (st.userColor == Color.WHITE) curClock.whiteRemainingMs + incMs else curClock.whiteRemainingMs
+        val nextBlackMs = if (st.userColor == Color.BLACK) curClock.blackRemainingMs + incMs else curClock.blackRemainingMs
+        _clockState.value = ClockUiState(nextWhiteMs, nextBlackMs)
+
+        val spokenUserMove = ChessMoveSpeechFormatter.formatSpokenMove(
+            boardBefore = boardBefore,
+            move = played.move,
+            statusAfter = statusAfter,
+            verboseFullAnnouncement = _preferences.value.verboseMoveAnnouncement
+        )
+
+        val updated = st.copy(
+            board = activeGame.currentBoard.copy(),
+            fen = activeGame.toFen(),
+            status = statusAfter,
+            moveHistorySan = activeGame.history.map { it.san },
+            lastMove = played.move,
+            lastSpokenAnnouncement = spokenUserMove,
+            selectedSquare = null,
+            legalTargets = emptySet(),
+            pendingPromotionMoves = emptyList(),
+            ambiguousCandidates = emptyList(),
+            hintFromSquare = null,
+            hintToSquare = null,
+            whiteRemainingMs = nextWhiteMs,
+            blackRemainingMs = nextBlackMs,
+            feedbackBanner = "Jugaste: $spokenUserMove (${played.san})",
+            isFeedbackError = false
+        )
+        _gameState.value = updated
+        persistActiveSession()
+        syncVoiceContextForCurrentScreen()
+
+        if (statusAfter.isGameOver) {
+            stopClock()
+            val outcome = when (statusAfter) {
+                is GameStatus.Checkmate -> if (statusAfter.winner == st.userColor) MatchOutcome.WIN else MatchOutcome.LOSS
+                else -> MatchOutcome.DRAW
+            }
+            recordCompletedMatchIfNeeded(outcome)
+            voiceBridge.speak(buildGameOverAnnouncement(statusAfter, st.userColor))
+        } else {
+            triggerEngineMove()
+        }
+    }
+
+    private fun triggerEngineMove() {
+        engineJob?.cancel()
+        val st = _gameState.value
+        if (st.isGameOver) return
+
+        _gameState.value = st.copy(
+            engineThinking = true,
+            feedbackBanner = "${st.personality.personaName} está pensando…",
+            isFeedbackError = false
+        )
+        syncVoiceContextForCurrentScreen()
+
+        engineJob = scope.launch {
+            val fen = activeGame.toFen()
+            val uciHistory = activeGame.history.map { it.move.toUci() }
+            val decision = runCatching {
+                personalitySelector.chooseMoveWithDetails(
+                    fen = fen,
+                    uciHistory = uciHistory,
+                    profile = st.personality,
+                    baseMoveTimeMs = st.thinkingTimeMs
+                )
+            }.getOrNull()
+
+            if (decision == null) {
+                _gameState.value = _gameState.value.copy(
+                    engineThinking = false,
+                    engineDisplayName = engineGateway.engineDisplayName,
+                    feedbackBanner = "No fue posible calcular una jugada.",
+                    isFeedbackError = true
+                )
+                return@launch
+            }
+
+            val boardBefore = activeGame.currentBoard.copy()
+            val played = activeGame.playMove(decision.move)
+            if (played == null) {
+                _gameState.value = _gameState.value.copy(engineThinking = false)
+                return@launch
+            }
+
+            val cur = _gameState.value
+            val statusAfter = activeGame.status()
+            val incMs = if (cur.timeControlEnabled) cur.clockConfig.incrementSeconds * 1000L else 0L
+            val curClock = _clockState.value
+            val nextWhiteMs = if (cur.userColor == Color.BLACK) curClock.whiteRemainingMs + incMs else curClock.whiteRemainingMs
+            val nextBlackMs = if (cur.userColor == Color.WHITE) curClock.blackRemainingMs + incMs else curClock.blackRemainingMs
+            _clockState.value = ClockUiState(nextWhiteMs, nextBlackMs)
+            _engineDiagnostics.value = engineGateway.currentDiagnostics()
+
+            val spokenMove = ChessMoveSpeechFormatter.formatSpokenMove(
+                boardBefore = boardBefore,
+                move = played.move,
+                statusAfter = statusAfter,
+                verboseFullAnnouncement = _preferences.value.verboseMoveAnnouncement
+            )
+
+            _gameState.value = cur.copy(
+                board = activeGame.currentBoard.copy(),
+                fen = activeGame.toFen(),
+                status = statusAfter,
+                moveHistorySan = activeGame.history.map { it.san },
+                lastMove = played.move,
+                lastSpokenAnnouncement = spokenMove,
+                lastMachineMoveAnnouncement = spokenMove,
+                lastMachineMoveSan = played.san,
+                engineThinking = false,
+                engineDisplayName = engineGateway.engineDisplayName,
+                whiteRemainingMs = nextWhiteMs,
+                blackRemainingMs = nextBlackMs,
+                feedbackBanner = "${cur.personality.personaName}: $spokenMove (${played.san})",
+                isFeedbackError = false
+            )
+
+            persistActiveSession()
+            syncVoiceContextForCurrentScreen()
+
+            if (statusAfter.isGameOver) {
+                stopClock()
+                val outcome = when (statusAfter) {
+                    is GameStatus.Checkmate -> if (statusAfter.winner == cur.userColor) MatchOutcome.WIN else MatchOutcome.LOSS
+                    else -> MatchOutcome.DRAW
+                }
+                recordCompletedMatchIfNeeded(outcome)
+                voiceBridge.speak("$spokenMove. ${buildGameOverAnnouncement(statusAfter, cur.userColor)}")
+            } else {
+                voiceBridge.speak(spokenMove)
+            }
+        }
+    }
+
+    private fun applyTacticsUserMove(move: Move) {
+        val st = _tacticsState.value
+        val expectedUci = st.currentPuzzle.solutionUci.getOrNull(st.stepIndex) ?: return
+        val boardBefore = tacticsGame.currentBoard.copy()
+
+        if (move.toUci() != expectedUci) {
+            val nextProg = st.progress.copy(
+                currentStreak = 0,
+                totalAttempts = st.progress.totalAttempts + 1,
+                tacticalRating = (st.progress.tacticalRating - 10).coerceAtLeast(600)
+            )
+            tacticsProgressStore.save(nextProg)
+            val msg = "No es la mejor jugada (${move.toUci()}). Inténtalo de nuevo o pide una pista."
+            _tacticsState.value = st.copy(
+                selectedSquare = null,
+                legalTargets = emptySet(),
+                failedAttemptCount = st.failedAttemptCount + 1,
+                feedbackMessage = msg,
+                isErrorFeedback = true,
+                progress = nextProg
+            )
+            voiceBridge.speak("Esa no es la solución. Intenta de nuevo.")
+            return
+        }
+
+        val played = tacticsGame.playMove(move) ?: return
+        val spokenUser = ChessMoveSpeechFormatter.formatSpokenMove(
+            boardBefore = boardBefore,
+            move = played.move,
+            statusAfter = tacticsGame.status()
+        )
+        val nextStep = st.stepIndex + 1
+
+        if (nextStep >= st.currentPuzzle.solutionUci.size) {
+            val alreadySolved = st.currentPuzzle.id in st.progress.solvedPuzzleIds
+            val newStreak = st.progress.currentStreak + 1
+            val deltaRating = if (!alreadySolved && st.hintLevel == 0 && st.failedAttemptCount == 0) 20 else 8
+            val updatedProgress = st.progress.copy(
+                solvedPuzzleIds = st.progress.solvedPuzzleIds + st.currentPuzzle.id,
+                currentStreak = newStreak,
+                bestStreak = maxOf(st.progress.bestStreak, newStreak),
+                totalAttempts = st.progress.totalAttempts + 1,
+                tacticalRating = (st.progress.tacticalRating + deltaRating).coerceAtMost(2600)
+            )
+            tacticsProgressStore.save(updatedProgress)
+
+            val solvedMsg = "¡Correcto! $spokenUser. Problema resuelto."
+            _tacticsState.value = st.copy(
+                board = tacticsGame.currentBoard.copy(),
+                stepIndex = nextStep,
+                solvedCurrent = true,
+                selectedSquare = null,
+                legalTargets = emptySet(),
+                hintFromSquare = null,
+                hintToSquare = null,
+                lastMove = played.move,
+                feedbackMessage = solvedMsg,
+                isErrorFeedback = false,
+                progress = updatedProgress
+            )
+            syncVoiceContextForCurrentScreen()
+            voiceBridge.speak(solvedMsg)
+            return
+        }
+
+        _tacticsState.value = st.copy(
+            board = tacticsGame.currentBoard.copy(),
+            stepIndex = nextStep,
+            selectedSquare = null,
+            legalTargets = emptySet(),
+            hintFromSquare = null,
+            hintToSquare = null,
+            lastMove = played.move,
+            feedbackMessage = "¡Bien! $spokenUser. El rival responde…",
+            isErrorFeedback = false
+        )
+
+        scope.launch {
+            delay(450L)
+            val replyUci = st.currentPuzzle.solutionUci.getOrNull(nextStep) ?: return@launch
+            val beforeReply = tacticsGame.currentBoard.copy()
+            val replyRec = tacticsGame.playUci(replyUci) ?: return@launch
+            val spokenReply = ChessMoveSpeechFormatter.formatSpokenMove(
+                boardBefore = beforeReply,
+                move = replyRec.move,
+                statusAfter = tacticsGame.status()
+            )
+            val msg = "Rival responde: $spokenReply. Encuentra el remate."
+            _tacticsState.value = _tacticsState.value.copy(
+                board = tacticsGame.currentBoard.copy(),
+                stepIndex = nextStep + 1,
+                lastMove = replyRec.move,
+                hintLevel = 0,
+                feedbackMessage = msg,
+                isErrorFeedback = false
+            )
+            syncVoiceContextForCurrentScreen()
+            voiceBridge.speak("Correcto. Rival juega $spokenReply. Tu turno.")
+        }
+    }
+
+    private fun initTacticsState() {
+        val progress = tacticsProgressStore.load()
+        _tacticsState.value = _tacticsState.value.copy(progress = progress)
+        val firstUnsolved = BuiltInTacticsPack.puzzles.indexOfFirst { it.id !in progress.solvedPuzzleIds }
+            .takeIf { it >= 0 } ?: 0
+        loadTacticsPuzzle(null, firstUnsolved)
+    }
+
+    private fun loadTacticsPuzzle(difficulty: TacticsDifficulty?, index: Int) {
+        val list = BuiltInTacticsPack.byDifficulty(difficulty).ifEmpty { BuiltInTacticsPack.puzzles }
+        val safeIdx = index.coerceIn(0, list.lastIndex)
+        val puzzle = list[safeIdx]
+        tacticsGame = ChessGame.newGame(puzzle.fen).getOrThrow()
+        val flipped = tacticsGame.sideToMove == Color.BLACK
+        val sideLabel = if (tacticsGame.sideToMove == Color.WHITE) "Blancas" else "Negras"
+
+        _tacticsState.value = _tacticsState.value.copy(
+            selectedDifficulty = difficulty,
+            currentPuzzle = puzzle,
+            puzzleIndex = safeIdx,
+            totalInFilter = list.size,
+            board = tacticsGame.currentBoard.copy(),
+            flipped = flipped,
+            stepIndex = 0,
+            solvedCurrent = false,
+            failedAttemptCount = 0,
+            hintLevel = 0,
+            hintFromSquare = null,
+            hintToSquare = null,
+            selectedSquare = null,
+            legalTargets = emptySet(),
+            pendingPromotionMoves = emptyList(),
+            lastMove = null,
+            feedbackMessage = "Juegan $sideLabel · ${puzzle.theme}. Toca el tablero o dilo en voz alta.",
+            isErrorFeedback = false
+        )
+        syncVoiceContextForCurrentScreen()
+    }
+
+    private fun restoreActiveSessionIfPresent() {
+        val snap = activeSessionStore.load() ?: return
+        val restored = snap.restoreGame().getOrNull() ?: return
+        activeGame = restored
+        val personality = BuiltInPersonalities.findById(snap.personalityId)
+        voiceBridge.setInputMode(snap.voiceInputMode)
+        _clockState.value = ClockUiState(snap.whiteRemainingMs, snap.blackRemainingMs)
+        val (reconstructedText, reconstructedSan) = reconstructLastMachineMove(activeGame, snap.userColor)
+        _gameState.value = GameUiState(
+            gameId = snap.gameId,
+            title = snap.title,
+            board = activeGame.currentBoard.copy(),
+            fen = activeGame.toFen(),
+            status = activeGame.status(),
+            moveHistorySan = activeGame.history.map { it.san },
+            lastMove = activeGame.history.lastOrNull()?.move,
+            lastSpokenAnnouncement = reconstructedText,
+            lastMachineMoveAnnouncement = reconstructedText,
+            lastMachineMoveSan = reconstructedSan,
+            userColor = snap.userColor,
+            flipped = snap.boardFlipped,
+            personality = personality,
+            thinkingTimeMs = snap.thinkingTimeMs,
+            engineDisplayName = engineGateway.engineDisplayName,
+            timeControlEnabled = snap.timeControlEnabled,
+            clockConfig = snap.clockConfig,
+            whiteRemainingMs = snap.whiteRemainingMs,
+            blackRemainingMs = snap.blackRemainingMs,
+            modality = snap.modality,
+            hasActiveGame = true,
+            feedbackBanner = "Partida anterior recuperada."
+        )
+    }
+
+    private fun buildActiveSnapshot(): ActiveSessionSnapshot {
+        val st = _gameState.value
+        return ActiveSessionSnapshot(
+            gameId = st.gameId,
+            title = st.title,
+            modality = st.modality,
+            userColor = st.userColor,
+            personalityId = st.personality.id,
+            thinkingTimeMs = st.thinkingTimeMs,
+            voiceInputMode = voiceBridge.state.value.inputMode,
+            announceComputerMoves = _preferences.value.ttsEnabled,
+            boardFlipped = st.flipped,
+            timeControlEnabled = st.timeControlEnabled,
+            clockConfig = st.clockConfig,
+            whiteRemainingMs = _clockState.value.whiteRemainingMs,
+            blackRemainingMs = _clockState.value.blackRemainingMs,
+            initialFen = activeGame.initialFen,
+            uciMoves = activeGame.history.map { it.move.toUci() },
+            updatedAtEpochMs = System.currentTimeMillis()
+        )
+    }
+
+    private fun persistActiveSession() {
+        activeSessionStore.save(buildActiveSnapshot())
+    }
+
+    private fun applyPreferencesToVoice(prefs: AppPreferences) {
+        voiceBridge.configureTts(
+            enabled = prefs.ttsEnabled,
+            speechRate = prefs.ttsSpeechRate,
+            pitch = prefs.ttsPitch,
+            voiceName = prefs.ttsVoiceName
+        )
+    }
+
+    private fun syncVoiceContextForCurrentScreen() {
+        when (_screen.value) {
+            AppScreen.GAME, AppScreen.PHYSICAL_BOARD -> {
+                voiceBridge.updatePositionContext(
+                    board = activeGame.currentBoard,
+                    isUserTurn = _gameState.value.isUserTurn
+                )
+            }
+            AppScreen.TACTICS -> {
+                voiceBridge.updatePositionContext(
+                    board = tacticsGame.currentBoard,
+                    isUserTurn = !_tacticsState.value.solvedCurrent
+                )
+            }
+            else -> voiceBridge.stopListening()
+        }
+    }
+
+    private fun startClockIfNeeded() {
+        stopClock()
+        if (!_gameState.value.timeControlEnabled || _gameState.value.isGameOver) return
+        clockJob = scope.launch {
+            var lastTick = System.currentTimeMillis()
+            var internalWhiteMs = _clockState.value.whiteRemainingMs
+            var internalBlackMs = _clockState.value.blackRemainingMs
+            var lastEmittedWhiteSec = internalWhiteMs / 1000L
+            var lastEmittedBlackSec = internalBlackMs / 1000L
+            while (true) {
+                delay(250L)
+                val now = System.currentTimeMillis()
+                val elapsed = (now - lastTick).coerceAtLeast(0L)
+                lastTick = now
+
+                val st = _gameState.value
+                val inActiveMatchScreen = _screen.value == AppScreen.GAME || _screen.value == AppScreen.PHYSICAL_BOARD
+                if (!st.timeControlEnabled || st.isGameOver || !inActiveMatchScreen) {
+                    break
+                }
+                if (_clockState.value.whiteRemainingMs > internalWhiteMs) {
+                    internalWhiteMs = _clockState.value.whiteRemainingMs
+                }
+                if (_clockState.value.blackRemainingMs > internalBlackMs) {
+                    internalBlackMs = _clockState.value.blackRemainingMs
+                }
+
+                if (activeGame.sideToMove == Color.WHITE) {
+                    internalWhiteMs = (internalWhiteMs - elapsed).coerceAtLeast(0L)
+                    val curSec = internalWhiteMs / 1000L
+                    if (internalWhiteMs == 0L) {
+                        _clockState.value = ClockUiState(0L, internalBlackMs)
+                        engineJob?.cancel()
+                        _gameState.value = st.copy(
+                            whiteRemainingMs = 0L,
+                            blackRemainingMs = internalBlackMs,
+                            timeoutWinner = Color.BLACK,
+                            engineThinking = false,
+                            feedbackBanner = "Tiempo agotado para blancas. Ganan negras."
+                        )
+                        recordCompletedMatchIfNeeded(if (st.userColor == Color.BLACK) MatchOutcome.WIN else MatchOutcome.LOSS)
+                        voiceBridge.speak("Tiempo agotado para blancas. Ganan negras.")
+                        persistActiveSession()
+                        break
+                    } else if (curSec != lastEmittedWhiteSec) {
+                        lastEmittedWhiteSec = curSec
+                        _clockState.value = ClockUiState(internalWhiteMs, internalBlackMs)
+                    }
+                } else {
+                    internalBlackMs = (internalBlackMs - elapsed).coerceAtLeast(0L)
+                    val curSec = internalBlackMs / 1000L
+                    if (internalBlackMs == 0L) {
+                        _clockState.value = ClockUiState(internalWhiteMs, 0L)
+                        engineJob?.cancel()
+                        _gameState.value = st.copy(
+                            whiteRemainingMs = internalWhiteMs,
+                            blackRemainingMs = 0L,
+                            timeoutWinner = Color.WHITE,
+                            engineThinking = false,
+                            feedbackBanner = "Tiempo agotado para negras. Ganan blancas."
+                        )
+                        recordCompletedMatchIfNeeded(if (st.userColor == Color.WHITE) MatchOutcome.WIN else MatchOutcome.LOSS)
+                        voiceBridge.speak("Tiempo agotado para negras. Ganan blancas.")
+                        persistActiveSession()
+                        break
+                    } else if (curSec != lastEmittedBlackSec) {
+                        lastEmittedBlackSec = curSec
+                        _clockState.value = ClockUiState(internalWhiteMs, internalBlackMs)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun stopClock() {
+        clockJob?.cancel()
+        clockJob = null
+    }
+
+    private fun reconstructLastMachineMove(game: ChessGame, userColor: Color): Pair<String, String> {
+        val hist = game.history
+        if (hist.isEmpty()) return "" to ""
+        val replay = ChessBoard.fromFen(game.initialFen).getOrNull() ?: return "" to ""
+        val machineColor = userColor.opposite
+        var lastSpoken = ""
+        var lastSan = ""
+        for (rec in hist) {
+            val moverColor = replay.sideToMove
+            val before = replay.copy()
+            replay.makeMove(rec.move)
+            if (moverColor == machineColor) {
+                lastSpoken = ChessMoveSpeechFormatter.formatSpokenMove(
+                    boardBefore = before,
+                    move = rec.move,
+                    statusAfter = replay.gameStatus(),
+                    verboseFullAnnouncement = _preferences.value.verboseMoveAnnouncement
+                )
+                lastSan = rec.san
+            }
+        }
+        return lastSpoken to lastSan
+    }
+
+    private fun maybeAutoCheckUpdates() {
+        val prefs = _preferences.value
+        if (!prefs.autoCheckUpdates) return
+        val oneDayMs = 24L * 60L * 60L * 1000L
+        if (System.currentTimeMillis() - prefs.lastUpdateCheckEpochMs < oneDayMs) return
+        checkUpdatesManually()
+    }
+
+    private fun buildGameOverAnnouncement(status: GameStatus, userColor: Color): String = when (status) {
+        is GameStatus.Checkmate -> if (status.winner == userColor) {
+            "¡Jaque mate! Has ganado la partida."
+        } else {
+            "Jaque mate. Gana la máquina."
+        }
+        GameStatus.Stalemate -> "Tablas por rey ahogado."
+        GameStatus.DrawFiftyMoveRule -> "Tablas por regla de cincuenta jugadas."
+        GameStatus.DrawThreefoldRepetition -> "Tablas por triple repetición."
+        GameStatus.DrawInsufficientMaterial -> "Tablas por material insuficiente."
+        is GameStatus.Ongoing -> ""
+    }
+}

@@ -1,0 +1,134 @@
+import java.util.Properties
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+}
+
+val externalKeystorePropsFile = file("${System.getProperty("user.home")}/.chessvoice-keys/keystore.properties")
+val releaseSigningProps = Properties().apply {
+    if (externalKeystorePropsFile.exists()) {
+        externalKeystorePropsFile.inputStream().use { load(it) }
+    }
+}
+
+val overrideVersionCode = (project.findProperty("chessvoiceVersionCode") as String?)?.toIntOrNull()
+val overrideVersionName = (project.findProperty("chessvoiceVersionName") as String?)?.trim()?.takeIf { it.isNotEmpty() }
+
+android {
+    namespace = "com.chessvoice.app"
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId = "com.chessvoice.app"
+        minSdk = 26
+        targetSdk = 37
+        versionCode = overrideVersionCode ?: 1
+        versionName = overrideVersionName ?: "1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
+    }
+
+    signingConfigs {
+        // Keystore de depuración local exclusivo para Chess Voice
+        val cvDebugStore = file("${System.getProperty("user.home")}/.android/chessvoice-debug.keystore")
+        create("chessvoiceDebug") {
+            storeFile = cvDebugStore
+            storePassword = "chessvoice"
+            keyAlias = "chessvoicedebug"
+            keyPassword = "chessvoice"
+        }
+
+        // Firma estable y exclusiva de distribución, cargada fuera del repositorio
+        val releaseStorePath = releaseSigningProps.getProperty("storeFile")
+            ?: System.getenv("CHESSVOICE_KEYSTORE_PATH")
+        val releaseStorePass = releaseSigningProps.getProperty("storePassword")
+            ?: System.getenv("CHESSVOICE_KEYSTORE_PASSWORD")
+        val releaseKeyAlias = releaseSigningProps.getProperty("keyAlias")
+            ?: System.getenv("CHESSVOICE_KEY_ALIAS")
+        val releaseKeyPass = releaseSigningProps.getProperty("keyPassword")
+            ?: System.getenv("CHESSVOICE_KEY_PASSWORD")
+
+        if (!releaseStorePath.isNullOrBlank() &&
+            !releaseStorePass.isNullOrBlank() &&
+            !releaseKeyAlias.isNullOrBlank() &&
+            !releaseKeyPass.isNullOrBlank() &&
+            file(releaseStorePath).exists()
+        ) {
+            create("chessvoiceRelease") {
+                storeFile = file(releaseStorePath)
+                storePassword = releaseStorePass
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPass
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("chessvoiceDebug")
+        }
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("chessvoiceRelease")
+                ?: signingConfigs.getByName("chessvoiceDebug")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
+    lint {
+        abortOnError = true
+        warningsAsErrors = false
+        checkReleaseBuilds = false
+    }
+}
+
+dependencies {
+    implementation(project(":core-chess"))
+    implementation(project(":core-engine"))
+    implementation(project(":core-personalities"))
+    implementation(project(":core-voice"))
+    implementation(project(":core-data"))
+
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.extended)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
+    implementation("net.java.dev.jna:jna:5.18.1@aar")
+    implementation("com.alphacephei:vosk-android:0.3.75@aar")
+
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+}

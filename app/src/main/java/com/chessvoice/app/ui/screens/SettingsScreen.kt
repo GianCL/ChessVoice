@@ -1,0 +1,603 @@
+package com.chessvoice.app.ui.screens
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.chessvoice.app.BuildConfig
+import com.chessvoice.app.core.engine.EngineRuntimeDiagnostics
+import com.chessvoice.app.core.updater.OfficialUpdateChannel
+import com.chessvoice.app.core.voice.VoiceBridgeState
+import com.chessvoice.app.ui.AppScreen
+import com.chessvoice.app.ui.UpdaterUiState
+import com.chessvoice.app.ui.components.ChessVoiceBottomNavBar
+import com.chessvoice.app.ui.components.toDrawableRes
+import com.chessvoice.app.ui.theme.ChessVoiceColors
+import com.chessvoice.app.ui.theme.toBoardPalette
+import com.chessvoice.core.chess.Piece
+import com.chessvoice.core.data.AppPreferences
+import com.chessvoice.core.data.AppThemeMode
+import com.chessvoice.core.data.BoardThemeId
+import com.chessvoice.core.data.PieceSetId
+import com.chessvoice.core.voice.VoiceInputMode
+import java.util.Locale
+import kotlin.math.roundToInt
+
+@Composable
+fun SettingsScreen(
+    preferences: AppPreferences,
+    voiceState: VoiceBridgeState,
+    engineDiagnostics: EngineRuntimeDiagnostics,
+    updaterState: UpdaterUiState,
+    onBack: () -> Unit,
+    onUpdatePreferences: ((AppPreferences) -> AppPreferences) -> Unit,
+    onTestVoice: () -> Unit,
+    onCheckUpdates: () -> Unit,
+    onDownloadUpdate: () -> Unit,
+    onOpenUnknownSourcesSettings: () -> Unit,
+    onNavigateTab: (AppScreen) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ChessVoiceColors.Background)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = ChessVoiceColors.TextPrimary)
+            }
+            Column {
+                Text("Ajustes", style = MaterialTheme.typography.headlineSmall, color = ChessVoiceColors.TextPrimary)
+                Text("Chess Voice · Configuración", style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.TextSecondary)
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // === 1. APARIENCIA, TEMA CLARO/OSCURO, PIEZAS Y TABLEROS CON VISTA PREVIA ===
+            SettingsSectionCard(title = "Apariencia, piezas y tablero") {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ThemeModeOption(
+                        label = "Tema Oscuro",
+                        icon = Icons.Default.DarkMode,
+                        selected = preferences.themeMode == AppThemeMode.DARK,
+                        onClick = { onUpdatePreferences { it.copy(themeMode = AppThemeMode.DARK) } },
+                        modifier = Modifier.weight(1f)
+                    )
+                    ThemeModeOption(
+                        label = "Tema Claro",
+                        icon = Icons.Default.LightMode,
+                        selected = preferences.themeMode == AppThemeMode.LIGHT,
+                        onClick = { onUpdatePreferences { it.copy(themeMode = AppThemeMode.LIGHT) } },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                // Vista previa compacta de la opción Tema Claro
+                Surface(
+                    color = Color(0xFFF4F7FC),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, Color(0xFFD2DEEE), RoundedCornerShape(12.dp))
+                        .clickable { onUpdatePreferences { it.copy(themeMode = AppThemeMode.LIGHT) } }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Vista previa · Tema Claro", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0B1526))
+                            Text("Fondo blanco hielo con alto contraste diurno.", fontSize = 11.sp, color = Color(0xFF4A5E7A))
+                        }
+                        Surface(color = Color(0xFF059669), shape = RoundedCornerShape(8.dp)) {
+                            Text("Activar", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
+                        }
+                    }
+                }
+
+                // Vista previa REAL combinada de Tablero + Piezas seleccionados
+                val activeBoardPalette = preferences.boardTheme.toBoardPalette()
+                Text("Vista previa actual (${preferences.pieceSet.displayName} + ${preferences.boardTheme.displayName})", style = MaterialTheme.typography.labelMedium)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(10.dp))
+                ) {
+                    val samplePieces = listOf(Piece.WHITE_KING, Piece.WHITE_QUEEN, Piece.WHITE_KNIGHT, Piece.BLACK_ROOK, Piece.BLACK_BISHOP, Piece.BLACK_PAWN)
+                    samplePieces.forEachIndexed { idx, piece ->
+                        val bg = if (idx % 2 == 0) activeBoardPalette.lightSquare else activeBoardPalette.darkSquare
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .background(bg),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Image(
+                                painter = painterResource(id = piece.toDrawableRes(preferences.pieceSet)),
+                                contentDescription = piece.name,
+                                modifier = Modifier.size(38.dp)
+                            )
+                        }
+                    }
+                }
+
+                // Selector independiente de conjunto de piezas (licencia abierta verificada)
+                Text("Conjunto de piezas (código abierto)", style = MaterialTheme.typography.labelMedium)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    for (setId in PieceSetId.entries) {
+                        val isSel = preferences.pieceSet == setId
+                        Surface(
+                            color = if (isSel) ChessVoiceColors.AccentGoldSoft else ChessVoiceColors.SurfaceElevated,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .border(
+                                    if (isSel) 1.5.dp else 1.dp,
+                                    if (isSel) ChessVoiceColors.AccentGold else ChessVoiceColors.Divider,
+                                    RoundedCornerShape(12.dp)
+                                )
+                                .clickable { onUpdatePreferences { it.copy(pieceSet = setId) } }
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Image(
+                                    painter = painterResource(id = Piece.WHITE_KNIGHT.toDrawableRes(setId)),
+                                    contentDescription = setId.displayName,
+                                    modifier = Modifier.size(34.dp)
+                                )
+                                Spacer(modifier = Modifier.height(3.dp))
+                                Text(setId.displayName, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ChessVoiceColors.TextPrimary)
+                                Text(setId.licenseTag, fontSize = 9.sp, color = ChessVoiceColors.TextSecondary)
+                            }
+                        }
+                    }
+                }
+
+                // Selector independiente de paleta de tablero (Verde y Crema predeterminado)
+                Text("Paleta del tablero", style = MaterialTheme.typography.labelMedium)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    for (themeId in BoardThemeId.entries) {
+                        val pal = themeId.toBoardPalette()
+                        val selected = preferences.boardTheme == themeId
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (selected) ChessVoiceColors.AccentGoldSoft else ChessVoiceColors.SurfaceElevated)
+                                .border(
+                                    if (selected) 2.dp else 1.dp,
+                                    if (selected) ChessVoiceColors.AccentGold else ChessVoiceColors.Divider,
+                                    RoundedCornerShape(12.dp)
+                                )
+                                .clickable { onUpdatePreferences { it.copy(boardTheme = themeId) } }
+                                .padding(8.dp)
+                        ) {
+                            Row {
+                                Box(modifier = Modifier.size(18.dp).background(pal.lightSquare))
+                                Box(modifier = Modifier.size(18.dp).background(pal.darkSquare))
+                            }
+                            Row {
+                                Box(modifier = Modifier.size(18.dp).background(pal.darkSquare))
+                                Box(modifier = Modifier.size(18.dp).background(pal.lightSquare))
+                            }
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(themeId.displayName, fontSize = 10.sp, color = ChessVoiceColors.TextPrimary)
+                        }
+                    }
+                }
+
+                SettingSwitchRow(
+                    title = "Mostrar coordenadas (a-h, 1-8)",
+                    checked = preferences.showCoordinates,
+                    onCheckedChange = { on -> onUpdatePreferences { it.copy(showCoordinates = on) } }
+                )
+                SettingSwitchRow(
+                    title = "Mostrar destinos legales al seleccionar pieza",
+                    checked = preferences.showLegalMoveHints,
+                    onCheckedChange = { on -> onUpdatePreferences { it.copy(showLegalMoveHints = on) } }
+                )
+            }
+
+            // === 2. VOZ EN ESPAÑOL (100 % OFFLINE) ===
+            SettingsSectionCard(title = "Voz en español (100 % offline)") {
+                Surface(
+                    color = ChessVoiceColors.AccentEmeraldSoft,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "${voiceState.asrStatus.displayLabel} · " +
+                            if (voiceState.ttsOfflineAvailable) "TTS español local activo" else "TTS del sistema",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ChessVoiceColors.AccentEmerald,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                    )
+                }
+
+                SettingSwitchRow(
+                    title = "Anunciar jugadas de la máquina por voz",
+                    checked = preferences.ttsEnabled,
+                    onCheckedChange = { on -> onUpdatePreferences { it.copy(ttsEnabled = on) } }
+                )
+                SettingSwitchRow(
+                    title = "Anuncio completo (pieza, color y casilla origen)",
+                    checked = preferences.verboseMoveAnnouncement,
+                    onCheckedChange = { on -> onUpdatePreferences { it.copy(verboseMoveAnnouncement = on) } }
+                )
+                SettingSwitchRow(
+                    title = "Escucha continua por defecto al iniciar partida",
+                    checked = preferences.defaultVoiceInputMode == VoiceInputMode.AUTO_ON_USER_TURN,
+                    onCheckedChange = { on ->
+                        onUpdatePreferences {
+                            it.copy(
+                                defaultVoiceInputMode = if (on) VoiceInputMode.AUTO_ON_USER_TURN else VoiceInputMode.MANUAL_PUSH_TO_TALK
+                            )
+                        }
+                    }
+                )
+
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Velocidad de pronunciación", style = MaterialTheme.typography.labelMedium)
+                    Text(String.format(Locale.US, "%.2fx", preferences.ttsSpeechRate), fontFamily = FontFamily.Monospace, color = ChessVoiceColors.AccentEmerald)
+                }
+                Slider(
+                    value = preferences.ttsSpeechRate,
+                    onValueChange = { v -> onUpdatePreferences { it.copy(ttsSpeechRate = v) } },
+                    valueRange = 0.6f..1.6f
+                )
+
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Tono de voz", style = MaterialTheme.typography.labelMedium)
+                    Text(String.format(Locale.US, "%.2f", preferences.ttsPitch), fontFamily = FontFamily.Monospace, color = ChessVoiceColors.AccentEmerald)
+                }
+                Slider(
+                    value = preferences.ttsPitch,
+                    onValueChange = { v -> onUpdatePreferences { it.copy(ttsPitch = v) } },
+                    valueRange = 0.75f..1.3f
+                )
+
+                if (voiceState.availableSpanishVoices.isNotEmpty()) {
+                    Text("Voz española instalada", style = MaterialTheme.typography.labelMedium)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        FilterChip(
+                            selected = preferences.ttsVoiceName == null,
+                            onClick = { onUpdatePreferences { it.copy(ttsVoiceName = null) } },
+                            label = { Text("Predeterminada", fontSize = 11.sp) }
+                        )
+                        for (voiceName in voiceState.availableSpanishVoices.take(8)) {
+                            FilterChip(
+                                selected = preferences.ttsVoiceName == voiceName,
+                                onClick = { onUpdatePreferences { it.copy(ttsVoiceName = voiceName) } },
+                                label = { Text(voiceName.substringAfterLast('-').take(16), fontSize = 11.sp) }
+                            )
+                        }
+                    }
+                }
+
+                OutlinedButton(
+                    onClick = onTestVoice,
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = ChessVoiceColors.AccentEmerald, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Probar pronunciación en español")
+                }
+            }
+
+            // === 3. MOTOR DE AJEDREZ ===
+            SettingsSectionCard(title = "Motor de ajedrez") {
+                Surface(
+                    color = if (engineDiagnostics.isStockfishActive) ChessVoiceColors.AccentEmeraldSoft else ChessVoiceColors.AccentGoldSoft,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = if (engineDiagnostics.isStockfishActive) {
+                            "Verificado por UCI: ${engineDiagnostics.engineIdName}"
+                        } else {
+                            "Motor activo: ${engineDiagnostics.engineIdName}"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (engineDiagnostics.isStockfishActive) ChessVoiceColors.AccentEmerald else ChessVoiceColors.AccentGold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                    )
+                }
+                engineDiagnostics.fallbackReason?.let { reason ->
+                    Text("Motivo de respaldo: $reason", style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.ErrorCoral)
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Tiempo de pensamiento", style = MaterialTheme.typography.bodySmall, color = ChessVoiceColors.TextSecondary)
+                    Text("${preferences.defaultThinkingTimeMs} ms", fontFamily = FontFamily.Monospace, color = ChessVoiceColors.AccentEmerald)
+                }
+                Slider(
+                    value = preferences.defaultThinkingTimeMs.toFloat(),
+                    onValueChange = { v ->
+                        val snapped = ((v / 50f).roundToInt() * 50L).coerceIn(200L, 3000L)
+                        onUpdatePreferences { it.copy(defaultThinkingTimeMs = snapped) }
+                    },
+                    valueRange = 200f..3000f
+                )
+            }
+
+            // === 4. ACTUALIZACIONES ONLINE (GITHUB RELEASES) ===
+            SettingsSectionCard(title = "Actualizaciones online (GitHub Releases)") {
+                Text(
+                    text = "Versión ${BuildConfig.VERSION_NAME} (código ${BuildConfig.VERSION_CODE}) · Android 8+",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = ChessVoiceColors.TextPrimary
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Security, contentDescription = null, tint = ChessVoiceColors.AccentEmerald, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        "HTTPS · SHA-256 · Firma (Android 8/9+) · Anti-downgrade",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = ChessVoiceColors.TextSecondary
+                    )
+                }
+
+                SettingSwitchRow(
+                    title = "Comprobación automática al abrir (máx. 1 vez/día)",
+                    checked = preferences.autoCheckUpdates,
+                    onCheckedChange = { on -> onUpdatePreferences { it.copy(autoCheckUpdates = on) } }
+                )
+
+                val (effectiveOwner, effectiveRepo) = OfficialUpdateChannel.resolveRepo(
+                    preferences.updateRepoOwner,
+                    preferences.updateRepoName
+                )
+                Surface(
+                    color = ChessVoiceColors.SurfaceElevated,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(10.dp))
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = "Canal oficial: github.com/$effectiveOwner/$effectiveRepo",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontFamily = FontFamily.Monospace,
+                            color = ChessVoiceColors.TextPrimary
+                        )
+                        Text(
+                            text = "Configurado automáticamente · Verificación criptográfica v2/v3 + SHA-256",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                    }
+                }
+
+                Text(updaterState.statusMessage, style = MaterialTheme.typography.bodySmall, color = ChessVoiceColors.AccentGold)
+
+                updaterState.availableRelease?.let { rel ->
+                    if (rel.releaseNotes.isNotBlank()) {
+                        Text(
+                            text = rel.releaseNotes.take(280),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                    }
+                }
+
+                if (updaterState.downloading) {
+                    LinearProgressIndicator(progress = { updaterState.downloadProgress }, modifier = Modifier.fillMaxWidth())
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = onCheckUpdates,
+                        enabled = !updaterState.checking && !updaterState.downloading,
+                        modifier = Modifier.weight(1f).height(46.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentGold)
+                    ) {
+                        Icon(Icons.Default.SystemUpdate, contentDescription = null, tint = ChessVoiceColors.OnGold, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(if (updaterState.checking) "Comprobando…" else "Buscar actualización", color = ChessVoiceColors.OnGold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                    if (updaterState.availableRelease != null) {
+                        Button(
+                            onClick = onDownloadUpdate,
+                            enabled = !updaterState.downloading,
+                            modifier = Modifier.weight(1f).height(46.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald)
+                        ) {
+                            Icon(Icons.Default.Download, contentDescription = null, tint = ChessVoiceColors.OnEmerald, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Instalar ${updaterState.availableRelease.versionName}", color = ChessVoiceColors.OnEmerald, fontSize = 12.sp)
+                        }
+                    }
+                }
+
+                if (updaterState.needsUnknownSourcesPermission) {
+                    OutlinedButton(onClick = onOpenUnknownSourcesSettings, modifier = Modifier.fillMaxWidth()) {
+                        Text("Abrir permiso de instalación de aplicaciones")
+                    }
+                }
+            }
+
+            // === 5. LICENCIAS ===
+            SettingsSectionCard(title = "Licencias de código abierto") {
+                Text(
+                    text = "• Stockfish NNUE: GNU GPLv3 (official-stockfish/Stockfish)\n" +
+                        "• Piezas Cburnett (Colin M. L. Burnett) y Mérida (Armando H. Marroquín): GNU GPLv2+\n" +
+                        "• Piezas Kosal (Philatype): CC BY 4.0\n" +
+                        "• Vosk ASR + modelo español: Apache License 2.0 (Alpha Cephei)\n" +
+                        "• Tácticas: Colección abierta CC0 / dominio público (compatible con Lichess CC0)\n" +
+                        "• Sin recursos propietarios de Chess.com ni Chessmaster.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ChessVoiceColors.TextSecondary
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+
+        ChessVoiceBottomNavBar(
+            currentScreen = AppScreen.SETTINGS,
+            onNavigate = onNavigateTab
+        )
+    }
+}
+
+@Composable
+private fun ThemeModeOption(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = if (selected) ChessVoiceColors.AccentGoldSoft else ChessVoiceColors.SurfaceElevated,
+        shape = RoundedCornerShape(12.dp),
+        modifier = modifier
+            .height(46.dp)
+            .border(
+                if (selected) 1.5.dp else 1.dp,
+                if (selected) ChessVoiceColors.AccentGold else ChessVoiceColors.Divider,
+                RoundedCornerShape(12.dp)
+            )
+            .clickable { onClick() }
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = if (selected) ChessVoiceColors.AccentGold else ChessVoiceColors.TextSecondary, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(label, style = MaterialTheme.typography.labelMedium, color = if (selected) ChessVoiceColors.AccentGold else ChessVoiceColors.TextPrimary)
+        }
+    }
+}
+
+@Composable
+private fun SettingsSectionCard(
+    title: String,
+    content: @Composable () -> Unit
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = ChessVoiceColors.Surface),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(16.dp))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = ChessVoiceColors.AccentGold,
+                fontWeight = FontWeight.Bold
+            )
+            content()
+        }
+    }
+}
+
+@Composable
+private fun SettingSwitchRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodySmall,
+            color = ChessVoiceColors.TextPrimary,
+            modifier = Modifier.weight(1f).padding(end = 8.dp)
+        )
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}

@@ -1,0 +1,141 @@
+package com.chessvoice.core.data
+
+import com.chessvoice.core.voice.VoiceInputMode
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.io.File
+
+@Serializable
+enum class AppThemeMode(val displayName: String) {
+    DARK("Tema Oscuro"),
+    LIGHT("Tema Claro")
+}
+
+@Serializable
+enum class PieceSetId(val displayName: String, val licenseTag: String) {
+    CBURNETT("Cburnett", "GPLv2+"),
+    MERIDA("Mérida", "GPLv2+"),
+    KOSAL("Kosal", "CC BY 4.0")
+}
+
+@Serializable
+enum class BoardThemeId(val displayName: String) {
+    TOURNAMENT_GREEN("Verde y Crema"),
+    CLASSIC_WOOD("Madera"),
+    SLATE_BLUE("Azul Pizarra"),
+    DARK_WALNUT("Nogal"),
+    SOFT_OLIVE("Oliva")
+}
+
+@Serializable
+data class AppPreferences(
+    val schemaVersion: Int = 2,
+    val themeMode: AppThemeMode = AppThemeMode.DARK,
+    val boardTheme: BoardThemeId = BoardThemeId.TOURNAMENT_GREEN,
+    val pieceSet: PieceSetId = PieceSetId.CBURNETT,
+    val showCoordinates: Boolean = true,
+    val showLegalMoveHints: Boolean = true,
+    val defaultVoiceInputMode: VoiceInputMode = VoiceInputMode.MANUAL_PUSH_TO_TALK,
+    val ttsEnabled: Boolean = true,
+    val ttsSpeechRate: Float = 1.0f,
+    val ttsPitch: Float = 1.0f,
+    val ttsVoiceName: String? = null,
+    val verboseMoveAnnouncement: Boolean = false,
+    val echoGuardMs: Long = 380L,
+    val defaultThinkingTimeMs: Long = 550L,
+    val autoCheckUpdates: Boolean = true,
+    val lastUpdateCheckEpochMs: Long = 0L,
+    val updateRepoOwner: String = "GianCL",
+    val updateRepoName: String = "ChessVoice"
+)
+
+class FileAppPreferencesStore(
+    private val file: File
+) {
+    private val json = Json {
+        ignoreUnknownKeys = true
+        prettyPrint = true
+        encodeDefaults = true
+    }
+
+    @Synchronized
+    fun load(): AppPreferences {
+        if (!file.exists() || !file.isFile) return AppPreferences()
+        return runCatching {
+            json.decodeFromString<AppPreferences>(file.readText(Charsets.UTF_8))
+        }.getOrElse { AppPreferences() }
+    }
+
+    @Synchronized
+    fun save(prefs: AppPreferences) {
+        file.parentFile?.mkdirs()
+        val tmp = File(file.parentFile, "${file.name}.tmp")
+        tmp.writeText(json.encodeToString(prefs), Charsets.UTF_8)
+        if (!tmp.renameTo(file)) {
+            tmp.copyTo(file, overwrite = true)
+            tmp.delete()
+        }
+    }
+}
+
+@Serializable
+data class SavedGameRecord(
+    val id: String,
+    val title: String,
+    val personalityName: String,
+    val snapshot: ActiveSessionSnapshot,
+    val pgn: String,
+    val moveCount: Int,
+    val resultLabel: String,
+    val updatedAtEpochMs: Long
+)
+
+@Serializable
+private data class SavedGamesEnvelope(
+    val schemaVersion: Int = 1,
+    val games: List<SavedGameRecord> = emptyList()
+)
+
+class FileSavedGamesStore(
+    private val file: File
+) {
+    private val json = Json {
+        ignoreUnknownKeys = true
+        prettyPrint = true
+        encodeDefaults = true
+    }
+
+    @Synchronized
+    fun listAll(): List<SavedGameRecord> {
+        if (!file.exists() || !file.isFile) return emptyList()
+        return runCatching {
+            json.decodeFromString<SavedGamesEnvelope>(file.readText(Charsets.UTF_8))
+                .games
+                .sortedByDescending { it.updatedAtEpochMs }
+        }.getOrElse { emptyList() }
+    }
+
+    @Synchronized
+    fun saveOrUpdate(record: SavedGameRecord) {
+        val current = listAll().filterNot { it.id == record.id }.toMutableList()
+        current.add(0, record)
+        writeAll(current.take(50))
+    }
+
+    @Synchronized
+    fun delete(id: String) {
+        val updated = listAll().filterNot { it.id == id }
+        writeAll(updated)
+    }
+
+    private fun writeAll(records: List<SavedGameRecord>) {
+        file.parentFile?.mkdirs()
+        val tmp = File(file.parentFile, "${file.name}.tmp")
+        tmp.writeText(json.encodeToString(SavedGamesEnvelope(games = records)), Charsets.UTF_8)
+        if (!tmp.renameTo(file)) {
+            tmp.copyTo(file, overwrite = true)
+            tmp.delete()
+        }
+    }
+}
