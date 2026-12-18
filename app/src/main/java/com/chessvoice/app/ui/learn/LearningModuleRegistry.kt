@@ -55,14 +55,14 @@ object LearningModuleRegistry {
         LearningModuleDescriptor(
             id = LearningTrackId.STOCKFISH_ANALYSIS_BOARD,
             title = "Tablero de análisis",
-            subtitle = "Revisa tus partidas guardadas jugada a jugada con Stockfish 16 NNUE",
+            subtitle = "Revisa tus partidas guardadas jugada a jugada con Stockfish 19 NNUE",
             category = LearningCategory.TOOLS,
             operational = true
         ),
         LearningModuleDescriptor(
             id = LearningTrackId.OPPONENT_STYLES_STUDY,
             title = "Estudiar estilos de oponentes",
-            subtitle = "8 perfiles con aperturas y parámetros diferenciados (catálogo hasta 200)",
+            subtitle = "16 perfiles con aperturas y parámetros diferenciados (catálogo ampliable)",
             category = LearningCategory.TOOLS,
             operational = true
         ),

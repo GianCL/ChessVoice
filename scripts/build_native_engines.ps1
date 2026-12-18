@@ -1,11 +1,12 @@
-<#
+﻿<#
 .SYNOPSIS
-Compila de forma reproducible Stockfish 16 NNUE y Rodent IV 0.33 para Android
+Compila de forma reproducible Stockfish 19 NNUE y Rodent IV 0.33 para Android
 (arm64-v8a, armeabi-v7a y x86_64) con alineación ELF de 16 KiB en ABIs de 64 bits.
 
 .DESCRIPTION
-- Stockfish 16 (GPLv3): fuentes oficiales sin modificar (tag sf_16, commit 68e1e9b3811e16cad014b590d7443b9063b3eb52)
-  con red NNUE oficial embebida nn-5af11540bbfe.nnue.
+- Stockfish 19 (GPLv3): fuentes oficiales sin modificar (tag sf_19, commit edb0d9db6731067ec50ce619ff372b463bc4dd5d)
+  compiladas con -DNNUE_EMBEDDING_OFF y red NNUE oficial compartida nn-1a298aa575a0.nnue
+  en app/src/main/assets/nnue/ (sin duplicar la red de 93.95 MiB por ABI).
 - Rodent IV 0.33 (GPLv3): fuentes oficiales sin modificar compiladas con -DANDROID -DNO_MM_POPCNT.
 - Todos los binarios 64-bit (arm64-v8a y x86_64) se enlazan con -Wl,-z,max-page-size=16384
   y -Wl,-z,common-page-size=16384 y se verifican mediante inspección ELF PT_LOAD.
@@ -21,7 +22,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 if (-not $RepoRoot) { $RepoRoot = (Resolve-Path "$PSScriptRoot\..").Path }
-if (-not $StockfishSrc) { $StockfishSrc = Join-Path $RepoRoot "build\native-src\stockfish-16\src" }
+if (-not $StockfishSrc) { $StockfishSrc = Join-Path $RepoRoot "build\native-src\stockfish-19\src" }
 if (-not $RodentSrc) { $RodentSrc = "E:\Proyectos\ChessVoice-AUT08\build\aut08-lab\rodent" }
 
 $ndkBin = Join-Path $NdkPath "toolchains\llvm\prebuilt\windows-x86_64\bin"
@@ -55,20 +56,28 @@ function Build-Rodent {
 }
 
 function Build-Stockfish {
-    Write-Host "=== Compilando Stockfish 16 NNUE (GPLv3, tag sf_16, 16 KiB) ==="
-    $nnFile = Join-Path $StockfishSrc "nn-5af11540bbfe.nnue"
-    if (-not (Test-Path $nnFile)) { throw "Falta red NNUE oficial: $nnFile" }
+    Write-Host "=== Compilando Stockfish 19 NNUE (GPLv3, tag sf_19, -DNNUE_EMBEDDING_OFF, 16 KiB) ==="
+    $nnFile = Join-Path $StockfishSrc "nn-1a298aa575a0.nnue"
+    if (-not (Test-Path $nnFile)) { throw "Falta red NNUE oficial de Stockfish 19: $nnFile" }
     $nnSha = (Get-FileHash $nnFile -Algorithm SHA256).Hash.ToLower()
-    if (-not $nnSha.StartsWith("5af11540bbfe")) { throw "Hash NNUE invalido: $nnSha" }
+    if (-not $nnSha.StartsWith("1a298aa575a0")) { throw "Hash NNUE invalido: $nnSha" }
+
+    $nnueAssetDir = Join-Path $RepoRoot "app\src\main\assets\nnue"
+    New-Item -ItemType Directory -Force -Path $nnueAssetDir | Out-Null
+    $nnueAssetDst = Join-Path $nnueAssetDir "nn-1a298aa575a0.nnue"
+    Copy-Item -Force $nnFile $nnueAssetDst
+    Write-Host "  OK NNUE compartida -> $nnueAssetDst ($(Get-Item $nnueAssetDst | ForEach-Object Length) bytes) SHA256=$nnSha"
 
     $srcs = @(
-        "benchmark.cpp", "bitbase.cpp", "bitboard.cpp", "endgame.cpp", "evaluate.cpp", "main.cpp",
-        "material.cpp", "misc.cpp", "movegen.cpp", "movepick.cpp", "pawns.cpp", "position.cpp", "psqt.cpp",
+        "attacks.cpp", "benchmark.cpp", "bitboard.cpp", "evaluate.cpp", "main.cpp",
+        "misc.cpp", "movegen.cpp", "movepick.cpp", "position.cpp",
         "search.cpp", "thread.cpp", "timeman.cpp", "tt.cpp", "uci.cpp", "ucioption.cpp", "tune.cpp",
-        "syzygy/tbprobe.cpp", "nnue/evaluate_nnue.cpp", "nnue/features/half_ka_v2_hm.cpp"
+        "syzygy/tbprobe.cpp", "nnue/nnue_accumulator.cpp", "nnue/nnue_misc.cpp", "nnue/network.cpp",
+        "nnue/features/half_ka_v2_hm.cpp", "nnue/features/full_threats.cpp", "nnue/features/pp_3wide.cpp",
+        "engine.cpp", "score.cpp", "memory.cpp"
     )
 
-    $commonCxx = @("-O3", "-std=c++17", "-DNDEBUG", "-DUSE_PTHREADS", "-fno-exceptions", "-stdlib=libc++", "-fPIE")
+    $commonCxx = @("-O3", "-std=c++17", "-DNDEBUG", "-DUSE_PTHREADS", "-DNNUE_EMBEDDING_OFF", "-fno-exceptions", "-stdlib=libc++", "-fPIE")
     $commonLd  = @("-static-libstdc++", "-pie", "-lm", "-latomic")
 
     $targets = @(
@@ -98,12 +107,12 @@ function Build-Stockfish {
             $outDir = Join-Path $jniRoot $t.abi
             New-Item -ItemType Directory -Force -Path $outDir | Out-Null
             $outBin = Join-Path $outDir "libstockfish.so"
-            Write-Host "  [Stockfish 16] $($t.abi)..."
+            Write-Host "  [Stockfish 19] $($t.abi)..."
             $argsList = $commonCxx + $t.cxx + $srcs + $commonLd + $t.ld + @("-o", $outBin)
             & (Join-Path $ndkBin $t.cc) @argsList
-            if ($LASTEXITCODE -ne 0) { throw "Error compilando Stockfish 16 para $($t.abi)" }
+            if ($LASTEXITCODE -ne 0) { throw "Error compilando Stockfish 19 para $($t.abi)" }
             & $stripExe --strip-all $outBin
-            if ($LASTEXITCODE -ne 0) { throw "Error haciendo strip a Stockfish 16 $($t.abi)" }
+            if ($LASTEXITCODE -ne 0) { throw "Error haciendo strip a Stockfish 19 $($t.abi)" }
             $sha = (Get-FileHash $outBin -Algorithm SHA256).Hash.ToLower()
             Write-Host "  OK $outBin ($(Get-Item $outBin | ForEach-Object Length) bytes) SHA256=$sha"
         }

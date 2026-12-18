@@ -141,8 +141,8 @@ fun MainMenuScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     val engineChipLabel = when {
-                        engineDiagnostics.isStockfishActive && engineDiagnostics.isRodentActive -> "Stockfish 16 + Rodent IV"
-                        engineDiagnostics.isStockfishActive -> "Stockfish 16 NNUE"
+                        engineDiagnostics.isStockfishActive && engineDiagnostics.isRodentActive -> "Stockfish 19 + Rodent IV"
+                        engineDiagnostics.isStockfishActive -> "Stockfish 19 NNUE"
                         else -> engineDiagnostics.engineIdName
                     }
                     CompactStatusChip(

@@ -39,10 +39,12 @@ data class EngineRuntimeDiagnostics(
 )
 
 /**
- * Adaptador Android para Stockfish NNUE local vía binario nativo UCI (`libstockfish.so`
- * extraído en `nativeLibraryDir` para arm64-v8a / armeabi-v7a), con verificación real de
- * handshake UCI (`uci`/`uciok`/`readyok`), watchdog anti-bloqueo y respaldo automático
- * al motor local Kotlin (`LocalAlphaBetaEngine`).
+ * Adaptador Android para Stockfish 19 NNUE local vía binario nativo UCI (`libstockfish.so`
+ * compilado con `-DNNUE_EMBEDDING_OFF` y alineación ELF de 16 KiB en `arm64-v8a`, más
+ * `armeabi-v7a` para compatibilidad 32-bit) y red NNUE compartida `assets/nnue/nn-1a298aa575a0.nnue`
+ * extraída una sola vez en `filesDir/nnue/` (sin duplicar la red por ABI).
+ * Incluye verificación real de handshake UCI (`uci`/`uciok`/`readyok`), watchdog anti-bloqueo
+ * y respaldo automático al motor local Kotlin (`LocalAlphaBetaEngine`).
  */
 class StockfishAndroidEngineGateway(
     context: Context,
@@ -50,6 +52,15 @@ class StockfishAndroidEngineGateway(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val binaryLocator: (() -> File?)? = null
 ) : ChessEngineGateway {
+
+    companion object {
+        const val NNUE_ASSET_PATH = "nnue/nn-1a298aa575a0.nnue"
+        const val NNUE_FILE_NAME = "nn-1a298aa575a0.nnue"
+        const val NNUE_EXPECTED_SIZE_BYTES = 98_511_183L
+        private const val INIT_WATCHDOG_MS = 20_000L
+        private const val READY_INIT_TIMEOUT_MS = 15_000L
+        private const val READY_SEARCH_TIMEOUT_MS = 5_000L
+    }
 
     private val appContext = context.applicationContext
     private val engineMutex = Mutex()
@@ -278,6 +289,39 @@ class StockfishAndroidEngineGateway(
         return if (candidate.canExecute()) candidate else null
     }
 
+    private fun ensureNnueAssetExtracted(): File {
+        val nnueDir = File(appContext.filesDir, "nnue").apply { mkdirs() }
+        val target = File(nnueDir, NNUE_FILE_NAME)
+        if (target.isFile && target.length() == NNUE_EXPECTED_SIZE_BYTES) {
+            return target
+        }
+        // Limpiar versiones antiguas de redes NNUE si las hubiera
+        nnueDir.listFiles()?.forEach { existing ->
+            if (existing.name != NNUE_FILE_NAME && existing.name.endsWith(".nnue")) {
+                runCatching { existing.delete() }
+            }
+        }
+        val tmp = File(nnueDir, "$NNUE_FILE_NAME.tmp")
+        if (tmp.exists()) runCatching { tmp.delete() }
+        appContext.assets.open(NNUE_ASSET_PATH).use { input ->
+            tmp.outputStream().buffered(64 * 1024).use { output ->
+                input.copyTo(output, bufferSize = 64 * 1024)
+            }
+        }
+        if (tmp.length() != NNUE_EXPECTED_SIZE_BYTES) {
+            runCatching { tmp.delete() }
+            throw IllegalStateException(
+                "Tamaño inesperado al extraer red NNUE: ${tmp.length()} bytes (esperado $NNUE_EXPECTED_SIZE_BYTES)"
+            )
+        }
+        if (target.exists()) runCatching { target.delete() }
+        if (!tmp.renameTo(target)) {
+            tmp.copyTo(target, overwrite = true)
+            runCatching { tmp.delete() }
+        }
+        return target
+    }
+
     private fun ensureProcessLocked() {
         val current = process
         if (current != null && current.isAlive && writer != null && reader != null && stockfishReady) {
@@ -287,6 +331,7 @@ class StockfishAndroidEngineGateway(
 
         val binary = locateBinary()
             ?: throw IllegalStateException("Binario libstockfish.so no disponible en esta arquitectura")
+        val nnueFile = ensureNnueAssetExtracted()
 
         val started = ProcessBuilder(binary.absolutePath)
             .redirectErrorStream(true)
@@ -298,7 +343,7 @@ class StockfishAndroidEngineGateway(
 
         val initWatchdog = watchdogExecutor.schedule({
             runCatching { started.destroyForcibly() }
-        }, 5_000L, TimeUnit.MILLISECONDS)
+        }, INIT_WATCHDOG_MS, TimeUnit.MILLISECONDS)
 
         try {
             sendCommandLocked("uci")
@@ -318,9 +363,10 @@ class StockfishAndroidEngineGateway(
                 throw IllegalStateException("Stockfish no respondió uciok")
             }
 
+            sendCommandLocked("setoption name EvalFile value ${nnueFile.absolutePath}")
             sendCommandLocked("setoption name UCI_ShowWDL value true")
             sendCommandLocked("setoption name Move Overhead value 30")
-            waitForReadyLocked()
+            waitForReadyLocked(timeoutMs = READY_INIT_TIMEOUT_MS)
         } finally {
             initWatchdog.cancel(false)
         }
@@ -335,11 +381,11 @@ class StockfishAndroidEngineGateway(
         lastErrorMessage = null
     }
 
-    private fun waitForReadyLocked() {
+    private fun waitForReadyLocked(timeoutMs: Long = READY_SEARCH_TIMEOUT_MS) {
         sendCommandLocked("isready")
         val readyWatchdog = watchdogExecutor.schedule({
             runCatching { process?.destroyForcibly() }
-        }, 4_000L, TimeUnit.MILLISECONDS)
+        }, timeoutMs, TimeUnit.MILLISECONDS)
         try {
             while (true) {
                 val line = reader?.readLine()

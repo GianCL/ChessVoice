@@ -200,7 +200,7 @@ $Notes
 ## Licencias y codigo fuente correspondiente
 
 Reyes del Ajedrez es gratuito y utiliza componentes abiertos verificados:
-- **Stockfish 16 NNUE:** GNU GPLv3 (`sf_16`, alineacion 16 KiB en `arm64-v8a`, https://github.com/official-stockfish/Stockfish).
+- **Stockfish 19 NNUE:** GNU GPLv3 (`sf_19`, red oficial `nn-1a298aa575a0.nnue`, alineacion 16 KiB en `arm64-v8a`, https://github.com/official-stockfish/Stockfish).
 - **Rodent IV 0.33:** GNU GPLv3 (alineacion 16 KiB en `arm64-v8a`, https://github.com/nescitus/rodent-iv).
 - **Piezas Cburnett y Merida:** GNU GPLv2+ · **Piezas Kosal:** CC BY 4.0.
 - **Vosk ASR + modelo en espanol (tecnologia Chess Voice):** Apache License 2.0.
@@ -224,5 +224,5 @@ Write-Host " Certificado     : $ActualCertSha"
 Write-Host " Manifiesto      : $(Join-Path $StageDir 'update-manifest.json')"
 Write-Host ""
 Write-Host "Comando sugerido (SOLO tras autorizacion explicita):" -ForegroundColor Yellow
-Write-Host "  gh release create v$VersionName `"$StagedApk`" `"$(Join-Path $StageDir 'update-manifest.json')`" `"$(Join-Path $StageDir "$ApkAssetName.sha256")`" --repo $RepoSlug --title `"Chess Voice v$VersionName`" --notes-file `"$(Join-Path $StageDir 'RELEASE_NOTES.md')`""
+Write-Host "  gh release create v$VersionName `"$StagedApk`" `"$(Join-Path $StageDir 'update-manifest.json')`" `"$(Join-Path $StageDir "$ApkAssetName.sha256")`" --repo $RepoSlug --title `"Reyes del Ajedrez v$VersionName`" --notes-file `"$(Join-Path $StageDir 'RELEASE_NOTES.md')`""
 Write-Host "==============================================================" -ForegroundColor Cyan

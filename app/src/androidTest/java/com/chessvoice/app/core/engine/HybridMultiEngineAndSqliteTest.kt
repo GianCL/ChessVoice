@@ -36,7 +36,8 @@ class HybridMultiEngineAndSqliteTest {
         try {
             val diag = hybrid.warmUpAndVerify()
             Log.i("AUT09", "diag stockfish=${diag.isStockfishActive} rodent=${diag.isRodentActive} name=${diag.engineIdName} nnue=${diag.nnueNetwork}")
-            assertTrue("Stockfish 16 debe activarse por UCI en Android", diag.isStockfishActive)
+            assertTrue("Stockfish 19 debe activarse por UCI en Android", diag.isStockfishActive)
+            assertTrue("Stockfish 19 debe reportarse en engineIdName", diag.engineIdName.contains("Stockfish 19"))
             assertTrue("Rodent IV 0.33 debe activarse por UCI en Android", diag.isRodentActive)
 
             val selector = EngineBackedPersonalitySelector(
@@ -73,7 +74,7 @@ class HybridMultiEngineAndSqliteTest {
             )
             assertEquals(1, imported)
 
-            // 3) Posición de medio juego fuera de libro: verificar enrutamiento real Rodent IV vs Stockfish 16
+            // 3) Posición de medio juego fuera de libro: verificar enrutamiento real Rodent IV vs Stockfish 19
             val middlegameFen = "r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 7"
             val legal = ChessBoard.fromFen(middlegameFen).getOrThrow().legalMoves().toSet()
 
@@ -111,7 +112,7 @@ class HybridMultiEngineAndSqliteTest {
             )
             val sfMs = SystemClock.elapsedRealtime() - t0Sf
             assertTrue(masterMove.move in legal)
-            assertEquals("Maestro debe ejecutarse con Stockfish 16 NNUE", STOCKFISH_ID, masterMove.sourceId)
+            assertEquals("Maestro debe ejecutarse con Stockfish 19 NNUE", STOCKFISH_ID, masterMove.sourceId)
 
             // 4) Verificar evaluación objetiva/análisis con Stockfish NNUE
             val analysisLines = hybrid.evaluatePosition(
@@ -120,7 +121,7 @@ class HybridMultiEngineAndSqliteTest {
             )
             assertTrue(analysisLines.isNotEmpty())
             assertEquals(STOCKFISH_ID, analysisLines.first().engineId)
-            assertNotNull("NNUE debe confirmarse al evaluar con Stockfish", hybrid.currentDiagnostics().nnueNetwork)
+            assertEquals("NNUE oficial de Stockfish 19 debe confirmarse", "nn-1a298aa575a0.nnue", hybrid.currentDiagnostics().nnueNetwork)
 
             // 5) Partida corta completa (12 plies) alternando personalidades Rodent IV y verificando legalidad
             val game = ChessGame.newGame().getOrThrow()

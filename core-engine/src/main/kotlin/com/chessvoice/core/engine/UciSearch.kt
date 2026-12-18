@@ -1,6 +1,10 @@
 package com.chessvoice.core.engine
 
 import com.chessvoice.core.chess.ChessBoard
+import com.chessvoice.core.chess.Color
+import com.chessvoice.core.chess.Piece
+import com.chessvoice.core.chess.PieceType
+import com.chessvoice.core.chess.Square
 
 const val STOCKFISH_ID = "stockfish-nnue-uci"
 const val RODENT_ID = "rodent-iv-0.33-uci"
@@ -79,15 +83,110 @@ object RodentUciOptions {
     }
 }
 
+/**
+ * Valida y normaliza una posición FEN conforme a las reglas estrictas de Stockfish 19 (`Position::set`):
+ * - Exactamente 1 rey por bando y rey rival no capturable (garantizado por `ChessBoard.fromFen`).
+ * - Sin peones en filas 1 u 8, máximo 8 peones por bando y promociones posibles (`adicionales <= 8 - peones`).
+ * - Derechos de enroque coherentes con rey/torre en casillas iniciales (X-FEN estándar).
+ * - Casilla al paso válida únicamente en fila 6 (blancas) o fila 3 (negras) con peón enemigo adyacente;
+ *   en caso contrario se normaliza a `-` para evitar terminación crítica en Stockfish 19.
+ * - Contadores `rule50` (`0..32767`) y `fullMove` (`1..50000`) en rango seguro.
+ */
+fun sanitizeStrictFenForUci(fen: String): String {
+    val board = ChessBoard.fromFen(fen).getOrThrow()
+    val counts = IntArray(12)
+    var wPawns = 0
+    var bPawns = 0
+    var wKnights = 0
+    var wBishops = 0
+    var wRooks = 0
+    var wQueens = 0
+    var bKnights = 0
+    var bBishops = 0
+    var bRooks = 0
+    var bQueens = 0
+
+    for (idx in 0 until 64) {
+        val piece = board.pieceAt(idx) ?: continue
+        val rank = idx ushr 3
+        if (piece.type == PieceType.PAWN) {
+            require(rank in 1..6) {
+                "FEN inválido para UCI estricto: peón en fila ${rank + 1}."
+            }
+            if (piece.color == Color.WHITE) wPawns++ else bPawns++
+        } else {
+            when (piece) {
+                Piece.WHITE_KNIGHT -> wKnights++
+                Piece.WHITE_BISHOP -> wBishops++
+                Piece.WHITE_ROOK -> wRooks++
+                Piece.WHITE_QUEEN -> wQueens++
+                Piece.BLACK_KNIGHT -> bKnights++
+                Piece.BLACK_BISHOP -> bBishops++
+                Piece.BLACK_ROOK -> bRooks++
+                Piece.BLACK_QUEEN -> bQueens++
+                else -> Unit
+            }
+        }
+        counts[piece.ordinal]++
+    }
+
+    require(wPawns <= 8 && bPawns <= 8) {
+        "FEN inválido para UCI estricto: más de 8 peones por bando ($wPawns/$bPawns)."
+    }
+    val wExtra = maxOf(0, wQueens - 1) + maxOf(0, wRooks - 2) + maxOf(0, wBishops - 2) + maxOf(0, wKnights - 2)
+    val bExtra = maxOf(0, bQueens - 1) + maxOf(0, bRooks - 2) + maxOf(0, bBishops - 2) + maxOf(0, bKnights - 2)
+    require(wExtra <= 8 - wPawns && bExtra <= 8 - bPawns) {
+        "FEN inválido para UCI estricto: demasiadas piezas promovidas respecto a peones disponibles."
+    }
+
+    val parts = board.toFen().split(' ')
+    val placement = parts[0]
+    val side = parts[1]
+
+    val rawCastling = parts[2]
+    val cleanCastling = buildString {
+        if ('K' in rawCastling && board.pieceAt(Square.parse("e1")!!) == Piece.WHITE_KING &&
+            board.pieceAt(Square.parse("h1")!!) == Piece.WHITE_ROOK
+        ) append('K')
+        if ('Q' in rawCastling && board.pieceAt(Square.parse("e1")!!) == Piece.WHITE_KING &&
+            board.pieceAt(Square.parse("a1")!!) == Piece.WHITE_ROOK
+        ) append('Q')
+        if ('k' in rawCastling && board.pieceAt(Square.parse("e8")!!) == Piece.BLACK_KING &&
+            board.pieceAt(Square.parse("h8")!!) == Piece.BLACK_ROOK
+        ) append('k')
+        if ('q' in rawCastling && board.pieceAt(Square.parse("e8")!!) == Piece.BLACK_KING &&
+            board.pieceAt(Square.parse("a8")!!) == Piece.BLACK_ROOK
+        ) append('q')
+    }.ifEmpty { "-" }
+
+    val epToken = parts[3]
+    val cleanEp = if (epToken == "-") {
+        "-"
+    } else {
+        val epSq = Square.parse(epToken)
+        val expectedRank = if (board.sideToMove == Color.WHITE) 5 else 2
+        if (epSq != null && epSq.rank == expectedRank) {
+            epToken
+        } else {
+            "-"
+        }
+    }
+
+    val rule50 = (parts.getOrNull(4)?.toIntOrNull() ?: 0).coerceIn(0, 32_767)
+    val fullMove = (parts.getOrNull(5)?.toIntOrNull() ?: 1).coerceIn(1, 50_000)
+    return "$placement $side $cleanCastling $cleanEp $rule50 $fullMove"
+}
+
 /** Only send a history that actually reconstructs this position. */
 fun EngineSearchConfig.positionCommand(fen: String): String {
-    val current = ChessBoard.fromFen(fen).getOrThrow().toFen()
+    val current = sanitizeStrictFenForUci(fen)
     val start = initialFen ?: ChessBoard.INITIAL_FEN
     if (historyUci.isEmpty() || historyUci.any { it.any(Char::isWhitespace) }) return "position fen $current"
-    val replay = ChessBoard.fromFen(start).getOrNull() ?: return "position fen $current"
-    val root = if (start == ChessBoard.INITIAL_FEN) "startpos" else "fen ${replay.toFen()}"
+    val sanitizedStart = runCatching { sanitizeStrictFenForUci(start) }.getOrNull() ?: return "position fen $current"
+    val replay = ChessBoard.fromFen(sanitizedStart).getOrNull() ?: return "position fen $current"
+    val root = if (sanitizedStart == ChessBoard.INITIAL_FEN) "startpos" else "fen $sanitizedStart"
     val moves = historyUci.map { replay.makeUciMove(it)?.toUci() ?: return "position fen $current" }
-    if (replay.toFen() != current) return "position fen $current"
+    if (sanitizeStrictFenForUci(replay.toFen()) != current) return "position fen $current"
     return "position $root moves ${moves.joinToString(" ")}"
 }
 
@@ -104,8 +203,16 @@ class UciSearch(
         private set
 
     fun accept(info: String) {
-        if (info.startsWith("info string NNUE evaluation using ") && info.endsWith(" enabled")) {
-            nnueNetwork = info.substringAfter("using ").removeSuffix(" enabled")
+        if (info.startsWith("info string NNUE evaluation using ")) {
+            val payload = info.substringAfter("info string NNUE evaluation using ").trim()
+            val rawTarget = when {
+                payload.endsWith(" enabled") -> payload.removeSuffix(" enabled").trim()
+                payload.contains(" (") -> payload.substringBefore(" (").trim()
+                else -> null
+            }
+            if (!rawTarget.isNullOrBlank()) {
+                nnueNetwork = rawTarget.substringAfterLast('/').substringAfterLast('\\')
+            }
             return
         }
         val line = UciProtocolCodec.parseInfoLine(board, info) ?: return

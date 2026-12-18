@@ -48,6 +48,32 @@ class UciSearchTest {
         assertNull(search.nnueNetwork)
         search.accept("info string NNUE evaluation using nn-5af11540bbfe.nnue enabled")
         assertEquals("nn-5af11540bbfe.nnue", search.nnueNetwork)
+
+        val sf19Search = UciSearch(board)
+        sf19Search.accept("info string NNUE evaluation using /data/user/0/com.chessvoice.app/files/nnue/nn-1a298aa575a0.nnue (109MiB, (86896, 1024, 32, 32, 1))")
+        assertEquals("nn-1a298aa575a0.nnue", sf19Search.nnueNetwork)
+    }
+
+    @Test fun strictFenSanitizerProtectsStockfish19() {
+        // Invalid en-passant square (rank 4 for Black to move) must be normalized to '-'
+        val badEpFen = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e4 0 1"
+        val sanitized = sanitizeStrictFenForUci(badEpFen)
+        assertEquals("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", sanitized)
+        assertEquals("position fen $sanitized", EngineSearchConfig().positionCommand(badEpFen))
+
+        // Valid en-passant square (rank 6 for White to move) is preserved
+        val validEpFen = "rnbqkbnr/1pp1pppp/p7/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3"
+        assertEquals(validEpFen, sanitizeStrictFenForUci(validEpFen))
+
+        // Pawn on rank 8 must be rejected
+        assertThrows(IllegalArgumentException::class.java) {
+            sanitizeStrictFenForUci("4k2P/8/8/8/8/8/8/4K3 w - - 0 1")
+        }
+
+        // Impossible promoted pieces (2 queens with 8 pawns still on board) must be rejected
+        assertThrows(IllegalArgumentException::class.java) {
+            sanitizeStrictFenForUci("rnbqkbnr/pppppppp/8/8/8/3Q4/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
+        }
     }
 
     @Test fun repetitionHistoryAndMismatch() {

@@ -103,7 +103,7 @@ data class PersonalityDecision(
 
 fun sourceDisplayName(sourceId: String): String = when (sourceId) {
     KOTLIN_ENGINE_ID -> "Motor local Kotlin (respaldo)"
-    STOCKFISH_ID -> "Stockfish 16 NNUE"
+    STOCKFISH_ID -> "Stockfish 19 NNUE"
     RODENT_ID -> "Rodent IV 0.33"
     else -> if (sourceId.startsWith("book:")) "Libro de aperturas" else sourceId
 }

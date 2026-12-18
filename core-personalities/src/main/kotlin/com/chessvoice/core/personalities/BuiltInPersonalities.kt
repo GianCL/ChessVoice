@@ -13,7 +13,7 @@ import com.chessvoice.core.engine.STOCKFISH_ID
  * - Rodent IV 0.33 (GPLv3) ejecuta las 15 personalidades de estilo con parámetros nativos
  *   diferenciados en toda la búsqueda alfa-beta (ataque, defensa, movilidad, estructura,
  *   seguridad del rey, conservación de damas, caballos en posiciones cerradas y finales).
- * - Stockfish 16 NNUE (GPLv3) ejecuta el perfil Élite (`maestro`), además de análisis,
+ * - Stockfish 19 NNUE (GPLv3) ejecuta el perfil Élite (`maestro`), además de análisis,
  *   pistas y entrenamiento táctico.
  *
  * Los valores `targetElo` son objetivos orientativos hasta completar calibración empírica.

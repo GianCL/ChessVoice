@@ -25,7 +25,7 @@ class OfflineEngineTest {
             val start = SystemClock.elapsedRealtime()
             val diag = engine.warmUpAndVerify()
             assertTrue(diag.toString(), diag.isStockfishActive && diag.verifiedByUciHandshake)
-            assertTrue(diag.engineIdName.contains("Stockfish"))
+            assertTrue(diag.engineIdName.contains("Stockfish 19"))
             val startup = SystemClock.elapsedRealtime() - start
             val moves = listOf("e2e4", "e7e5", "g1f3")
             val game = ChessGame.restore(ChessBoard.INITIAL_FEN, moves).getOrThrow()
@@ -34,7 +34,7 @@ class OfflineEngineTest {
             val lines = engine.evaluatePosition(game.toFen(), config)
             val after = engine.currentDiagnostics()
             Log.i("CV08", "startupMs=$startup network=${after.nnueNetwork} lines=${lines.size}")
-            assertEquals(after.toString(), "nn-5af11540bbfe.nnue", after.nnueNetwork)
+            assertEquals(after.toString(), "nn-1a298aa575a0.nnue", after.nnueNetwork)
             assertEquals(3, lines.map { it.move }.distinct().size)
             for (line in lines) {
                 assertEquals(STOCKFISH_ID, line.engineId)

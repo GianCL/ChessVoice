@@ -14,7 +14,7 @@ import kotlinx.coroutines.sync.withLock
 /**
  * Orquestador multimotor híbrido de Chess Voice:
  * - Rodent IV 0.33 (GPLv3): motor especializado en personalidades diferenciadas.
- * - Stockfish 16 NNUE (GPLv3): análisis, pistas, tácticas y rivales de máxima fuerza.
+ * - Stockfish 19 NNUE (GPLv3): análisis, pistas, tácticas y rivales de máxima fuerza.
  * - Motor local Kotlin: respaldo verificado e identificado explícitamente.
  *
  * Garantía de recursos: mantiene como máximo un proceso nativo activo a la vez
@@ -54,7 +54,7 @@ class HybridAndroidEngineGateway(
     override val engineDisplayName: String
         get() = when {
             stockfishVerifiedByUci && rodentVerifiedByUci ->
-                "${lastKnownStockfishName ?: "Stockfish 16"} + ${lastKnownRodentName ?: "Rodent IV 0.33"}"
+                "${lastKnownStockfishName ?: "Stockfish 19"} + ${lastKnownRodentName ?: "Rodent IV 0.33"}"
             stockfishVerifiedByUci -> lastKnownStockfishName ?: stockfish.engineDisplayName
             rodentVerifiedByUci -> lastKnownRodentName ?: rodent.engineDisplayName
             else -> stockfish.engineDisplayName
