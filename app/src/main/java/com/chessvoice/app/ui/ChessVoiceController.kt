@@ -46,7 +46,14 @@ import com.chessvoice.core.voice.SpanishChessVoiceParser
 import com.chessvoice.core.voice.VoiceCommand
 import com.chessvoice.core.voice.VoiceInputMode
 import com.chessvoice.core.voice.VoiceUtteranceOutcome
+import android.os.SystemClock
+import com.chessvoice.core.engine.EngineSearchConfig
+import com.chessvoice.core.engine.KOTLIN_ENGINE_ID
+import com.chessvoice.core.personalities.sourceDisplayName
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -111,7 +118,13 @@ data class NewGameConfig(
 data class ClockUiState(
     val whiteRemainingMs: Long = 600_000L,
     val blackRemainingMs: Long = 600_000L
-)
+) {
+    fun charge(mover: Color, elapsedMs: Long): ClockUiState {
+        val elapsed = elapsedMs.coerceAtLeast(0L)
+        return if (mover == Color.WHITE) copy(whiteRemainingMs = (whiteRemainingMs - elapsed).coerceAtLeast(0L))
+            else copy(blackRemainingMs = (blackRemainingMs - elapsed).coerceAtLeast(0L))
+    }
+}
 
 data class GameUiState(
     val gameId: String = "active",
@@ -215,6 +228,10 @@ class ChessVoiceController(
         handleSpokenUtterance(spoken)
     }
 
+    private var engineByPly: Map<Int, String> = emptyMap()
+    private fun lastSourceName(): String =
+        engineByPly.maxByOrNull { it.key }?.value?.let(::sourceDisplayName) ?: engineGateway.engineDisplayName
+
     private var activeGame: ChessGame = ChessGame.newGame().getOrThrow()
     private var tacticsGame: ChessGame = ChessGame.newGame(BuiltInTacticsPack.puzzles.first().fen).getOrThrow()
     private var analysisFullGame: ChessGame? = null
@@ -281,7 +298,7 @@ class ChessVoiceController(
         scope.launch {
             val diag = engineGateway.warmUpAndVerify()
             _engineDiagnostics.value = diag
-            _gameState.value = _gameState.value.copy(engineDisplayName = engineGateway.engineDisplayName)
+            _gameState.value = _gameState.value.copy(engineDisplayName = lastSourceName())
         }
     }
 
@@ -373,6 +390,7 @@ class ChessVoiceController(
         }
 
         activeGame = ChessGame.newGame().getOrThrow()
+        engineByPly = emptyMap()
         voiceBridge.setInputMode(voiceMode)
         matchStartedAtMs = System.currentTimeMillis()
         recordedOutcomeForGameId = null
@@ -452,6 +470,7 @@ class ChessVoiceController(
 
         val restored = record.snapshot.restoreGame().getOrNull() ?: return
         activeGame = restored
+        engineByPly = record.snapshot.engineByPly
         val personality = BuiltInPersonalities.findById(record.snapshot.personalityId)
         voiceBridge.setInputMode(record.snapshot.voiceInputMode)
         matchStartedAtMs = System.currentTimeMillis()
@@ -475,7 +494,7 @@ class ChessVoiceController(
             personality = personality,
             thinkingTimeMs = record.snapshot.thinkingTimeMs,
             engineThinking = false,
-            engineDisplayName = engineGateway.engineDisplayName,
+            engineDisplayName = lastSourceName(),
             timeControlEnabled = record.snapshot.timeControlEnabled,
             clockConfig = record.snapshot.clockConfig,
             whiteRemainingMs = record.snapshot.whiteRemainingMs,
@@ -589,9 +608,15 @@ class ChessVoiceController(
             val lines = runCatching {
                 engineGateway.evaluatePosition(
                     fen = fen,
-                    config = BuiltInPersonalities.AVANZADO.toEngineSearchConfig(baseMoveTimeMs = 350L)
+                    config = EngineSearchConfig(
+                        moveTimeMs = 350L,
+                        initialFen = analysisFullGame?.initialFen,
+                        historyUci = analysisFullGame?.history.orEmpty()
+                            .take(_analysisState.value.currentPly).map { it.move.toUci() }
+                    )
                 )
             }.getOrDefault(emptyList())
+            ensureActive()
             val top = lines.firstOrNull()
             val sign = if (board.sideToMove == Color.WHITE) 1 else -1
             val cpWhite = top?.centipawns?.let { it * sign }
@@ -685,6 +710,8 @@ class ChessVoiceController(
             activeGame.undo()
         }
 
+        val retainedPly = activeGame.history.size
+        engineByPly = engineByPly.filterKeys { it <= retainedPly }
         val (lastMachText, lastMachSan) = reconstructLastMachineMove(activeGame, st.userColor)
         val refreshed = st.copy(
             board = activeGame.currentBoard.copy(),
@@ -694,6 +721,7 @@ class ChessVoiceController(
             lastMove = activeGame.history.lastOrNull()?.move,
             lastMachineMoveAnnouncement = lastMachText,
             lastMachineMoveSan = lastMachSan,
+            engineDisplayName = lastSourceName(),
             engineThinking = false,
             selectedSquare = null,
             legalTargets = emptySet(),
@@ -743,8 +771,14 @@ class ChessVoiceController(
             val boardBefore = activeGame.currentBoard.copy()
             val lines = engineGateway.evaluatePosition(
                 fen = activeGame.toFen(),
-                config = BuiltInPersonalities.AVANZADO.toEngineSearchConfig(baseMoveTimeMs = 350L)
+                config = EngineSearchConfig(
+                    moveTimeMs = 350L,
+                    initialFen = activeGame.initialFen,
+                    historyUci = activeGame.history.map { it.move.toUci() }
+                )
             )
+            if (activeGame.toFen() != boardBefore.toFen() || _gameState.value.gameId != st.gameId ||
+                !_gameState.value.isUserTurn) return@launch
             val best = lines.firstOrNull()?.move ?: return@launch
             val nextBoard = boardBefore.copy().apply { makeMove(best) }
             val spoken = ChessMoveSpeechFormatter.formatSpokenMove(
@@ -1203,7 +1237,7 @@ class ChessVoiceController(
         recordedOutcomeForGameId = st.gameId
         val cur = _stats.value
         val prevElo = cur.currentEstimatedElo ?: 1000
-        val nextElo = UserTrainingStats.computeNextEstimatedElo(prevElo, st.personality.targetElo, outcome)
+        val nextElo = UserTrainingStats.ratingAfterGame(prevElo, st.personality.targetElo, outcome, engineByPly.values)
         val duration = if (matchStartedAtMs > 0L) (System.currentTimeMillis() - matchStartedAtMs).coerceAtLeast(1000L) else 0L
         val record = CompletedMatchRecord(
             id = st.gameId,
@@ -1215,6 +1249,7 @@ class ChessVoiceController(
             physicalBoardMode = st.modality == TrainingModality.PHYSICAL_BOARD_VOICE,
             durationMs = duration,
             estimatedPlayerEloAfter = nextElo,
+            usedFallback = KOTLIN_ENGINE_ID in engineByPly.values,
             finishedAtEpochMs = System.currentTimeMillis()
         )
         val updated = cur.copy(matches = cur.matches + record)
@@ -1354,6 +1389,7 @@ class ChessVoiceController(
     }
 
     private fun applyUserMoveInGame(move: Move) {
+        if (!_gameState.value.isUserTurn || !settleClock()) return
         val st = _gameState.value
         val boardBefore = activeGame.currentBoard.copy()
         val played = activeGame.playMove(move) ?: return
@@ -1422,14 +1458,32 @@ class ChessVoiceController(
         engineJob = scope.launch {
             val fen = activeGame.toFen()
             val uciHistory = activeGame.history.map { it.move.toUci() }
-            val decision = runCatching {
-                personalitySelector.chooseMoveWithDetails(
-                    fen = fen,
-                    uciHistory = uciHistory,
-                    profile = st.personality,
-                    baseMoveTimeMs = st.thinkingTimeMs
-                )
-            }.getOrNull()
+            val initialFen = activeGame.initialFen
+            val clock = _clockState.value
+            val remaining = when {
+                !st.timeControlEnabled -> null
+                activeGame.sideToMove == Color.WHITE -> clock.whiteRemainingMs
+                else -> clock.blackRemainingMs
+            }
+            val decision = try {
+                withContext(Dispatchers.Default) {
+                    personalitySelector.chooseMoveWithDetails(
+                        fen = fen,
+                        uciHistory = uciHistory,
+                        profile = st.personality,
+                        initialFen = initialFen,
+                        remainingTimeMs = remaining,
+                        baseMoveTimeMs = st.thinkingTimeMs
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+            ensureActive()
+            if (_gameState.value.gameId != st.gameId || activeGame.toFen() != fen ||
+                _gameState.value.isGameOver || !settleClock()) return@launch
 
             if (decision == null) {
                 _gameState.value = _gameState.value.copy(
@@ -1448,6 +1502,7 @@ class ChessVoiceController(
                 return@launch
             }
 
+            engineByPly = engineByPly + (activeGame.history.size to decision.sourceId)
             val cur = _gameState.value
             val statusAfter = activeGame.status()
             val incMs = if (cur.timeControlEnabled) cur.clockConfig.incrementSeconds * 1000L else 0L
@@ -1474,7 +1529,7 @@ class ChessVoiceController(
                 lastMachineMoveAnnouncement = spokenMove,
                 lastMachineMoveSan = played.san,
                 engineThinking = false,
-                engineDisplayName = engineGateway.engineDisplayName,
+                engineDisplayName = sourceDisplayName(decision.sourceId),
                 whiteRemainingMs = nextWhiteMs,
                 blackRemainingMs = nextBlackMs,
                 feedbackBanner = "${cur.personality.personaName}: $spokenMove (${played.san})",
@@ -1642,6 +1697,7 @@ class ChessVoiceController(
         val snap = activeSessionStore.load() ?: return
         val restored = snap.restoreGame().getOrNull() ?: return
         activeGame = restored
+        engineByPly = snap.engineByPly
         val personality = BuiltInPersonalities.findById(snap.personalityId)
         voiceBridge.setInputMode(snap.voiceInputMode)
         _clockState.value = ClockUiState(snap.whiteRemainingMs, snap.blackRemainingMs)
@@ -1661,7 +1717,7 @@ class ChessVoiceController(
             flipped = snap.boardFlipped,
             personality = personality,
             thinkingTimeMs = snap.thinkingTimeMs,
-            engineDisplayName = engineGateway.engineDisplayName,
+            engineDisplayName = lastSourceName(),
             timeControlEnabled = snap.timeControlEnabled,
             clockConfig = snap.clockConfig,
             whiteRemainingMs = snap.whiteRemainingMs,
@@ -1690,6 +1746,7 @@ class ChessVoiceController(
             blackRemainingMs = _clockState.value.blackRemainingMs,
             initialFen = activeGame.initialFen,
             uciMoves = activeGame.history.map { it.move.toUci() },
+            engineByPly = engineByPly,
             updatedAtEpochMs = System.currentTimeMillis()
         )
     }
@@ -1731,76 +1788,44 @@ class ChessVoiceController(
         }
     }
 
+    private var clockTickMs: Long? = null
+
+    // Charge the mover before changing turns, even if the ticker hasn't fired yet.
+    private fun settleClock(): Boolean {
+        val last = clockTickMs ?: return true
+        val st = _gameState.value
+        if (!st.timeControlEnabled || st.isGameOver) return !st.isGameOver
+        val now = SystemClock.elapsedRealtime()
+        clockTickMs = now
+        val elapsed = (now - last).coerceAtLeast(0L)
+        val mover = activeGame.sideToMove
+        val next = _clockState.value.charge(mover, elapsed)
+        _clockState.value = next
+        if (next.whiteRemainingMs > 0 && next.blackRemainingMs > 0) return true
+        val winner = mover.opposite
+        val message = if (winner == Color.WHITE) "Tiempo agotado para negras. Ganan blancas."
+            else "Tiempo agotado para blancas. Ganan negras."
+        clockTickMs = null
+        engineJob?.cancel()
+        _gameState.value = st.copy(
+            whiteRemainingMs = next.whiteRemainingMs, blackRemainingMs = next.blackRemainingMs,
+            timeoutWinner = winner, engineThinking = false, feedbackBanner = message
+        )
+        recordCompletedMatchIfNeeded(if (st.userColor == winner) MatchOutcome.WIN else MatchOutcome.LOSS)
+        voiceBridge.speak(message)
+        persistActiveSession()
+        return false
+    }
+
     private fun startClockIfNeeded() {
         stopClock()
         if (!_gameState.value.timeControlEnabled || _gameState.value.isGameOver) return
+        clockTickMs = SystemClock.elapsedRealtime()
         clockJob = scope.launch {
-            var lastTick = System.currentTimeMillis()
-            var internalWhiteMs = _clockState.value.whiteRemainingMs
-            var internalBlackMs = _clockState.value.blackRemainingMs
-            var lastEmittedWhiteSec = internalWhiteMs / 1000L
-            var lastEmittedBlackSec = internalBlackMs / 1000L
             while (true) {
                 delay(250L)
-                val now = System.currentTimeMillis()
-                val elapsed = (now - lastTick).coerceAtLeast(0L)
-                lastTick = now
-
-                val st = _gameState.value
-                val inActiveMatchScreen = _screen.value == AppScreen.GAME || _screen.value == AppScreen.PHYSICAL_BOARD
-                if (!st.timeControlEnabled || st.isGameOver || !inActiveMatchScreen) {
-                    break
-                }
-                if (_clockState.value.whiteRemainingMs > internalWhiteMs) {
-                    internalWhiteMs = _clockState.value.whiteRemainingMs
-                }
-                if (_clockState.value.blackRemainingMs > internalBlackMs) {
-                    internalBlackMs = _clockState.value.blackRemainingMs
-                }
-
-                if (activeGame.sideToMove == Color.WHITE) {
-                    internalWhiteMs = (internalWhiteMs - elapsed).coerceAtLeast(0L)
-                    val curSec = internalWhiteMs / 1000L
-                    if (internalWhiteMs == 0L) {
-                        _clockState.value = ClockUiState(0L, internalBlackMs)
-                        engineJob?.cancel()
-                        _gameState.value = st.copy(
-                            whiteRemainingMs = 0L,
-                            blackRemainingMs = internalBlackMs,
-                            timeoutWinner = Color.BLACK,
-                            engineThinking = false,
-                            feedbackBanner = "Tiempo agotado para blancas. Ganan negras."
-                        )
-                        recordCompletedMatchIfNeeded(if (st.userColor == Color.BLACK) MatchOutcome.WIN else MatchOutcome.LOSS)
-                        voiceBridge.speak("Tiempo agotado para blancas. Ganan negras.")
-                        persistActiveSession()
-                        break
-                    } else if (curSec != lastEmittedWhiteSec) {
-                        lastEmittedWhiteSec = curSec
-                        _clockState.value = ClockUiState(internalWhiteMs, internalBlackMs)
-                    }
-                } else {
-                    internalBlackMs = (internalBlackMs - elapsed).coerceAtLeast(0L)
-                    val curSec = internalBlackMs / 1000L
-                    if (internalBlackMs == 0L) {
-                        _clockState.value = ClockUiState(internalWhiteMs, 0L)
-                        engineJob?.cancel()
-                        _gameState.value = st.copy(
-                            whiteRemainingMs = internalWhiteMs,
-                            blackRemainingMs = 0L,
-                            timeoutWinner = Color.WHITE,
-                            engineThinking = false,
-                            feedbackBanner = "Tiempo agotado para negras. Ganan blancas."
-                        )
-                        recordCompletedMatchIfNeeded(if (st.userColor == Color.WHITE) MatchOutcome.WIN else MatchOutcome.LOSS)
-                        voiceBridge.speak("Tiempo agotado para negras. Ganan blancas.")
-                        persistActiveSession()
-                        break
-                    } else if (curSec != lastEmittedBlackSec) {
-                        lastEmittedBlackSec = curSec
-                        _clockState.value = ClockUiState(internalWhiteMs, internalBlackMs)
-                    }
-                }
+                if (_screen.value != AppScreen.GAME && _screen.value != AppScreen.PHYSICAL_BOARD) break
+                if (!settleClock()) break
             }
         }
     }
@@ -1808,6 +1833,7 @@ class ChessVoiceController(
     private fun stopClock() {
         clockJob?.cancel()
         clockJob = null
+        clockTickMs = null
     }
 
     private fun reconstructLastMachineMove(game: ChessGame, userColor: Color): Pair<String, String> {

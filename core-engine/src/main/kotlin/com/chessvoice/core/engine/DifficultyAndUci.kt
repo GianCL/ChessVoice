@@ -163,7 +163,7 @@ object UciProtocolCodec {
         parts.add("go")
         config.depthLimit?.let { parts.add("depth ${it.coerceIn(1, 30)}") }
         config.nodesLimit?.let { parts.add("nodes ${it.coerceAtLeast(100L)}") }
-        config.moveTimeMs?.let { parts.add("movetime ${it.coerceAtLeast(50L)}") }
+        config.moveTimeMs?.let { parts.add("movetime ${it.coerceAtLeast(1L)}") }
         if (parts.size == 1) {
             parts.add("movetime 400")
         }
@@ -171,8 +171,9 @@ object UciProtocolCodec {
     }
 
     fun parseInfoLine(board: ChessBoard, line: String): EvaluatedLine? {
-        if (!line.startsWith("info ")) return null
+        if (!line.startsWith("info ") || " lowerbound " in line || " upperbound " in line) return null
         val tokens = line.trim().split(Regex("\\s+"))
+        var depth: Int? = null
         var pvIndex = 1
         var cp: Int? = null
         var mate: Int? = null
@@ -184,6 +185,10 @@ object UciProtocolCodec {
         var i = 1
         while (i < tokens.size) {
             when (tokens[i]) {
+                "depth" -> {
+                    depth = tokens.getOrNull(i + 1)?.toIntOrNull()
+                    i += 2
+                }
                 "multipv" -> {
                     pvIndex = tokens.getOrNull(i + 1)?.toIntOrNull() ?: 1
                     i += 2
@@ -217,6 +222,7 @@ object UciProtocolCodec {
             }
         }
 
+        if (pvIndex < 1 || (cp == null) == (mate == null)) return null
         val firstUci = pvMoves.firstOrNull() ?: return null
         val legalMove = board.legalMoves().firstOrNull { it.toUci() == firstUci.lowercase() }
             ?: return null
@@ -228,7 +234,8 @@ object UciProtocolCodec {
             winProbability = winProb,
             drawProbability = drawProb,
             lossProbability = lossProb,
-            principalVariationUci = pvMoves
+            principalVariationUci = pvMoves,
+            searchDepth = depth
         )
     }
 

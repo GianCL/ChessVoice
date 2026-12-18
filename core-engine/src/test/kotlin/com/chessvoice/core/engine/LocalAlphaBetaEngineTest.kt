@@ -8,6 +8,25 @@ import org.junit.Test
 
 class LocalAlphaBetaEngineTest {
 
+    @Test fun exhaustedBudgetDoesNotInventAnEvaluation() = runTest {
+        var clock = 0L
+        val engine = LocalAlphaBetaEngine(nanoTime = { clock += 2_000_000L; clock })
+        val result = engine.evaluatePosition(ChessBoard.INITIAL_FEN,
+            EngineSearchConfig(moveTimeMs = 1L, multiPv = 4)).single()
+        assertTrue(result.move in ChessBoard.initial().legalMoves())
+        assertEquals(KOTLIN_ENGINE_ID, result.engineId)
+        assertTrue(result.centipawns == null && result.mateIn == null)
+    }
+
+    @Test fun partialDepthReturnsLastCompleteRanking() = runTest {
+        var calls = 0
+        val engine = LocalAlphaBetaEngine(nanoTime = { if (++calls < 50) 0L else 2_000_000L })
+        val config = EngineSearchConfig(depthLimit = 4, multiPv = 5, moveTimeMs = 1L)
+        val expected = LocalAlphaBetaEngine().evaluatePosition(ChessBoard.INITIAL_FEN,
+            config.copy(depthLimit = 1, moveTimeMs = null))
+        assertEquals(expected, engine.evaluatePosition(ChessBoard.INITIAL_FEN, config))
+    }
+
     @Test
     fun findsMateInOne() = runTest {
         val engine = LocalAlphaBetaEngine()

@@ -1,5 +1,6 @@
 package com.chessvoice.core.data
 
+import com.chessvoice.core.engine.KOTLIN_ENGINE_ID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -25,7 +26,8 @@ data class CompletedMatchRecord(
     val physicalBoardMode: Boolean,
     val durationMs: Long,
     val estimatedPlayerEloAfter: Int,
-    val finishedAtEpochMs: Long
+    val finishedAtEpochMs: Long,
+    val usedFallback: Boolean = false
 )
 
 /**
@@ -52,10 +54,10 @@ data class UserTrainingStats(
         get() = if (voiceUtterancesTotal == 0) null else ((voiceUtterancesRecognized * 100.0) / voiceUtterancesTotal).roundToInt()
 
     val currentEstimatedElo: Int?
-        get() = matches.lastOrNull()?.estimatedPlayerEloAfter
+        get() = matches.lastOrNull { !it.usedFallback }?.estimatedPlayerEloAfter
 
     val eloHistory: List<Int>
-        get() = matches.map { it.estimatedPlayerEloAfter }
+        get() = matches.filterNot { it.usedFallback }.map { it.estimatedPlayerEloAfter }
 
     val mostFacedPersonalityId: String?
         get() = matches.groupingBy { it.personalityId }.eachCount().maxByOrNull { it.value }?.key
@@ -66,6 +68,11 @@ data class UserTrainingStats(
     }
 
     companion object {
+        fun ratingAfterGame(
+            currentElo: Int, opponentElo: Int, outcome: MatchOutcome, sources: Collection<String>
+        ): Int = if (KOTLIN_ENGINE_ID in sources) currentElo
+            else computeNextEstimatedElo(currentElo, opponentElo, outcome)
+
         fun computeNextEstimatedElo(currentElo: Int, opponentElo: Int, outcome: MatchOutcome): Int {
             val expected = 1.0 / (1.0 + 10.0.pow((opponentElo - currentElo) / 400.0))
             val score = when (outcome) {

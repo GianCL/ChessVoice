@@ -12,6 +12,19 @@ import org.junit.rules.TemporaryFolder
 
 class CoreDataTest {
 
+    @Test
+    fun legacySessionsAndFallbackRating() {
+        val file = tempFolder.newFile("legacy.json")
+        file.writeText("""{"gameId":"old","uciMoves":["e2e4"]}""")
+        val old = FileActiveSessionStore(file).load()!!
+        assertEquals(emptyMap<Int, String>(), old.engineByPly)
+        assertEquals(1, old.restoreGame().getOrThrow().history.size)
+        assertEquals(1400, UserTrainingStats.ratingAfterGame(1400, 2700, MatchOutcome.WIN,
+            listOf("stockfish-nnue-uci", "kotlin-alphabeta")))
+        assertEquals(1416, UserTrainingStats.ratingAfterGame(1400, 1400, MatchOutcome.WIN,
+            listOf("stockfish-nnue-uci")))
+    }
+
     @get:Rule
     val tempFolder = TemporaryFolder()
 
@@ -38,6 +51,7 @@ class CoreDataTest {
             blackRemainingMs = 297_000L,
             initialFen = game.initialFen,
             uciMoves = game.history.map { it.move.toUci() },
+            engineByPly = mapOf(1 to "book:book_attacking", 3 to "kotlin-alphabeta"),
             updatedAtEpochMs = 1_700_000_000L
         )
         store.save(snapshot)
@@ -119,6 +133,10 @@ class CoreDataTest {
         assertEquals(100, loadedStats.winRatePercent)
         assertEquals(90, loadedStats.voiceAccuracyPercent)
         assertEquals("atacante", loadedStats.mostFacedPersonalityId)
+        val onlyBackup = loadedStats.copy(matches = listOf(loadedStats.matches.single().copy(usedFallback = true)))
+        assertEquals(1, onlyBackup.totalGames)
+        org.junit.Assert.assertNull(onlyBackup.currentEstimatedElo)
+        org.junit.Assert.assertTrue(onlyBackup.eloHistory.isEmpty())
     }
 
     @Test
