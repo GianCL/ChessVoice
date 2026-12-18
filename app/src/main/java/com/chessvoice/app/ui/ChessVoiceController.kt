@@ -3,7 +3,8 @@ package com.chessvoice.app.ui
 import android.content.Context
 import android.content.Intent
 import com.chessvoice.app.core.engine.EngineRuntimeDiagnostics
-import com.chessvoice.app.core.engine.StockfishAndroidEngineGateway
+import com.chessvoice.app.core.engine.HybridAndroidEngineGateway
+import com.chessvoice.app.core.personalities.AndroidSqliteOpeningRepository
 import com.chessvoice.app.core.updater.GitHubReleaseUpdater
 import com.chessvoice.app.core.updater.OfficialUpdateChannel
 import com.chessvoice.app.core.updater.ReleaseUpdateInfo
@@ -49,6 +50,7 @@ import com.chessvoice.core.voice.VoiceUtteranceOutcome
 import android.os.SystemClock
 import com.chessvoice.core.engine.EngineSearchConfig
 import com.chessvoice.core.engine.KOTLIN_ENGINE_ID
+import com.chessvoice.core.engine.STOCKFISH_ID
 import com.chessvoice.core.personalities.sourceDisplayName
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -221,8 +223,12 @@ class ChessVoiceController(
     private val tacticsProgressStore = FileTacticsProgressStore(File(appContext.filesDir, "tactics_progress.json"))
     private val statsStore = FileUserTrainingStatsStore(File(appContext.filesDir, "training_stats.json"))
 
-    val engineGateway = StockfishAndroidEngineGateway(appContext)
-    private val personalitySelector = EngineBackedPersonalitySelector(engineGateway)
+    val engineGateway = HybridAndroidEngineGateway(appContext)
+    private val openingRepository = AndroidSqliteOpeningRepository(appContext)
+    private val personalitySelector = EngineBackedPersonalitySelector(
+        engineGateway = engineGateway,
+        openingRepository = openingRepository
+    )
     val updater = GitHubReleaseUpdater(appContext)
     val voiceBridge = AndroidVoiceBridge(appContext) { spoken ->
         handleSpokenUtterance(spoken)
@@ -612,7 +618,8 @@ class ChessVoiceController(
                         moveTimeMs = 350L,
                         initialFen = analysisFullGame?.initialFen,
                         historyUci = analysisFullGame?.history.orEmpty()
-                            .take(_analysisState.value.currentPly).map { it.move.toUci() }
+                            .take(_analysisState.value.currentPly).map { it.move.toUci() },
+                        enginePreference = STOCKFISH_ID
                     )
                 )
             }.getOrDefault(emptyList())
@@ -774,7 +781,8 @@ class ChessVoiceController(
                 config = EngineSearchConfig(
                     moveTimeMs = 350L,
                     initialFen = activeGame.initialFen,
-                    historyUci = activeGame.history.map { it.move.toUci() }
+                    historyUci = activeGame.history.map { it.move.toUci() },
+                    enginePreference = STOCKFISH_ID
                 )
             )
             if (activeGame.toFen() != boardBefore.toFen() || _gameState.value.gameId != st.gameId ||
@@ -1216,6 +1224,7 @@ class ChessVoiceController(
         }
         voiceBridge.destroy()
         engineGateway.close()
+        openingRepository.close()
         scope.cancel()
     }
 

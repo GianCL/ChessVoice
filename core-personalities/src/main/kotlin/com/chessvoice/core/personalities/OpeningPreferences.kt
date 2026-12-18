@@ -16,7 +16,15 @@ internal object OpeningPreferences {
         "posicional" to Plan(setOf("d2d4", "c2c4", "g2g3"), setOf("e7e6", "g8f6"), 4),
         "equilibrado" to Plan(setOf("e2e4", "f1c4"), setOf("e7e5", "d7d5", "e7e6"), 2),
         "avanzado" to Plan(setOf("e2e4", "f1b5"), setOf("e7e5", "g8f6", "d7d5", "c7c6"), 6),
-        "maestro" to Plan(setOf("c2c4"), setOf("c7c5", "g8f6"), 7)
+        "maestro" to Plan(setOf("c2c4"), setOf("c7c5", "g8f6"), 7),
+        "lab08_nora" to Plan(setOf("e2e4", "d2d4"), setOf("d7d5", "e7e5"), 5),
+        "lab08_tomas" to Plan(setOf("e2e4", "f1c4", "f2f4"), setOf("e7e5", "f7f5"), 5),
+        "lab08_elisa" to Plan(setOf("d2d4", "c1f4"), setOf("c7c6", "d7d5"), 6),
+        "lab08_leo" to Plan(setOf("d2d4", "c2c4"), setOf("g8f6", "d7d5"), 5),
+        "lab08_ines" to Plan(setOf("g1f3", "c2c4"), setOf("c7c5", "g7g6"), 5),
+        "lab08_saul" to Plan(setOf("e2e4", "f2f4", "d2d4"), setOf("c7c5", "g8f6"), 6),
+        "lab08_ada" to Plan(setOf("d2d4", "g2g3"), setOf("g8f6", "c7c6"), 5),
+        "lab08_bruno" to Plan(setOf("c2c4", "d2d4"), setOf("e7e6", "g7g6"), 6)
     )
 
     // Keep the ply in the key so a repetition cannot restart the book.
@@ -33,8 +41,12 @@ internal object OpeningPreferences {
         }
     }
 
-    fun choices(book: OpeningRepertoireBook, board: ChessBoard, history: List<String>,
-                profileId: String): Map<String, Int> {
+    fun choices(
+        book: OpeningRepertoireBook,
+        board: ChessBoard,
+        history: List<String>,
+        profileId: String
+    ): Map<String, Int> {
         val bundled = indexes.entries.firstOrNull { it.key === book }
         val plan = if (bundled != null) plans[profileId] else null
         val moves = if (bundled != null) {

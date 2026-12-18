@@ -65,6 +65,7 @@ import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.core.data.AppThemeMode
 import com.chessvoice.core.data.SavedGameRecord
 import com.chessvoice.core.data.UserTrainingStats
+import com.chessvoice.core.personalities.BuiltInPersonalities
 
 /**
  * Pantalla «Inicio» rediseñada con la jerarquía, calma visual y compacidad de Lichess Mobile:
@@ -139,9 +140,14 @@ fun MainMenuScreen(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    val engineChipLabel = when {
+                        engineDiagnostics.isStockfishActive && engineDiagnostics.isRodentActive -> "Stockfish 16 + Rodent IV"
+                        engineDiagnostics.isStockfishActive -> "Stockfish 16 NNUE"
+                        else -> engineDiagnostics.engineIdName
+                    }
                     CompactStatusChip(
-                        label = if (engineDiagnostics.isStockfishActive) "Stockfish 16 NNUE" else engineDiagnostics.engineIdName,
-                        dotColor = if (engineDiagnostics.isStockfishActive) ChessVoiceColors.AccentEmerald else ChessVoiceColors.AccentGold
+                        label = engineChipLabel,
+                        dotColor = if (engineDiagnostics.isStockfishActive || engineDiagnostics.isRodentActive) ChessVoiceColors.AccentEmerald else ChessVoiceColors.AccentGold
                     )
                     val asrReady = voiceState.asrStatus == AsrBackendStatus.VOSK_OFFLINE
                     val asrLoading = voiceState.asrStatus == AsrBackendStatus.INITIALIZING
@@ -266,7 +272,7 @@ fun MainMenuScreen(
                 LichessListSection {
                     LichessListRow(
                         title = "Jugar contra la máquina",
-                        subtitle = "8 personalidades diferenciadas · Reloj opcional",
+                        subtitle = "${BuiltInPersonalities.allPersonalities().size} personalidades diferenciadas · Reloj opcional",
                         icon = Icons.Default.SmartToy,
                         iconTint = ChessVoiceColors.AccentBlue,
                         showChevron = true,

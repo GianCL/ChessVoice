@@ -1,0 +1,11 @@
+{
+  "seed_base": 20260901,
+  "movetime_sec": 0.035,
+  "max_plies": 160,
+  "total_games_executed": 160,
+  "elapsed_sec": 211.56,
+  "rodent_exe": "E:\\Proyectos\\ChessVoice-AUT08\\build\\aut08-lab\\rodent\\rodent.exe",
+  "book_db": "E:\\Proyectos\\ChessVoice-AUT09\\app\\src\\main\\assets\\openings\\repertoires_v1.db",
+  "anchor": "anchor_1500",
+  "note": "Elo relativo interno con IC 95% bootstrap; no equiparable a Elo FIDE."
+}

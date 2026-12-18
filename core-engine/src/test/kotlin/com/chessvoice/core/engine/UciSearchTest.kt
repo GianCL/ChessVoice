@@ -109,4 +109,24 @@ class UciSearchTest {
         assertEquals(10, recovered.first().centipawns)
         assertTrue(recovered.all { it.searchDepth == 10 })
     }
+
+    @Test fun rodentUciSearchTagsEngineIdAndSanitizesOptionsWithoutLeaks() {
+        val rodent = UciSearch(board, requestedMultiPv = 2, engineId = RODENT_ID)
+        rodent.accept("info depth 1 multipv 3 score mate 0 pv e2e4")
+        rodent.accept("info depth 7 multipv 1 score cp 24 pv g1f3 d7d5")
+        rodent.accept("info depth 7 multipv 2 score cp 18 pv e2e4 e7e5")
+        val lines = rodent.finish("g1f3")
+        assertEquals(2, lines.size)
+        assertTrue(lines.all { it.engineId == RODENT_ID && it.mateIn == null })
+
+        val sanitized = RodentUciOptions.sanitize(mapOf(
+            "OwnAttack" to "999",
+            "KeepQueen" to "-50",
+            "KnightLikesClosed" to "25"
+        ))
+        assertEquals("500", sanitized["OwnAttack"])
+        assertEquals("0", sanitized["KeepQueen"])
+        assertEquals("10", sanitized["KnightLikesClosed"])
+        assertEquals(RodentUciOptions.DEFAULTS["PawnShield"].toString(), sanitized["PawnShield"])
+    }
 }

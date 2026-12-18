@@ -3,6 +3,8 @@ package com.chessvoice.core.personalities
 import com.chessvoice.core.chess.ChessBoard
 import com.chessvoice.core.engine.EvaluatedLine
 import com.chessvoice.core.engine.LocalAlphaBetaEngine
+import com.chessvoice.core.engine.RODENT_ID
+import com.chessvoice.core.engine.STOCKFISH_ID
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -13,20 +15,26 @@ import kotlin.random.Random
 class PersonalitiesTest {
 
     @Test
-    fun `catalog contains all 8 required personalities with differentiated parameters`() {
+    fun `catalog contains all 16 original personalities with differentiated parameters and engines`() {
         val all = BuiltInPersonalities.allPersonalities()
-        val names = all.map { it.displayName }.toSet()
-        val expected = setOf(
-            "Principiante",
-            "Atacante",
-            "Defensivo",
-            "Táctico",
-            "Posicional",
-            "Equilibrado",
-            "Avanzado",
-            "Maestro"
+        assertEquals(16, all.size)
+        val ids = all.map { it.id }.toSet()
+        val preservedOriginal8 = setOf(
+            "principiante", "atacante", "defensivo", "tactico",
+            "posicional", "equilibrado", "avanzado", "maestro"
         )
-        assertEquals(expected, names)
+        assertTrue(ids.containsAll(preservedOriginal8))
+        val added8 = setOf(
+            "lab08_nora", "lab08_tomas", "lab08_elisa", "lab08_leo",
+            "lab08_ines", "lab08_saul", "lab08_ada", "lab08_bruno"
+        )
+        assertTrue(ids.containsAll(added8))
+
+        // Maestro uses Stockfish NNUE; all 15 style personalities route to Rodent IV with distinct options
+        assertEquals(STOCKFISH_ID, BuiltInPersonalities.MAESTRO.engineId)
+        val rodentProfiles = all.filter { it.id != "maestro" }
+        assertTrue(rodentProfiles.all { it.engineId == RODENT_ID && it.engineOptions.isNotEmpty() })
+        assertEquals(rodentProfiles.size, rodentProfiles.map { it.engineOptions }.toSet().size)
 
         // Verify genuinely distinct parameter tuples (not just renamed copies)
         val paramTuples = all.map {
@@ -158,5 +166,58 @@ class PersonalitiesTest {
         val validation = PersonalityPackCodec.validate(decoded)
         assertTrue("Expected Valid pack for 200 personalities, got $validation", validation is PackValidationResult.Valid)
         assertEquals(200, (validation as PackValidationResult.Valid).personalityCount)
+    }
+
+    @Test
+    fun `scalable architecture supports 500 original personalities and repository handles transpositions eco and import`() = runTest {
+        val archetypes = PersonalityArchetype.entries
+        val generated500 = (1..500).map { i ->
+            PersonalityPackCodec.buildOriginalProfile(
+                id = "roster_%03d".format(i),
+                displayName = "Rival #$i",
+                targetElo = 500 + ((i - 1) * 2200) / 499,
+                archetype = archetypes[(i - 1) % archetypes.size]
+            )
+        }
+        val valid500 = PersonalityPackCodec.validate(
+            PersonalityPackManifest(packId = "roster_500", packName = "500 rivales", personalities = generated500)
+        )
+        assertTrue(valid500 is PackValidationResult.Valid)
+
+        // Verify repository: transpositions, color separation, ECO, depth limit, and pack import
+        val repo = InMemoryOpeningRepertoireRepository()
+        val board1 = ChessBoard.initial().apply {
+            listOf("g1f3", "b8c6", "e2e4", "e7e5").forEach { makeUciMove(it) }
+        }
+        val board2 = ChessBoard.initial().apply {
+            listOf("e2e4", "e7e5", "g1f3", "b8c6").forEach { makeUciMove(it) }
+        }
+        assertEquals(board1.computeRepetitionKey(), board2.computeRepetitionKey())
+
+        val imported = repo.importPack(
+            OpeningPackPayload(
+                packId = "open_test",
+                license = "CC0",
+                lines = listOf(
+                    OpeningPackLine("book_attacking", "w", board2.computeRepetitionKey(), "d2d4", 80, "C44"),
+                    OpeningPackLine("book_attacking", "w", board2.computeRepetitionKey(), "f1c4", 20, "C50")
+                )
+            )
+        )
+        assertEquals(2, imported)
+
+        val selector = EngineBackedPersonalitySelector(
+            engineGateway = LocalAlphaBetaEngine(),
+            random = Random(42),
+            openingRepository = repo
+        )
+        val decision = selector.chooseMoveWithDetails(
+            fen = board1.toFen(),
+            uciHistory = listOf("g1f3", "b8c6", "e2e4", "e7e5"),
+            profile = BuiltInPersonalities.ATACANTE
+        )
+        assertTrue(decision.fromOpeningBook)
+        assertTrue(decision.move.toUci() in setOf("d2d4", "f1c4"))
+        assertTrue(decision.openingEco in setOf("C44", "C50"))
     }
 }

@@ -33,7 +33,9 @@ data class EngineRuntimeDiagnostics(
     val binaryFound: Boolean,
     val binaryPath: String?,
     val fallbackReason: String?,
-    val nnueNetwork: String? = null
+    val nnueNetwork: String? = null,
+    val isRodentActive: Boolean = false,
+    val rodentIdName: String? = null
 )
 
 /**

@@ -15,7 +15,9 @@ data class EngineSearchConfig(
     val skillLevel: Int? = null,
     val targetElo: Int? = null,
     val initialFen: String? = null,
-    val historyUci: List<String> = emptyList()
+    val historyUci: List<String> = emptyList(),
+    val enginePreference: String? = null,
+    val uciOptions: Map<String, String> = emptyMap()
 )
 
 data class EvaluatedLine(

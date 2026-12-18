@@ -2,17 +2,32 @@
 
 Todos los componentes externos de Chess Voice son gratuitos y de código abierto o dominio público, verificados mediante sus fuentes oficiales. No se utiliza ningún motor, personaje, texto ni recurso propietario de Chessmaster ni de Chess.com.
 
-## 1. Motor de ajedrez Stockfish 16 NNUE (GNU GPLv3)
+## 1. Motores de ajedrez locales (GNU GPLv3)
 
-- **Componente distribuido:** Ejecutable UCI nativo de **Stockfish 16** con red NNUE integrada (`nn-5af11540bbfe.nnue`), empaquetado como proceso independiente para Android (`arm64-v8a` y `armeabi-v7a`) en `app/src/main/jniLibs/*/libstockfish.so`.
-- **Modo de invocación:** Chess Voice ejecuta Stockfish como un proceso independiente del sistema operativo mediante el protocolo estándar UCI (`stdin`/`stdout`), sin enlazar código fuente ni símbolos C++ de Stockfish dentro de los módulos Kotlin.
+### 1.1 Stockfish 16 NNUE (Análisis, Pistas, Tácticas y Élite)
+
+- **Componente distribuido:** Ejecutable UCI nativo de **Stockfish 16** con red NNUE integrada (`nn-5af11540bbfe.nnue`, SHA-256 `5af11540bbfefcb54e38c5dd000cab4b469dfa7599a1d55be5d2722c20a8929b`), empaquetado como proceso independiente para Android (`arm64-v8a` con alineación ELF de 16 KiB, `armeabi-v7a` y `x86_64` con alineación ELF de 16 KiB) en `app/src/main/jniLibs/*/libstockfish.so`.
+- **Modo de invocación:** Chess Voice ejecuta Stockfish como proceso independiente del sistema operativo mediante el protocolo estándar UCI (`stdin`/`stdout`), sin enlazar código fuente ni símbolos C++ de Stockfish dentro de los módulos Kotlin.
 - **Autores:** Equipo oficial de desarrolladores de Stockfish.
 - **Licencia:** GNU General Public License v3.0 (**GPLv3**) — https://www.gnu.org/licenses/gpl-3.0.html (copia íntegra incluida en `LICENSES/Copying_Stockfish_GPLv3.txt`).
 - **Código fuente correspondiente (GPLv3 Sección 6):**
-  - Repositorio oficial y etiqueta exacta (`sf_16`): https://github.com/official-stockfish/Stockfish/tree/sf_16
+  - Repositorio oficial y etiqueta exacta (`sf_16`, commit `68e1e9b3811e16cad014b590d7443b9063b3eb52`): https://github.com/official-stockfish/Stockfish/tree/sf_16
   - Red neuronal NNUE correspondiente (`nn-5af11540bbfe.nnue`): https://tests.stockfishchess.org/api/nn/nn-5af11540bbfe.nnue
-  - Compilación para Android NDK: `make -j profile-build ARCH=armv8 COMP=ndk` (`arm64-v8a`) y `ARCH=armv7-neon COMP=ndk` (`armeabi-v7a`) desde `src/` del repositorio oficial de Stockfish `sf_16`.
-- **Motor de respaldo interno:** `LocalAlphaBetaEngine` en `:core-engine`, implementación original en Kotlin puro para dispositivos donde el binario nativo no pueda ejecutarse.
+  - Procedimiento reproducible de compilación con Android NDK y alineación 16 KiB (`-Wl,-z,max-page-size=16384`): `scripts/build_native_engines.ps1`.
+
+### 1.2 Rodent IV 0.33 (Personalidades originales de ajedrez)
+
+- **Componente distribuido:** Ejecutable UCI nativo de **Rodent IV 0.33** compilado desde fuentes oficiales sin modificar (`-DANDROID -DNO_MM_POPCNT`), empaquetado como proceso independiente para Android (`arm64-v8a` 16 KiB, `armeabi-v7a` y `x86_64` 16 KiB) en `app/src/main/jniLibs/*/librodent.so`.
+- **Modo de invocación:** Ejecutado como proceso UCI independiente (`stdin`/`stdout`) únicamente cuando la personalidad seleccionada lo requiere, liberando el motor inactivo para no mantener procesos duplicados.
+- **Autores:** Pawel Koziol, Bernhard C. Maerz (derivado de Sungorus 1.4 de Pablo Vazquez).
+- **Licencia:** GNU General Public License v3.0 (**GPLv3**) — https://www.gnu.org/licenses/gpl-3.0.html.
+- **Código fuente correspondiente (GPLv3 Sección 6):**
+  - Repositorio oficial de Rodent IV: https://github.com/nescitus/rodent-iv (etiqueta `v0.33` / versión 0.33).
+  - Procedimiento reproducible de compilación con Android NDK y alineación 16 KiB: `scripts/build_native_engines.ps1`.
+
+### 1.3 Motor de respaldo interno
+
+- **`LocalAlphaBetaEngine`** en `:core-engine`: implementación original en Kotlin puro utilizada únicamente si los binarios nativos no están disponibles, siempre identificada explícitamente en la interfaz y excluida del cálculo de Elo estimado.
 
 ## 2. Piezas de ajedrez (conjuntos abiertos verificados en Lichess)
 
@@ -38,7 +53,8 @@ Los archivos vectoriales SVG originales se conservan en el repositorio bajo `art
 - **Colección integrada v1.0:** 20 posiciones tácticas originales y motivos clásicos de dominio público (mates en 1 y 2, horquillas, clavadas, descubiertos, desviaciones, pasillo y coronación) validados algorítmicamente mediante `:core-chess`.
 - **Fuente abierta verificada para futuras ampliaciones:** Base de datos de problemas de Lichess (`https://database.lichess.org/#puzzles`), publicada oficialmente bajo **Creative Commons CC0 1.0 Universal (Dominio Público)** — https://creativecommons.org/publicdomain/zero/1.0/.
 
-## 5. Personalidades, retratos, diseño y estilos de tablero
+## 5. Personalidades, repertorios SQLite, retratos, diseño y estilos de tablero
 
-- Las 8 personalidades iniciales de Chess Voice (*Lucas Soto*, *Sofía Ríos*, *Mateo Vega*, *Elena Cruz*, *Diego Lara*, *Clara Solís*, *Andrés Mora* y *Valeria Paz*), sus retratos y las 5 paletas geométricas de tablero son originales de Chess Voice.
-- El sistema visual y la interacción del tablero en Kotlin / Jetpack Compose de Chess Voice v1.1 toman como referencia de calidad y ergonomía los proyectos abiertos **Lichess Mobile** (`https://github.com/lichess-org/mobile`, GNU GPLv3) y **flutter-chessground** (`https://github.com/lichess-org/flutter-chessground`, GNU GPLv3), implementados desde cero en código nativo Android Kotlin/Compose.
+- Las 16 personalidades integradas de Chess Voice (8 originales conservadas + 8 personalidades avanzadas: *Nora Alba*, *Tomás Lago*, *Elisa Robles*, *Leo Rivas*, *Inés Montes*, *Saúl Vidal*, *Ada Bernal* y *Bruno Pazos*), sus retratos `.webp` y las 5 paletas geométricas de tablero son originales de Chess Voice.
+- El paquete de repertorios SQLite (`app/src/main/assets/openings/repertoires_v1.db`, generado por `scripts/build_opening_repertoires_db.py`) contiene únicamente teoría clásica abierta y preferencias propias de Chess Voice con códigos ECO estándar; no incorpora libros ni parámetros propietarios de Chessmaster.
+- El sistema visual y la interacción del tablero en Kotlin / Jetpack Compose de Chess Voice v1.1+ toman como referencia de calidad y ergonomía los proyectos abiertos **Lichess Mobile** (`https://github.com/lichess-org/mobile`, GNU GPLv3) y **flutter-chessground** (`https://github.com/lichess-org/flutter-chessground`, GNU GPLv3), implementados desde cero en código nativo Android Kotlin/Compose.

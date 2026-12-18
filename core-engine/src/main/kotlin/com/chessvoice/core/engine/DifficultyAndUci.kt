@@ -198,7 +198,7 @@ object UciProtocolCodec {
                     val value = tokens.getOrNull(i + 2)?.toIntOrNull()
                     if (kind == "cp" && value != null) {
                         cp = value
-                    } else if (kind == "mate" && value != null) {
+                    } else if (kind == "mate" && value != null && value != 0) {
                         mate = value
                     }
                     i += 3

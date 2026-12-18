@@ -71,6 +71,14 @@ fun personalityPortraitRes(personalityId: String): Int = when (personalityId) {
     "posicional" -> R.drawable.portrait_posicional
     "avanzado" -> R.drawable.portrait_avanzado
     "maestro" -> R.drawable.portrait_maestro
+    "lab08_nora" -> R.drawable.portrait_nora
+    "lab08_tomas" -> R.drawable.portrait_tomas
+    "lab08_elisa" -> R.drawable.portrait_elisa
+    "lab08_leo" -> R.drawable.portrait_leo
+    "lab08_ines" -> R.drawable.portrait_ines
+    "lab08_saul" -> R.drawable.portrait_saul
+    "lab08_ada" -> R.drawable.portrait_ada
+    "lab08_bruno" -> R.drawable.portrait_bruno
     else -> R.drawable.portrait_equilibrado
 }
 

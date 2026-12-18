@@ -1,14 +1,17 @@
 package com.chessvoice.core.personalities
 
+import com.chessvoice.core.chess.ChessBoard
+import com.chessvoice.core.chess.Color
 import com.chessvoice.core.chess.Move
 import com.chessvoice.core.engine.EngineSearchConfig
 import com.chessvoice.core.engine.KOTLIN_ENGINE_ID
+import com.chessvoice.core.engine.RODENT_ID
 import com.chessvoice.core.engine.STOCKFISH_ID
 import kotlinx.serialization.Serializable
 
 /**
  * Repertorio de aperturas extensible por clave de historial UCI (p. ej. "" o "e2e4 c7c5").
- * Permite incorporar posteriormente repertorios grandes en JSON o libros Polyglot.
+ * Permite incorporar posteriormente repertorios grandes en SQLite, JSON o libros abiertos.
  */
 @Serializable
 data class OpeningRepertoireBook(
@@ -19,8 +22,8 @@ data class OpeningRepertoireBook(
 
 /**
  * Perfil completo y serializable de una personalidad de juego.
- * Arquitectura preparada para escalar a decenas o cientos de personalidades,
- * repertorios de aperturas y estilos de juego humano.
+ * Arquitectura preparada para escalar a 16, 50, 200 y hasta 500 personalidades originales,
+ * repertorios de aperturas por color y parámetros nativos de motor (Rodent IV / Stockfish).
  */
 @Serializable
 data class PersonalityProfile(
@@ -46,8 +49,18 @@ data class PersonalityProfile(
     val openingBookId: String? = null,
     val thinkingTimeMultiplier: Float = 1.0f,
     val personaName: String = displayName,
-    val levelTier: String = "Club"
+    val levelTier: String = "Club",
+    val engineId: String = RODENT_ID,
+    val engineOptions: Map<String, String> = emptyMap(),
+    val whiteOpeningBookId: String? = null,
+    val blackOpeningBookId: String? = null,
+    val maxOpeningBookPlies: Int = 10,
+    val isEloCalibrated: Boolean = false
 ) {
+    fun openingBookIdFor(side: Color): String? =
+        if (side == Color.WHITE) (whiteOpeningBookId ?: openingBookId)
+        else (blackOpeningBookId ?: openingBookId)
+
     fun toEngineSearchConfig(
         baseMoveTimeMs: Long = 500L,
         threads: Int = 2,
@@ -61,6 +74,10 @@ data class PersonalityProfile(
             val divisor = 12 + timePressureSensitivity.coerceIn(0, 100) / 5
             (left / divisor).coerceIn(1L, scaledTime)
         } ?: scaledTime
+        val clampedElo = when (engineId) {
+            RODENT_ID -> uciEloLimit?.coerceIn(800, 2800)
+            else -> uciEloLimit?.coerceIn(1320, 3190)
+        }
         return EngineSearchConfig(
             depthLimit = searchDepthCap,
             moveTimeMs = budget,
@@ -68,7 +85,9 @@ data class PersonalityProfile(
             threads = threads,
             hashMb = hashMb,
             skillLevel = skillLevel.coerceIn(0, 20),
-            targetElo = uciEloLimit?.coerceIn(1320, 3190)
+            targetElo = clampedElo,
+            enginePreference = engineId,
+            uciOptions = engineOptions
         )
     }
 }
@@ -78,12 +97,14 @@ data class PersonalityDecision(
     val fromOpeningBook: Boolean,
     val evaluatedCentipawns: Int?,
     val mateIn: Int?,
-    val sourceId: String
+    val sourceId: String,
+    val openingEco: String? = null
 )
 
 fun sourceDisplayName(sourceId: String): String = when (sourceId) {
     KOTLIN_ENGINE_ID -> "Motor local Kotlin (respaldo)"
-    STOCKFISH_ID -> "Stockfish 16"
+    STOCKFISH_ID -> "Stockfish 16 NNUE"
+    RODENT_ID -> "Rodent IV 0.33"
     else -> if (sourceId.startsWith("book:")) "Libro de aperturas" else sourceId
 }
 

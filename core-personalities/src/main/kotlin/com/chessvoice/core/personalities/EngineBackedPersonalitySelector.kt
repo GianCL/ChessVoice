@@ -7,6 +7,7 @@ import com.chessvoice.core.chess.PieceType
 import com.chessvoice.core.chess.Square
 import com.chessvoice.core.engine.ChessEngineGateway
 import com.chessvoice.core.engine.EvaluatedLine
+import com.chessvoice.core.engine.RODENT_ID
 import com.chessvoice.core.engine.STOCKFISH_ID
 import kotlin.math.abs
 import kotlin.math.exp
@@ -151,7 +152,8 @@ data class MoveStyleFeatures(
 class EngineBackedPersonalitySelector(
     private val engineGateway: ChessEngineGateway,
     private val catalog: PersonalityCatalog = BuiltInPersonalities,
-    private val random: Random = Random.Default
+    private val random: Random = Random.Default,
+    private val openingRepository: OpeningRepertoireRepository? = null
 ) : PersonalityMoveSelector {
 
     override suspend fun chooseMove(
@@ -186,17 +188,18 @@ class EngineBackedPersonalitySelector(
         val legal = board.legalMoves()
         require(legal.isNotEmpty()) { "No hay jugadas legales en la posición actual" }
 
-        // 1. Consulta opcional al repertorio de aperturas de la personalidad
-        val bookMove = if (initialFen == ChessBoard.INITIAL_FEN &&
+        // 1. Consulta opcional al repertorio de aperturas de la personalidad (SQLite o libro integrado)
+        val bookPick = if (initialFen == ChessBoard.INITIAL_FEN &&
             (uciHistory.isNotEmpty() || fen == initialFen)
         ) trySelectOpeningBookMove(board, uciHistory, profile, legal) else null
-        if (bookMove != null) {
+        if (bookPick != null) {
             return PersonalityDecision(
-                move = bookMove,
+                move = bookPick.move,
                 fromOpeningBook = true,
                 evaluatedCentipawns = null,
                 mateIn = null,
-                sourceId = "book:${profile.openingBookId}"
+                sourceId = "book:${bookPick.bookId}",
+                openingEco = bookPick.eco
             )
         }
 
@@ -234,10 +237,14 @@ class EngineBackedPersonalitySelector(
         val reference = if (anchor in safe) anchor else safe.maxBy { effectiveCp(it) }
         if (reference.mateIn != null) return reference
 
-        // Stockfish already chose a handicap move. Only consider stylistic substitutes
-        // of similar value, without sampling a second independent strength handicap.
-        val limited = reference.engineId == STOCKFISH_ID &&
-            (profile.uciEloLimit != null || profile.skillLevel < 20)
+        // Native UCI engine already chose a handicap move (Stockfish UCI_Elo/Skill or Rodent UCI_Elo >= 800).
+        // Only consider stylistic substitutes of similar value without sampling a second independent handicap.
+        // For sub-800 beginners (Rodent floor is 800), keep controlled Softmax noise active.
+        val limited = when (reference.engineId) {
+            STOCKFISH_ID -> profile.uciEloLimit != null || profile.skillLevel < 20
+            RODENT_ID -> profile.targetElo >= 800 && profile.uciEloLimit != null
+            else -> false
+        }
         if (!limited && profile.targetElo >= 1100) {
             safe.filter { (it.mateIn ?: 0) > 0 }.minByOrNull { it.mateIn!! }?.let { return it }
         }
@@ -345,18 +352,37 @@ class EngineBackedPersonalitySelector(
         return bonus
     }
 
+    private data class BookPick(val move: Move, val bookId: String, val eco: String?)
+
     private fun trySelectOpeningBookMove(
         board: ChessBoard,
         uciHistory: List<String>,
         profile: PersonalityProfile,
         legal: List<Move>
-    ): Move? {
-        if (uciHistory.size > 10) return null
-        val book = catalog.findOpeningBook(profile.openingBookId) ?: return null
+    ): BookPick? {
+        if (uciHistory.size >= profile.maxOpeningBookPlies) return null
         val legalByUci = legal.associateBy { it.toUci() }
+
+        // 1) Repositorio SQLite / abierto (pesos por color, transposiciones, ECO y profundidad)
+        val repoCandidates = openingRepository
+            ?.findCandidates(profile, board, uciHistory)
+            .orEmpty()
+            .filter { it.uci.lowercase() in legalByUci && it.weight > 0 }
+        if (repoCandidates.isNotEmpty()) {
+            val weights = repoCandidates.associate { it.uci.lowercase() to it.weight }
+            val chosenUci = OpeningPreferences.choose(weights, random) ?: return null
+            val chosenEntry = repoCandidates.first { it.uci.equals(chosenUci, ignoreCase = true) }
+            val move = legalByUci[chosenUci] ?: return null
+            return BookPick(move = move, bookId = chosenEntry.bookId, eco = chosenEntry.eco)
+        }
+
+        // 2) Respaldo en catálogo integrado o libros personalizados
+        val bookId = profile.openingBookIdFor(board.sideToMove) ?: return null
+        val book = catalog.findOpeningBook(bookId) ?: return null
         val weights = OpeningPreferences.choices(book, board, uciHistory, profile.id)
             .filterKeys { it.lowercase() in legalByUci }
-        return OpeningPreferences.choose(weights, random)?.let { legalByUci[it.lowercase()] }
+        val move = OpeningPreferences.choose(weights, random)?.let { legalByUci[it.lowercase()] } ?: return null
+        return BookPick(move = move, bookId = book.id, eco = null)
     }
 
     private fun effectiveCp(line: EvaluatedLine): Double = when {

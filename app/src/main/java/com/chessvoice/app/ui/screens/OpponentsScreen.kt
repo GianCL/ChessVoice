@@ -49,6 +49,7 @@ import com.chessvoice.app.ui.components.OpponentPortrait
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.core.personalities.BuiltInPersonalities
 import com.chessvoice.core.personalities.PersonalityProfile
+import com.chessvoice.core.personalities.sourceDisplayName
 
 @Composable
 fun OpponentsScreen(
@@ -92,7 +93,7 @@ fun OpponentsScreen(
             Column(modifier = Modifier.weight(1f)) {
                 Text("Oponentes", style = MaterialTheme.typography.headlineSmall, color = ChessVoiceColors.TextPrimary)
                 Text(
-                    "${allOpponents.size} personalidades originales · Catálogo escalable hasta 200",
+                    "${allOpponents.size} personalidades originales · Catálogo escalable hasta 500",
                     style = MaterialTheme.typography.labelSmall,
                     color = ChessVoiceColors.TextSecondary
                 )
@@ -160,10 +161,11 @@ private fun OpponentRowCard(
     selected: Boolean,
     onSelect: () -> Unit
 ) {
+    val engineLabel = sourceDisplayName(profile.engineId)
     val subtitleText = if (profile.styleTag.equals(profile.levelTier, ignoreCase = true)) {
-        "${profile.displayName} · ${profile.levelTier}"
+        "${profile.displayName} · ${profile.levelTier} · $engineLabel"
     } else {
-        "${profile.displayName} · ${profile.styleTag} (${profile.levelTier})"
+        "${profile.displayName} · ${profile.styleTag} (${profile.levelTier}) · $engineLabel"
     }
 
     Surface(
@@ -198,7 +200,7 @@ private fun OpponentRowCard(
                         )
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
-                                text = "~${profile.targetElo} Elo est.",
+                                text = if (profile.isEloCalibrated) "${profile.targetElo} Elo" else "~${profile.targetElo} est.",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.Bold,
