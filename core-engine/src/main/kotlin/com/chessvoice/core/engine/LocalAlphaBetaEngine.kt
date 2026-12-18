@@ -20,7 +20,7 @@ class LocalAlphaBetaEngine(
     private val random: Random = Random.Default
 ) : ChessEngineGateway {
 
-    override val engineId: String = "kotlin-alphabeta"
+    override val engineId: String = KOTLIN_ENGINE_ID
     override val engineDisplayName: String = "Motor local Kotlin (respaldo)"
 
     private val stopRequested = AtomicBoolean(false)
@@ -32,7 +32,7 @@ class LocalAlphaBetaEngine(
         if (legal.isEmpty()) return emptyList()
 
         val depth = (config.depthLimit ?: 3).coerceIn(1, 4)
-        val deadlineMs = config.moveTimeMs?.let { System.currentTimeMillis() + it.coerceAtLeast(50L) }
+        val deadlineMs = config.moveTimeMs?.let { System.currentTimeMillis() + it.coerceAtLeast(1L) }
 
         val scored = ArrayList<Pair<Move, Int>>(legal.size)
         val ordered = orderMoves(board, legal)
@@ -55,10 +55,7 @@ class LocalAlphaBetaEngine(
             scored.add(move to score)
         }
 
-        if (scored.isEmpty()) {
-            val first = legal.first()
-            return listOf(EvaluatedLine(pvIndex = 1, move = first, centipawns = 0, mateIn = null))
-        }
+        if (scored.isEmpty() || stopRequested.get()) return emptyList()
 
         scored.sortByDescending { it.second }
 
@@ -74,7 +71,8 @@ class LocalAlphaBetaEngine(
                 move = move,
                 centipawns = if (mateIn == null) cp else null,
                 mateIn = mateIn,
-                principalVariationUci = listOf(move.toUci())
+                principalVariationUci = listOf(move.toUci()),
+                engineId = engineId
             )
         }
 

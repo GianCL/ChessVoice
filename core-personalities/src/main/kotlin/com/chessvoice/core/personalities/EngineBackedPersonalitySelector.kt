@@ -7,6 +7,7 @@ import com.chessvoice.core.chess.PieceType
 import com.chessvoice.core.chess.Square
 import com.chessvoice.core.engine.ChessEngineGateway
 import com.chessvoice.core.engine.EvaluatedLine
+import com.chessvoice.core.engine.STOCKFISH_ID
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.random.Random
@@ -131,7 +132,7 @@ data class MoveStyleFeatures(
         private fun chebyshevDistance(a: Square, b: Square): Int =
             maxOf(abs(a.file - b.file), abs(a.rank - b.rank))
 
-        private fun pieceCp(type: PieceType): Int = when (type) {
+        internal fun pieceCp(type: PieceType): Int = when (type) {
             PieceType.PAWN -> 100
             PieceType.KNIGHT -> 320
             PieceType.BISHOP -> 330
@@ -163,7 +164,9 @@ class EngineBackedPersonalitySelector(
             fen = fen,
             uciHistory = emptyList(),
             profile = profile,
-            baseMoveTimeMs = computeTimeBudget(remainingTimeMs, 550L),
+            remainingTimeMs = remainingTimeMs,
+            initialFen = fen,
+            baseMoveTimeMs = 550L,
             threads = 2,
             hashMb = 32
         ).move
@@ -175,20 +178,25 @@ class EngineBackedPersonalitySelector(
         profile: PersonalityProfile,
         baseMoveTimeMs: Long = 550L,
         threads: Int = 2,
-        hashMb: Int = 32
+        hashMb: Int = 32,
+        initialFen: String = ChessBoard.INITIAL_FEN,
+        remainingTimeMs: Long? = null
     ): PersonalityDecision {
         val board = ChessBoard.fromFen(fen).getOrThrow()
         val legal = board.legalMoves()
         require(legal.isNotEmpty()) { "No hay jugadas legales en la posición actual" }
 
         // 1. Consulta opcional al repertorio de aperturas de la personalidad
-        val bookMove = trySelectOpeningBookMove(board, uciHistory, profile)
+        val bookMove = if (initialFen == ChessBoard.INITIAL_FEN &&
+            (uciHistory.isNotEmpty() || fen == initialFen)
+        ) trySelectOpeningBookMove(board, uciHistory, profile) else null
         if (bookMove != null) {
             return PersonalityDecision(
                 move = bookMove,
                 fromOpeningBook = true,
                 evaluatedCentipawns = null,
-                mateIn = null
+                mateIn = null,
+                sourceId = "book:${profile.openingBookId}"
             )
         }
 
@@ -196,19 +204,19 @@ class EngineBackedPersonalitySelector(
         val searchConfig = profile.toEngineSearchConfig(
             baseMoveTimeMs = baseMoveTimeMs,
             threads = threads,
-            hashMb = hashMb
-        )
-        val lines = engineGateway.evaluatePosition(fen, searchConfig)
-        if (lines.isEmpty()) {
-            return PersonalityDecision(legal.first(), false, null, null)
-        }
+            hashMb = hashMb,
+            remainingTimeMs = remainingTimeMs
+        ).copy(initialFen = initialFen, historyUci = uciHistory.toList())
+        val lines = engineGateway.evaluatePosition(fen, searchConfig).filter { it.move in legal }
+        check(lines.isNotEmpty()) { "El motor no proporcionó candidatas legales" }
 
         val chosenLine = selectStyledLine(board, lines, profile, random)
         return PersonalityDecision(
             move = chosenLine.move,
             fromOpeningBook = false,
             evaluatedCentipawns = chosenLine.centipawns,
-            mateIn = chosenLine.mateIn
+            mateIn = chosenLine.mateIn,
+            sourceId = chosenLine.engineId ?: engineGateway.engineId
         )
     }
 
@@ -218,38 +226,33 @@ class EngineBackedPersonalitySelector(
         profile: PersonalityProfile,
         rng: Random = random
     ): EvaluatedLine {
-        val distinct = lines.distinctBy { it.move }.sortedBy { it.pvIndex }
-        if (distinct.size == 1) return distinct.first()
+        val distinct = lines.sortedBy { it.pvIndex }.distinctBy { it.move }
+        val anchor = distinct.first()
+        if (distinct.size == 1 || (anchor.centipawns == null && anchor.mateIn == null)) return anchor
+        val scored = distinct.filter { it.centipawns != null || it.mateIn != null }
+        val safe = scored.filter { (it.mateIn ?: 0) >= 0 }.ifEmpty { scored }
+        val reference = if (anchor in safe) anchor else safe.maxBy { effectiveCp(it) }
+        if (reference.mateIn != null) return reference
 
-        // Si existe un mate forzado a favor y la personalidad no es Principiante, jugarlo directamente
-        val bestMateForUs = distinct.firstOrNull { (it.mateIn ?: 0) > 0 }
-        if (bestMateForUs != null && profile.targetElo >= 1100) {
-            return bestMateForUs
+        // Stockfish already chose a handicap move. Only consider stylistic substitutes
+        // of similar value, without sampling a second independent strength handicap.
+        val limited = reference.engineId == STOCKFISH_ID &&
+            (profile.uciEloLimit != null || profile.skillLevel < 20)
+        if (!limited && profile.targetElo >= 1100) {
+            safe.filter { (it.mateIn ?: 0) > 0 }.minByOrNull { it.mateIn!! }?.let { return it }
         }
-
-        val rawScores = distinct.map { effectiveCp(it) }
-        val topEngineCp = rawScores.max()
-
-        // Aplicar sesgo estilístico real acotado por maxStyleEvalDropCp
-        val styledCandidates = distinct.mapIndexed { idx, line ->
-            val engineCp = rawScores[idx]
-            val styleDelta = computeStyleAdjustmentCp(board, line, profile)
-            val boundedStyle = styleDelta.coerceIn(
-                -profile.maxStyleEvalDropCp.toDouble(),
-                profile.maxStyleEvalDropCp.toDouble()
-            )
-            // No permitir que el estilo convierta una jugada perdedora grave en candidata para perfiles >= 1400
-            val evalDrop = topEngineCp - engineCp
-            val allowedByStrength = profile.targetElo < 1100 || evalDrop <= (profile.maxStyleEvalDropCp * 1.4)
-            val composite = if (allowedByStrength) {
-                engineCp + boundedStyle
-            } else {
-                engineCp - 500.0
-            }
-            line to composite
+        val margin = profile.maxStyleEvalDropCp.coerceAtLeast(0).toDouble()
+        val best = safe.maxOf { effectiveCp(it) }
+        val styledCandidates = safe.filter { line ->
+            if (limited) abs(effectiveCp(reference) - effectiveCp(line)) <= minOf(30.0, margin)
+            else best - effectiveCp(line) <= margin
+        }.map { line ->
+            val bonus = computeStyleAdjustmentCp(board, line, profile).coerceIn(-margin, margin)
+            val quality = if (limited) -abs(effectiveCp(reference) - effectiveCp(line)) else effectiveCp(line)
+            line to quality + bonus
         }.sortedByDescending { it.second }
 
-        if (profile.humanNoiseCp <= 0) {
+        if (limited || profile.humanNoiseCp <= 0) {
             return styledCandidates.first().first
         }
 
@@ -296,9 +299,12 @@ class EngineBackedPersonalitySelector(
             bonus += 18.0 * aggr - 8.0 * def
         }
 
-        // Sacrificio / táctica aguda
-        if (f.leavesMovedPieceAttackedByLesserPiece) {
+        // A lower-value attacker alone does not establish a sacrifice.
+        val exchange = exchangeEvidence(board, line)
+        if (exchange == ExchangeEvidence.MATERIAL_INVESTMENT) {
             bonus += 26.0 * sac + 16.0 * tac - 30.0 * def
+        } else if (exchange == ExchangeEvidence.EVEN_TRADE) {
+            bonus += 14.0 * def + 10.0 * pos - 14.0 * aggr
         }
         if (f.isCapture) {
             bonus += 14.0 * tac + 8.0 * aggr
@@ -311,7 +317,7 @@ class EngineBackedPersonalitySelector(
         if (f.isCastling) {
             bonus += 42.0 * def + 18.0 * pos - 6.0 * aggr
         }
-        if (f.isQueenTrade) {
+        if (f.isQueenTrade && exchange == ExchangeEvidence.EVEN_TRADE) {
             bonus += 34.0 * def + 12.0 * pos - 28.0 * aggr
         }
 
@@ -360,8 +366,31 @@ class EngineBackedPersonalitySelector(
         else -> 0.0
     }
 
-    private fun computeTimeBudget(remainingTimeMs: Long?, defaultMs: Long): Long {
-        if (remainingTimeMs == null) return defaultMs
-        return (remainingTimeMs / 25L).coerceIn(150L, defaultMs.coerceAtLeast(900L))
+    internal enum class ExchangeEvidence { NONE, EVEN_TRADE, MATERIAL_INVESTMENT }
+
+    /** Short, legal PV on the contested square. A material investment is only
+     * eligible for a bonus after the independent score filter above. */
+    internal fun exchangeEvidence(board: ChessBoard, line: EvaluatedLine): ExchangeEvidence {
+        val pv = line.principalVariationUci
+        if (pv.size < 2 || pv.first() != line.move.toUci()) return ExchangeEvidence.NONE
+        val copy = board.copy()
+        var balance = 0
+        for ((i, uci) in pv.take(4).withIndex()) {
+            val move = copy.legalMoves().firstOrNull { it.toUci() == uci } ?: return ExchangeEvidence.NONE
+            val captured = copy.pieceAt(move.to)
+            if (i > 0 && (move.to != line.move.to || captured == null)) {
+                if (i == 1) return ExchangeEvidence.NONE
+                break
+            }
+            if (move.promotion != null) return ExchangeEvidence.NONE
+            val gain = if (move.isEnPassant) 100 else captured?.let { MoveStyleFeatures.pieceCp(it.type) } ?: 0
+            balance += if (i % 2 == 0) gain else -gain
+            copy.makeMove(move)
+        }
+        return when {
+            balance <= -100 -> ExchangeEvidence.MATERIAL_INVESTMENT
+            abs(balance) <= 40 -> ExchangeEvidence.EVEN_TRADE
+            else -> ExchangeEvidence.NONE
+        }
     }
 }

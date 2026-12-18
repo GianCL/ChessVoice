@@ -204,7 +204,7 @@ object BuiltInPersonalities : PersonalityCatalog {
         tacticalBias = 95,
         humanNoiseCp = 0,
         maxStyleEvalDropCp = 10,
-        multiPvBreadth = 1,
+        multiPvBreadth = 3,
         searchDepthCap = null,
         skillLevel = 20,
         uciEloLimit = null,

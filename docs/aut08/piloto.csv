@@ -1,0 +1,17 @@
+id,nombre,estado,objetivo_interno,estilo,blancas,negras_e4,negras_d4,medida_distintiva
+principiante,Lucas Soto,actual,650,Desarrollo sencillo,Italiana,Abierta,Simétrica,Desarrollo temprano
+atacante,Mateo Vega,actual,1550,Ataque al rey,Escocesa,Siciliana,Holandesa,Ataques al enroque
+defensivo,Elena Cruz,actual,1600,Profilaxis,Londres,Caro-Kann,Gambito de dama declinado,Amenazas neutralizadas
+tactico,Diego Lara,actual,1800,Cálculo abierto,Escocesa,Siciliana,Grünfeld,Precisión en secuencias forzadas
+posicional,Clara Solís,actual,1850,Maniobra,Catalana,Francesa,Nimzoindia,Mejora de movilidad
+equilibrado,Sofía Ríos,actual,1450,Clásico,Italiana,Abierta,Gambito de dama declinado,Equilibrio de desarrollo y centro
+avanzado,Andrés Mora,actual,2100,Técnica,Española,Petrov,Eslava,Conversión de ventaja
+maestro,Valeria Paz,actual,2700,Universal,Inglesa,Siciliana,Nimzoindia,Precisión en finales
+lab08_nora,Nora Alba,propuesto,650,Materialista,Escocesa,Escandinava,Simétrica,Capturas seguras
+lab08_tomas,Tomás Lago,propuesto,950,Activo,Italiana,Abierta,Holandesa,Rupturas tempranas
+lab08_elisa,Elisa Robles,propuesto,950,Sólido,Londres,Caro-Kann,Eslava,Enroque oportuno
+lab08_leo,Leo Rivas,propuesto,1550,Simplificación,Gambito de dama,Petrov,Ortodoxa,Cambios voluntarios
+lab08_ines,Inés Montes,propuesto,1600,Contragolpe,Réti,Siciliana,India de rey,Contraataques tras defender
+lab08_saul,Saúl Vidal,propuesto,2100,Gambitos,Gambito escocés,Siciliana,Benkö,Inversiones compensadas
+lab08_ada,Ada Bernal,propuesto,2300,Finalista,Catalana,Berlinesa,Eslava,Finales favorables
+lab08_bruno,Bruno Pazos,propuesto,2500,Posiciones cerradas,Inglesa,Francesa,India de rey,Rupturas preparadas

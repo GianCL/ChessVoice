@@ -162,7 +162,7 @@ object PersonalityPackCodec {
             tacticalBias = tac,
             humanNoiseCp = humanNoise,
             maxStyleEvalDropCp = maxStyleDrop,
-            multiPvBreadth = if (clampedElo >= 2500) 1 else if (clampedElo < 1000) 7 else 5,
+            multiPvBreadth = if (clampedElo >= 2500) 3 else if (clampedElo < 1000) 7 else 5,
             searchDepthCap = depthCap,
             skillLevel = skill,
             uciEloLimit = uciElo,

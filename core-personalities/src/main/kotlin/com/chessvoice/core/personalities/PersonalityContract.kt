@@ -2,6 +2,8 @@ package com.chessvoice.core.personalities
 
 import com.chessvoice.core.chess.Move
 import com.chessvoice.core.engine.EngineSearchConfig
+import com.chessvoice.core.engine.KOTLIN_ENGINE_ID
+import com.chessvoice.core.engine.STOCKFISH_ID
 import kotlinx.serialization.Serializable
 
 /**
@@ -49,13 +51,20 @@ data class PersonalityProfile(
     fun toEngineSearchConfig(
         baseMoveTimeMs: Long = 500L,
         threads: Int = 2,
-        hashMb: Int = 32
+        hashMb: Int = 32,
+        remainingTimeMs: Long? = null
     ): EngineSearchConfig {
         val scaledTime = (baseMoveTimeMs * thinkingTimeMultiplier).toLong().coerceIn(120L, 5000L)
+        // Keep a reserve even if the configured thinking time is longer than the clock.
+        val budget = remainingTimeMs?.let { left ->
+            require(left > 0) { "Tiempo agotado" }
+            val divisor = 12 + timePressureSensitivity.coerceIn(0, 100) / 5
+            (left / divisor).coerceIn(1L, scaledTime)
+        } ?: scaledTime
         return EngineSearchConfig(
             depthLimit = searchDepthCap,
-            moveTimeMs = scaledTime,
-            multiPv = multiPvBreadth.coerceIn(1, 8),
+            moveTimeMs = budget,
+            multiPv = multiPvBreadth.coerceIn(2, 8),
             threads = threads,
             hashMb = hashMb,
             skillLevel = skillLevel.coerceIn(0, 20),
@@ -68,8 +77,15 @@ data class PersonalityDecision(
     val move: Move,
     val fromOpeningBook: Boolean,
     val evaluatedCentipawns: Int?,
-    val mateIn: Int?
+    val mateIn: Int?,
+    val sourceId: String
 )
+
+fun sourceDisplayName(sourceId: String): String = when (sourceId) {
+    KOTLIN_ENGINE_ID -> "Motor local Kotlin (respaldo)"
+    STOCKFISH_ID -> "Stockfish 16"
+    else -> if (sourceId.startsWith("book:")) "Libro de aperturas" else sourceId
+}
 
 interface PersonalityCatalog {
     fun allPersonalities(): List<PersonalityProfile>

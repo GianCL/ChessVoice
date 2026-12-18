@@ -8,6 +8,9 @@ import com.chessvoice.core.engine.EngineSearchConfig
 import com.chessvoice.core.engine.EvaluatedLine
 import com.chessvoice.core.engine.LocalAlphaBetaEngine
 import com.chessvoice.core.engine.UciProtocolCodec
+import com.chessvoice.core.engine.STOCKFISH_ID
+import com.chessvoice.core.engine.UciSearch
+import com.chessvoice.core.engine.positionCommand
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -29,7 +32,8 @@ data class EngineRuntimeDiagnostics(
     val engineIdName: String,
     val binaryFound: Boolean,
     val binaryPath: String?,
-    val fallbackReason: String?
+    val fallbackReason: String?,
+    val nnueNetwork: String? = null
 )
 
 /**
@@ -69,6 +73,9 @@ class StockfishAndroidEngineGateway(
     var lastErrorMessage: String? = null
         private set
 
+    @Volatile
+    private var verifiedNetwork: String? = null
+
     private var lastThreads = -1
     private var lastHashMb = -1
     private var lastSkill = -1
@@ -76,7 +83,7 @@ class StockfishAndroidEngineGateway(
     private var lastMultiPv = -1
 
     override val engineId: String
-        get() = if (!stockfishUnavailable && stockfishReady) "stockfish-nnue-uci" else fallbackEngine.engineId
+        get() = if (!stockfishUnavailable && stockfishReady) STOCKFISH_ID else fallbackEngine.engineId
 
     override val engineDisplayName: String
         get() = when {
@@ -126,10 +133,11 @@ class StockfishAndroidEngineGateway(
         return EngineRuntimeDiagnostics(
             isStockfishActive = !stockfishUnavailable && stockfishReady,
             verifiedByUciHandshake = stockfishReady,
-            engineIdName = detectedUciName ?: engineDisplayName,
+            engineIdName = if (isUsingStockfish) detectedUciName ?: engineDisplayName else engineDisplayName,
             binaryFound = bin != null,
             binaryPath = bin?.absolutePath,
-            fallbackReason = if (stockfishUnavailable) lastErrorMessage else null
+            fallbackReason = lastErrorMessage,
+            nnueNetwork = verifiedNetwork
         )
     }
 
@@ -139,6 +147,7 @@ class StockfishAndroidEngineGateway(
             val legal = board.legalMoves()
             if (legal.isEmpty()) return@withContext emptyList()
 
+            val position = config.positionCommand(fen)
             if (stockfishUnavailable) {
                 return@withContext fallbackEngine.evaluatePosition(fen, config)
             }
@@ -181,7 +190,7 @@ class StockfishAndroidEngineGateway(
                     }
 
                     waitForReadyLocked()
-                    sendCommandLocked("position fen $fen")
+                    sendCommandLocked(position)
 
                     val goCmd = UciProtocolCodec.buildGoCommand(config)
                     sendCommandLocked(goCmd)
@@ -199,16 +208,14 @@ class StockfishAndroidEngineGateway(
                         }
                     }, maxWaitMs, TimeUnit.MILLISECONDS)
 
-                    val latestPerPv = LinkedHashMap<Int, EvaluatedLine>()
+                    val search = UciSearch(board)
                     var bestMoveUci: String? = null
 
                     while (true) {
                         val line = reader?.readLine()
                             ?: throw IllegalStateException("Proceso Stockfish finalizado inesperadamente")
                         if (line.startsWith("info ")) {
-                            UciProtocolCodec.parseInfoLine(board, line)?.let { parsed ->
-                                latestPerPv[parsed.pvIndex] = parsed
-                            }
+                            search.accept(line)
                         } else if (line.startsWith("bestmove ")) {
                             bestMoveUci = UciProtocolCodec.parseBestMoveUci(line)
                             break
@@ -221,39 +228,9 @@ class StockfishAndroidEngineGateway(
                         throw IllegalStateException("Stockfish no devolvió bestmove válido")
                     }
 
-                    val bestMove = legal.firstOrNull { it.toUci() == bestMoveUci }
-                        ?: return@withLock fallbackEngine.evaluatePosition(fen, config)
-
-                    if (latestPerPv.isEmpty()) {
-                        listOf(
-                            EvaluatedLine(
-                                pvIndex = 1,
-                                move = bestMove,
-                                centipawns = null,
-                                mateIn = null,
-                                principalVariationUci = listOf(bestMove.toUci())
-                            )
-                        )
-                    } else {
-                        val sorted = latestPerPv.values.sortedBy { it.pvIndex }
-                        if (sorted.first().move == bestMove) {
-                            sorted
-                        } else {
-                            val existingMatch = sorted.firstOrNull { it.move == bestMove }
-                            if (existingMatch != null) {
-                                listOf(existingMatch.copy(pvIndex = 1)) +
-                                    sorted.filter { it.move != bestMove }.mapIndexed { i, l -> l.copy(pvIndex = i + 2) }
-                            } else {
-                                listOf(
-                                    sorted.first().copy(
-                                        pvIndex = 1,
-                                        move = bestMove,
-                                        principalVariationUci = listOf(bestMove.toUci())
-                                    )
-                                ) + sorted.mapIndexed { i, l -> l.copy(pvIndex = i + 2) }
-                            }
-                        }
-                    }
+                    val result = search.finish(bestMoveUci)
+                    search.nnueNetwork?.let { verifiedNetwork = it }
+                    result
                 } catch (e: CancellationException) {
                     watchdogTask?.cancel(false)
                     runCatching { sendStopAsync() }
@@ -393,6 +370,8 @@ class StockfishAndroidEngineGateway(
 
     private fun destroyProcessLocked() {
         stockfishReady = false
+        verifiedNetwork = null
+        detectedUciName = null
         runCatching {
             writer?.write("quit\n")
             writer?.flush()
