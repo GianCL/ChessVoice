@@ -1,5 +1,7 @@
 package com.chessvoice.app.ui.components
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -7,8 +9,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -17,11 +21,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.outlined.SportsEsports
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -30,10 +42,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -45,7 +61,8 @@ import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.core.personalities.PersonalityProfile
 import com.chessvoice.core.voice.VoicePipelineState
 
-fun portraitResForPersonality(personalityId: String): Int? = when (personalityId) {
+@DrawableRes
+fun personalityPortraitRes(personalityId: String): Int = when (personalityId) {
     "principiante" -> R.drawable.portrait_principiante
     "equilibrado" -> R.drawable.portrait_equilibrado
     "atacante" -> R.drawable.portrait_atacante
@@ -54,195 +71,83 @@ fun portraitResForPersonality(personalityId: String): Int? = when (personalityId
     "posicional" -> R.drawable.portrait_posicional
     "avanzado" -> R.drawable.portrait_avanzado
     "maestro" -> R.drawable.portrait_maestro
-    else -> null
+    else -> R.drawable.portrait_equilibrado
 }
 
 @Composable
 fun OpponentPortrait(
     profile: PersonalityProfile,
+    modifier: Modifier = Modifier,
     size: Dp = 48.dp,
     circular: Boolean = false,
     showOnlineDot: Boolean = false,
-    highlighted: Boolean = false,
-    modifier: Modifier = Modifier
+    highlighted: Boolean = false
 ) {
-    val shape = if (circular) CircleShape else RoundedCornerShape(14.dp)
-    val borderColor = if (highlighted) ChessVoiceColors.AccentGold else ChessVoiceColors.Divider
-    val resId = portraitResForPersonality(profile.id)
-
+    val shape = if (circular) CircleShape else RoundedCornerShape(10.dp)
+    val borderColor = if (highlighted) ChessVoiceColors.AccentBlue else ChessVoiceColors.Divider
     Box(modifier = modifier.size(size)) {
-        if (resId != null) {
-            Image(
-                painter = painterResource(id = resId),
-                contentDescription = profile.personaName,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .matchParentSize()
-                    .clip(shape)
-                    .border(if (highlighted) 2.dp else 1.dp, borderColor, shape)
-            )
-        } else {
-            // Respaldo limpio por iniciales para futuras personalidades (hasta 200)
-            val initials = profile.personaName
-                .split(" ")
-                .filter { it.isNotBlank() }
-                .take(2)
-                .joinToString("") { it.first().uppercase() }
-                .ifBlank { profile.displayName.take(2).uppercase() }
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .clip(shape)
-                    .background(ChessVoiceColors.SurfaceHighlight)
-                    .border(if (highlighted) 2.dp else 1.dp, borderColor, shape),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = initials,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = ChessVoiceColors.AccentGold,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
+        Image(
+            painter = painterResource(id = personalityPortraitRes(profile.id)),
+            contentDescription = profile.personaName,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(shape)
+                .border(if (highlighted) 1.5.dp else 1.dp, borderColor, shape)
+        )
         if (showOnlineDot) {
             Box(
                 modifier = Modifier
-                    .size(11.dp)
                     .align(Alignment.BottomEnd)
+                    .size((size.value * 0.24f).dp.coerceIn(9.dp, 13.dp))
                     .clip(CircleShape)
                     .background(ChessVoiceColors.AccentEmerald)
-                    .border(1.5.dp, ChessVoiceColors.Background, CircleShape)
+                    .border(1.5.dp, ChessVoiceColors.Surface, CircleShape)
             )
         }
     }
 }
 
+/**
+ * Emblema compacto de Chess Voice (caballo vectorial Cburnett + onda de voz discreta).
+ */
 @Composable
 fun ChessVoiceLogoMark(
-    size: Dp = 48.dp,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    size: Dp = 36.dp
 ) {
+    val surface = ChessVoiceColors.Surface
+    val divider = ChessVoiceColors.Divider
+    val waveColor = ChessVoiceColors.AccentBlue
     Box(
         modifier = modifier
             .size(size)
-            .clip(RoundedCornerShape(14.dp))
-            .background(ChessVoiceColors.SurfaceElevated)
-            .border(1.2.dp, ChessVoiceColors.AccentGold, RoundedCornerShape(14.dp)),
+            .clip(RoundedCornerShape(10.dp))
+            .background(surface)
+            .border(1.dp, divider, RoundedCornerShape(10.dp)),
         contentAlignment = Alignment.Center
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.padding(horizontal = 4.dp)
         ) {
             Image(
                 painter = painterResource(id = R.drawable.piece_wn),
                 contentDescription = "Chess Voice",
                 modifier = Modifier.size(size * 0.56f)
             )
-            Icon(
-                imageVector = Icons.Default.GraphicEq,
-                contentDescription = null,
-                tint = ChessVoiceColors.AccentEmerald,
-                modifier = Modifier.size(size * 0.34f)
-            )
-        }
-    }
-}
-
-enum class VoiceVisualState(val label: String) {
-    LISTENING("Escuchando"),
-    THINKING("Pensando"),
-    SPEAKING("Hablando"),
-    DISABLED("Desactivado")
-}
-
-fun resolveVoiceVisualState(
-    pipelineState: VoicePipelineState,
-    engineThinking: Boolean
-): VoiceVisualState = when {
-    pipelineState == VoicePipelineState.LISTENING_USER -> VoiceVisualState.LISTENING
-    pipelineState == VoicePipelineState.SPEAKING_TTS -> VoiceVisualState.SPEAKING
-    engineThinking -> VoiceVisualState.THINKING
-    else -> VoiceVisualState.DISABLED
-}
-
-@Composable
-fun Voice4StatePillRow(
-    activeState: VoiceVisualState,
-    transcriptText: String,
-    compact2x2: Boolean = false,
-    modifier: Modifier = Modifier
-) {
-    val activeColor = when (activeState) {
-        VoiceVisualState.LISTENING -> ChessVoiceColors.AccentEmerald
-        VoiceVisualState.THINKING -> ChessVoiceColors.AccentGold
-        VoiceVisualState.SPEAKING -> ChessVoiceColors.AccentCyan
-        VoiceVisualState.DISABLED -> ChessVoiceColors.TextSecondary
-    }
-
-    Surface(
-        color = ChessVoiceColors.Surface,
-        shape = RoundedCornerShape(14.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .border(1.dp, activeColor.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
-    ) {
-        if (compact2x2) {
-            Column(
-                modifier = Modifier.padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    StateChipCell(VoiceVisualState.LISTENING, activeState == VoiceVisualState.LISTENING, ChessVoiceColors.AccentEmerald, Modifier.weight(1f))
-                    StateChipCell(VoiceVisualState.THINKING, activeState == VoiceVisualState.THINKING, ChessVoiceColors.AccentGold, Modifier.weight(1f))
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    StateChipCell(VoiceVisualState.SPEAKING, activeState == VoiceVisualState.SPEAKING, ChessVoiceColors.AccentCyan, Modifier.weight(1f))
-                    StateChipCell(VoiceVisualState.DISABLED, activeState == VoiceVisualState.DISABLED, ChessVoiceColors.TextSecondary, Modifier.weight(1f))
-                }
-            }
-        } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                // 4 indicadores de estado diferenciados por color
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    StateDot(ChessVoiceColors.AccentEmerald, activeState == VoiceVisualState.LISTENING)
-                    StateDot(ChessVoiceColors.AccentGold, activeState == VoiceVisualState.THINKING)
-                    StateDot(ChessVoiceColors.AccentCyan, activeState == VoiceVisualState.SPEAKING)
-                    StateDot(ChessVoiceColors.TextSecondary, activeState == VoiceVisualState.DISABLED)
-                }
-                Icon(
-                    imageVector = Icons.Default.GraphicEq,
-                    contentDescription = null,
-                    tint = activeColor,
-                    modifier = Modifier.size(16.dp)
-                )
-                Text(
-                    text = activeState.label,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = activeColor,
-                    fontWeight = FontWeight.Bold
-                )
-                if (transcriptText.isNotBlank()) {
-                    Text(
-                        text = "· $transcriptText",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ChessVoiceColors.TextPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+            Spacer(modifier = Modifier.width(1.dp))
+            Canvas(modifier = Modifier.size(width = size * 0.22f, height = size * 0.44f)) {
+                val barW = this.size.width / 5f
+                val heights = floatArrayOf(0.45f, 0.95f, 0.62f)
+                heights.forEachIndexed { idx, frac ->
+                    val h = this.size.height * frac
+                    drawRoundRect(
+                        color = waveColor,
+                        topLeft = Offset(idx * barW * 1.7f, (this.size.height - h) / 2f),
+                        size = Size(barW, h),
+                        cornerRadius = CornerRadius(barW, barW)
                     )
                 }
             }
@@ -250,129 +155,363 @@ fun Voice4StatePillRow(
     }
 }
 
+/**
+ * Título de sección compacto estilo Lichess Mobile.
+ */
 @Composable
-private fun StateDot(color: Color, active: Boolean) {
-    Box(
-        modifier = Modifier
-            .size(if (active) 8.dp else 6.dp)
-            .clip(CircleShape)
-            .background(if (active) color else color.copy(alpha = 0.30f))
-    )
+fun LichessSectionHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    trailingActionLabel: String? = null,
+    onTrailingClick: (() -> Unit)? = null
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = ChessVoiceColors.TextPrimary
+        )
+        if (trailingActionLabel != null && onTrailingClick != null) {
+            Text(
+                text = trailingActionLabel,
+                style = MaterialTheme.typography.labelMedium,
+                color = ChessVoiceColors.AccentBlue,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable(onClick = onTrailingClick)
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
+            )
+        }
+    }
+}
+
+/**
+ * Contenedor agrupado estilo `ListSection` de Lichess Mobile:
+ * fondo mate oscuro `#1F2830` (o blanco en tema claro), esquinas `12.dp`, sin bordes estridentes.
+ */
+@Composable
+fun LichessListSection(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Surface(
+        color = ChessVoiceColors.Surface,
+        shape = RoundedCornerShape(12.dp),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.fillMaxWidth(), content = content)
+    }
 }
 
 @Composable
-private fun StateChipCell(
-    state: VoiceVisualState,
-    active: Boolean,
-    accent: Color,
-    modifier: Modifier = Modifier
+fun LichessInsetDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(start = 52.dp),
+        thickness = 0.75.dp,
+        color = ChessVoiceColors.Divider.copy(alpha = 0.7f)
+    )
+}
+
+/**
+ * Fila limpia estilo Lichess Mobile: icono discreto a la izquierda (sin cajas recargadas),
+ * título claro + subtítulo sutil opcional + indicador derecho opcional.
+ */
+@Composable
+fun LichessListRow(
+    title: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    iconTint: Color = ChessVoiceColors.AccentBlue,
+    trailingText: String? = null,
+    showChevron: Boolean = false
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = iconTint,
+            modifier = Modifier.size(22.dp)
+        )
+        Spacer(modifier = Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = ChessVoiceColors.TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ChessVoiceColors.TextSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        if (!trailingText.isNullOrBlank()) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = trailingText,
+                style = MaterialTheme.typography.labelMedium,
+                fontFamily = FontFamily.Monospace,
+                color = ChessVoiceColors.TextSecondary
+            )
+        }
+        if (showChevron) {
+            Spacer(modifier = Modifier.width(4.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = ChessVoiceColors.TextSecondary.copy(alpha = 0.75f),
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+/**
+ * Mosaico cuadrado compacto de métrica real (estilo fila superior de Lichess Mobile).
+ */
+@Composable
+fun LichessStatTile(
+    label: String,
+    value: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    iconTint: Color = ChessVoiceColors.TextSecondary,
+    valueColor: Color = ChessVoiceColors.TextPrimary,
+    onClick: (() -> Unit)? = null
 ) {
     Surface(
-        color = if (active) accent.copy(alpha = 0.18f) else Color.Transparent,
+        color = ChessVoiceColors.Surface,
         shape = RoundedCornerShape(10.dp),
-        modifier = modifier.then(
-            if (active) Modifier.border(1.dp, accent, RoundedCornerShape(10.dp)) else Modifier
-        )
+        modifier = modifier
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+        Column(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(7.dp)
-                    .clip(CircleShape)
-                    .background(if (active) accent else accent.copy(alpha = 0.45f))
-            )
-            Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = state.label,
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = ChessVoiceColors.TextSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(20.dp)
+            )
+            Text(
+                text = value,
                 style = MaterialTheme.typography.labelMedium,
-                color = if (active) accent else ChessVoiceColors.TextSecondary,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                color = valueColor,
                 maxLines = 1
             )
         }
     }
 }
 
+/**
+ * Los 4 estados explícitos de voz para entrenamiento con tablero digital o físico:
+ * Escuchando / Pensando / Hablando / Desactivado.
+ */
+enum class VoiceDisplayPhase(val label: String) {
+    LISTENING("Escuchando"),
+    THINKING("Pensando"),
+    SPEAKING("Hablando"),
+    DISABLED("Desactivado")
+}
+
+fun resolveVoiceDisplayPhase(
+    pipelineState: VoicePipelineState,
+    engineThinking: Boolean
+): VoiceDisplayPhase = when {
+    pipelineState == VoicePipelineState.LISTENING_USER -> VoiceDisplayPhase.LISTENING
+    pipelineState == VoicePipelineState.SPEAKING_TTS ||
+        pipelineState == VoicePipelineState.ECHO_GUARD_COOLDOWN -> VoiceDisplayPhase.SPEAKING
+    engineThinking -> VoiceDisplayPhase.THINKING
+    else -> VoiceDisplayPhase.DISABLED
+}
+
+@Composable
+fun Voice4StatePillRow(
+    phase: VoiceDisplayPhase,
+    detailText: String,
+    modifier: Modifier = Modifier
+) {
+    val activeColor = when (phase) {
+        VoiceDisplayPhase.LISTENING -> ChessVoiceColors.AccentEmerald
+        VoiceDisplayPhase.THINKING -> ChessVoiceColors.AccentGold
+        VoiceDisplayPhase.SPEAKING -> ChessVoiceColors.AccentCyan
+        VoiceDisplayPhase.DISABLED -> ChessVoiceColors.TextSecondary
+    }
+    Surface(
+        color = ChessVoiceColors.Surface,
+        shape = RoundedCornerShape(10.dp),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            VoicePhaseDot(VoiceDisplayPhase.LISTENING, phase == VoiceDisplayPhase.LISTENING, ChessVoiceColors.AccentEmerald)
+            VoicePhaseDot(VoiceDisplayPhase.THINKING, phase == VoiceDisplayPhase.THINKING, ChessVoiceColors.AccentGold)
+            VoicePhaseDot(VoiceDisplayPhase.SPEAKING, phase == VoiceDisplayPhase.SPEAKING, ChessVoiceColors.AccentCyan)
+            VoicePhaseDot(VoiceDisplayPhase.DISABLED, phase == VoiceDisplayPhase.DISABLED, ChessVoiceColors.TextSecondary)
+            Spacer(modifier = Modifier.width(2.dp))
+            Icon(
+                imageVector = Icons.Default.GraphicEq,
+                contentDescription = null,
+                tint = activeColor,
+                modifier = Modifier.size(15.dp)
+            )
+            Text(
+                text = phase.label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = activeColor
+            )
+            if (detailText.isNotBlank()) {
+                Text(
+                    text = "· $detailText",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ChessVoiceColors.TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun VoicePhaseDot(
+    target: VoiceDisplayPhase,
+    active: Boolean,
+    color: Color
+) {
+    Box(
+        modifier = Modifier
+            .size(if (active) 8.dp else 5.dp)
+            .clip(CircleShape)
+            .background(if (active) color else color.copy(alpha = 0.25f))
+    )
+}
+
+/**
+ * Barra de navegación inferior de 5 secciones estilo Lichess Mobile:
+ * Inicio · Ejercicios · Aprender · Jugar · Más
+ */
 @Composable
 fun ChessVoiceBottomNavBar(
     currentScreen: AppScreen,
     onNavigate: (AppScreen) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        color = ChessVoiceColors.Surface,
-        modifier = modifier
-            .fillMaxWidth()
-            .border(width = 1.dp, color = ChessVoiceColors.Divider)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            BottomNavTab(
-                label = "Inicio",
-                icon = Icons.Default.Home,
-                selected = currentScreen == AppScreen.MENU,
-                onClick = { onNavigate(AppScreen.MENU) },
-                modifier = Modifier.weight(1f)
-            )
-            BottomNavTab(
-                label = "Oponentes",
-                icon = Icons.Default.Group,
-                selected = currentScreen == AppScreen.OPPONENTS,
-                onClick = { onNavigate(AppScreen.OPPONENTS) },
-                modifier = Modifier.weight(1f)
-            )
-            BottomNavTab(
-                label = "Historial",
-                icon = Icons.Default.History,
-                selected = currentScreen == AppScreen.HISTORY || currentScreen == AppScreen.STATS,
-                onClick = { onNavigate(AppScreen.HISTORY) },
-                modifier = Modifier.weight(1f)
-            )
-            BottomNavTab(
-                label = "Ajustes",
-                icon = Icons.Default.Settings,
-                selected = currentScreen == AppScreen.SETTINGS,
-                onClick = { onNavigate(AppScreen.SETTINGS) },
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
+    data class NavTab(
+        val screen: AppScreen,
+        val label: String,
+        val selectedIcon: ImageVector,
+        val unselectedIcon: ImageVector,
+        val isActive: (AppScreen) -> Boolean
+    )
 
-@Composable
-private fun BottomNavTab(
-    label: String,
-    icon: ImageVector,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val bg = if (selected) ChessVoiceColors.AccentGoldSoft else Color.Transparent
-    val fg = if (selected) ChessVoiceColors.AccentGold else ChessVoiceColors.TextSecondary
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(bg)
-            .clickable { onClick() }
-            .padding(vertical = 6.dp)
+    val tabs = listOf(
+        NavTab(AppScreen.MENU, "Inicio", Icons.Filled.Home, Icons.Outlined.Home) { it == AppScreen.MENU },
+        NavTab(AppScreen.TACTICS_HUB, "Ejercicios", Icons.Filled.Extension, Icons.Outlined.Extension) {
+            it == AppScreen.TACTICS_HUB || it == AppScreen.TACTICS
+        },
+        NavTab(AppScreen.LEARN, "Aprender", Icons.Filled.School, Icons.Outlined.School) {
+            it == AppScreen.LEARN || it == AppScreen.COORDINATES
+        },
+        NavTab(AppScreen.MATCH_SETUP, "Jugar", Icons.Filled.SportsEsports, Icons.Outlined.SportsEsports) {
+            it == AppScreen.MATCH_SETUP || it == AppScreen.OPPONENTS
+        },
+        NavTab(AppScreen.MORE, "Más", Icons.Filled.Menu, Icons.Outlined.Menu) {
+            it == AppScreen.MORE || it == AppScreen.HISTORY || it == AppScreen.STATS || it == AppScreen.SETTINGS
+        }
+    )
+
+    Surface(
+        color = ChessVoiceColors.NavBarBackground,
+        tonalElevation = 0.dp,
+        modifier = modifier.fillMaxWidth()
     ) {
-        Icon(icon, contentDescription = label, tint = fg, modifier = Modifier.size(21.dp))
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = label,
-            fontSize = 11.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = fg,
-            maxLines = 1
-        )
+        Column(modifier = Modifier.fillMaxWidth()) {
+            HorizontalDivider(thickness = 0.75.dp, color = ChessVoiceColors.Divider.copy(alpha = 0.75f))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceAround,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                for (tab in tabs) {
+                    val active = tab.isActive(currentScreen)
+                    val contentColor = if (active) ChessVoiceColors.TextPrimary else ChessVoiceColors.TextSecondary
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { onNavigate(tab.screen) }
+                            .padding(vertical = 3.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (active) ChessVoiceColors.NavIndicator else Color.Transparent)
+                                .padding(horizontal = 14.dp, vertical = 3.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (active) tab.selectedIcon else tab.unselectedIcon,
+                                contentDescription = tab.label,
+                                tint = contentColor,
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
+                        Text(
+                            text = tab.label,
+                            fontSize = 11.sp,
+                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                            color = contentColor,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
     }
 }

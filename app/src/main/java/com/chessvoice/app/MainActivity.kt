@@ -16,20 +16,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
-import com.chessvoice.core.data.AppThemeMode
 import com.chessvoice.app.ui.AppScreen
 import com.chessvoice.app.ui.ChessVoiceController
+import com.chessvoice.app.ui.screens.CoordinatesTrainerScreen
 import com.chessvoice.app.ui.screens.GameScreen
 import com.chessvoice.app.ui.screens.HistoryAnalysisScreen
+import com.chessvoice.app.ui.screens.LearnScreen
 import com.chessvoice.app.ui.screens.MainMenuScreen
 import com.chessvoice.app.ui.screens.MatchSetupScreen
+import com.chessvoice.app.ui.screens.MoreScreen
 import com.chessvoice.app.ui.screens.OpponentsScreen
 import com.chessvoice.app.ui.screens.PhysicalBoardScreen
 import com.chessvoice.app.ui.screens.SettingsScreen
 import com.chessvoice.app.ui.screens.StatsScreen
+import com.chessvoice.app.ui.screens.TacticsHubScreen
 import com.chessvoice.app.ui.screens.TacticsScreen
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.app.ui.theme.ChessVoiceTheme
+import com.chessvoice.core.data.AppThemeMode
 
 class MainActivity : ComponentActivity() {
 
@@ -69,165 +73,219 @@ class MainActivity : ComponentActivity() {
                             .fillMaxSize()
                             .safeDrawingPadding()
                     ) {
-                    val screen by controller.screen.collectAsState()
-                    val gameState by controller.gameState.collectAsState()
-                    val tacticsState by controller.tacticsState.collectAsState()
-                    val voiceState by controller.voiceState.collectAsState()
-                    val savedGames by controller.savedGames.collectAsState()
-                    val stats by controller.stats.collectAsState()
-                    val setupConfig by controller.setupConfig.collectAsState()
-                    val analysisState by controller.analysisState.collectAsState()
-                    val updaterState by controller.updaterState.collectAsState()
-                    val engineDiagnostics by controller.engineDiagnostics.collectAsState()
+                        val screen by controller.screen.collectAsState()
+                        val gameState by controller.gameState.collectAsState()
+                        val tacticsState by controller.tacticsState.collectAsState()
+                        val coordinatesState by controller.coordinatesState.collectAsState()
+                        val voiceState by controller.voiceState.collectAsState()
+                        val savedGames by controller.savedGames.collectAsState()
+                        val stats by controller.stats.collectAsState()
+                        val setupConfig by controller.setupConfig.collectAsState()
+                        val analysisState by controller.analysisState.collectAsState()
+                        val updaterState by controller.updaterState.collectAsState()
+                        val engineDiagnostics by controller.engineDiagnostics.collectAsState()
 
-                    val handleMicClick: () -> Unit = {
-                        if (controller.voiceBridge.hasRecordAudioPermission()) {
-                            controller.onMicButtonPressed()
-                        } else {
-                            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                        val handleMicClick: () -> Unit = {
+                            if (controller.voiceBridge.hasRecordAudioPermission()) {
+                                controller.onMicButtonPressed()
+                            } else {
+                                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                            }
                         }
-                    }
 
-                    val handleToggleContinuous: () -> Unit = {
-                        if (!controller.voiceBridge.hasRecordAudioPermission()) {
-                            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                        } else {
-                            controller.toggleContinuousVoiceMode()
+                        val handleToggleContinuous: () -> Unit = {
+                            if (!controller.voiceBridge.hasRecordAudioPermission()) {
+                                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                            } else {
+                                controller.toggleContinuousVoiceMode()
+                            }
                         }
-                    }
 
-                    when (screen) {
-                        AppScreen.MENU -> MainMenuScreen(
-                            gameState = gameState,
-                            tacticsState = tacticsState,
-                            voiceState = voiceState,
-                            engineDiagnostics = engineDiagnostics,
-                            stats = stats,
-                            savedGames = savedGames,
-                            themeMode = preferences.themeMode,
-                            onToggleTheme = { controller.toggleThemeMode() },
-                            onResumeActiveGame = { controller.resumeActiveGame() },
-                            onOpenPlaySetup = { controller.openMatchSetup(physicalBoardMode = false) },
-                            onOpenPhysicalBoardSetup = { controller.openMatchSetup(physicalBoardMode = true) },
-                            onOpenTactics = { controller.navigateTo(AppScreen.TACTICS) },
-                            onOpenStats = { controller.navigateTo(AppScreen.STATS) },
-                            onNavigateTab = { controller.navigateTo(it) }
-                        )
+                        when (screen) {
+                            AppScreen.MENU -> MainMenuScreen(
+                                gameState = gameState,
+                                tacticsState = tacticsState,
+                                voiceState = voiceState,
+                                engineDiagnostics = engineDiagnostics,
+                                stats = stats,
+                                savedGames = savedGames,
+                                themeMode = preferences.themeMode,
+                                onToggleTheme = { controller.toggleThemeMode() },
+                                onResumeActiveGame = { controller.resumeActiveGame() },
+                                onOpenPlaySetup = { controller.openMatchSetup(physicalBoardMode = false) },
+                                onOpenPhysicalBoardSetup = { controller.openMatchSetup(physicalBoardMode = true) },
+                                onOpenTactics = { controller.navigateTo(AppScreen.TACTICS_HUB) },
+                                onOpenCoordinates = { controller.navigateTo(AppScreen.COORDINATES) },
+                                onOpenStats = { controller.navigateTo(AppScreen.STATS) },
+                                onOpenHistory = { controller.navigateTo(AppScreen.HISTORY) },
+                                onNavigateTab = { controller.navigateTo(it) }
+                            )
 
-                        AppScreen.OPPONENTS -> OpponentsScreen(
-                            selectedPersonalityId = setupConfig.personalityId,
-                            onBack = { controller.navigateTo(AppScreen.MENU) },
-                            onSelectOpponent = { controller.selectOpponentAndOpenSetup(it) },
-                            onNavigateTab = { controller.navigateTo(it) }
-                        )
+                            AppScreen.TACTICS_HUB -> TacticsHubScreen(
+                                tacticsState = tacticsState,
+                                preferences = preferences,
+                                onOpenDifficulty = { diff ->
+                                    controller.selectTacticsDifficulty(diff)
+                                    controller.navigateTo(AppScreen.TACTICS)
+                                },
+                                onOpenPuzzleById = { controller.openTacticsPuzzleById(it) },
+                                onOpenStats = { controller.navigateTo(AppScreen.STATS) },
+                                onNavigateTab = { controller.navigateTo(it) }
+                            )
 
-                        AppScreen.MATCH_SETUP -> MatchSetupScreen(
-                            config = setupConfig,
-                            engineDisplayName = controller.engineGateway.engineDisplayName,
-                            onBack = { controller.navigateTo(AppScreen.MENU) },
-                            onChangeOpponent = { controller.navigateTo(AppScreen.OPPONENTS) },
-                            onUpdateConfig = { controller.updateSetupConfig(it) },
-                            onStartMatch = { controller.startNewGame(it) }
-                        )
+                            AppScreen.LEARN -> LearnScreen(
+                                onOpenCoordinates = { controller.navigateTo(AppScreen.COORDINATES) },
+                                onOpenPhysicalBoard = { controller.openMatchSetup(physicalBoardMode = true) },
+                                onOpenAnalysis = { controller.navigateTo(AppScreen.HISTORY) },
+                                onOpenOpponents = { controller.navigateTo(AppScreen.OPPONENTS) },
+                                onSelectOpponentForStudy = { controller.selectOpponentAndOpenSetup(it) },
+                                onNavigateTab = { controller.navigateTo(it) }
+                            )
 
-                        AppScreen.GAME -> GameScreen(
-                            gameState = gameState,
-                            clockStateFlow = controller.clockState,
-                            voiceState = voiceState,
-                            preferences = preferences,
-                            onBack = { controller.navigateTo(AppScreen.MENU) },
-                            onOpenPhysicalMode = { controller.navigateTo(AppScreen.PHYSICAL_BOARD) },
-                            onOpenNewSetup = { controller.openMatchSetup(physicalBoardMode = false) },
-                            onSquareClick = { controller.onGameSquareClicked(it) },
-                            onPromotionSelected = { controller.onGamePromotionSelected(it) },
-                            onDismissPromotion = { controller.dismissGamePromotion() },
-                            onResolveAmbiguous = { controller.resolveAmbiguousMove(it) },
-                            onMicClick = handleMicClick,
-                            onToggleContinuousVoice = handleToggleContinuous,
-                            onRepeatLastMove = { controller.repeatLastSpokenMove() },
-                            onUndo = { controller.undoLastMoveInGame() },
-                            onFlipBoard = { controller.toggleBoardFlip() },
-                            onSaveGame = { controller.saveCurrentGameToLibrary(it) },
-                            onHint = { controller.requestGameHint() },
-                            onUpdateVoiceQuickSettings = { ttsOn, rate ->
-                                controller.updatePreferences {
-                                    it.copy(ttsEnabled = ttsOn, ttsSpeechRate = rate)
-                                }
-                            },
-                            pgnProvider = { controller.getCurrentGamePgn() }
-                        )
+                            AppScreen.COORDINATES -> CoordinatesTrainerScreen(
+                                state = coordinatesState,
+                                voiceState = voiceState,
+                                preferences = preferences,
+                                onBack = { controller.navigateTo(AppScreen.LEARN) },
+                                onSquareClick = { controller.onCoordinatesSquareClicked(it) },
+                                onToggleSide = { controller.toggleCoordinatesSide() },
+                                onReset = { controller.resetCoordinatesSession() },
+                                onSpeakTarget = { controller.speakCurrentCoordinateTarget() },
+                                onMicClick = handleMicClick
+                            )
 
-                        AppScreen.PHYSICAL_BOARD -> PhysicalBoardScreen(
-                            gameState = gameState,
-                            clockStateFlow = controller.clockState,
-                            voiceState = voiceState,
-                            preferences = preferences,
-                            onBack = { controller.navigateTo(AppScreen.MENU) },
-                            onSwitchToDigitalBoard = { controller.navigateTo(AppScreen.GAME) },
-                            onMicClick = handleMicClick,
-                            onToggleContinuousVoice = handleToggleContinuous,
-                            onRepeatLastMove = { controller.repeatLastSpokenMove() },
-                            onUndo = { controller.undoLastMoveInGame() },
-                            onHint = { controller.requestGameHint() },
-                            onPauseVoice = { controller.pauseVoiceExplicitly() },
-                            onSquareClick = { controller.onGameSquareClicked(it) }
-                        )
+                            AppScreen.OPPONENTS -> OpponentsScreen(
+                                selectedPersonalityId = setupConfig.personalityId,
+                                onBack = { controller.navigateTo(AppScreen.MATCH_SETUP) },
+                                onSelectOpponent = { controller.selectOpponentAndOpenSetup(it) },
+                                onNavigateTab = { controller.navigateTo(it) }
+                            )
 
-                        AppScreen.TACTICS -> TacticsScreen(
-                            tacticsState = tacticsState,
-                            voiceState = voiceState,
-                            preferences = preferences,
-                            onBack = { controller.navigateTo(AppScreen.MENU) },
-                            onSelectDifficulty = { controller.selectTacticsDifficulty(it) },
-                            onSquareClick = { controller.onTacticsSquareClicked(it) },
-                            onPromotionSelected = { controller.onTacticsPromotionSelected(it) },
-                            onDismissPromotion = { controller.dismissTacticsPromotion() },
-                            onMicClick = handleMicClick,
-                            onHintClick = { controller.requestTacticsHint() },
-                            onRepeatClick = { controller.repeatTacticsInstruction() },
-                            onResetClick = { controller.resetCurrentTacticsPuzzle() },
-                            onNextClick = { controller.nextTacticsPuzzle() }
-                        )
+                            AppScreen.MATCH_SETUP -> MatchSetupScreen(
+                                config = setupConfig,
+                                engineDisplayName = controller.engineGateway.engineDisplayName,
+                                onChangeOpponent = { controller.navigateTo(AppScreen.OPPONENTS) },
+                                onUpdateConfig = { controller.updateSetupConfig(it) },
+                                onStartMatch = { controller.startNewGame(it) },
+                                onNavigateTab = { controller.navigateTo(it) }
+                            )
 
-                        AppScreen.HISTORY -> HistoryAnalysisScreen(
-                            savedGames = savedGames,
-                            analysisState = analysisState,
-                            preferences = preferences,
-                            onBack = { controller.navigateTo(AppScreen.MENU) },
-                            onOpenStats = { controller.navigateTo(AppScreen.STATS) },
-                            onResumeSavedGame = { controller.loadSavedGame(it) },
-                            onSelectForAnalysis = { controller.openGameForAnalysis(it) },
-                            onDeleteSavedGame = { controller.deleteSavedGame(it) },
-                            onStepAnalysisPly = { controller.stepAnalysisToPly(it) },
-                            onSharePgn = { pgn, title ->
-                                startActivity(Intent.createChooser(controller.buildSharePgnIntent(pgn, title), "Exportar PGN"))
-                            },
-                            onNavigateTab = { controller.navigateTo(it) }
-                        )
+                            AppScreen.GAME -> GameScreen(
+                                gameState = gameState,
+                                clockStateFlow = controller.clockState,
+                                voiceState = voiceState,
+                                preferences = preferences,
+                                onBack = { controller.navigateTo(AppScreen.MENU) },
+                                onOpenPhysicalMode = { controller.navigateTo(AppScreen.PHYSICAL_BOARD) },
+                                onOpenNewSetup = { controller.openMatchSetup(physicalBoardMode = false) },
+                                onSquareClick = { controller.onGameSquareClicked(it) },
+                                onMoveDrag = { from, to -> controller.onGameMoveDragged(from, to) },
+                                onPromotionSelected = { controller.onGamePromotionSelected(it) },
+                                onDismissPromotion = { controller.dismissGamePromotion() },
+                                onResolveAmbiguous = { controller.resolveAmbiguousMove(it) },
+                                onMicClick = handleMicClick,
+                                onToggleContinuousVoice = handleToggleContinuous,
+                                onRepeatLastMove = { controller.repeatLastSpokenMove() },
+                                onUndo = { controller.undoLastMoveInGame() },
+                                onFlipBoard = { controller.toggleBoardFlip() },
+                                onSaveGame = { controller.saveCurrentGameToLibrary(it) },
+                                onHint = { controller.requestGameHint() },
+                                onUpdateVoiceQuickSettings = { ttsOn, rate ->
+                                    controller.updatePreferences {
+                                        it.copy(ttsEnabled = ttsOn, ttsSpeechRate = rate)
+                                    }
+                                },
+                                pgnProvider = { controller.getCurrentGamePgn() }
+                            )
 
-                        AppScreen.STATS -> StatsScreen(
-                            stats = stats,
-                            tacticsProgress = tacticsState.progress,
-                            onBack = { controller.navigateTo(AppScreen.MENU) },
-                            onOpenHistory = { controller.navigateTo(AppScreen.HISTORY) },
-                            onNavigateTab = { controller.navigateTo(it) }
-                        )
+                            AppScreen.PHYSICAL_BOARD -> PhysicalBoardScreen(
+                                gameState = gameState,
+                                clockStateFlow = controller.clockState,
+                                voiceState = voiceState,
+                                preferences = preferences,
+                                onBack = { controller.navigateTo(AppScreen.MENU) },
+                                onSwitchToDigitalBoard = { controller.navigateTo(AppScreen.GAME) },
+                                onMicClick = handleMicClick,
+                                onToggleContinuousVoice = handleToggleContinuous,
+                                onRepeatLastMove = { controller.repeatLastSpokenMove() },
+                                onUndo = { controller.undoLastMoveInGame() },
+                                onHint = { controller.requestGameHint() },
+                                onPauseVoice = { controller.pauseVoiceExplicitly() },
+                                onSquareClick = { controller.onGameSquareClicked(it) },
+                                onMoveDrag = { from, to -> controller.onGameMoveDragged(from, to) },
+                                onPromotionSelected = { controller.onGamePromotionSelected(it) },
+                                onDismissPromotion = { controller.dismissGamePromotion() }
+                            )
 
-                        AppScreen.SETTINGS -> SettingsScreen(
-                            preferences = preferences,
-                            voiceState = voiceState,
-                            engineDiagnostics = engineDiagnostics,
-                            updaterState = updaterState,
-                            onBack = { controller.navigateTo(AppScreen.MENU) },
-                            onUpdatePreferences = { controller.updatePreferences(it) },
-                            onTestVoice = { controller.testVoiceSynthesis() },
-                            onCheckUpdates = { controller.checkUpdatesManually() },
-                            onDownloadUpdate = { controller.downloadAndInstallUpdate() },
-                            onOpenUnknownSourcesSettings = {
-                                startActivity(controller.buildUnknownSourcesIntent())
-                            },
-                            onNavigateTab = { controller.navigateTo(it) }
-                        )
+                            AppScreen.TACTICS -> TacticsScreen(
+                                tacticsState = tacticsState,
+                                voiceState = voiceState,
+                                preferences = preferences,
+                                onBack = { controller.navigateTo(AppScreen.TACTICS_HUB) },
+                                onSelectDifficulty = { controller.selectTacticsDifficulty(it) },
+                                onSquareClick = { controller.onTacticsSquareClicked(it) },
+                                onMoveDrag = { from, to -> controller.onTacticsMoveDragged(from, to) },
+                                onPromotionSelected = { controller.onTacticsPromotionSelected(it) },
+                                onDismissPromotion = { controller.dismissTacticsPromotion() },
+                                onMicClick = handleMicClick,
+                                onHintClick = { controller.requestTacticsHint() },
+                                onRepeatClick = { controller.repeatTacticsInstruction() },
+                                onResetClick = { controller.resetCurrentTacticsPuzzle() },
+                                onNextClick = { controller.nextTacticsPuzzle() }
+                            )
+
+                            AppScreen.MORE -> MoreScreen(
+                                savedGames = savedGames,
+                                engineDiagnostics = engineDiagnostics,
+                                updaterState = updaterState,
+                                onOpenHistory = { controller.navigateTo(AppScreen.HISTORY) },
+                                onOpenStats = { controller.navigateTo(AppScreen.STATS) },
+                                onOpenCoordinates = { controller.navigateTo(AppScreen.COORDINATES) },
+                                onOpenPhysicalBoard = { controller.openMatchSetup(physicalBoardMode = true) },
+                                onOpenOpponents = { controller.navigateTo(AppScreen.OPPONENTS) },
+                                onOpenSettings = { controller.navigateTo(AppScreen.SETTINGS) },
+                                onNavigateTab = { controller.navigateTo(it) }
+                            )
+
+                            AppScreen.HISTORY -> HistoryAnalysisScreen(
+                                savedGames = savedGames,
+                                analysisState = analysisState,
+                                preferences = preferences,
+                                onBack = { controller.navigateTo(AppScreen.MORE) },
+                                onOpenStats = { controller.navigateTo(AppScreen.STATS) },
+                                onResumeSavedGame = { controller.loadSavedGame(it) },
+                                onSelectForAnalysis = { controller.openGameForAnalysis(it) },
+                                onDeleteSavedGame = { controller.deleteSavedGame(it) },
+                                onStepAnalysisPly = { controller.stepAnalysisToPly(it) },
+                                onSharePgn = { pgn, title ->
+                                    startActivity(Intent.createChooser(controller.buildSharePgnIntent(pgn, title), "Exportar PGN"))
+                                },
+                                onNavigateTab = { controller.navigateTo(it) }
+                            )
+
+                            AppScreen.STATS -> StatsScreen(
+                                stats = stats,
+                                tacticsProgress = tacticsState.progress,
+                                onBack = { controller.navigateTo(AppScreen.MORE) },
+                                onOpenHistory = { controller.navigateTo(AppScreen.HISTORY) },
+                                onNavigateTab = { controller.navigateTo(it) }
+                            )
+
+                            AppScreen.SETTINGS -> SettingsScreen(
+                                preferences = preferences,
+                                voiceState = voiceState,
+                                engineDiagnostics = engineDiagnostics,
+                                updaterState = updaterState,
+                                onBack = { controller.navigateTo(AppScreen.MORE) },
+                                onUpdatePreferences = { controller.updatePreferences(it) },
+                                onTestVoice = { controller.testVoiceSynthesis() },
+                                onCheckUpdates = { controller.checkUpdatesManually() },
+                                onDownloadUpdate = { controller.downloadAndInstallUpdate() },
+                                onOpenUnknownSourcesSettings = {
+                                    startActivity(controller.buildUnknownSourcesIntent())
+                                },
+                                onNavigateTab = { controller.navigateTo(it) }
+                            )
                         }
                     }
                 }

@@ -1,17 +1,24 @@
 package com.chessvoice.app.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -22,12 +29,28 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chessvoice.app.R
@@ -40,6 +63,8 @@ import com.chessvoice.core.chess.Piece
 import com.chessvoice.core.chess.PieceType
 import com.chessvoice.core.chess.Square
 import com.chessvoice.core.data.PieceSetId
+import kotlin.math.hypot
+import kotlin.math.roundToInt
 
 fun Piece.toDrawableRes(pieceSet: PieceSetId = PieceSetId.CBURNETT): Int = when (pieceSet) {
     PieceSetId.CBURNETT -> when (this) {
@@ -86,6 +111,31 @@ fun Piece.toDrawableRes(pieceSet: PieceSetId = PieceSetId.CBURNETT): Int = when 
     }
 }
 
+private fun squareToGrid(sq: Square, flipped: Boolean): Pair<Int, Int> {
+    val col = if (flipped) 7 - sq.file else sq.file
+    val row = if (flipped) sq.rank else 7 - sq.rank
+    return col to row
+}
+
+private fun offsetToSquare(pos: Offset, boardPx: Float, flipped: Boolean): Square? {
+    if (boardPx <= 0f || pos.x < 0f || pos.y < 0f || pos.x >= boardPx || pos.y >= boardPx) return null
+    val sqPx = boardPx / 8f
+    val col = (pos.x / sqPx).toInt().coerceIn(0, 7)
+    val row = (pos.y / sqPx).toInt().coerceIn(0, 7)
+    val file = if (flipped) 7 - col else col
+    val rank = if (flipped) row else 7 - row
+    return Square.of(file, rank)
+}
+
+/**
+ * Tablero profesional de Chess Voice v1.1 inspirado en `flutter-chessground` de Lichess:
+ * - Aprovechamiento total del ancho de pantalla (edge-to-edge).
+ * - Interacción táctil fluida mediante pulsación (tap-tap) Y arrastre directo (drag-and-drop)
+ *   con pieza elevada sobre el dedo y halo de destino.
+ * - Animación suave de desplazamiento (165 ms) en jugadas por toque, voz o Stockfish.
+ * - Resaltado radial de jaque, triángulos de esquina para capturas y puntos centrados para casillas libres.
+ * - Selector inline de coronación directamente sobre la columna destino (orden Dama, Caballo, Torre, Alfil).
+ */
 @Composable
 fun ChessBoardView(
     board: ChessBoard,
@@ -97,122 +147,414 @@ fun ChessBoardView(
     lastMove: Move?,
     hintFromSquare: Square? = null,
     hintToSquare: Square? = null,
+    highlightSquare: Square? = null,
+    highlightSquareColor: Color? = null,
     showCoordinates: Boolean = true,
     showLegalHints: Boolean = true,
     enabled: Boolean = true,
+    edgeToEdge: Boolean = true,
+    compactPreview: Boolean = false,
+    pendingPromotionMoves: List<Move> = emptyList(),
+    onPromotionSelected: ((PieceType) -> Unit)? = null,
+    onDismissPromotion: (() -> Unit)? = null,
+    onMoveDrag: ((from: Square, to: Square) -> Unit)? = null,
     onSquareClick: (Square) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val checkedKingSquare = if (board.inCheck(board.sideToMove)) {
-        (0..63).firstOrNull { idx ->
-            val p = board.pieceAt(idx)
-            p != null && p.color == board.sideToMove && p.type == PieceType.KING
-        }?.let { Square(it) }
-    } else {
-        null
+    val checkedKingSquare = remember(board) {
+        if (board.inCheck(board.sideToMove)) {
+            (0..63).firstOrNull { idx ->
+                val p = board.pieceAt(idx)
+                p != null && p.color == board.sideToMove && p.type == PieceType.KING
+            }?.let { Square(it) }
+        } else {
+            null
+        }
     }
 
-    Box(
+    // Estado de arrastre activo
+    var draggingFrom by remember { mutableStateOf<Square?>(null) }
+    var draggingPiece by remember { mutableStateOf<Piece?>(null) }
+    var dragFingerPos by remember { mutableStateOf<Offset?>(null) }
+    var dragHoverSquare by remember { mutableStateOf<Square?>(null) }
+    var lastDroppedMove by remember { mutableStateOf<Pair<Square, Square>?>(null) }
+
+    // Animación de deslizamiento del último movimiento (omitida si acaba de soltarse por arrastre)
+    val slideProgress = remember { Animatable(1f) }
+    var animatedMove by remember { mutableStateOf<Move?>(null) }
+
+    LaunchedEffect(lastMove, compactPreview) {
+        if (compactPreview || lastMove == null) {
+            animatedMove = null
+            slideProgress.snapTo(1f)
+            return@LaunchedEffect
+        }
+        if (lastDroppedMove == (lastMove.from to lastMove.to)) {
+            lastDroppedMove = null
+            animatedMove = null
+            slideProgress.snapTo(1f)
+            return@LaunchedEffect
+        }
+        animatedMove = lastMove
+        slideProgress.snapTo(0f)
+        slideProgress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 165, easing = FastOutSlowInEasing)
+        )
+        animatedMove = null
+    }
+
+    val latestBoard by rememberUpdatedState(board)
+    val latestEnabled by rememberUpdatedState(enabled)
+    val latestFlipped by rememberUpdatedState(flipped)
+    val latestOnSquareClick by rememberUpdatedState(onSquareClick)
+    val latestOnMoveDrag by rememberUpdatedState(onMoveDrag)
+    val latestHasPromotion by rememberUpdatedState(pendingPromotionMoves.isNotEmpty())
+
+    val boardShape = if (edgeToEdge) RoundedCornerShape(0.dp) else RoundedCornerShape(8.dp)
+    val density = LocalDensity.current
+
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(10.dp))
-            .border(1.5.dp, ChessVoiceColors.Divider, RoundedCornerShape(10.dp))
+            .clip(boardShape)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            for (row in 0..7) {
-                val rank = if (flipped) row else 7 - row
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                ) {
+        val boardWidthDp = maxWidth
+        val squareSizeDp = boardWidthDp / 8f
+        val boardPx = with(density) { boardWidthDp.toPx() }
+        val squarePx = boardPx / 8f
+        val dragSlopPx = with(density) { 10.dp.toPx() }
+
+        val gestureModifier = if (!compactPreview) {
+            Modifier.pointerInput(boardPx) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    if (!latestEnabled || latestHasPromotion) return@awaitEachGesture
+
+                    val startPos = down.position
+                    val startSq = offsetToSquare(startPos, boardPx, latestFlipped) ?: return@awaitEachGesture
+                    val startPiece = latestBoard.pieceAt(startSq)
+                    val canDrag = latestOnMoveDrag != null &&
+                        startPiece != null &&
+                        startPiece.color == latestBoard.sideToMove
+
+                    var isDragging = false
+                    var lastPos = startPos
+
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) {
+                            // Liberación del dedo
+                            if (isDragging) {
+                                val targetSq = offsetToSquare(lastPos, boardPx, latestFlipped)
+                                draggingFrom = null
+                                draggingPiece = null
+                                dragFingerPos = null
+                                dragHoverSquare = null
+                                if (targetSq != null && targetSq != startSq) {
+                                    lastDroppedMove = startSq to targetSq
+                                    latestOnMoveDrag?.invoke(startSq, targetSq)
+                                }
+                            } else {
+                                latestOnSquareClick(startSq)
+                            }
+                            break
+                        }
+
+                        lastPos = change.position
+                        if (!isDragging && canDrag) {
+                            val dist = hypot(lastPos.x - startPos.x, lastPos.y - startPos.y)
+                            if (dist > dragSlopPx) {
+                                isDragging = true
+                                draggingFrom = startSq
+                                draggingPiece = startPiece
+                                dragFingerPos = lastPos
+                                dragHoverSquare = offsetToSquare(lastPos, boardPx, latestFlipped)
+                                // Seleccionar origen para iluminar destinos legales durante el arrastre
+                                latestOnSquareClick(startSq)
+                            }
+                        }
+
+                        if (isDragging) {
+                            change.consume()
+                            dragFingerPos = lastPos
+                            dragHoverSquare = offsetToSquare(lastPos, boardPx, latestFlipped)
+                        }
+                    }
+                }
+            }
+        } else {
+            Modifier
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(gestureModifier)
+        ) {
+            // 1. Capa vectorial de casillas, resaltados, jaque radial, destinos legales y flecha de pista
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val sqSize = size.width / 8f
+
+                for (row in 0..7) {
+                    val rank = if (flipped) row else 7 - row
                     for (col in 0..7) {
                         val file = if (flipped) 7 - col else col
                         val sq = Square.of(file, rank)
                         val isLight = sq.isLightSquare
                         val isLastMove = lastMove != null && (sq == lastMove.from || sq == lastMove.to)
-                        val isSelected = selectedSquare == sq
-                        val isLegalTarget = showLegalHints && sq in legalTargets
-                        val isHint = sq == hintFromSquare || sq == hintToSquare
-                        val isCheckedKing = sq == checkedKingSquare
-                        val piece = board.pieceAt(sq)
+                        val isSelected = selectedSquare == sq || draggingFrom == sq
+                        val topLeft = Offset(col * sqSize, row * sqSize)
 
                         val baseColor = when {
                             isLastMove -> if (isLight) palette.lastMoveLight else palette.lastMoveDark
                             else -> if (isLight) palette.lightSquare else palette.darkSquare
                         }
+                        drawRect(color = baseColor, topLeft = topLeft, size = Size(sqSize, sqSize))
 
+                        if (isSelected) {
+                            drawRect(color = palette.selectedSquare, topLeft = topLeft, size = Size(sqSize, sqSize))
+                        }
+
+                        if (highlightSquare == sq && highlightSquareColor != null) {
+                            drawRect(color = highlightSquareColor, topLeft = topLeft, size = Size(sqSize, sqSize))
+                        }
+
+                        // Resaltado radial de jaque estilo Lichess chessground
+                        if (sq == checkedKingSquare) {
+                            val center = Offset(topLeft.x + sqSize / 2f, topLeft.y + sqSize / 2f)
+                            drawRect(
+                                brush = Brush.radialGradient(
+                                    colorStops = arrayOf(
+                                        0.0f to palette.checkCenter.copy(alpha = 0.92f),
+                                        0.55f to palette.checkCenter.copy(alpha = 0.58f),
+                                        1.0f to palette.checkEdge
+                                    ),
+                                    center = center,
+                                    radius = sqSize * 0.62f
+                                ),
+                                topLeft = topLeft,
+                                size = Size(sqSize, sqSize)
+                            )
+                        }
+
+                        // Indicadores de destino legal estilo chessground:
+                        // punto centrado para casilla vacía, 4 triángulos de esquina para captura
+                        if (showLegalHints && !compactPreview && sq in legalTargets) {
+                            val hasPiece = board.pieceAt(sq) != null
+                            if (hasPiece) {
+                                val tri = sqSize * 0.24f
+                                val tl = Path().apply {
+                                    moveTo(topLeft.x, topLeft.y)
+                                    lineTo(topLeft.x + tri, topLeft.y)
+                                    lineTo(topLeft.x, topLeft.y + tri)
+                                    close()
+                                }
+                                val tr = Path().apply {
+                                    moveTo(topLeft.x + sqSize, topLeft.y)
+                                    lineTo(topLeft.x + sqSize - tri, topLeft.y)
+                                    lineTo(topLeft.x + sqSize, topLeft.y + tri)
+                                    close()
+                                }
+                                val bl = Path().apply {
+                                    moveTo(topLeft.x, topLeft.y + sqSize)
+                                    lineTo(topLeft.x + tri, topLeft.y + sqSize)
+                                    lineTo(topLeft.x, topLeft.y + sqSize - tri)
+                                    close()
+                                }
+                                val br = Path().apply {
+                                    moveTo(topLeft.x + sqSize, topLeft.y + sqSize)
+                                    lineTo(topLeft.x + sqSize - tri, topLeft.y + sqSize)
+                                    lineTo(topLeft.x + sqSize, topLeft.y + sqSize - tri)
+                                    close()
+                                }
+                                drawPath(tl, palette.validMoveDot)
+                                drawPath(tr, palette.validMoveDot)
+                                drawPath(bl, palette.validMoveDot)
+                                drawPath(br, palette.validMoveDot)
+                            } else {
+                                drawCircle(
+                                    color = palette.validMoveDot,
+                                    radius = sqSize * 0.145f,
+                                    center = Offset(topLeft.x + sqSize / 2f, topLeft.y + sqSize / 2f)
+                                )
+                            }
+                        }
+
+                        // Resaltado discreto de pista (origen / destino)
+                        if (sq == hintFromSquare || sq == hintToSquare) {
+                            drawRect(
+                                color = palette.hintHighlight,
+                                topLeft = Offset(topLeft.x + sqSize * 0.04f, topLeft.y + sqSize * 0.04f),
+                                size = Size(sqSize * 0.92f, sqSize * 0.92f),
+                                style = Stroke(width = sqSize * 0.075f)
+                            )
+                        }
+                    }
+                }
+
+                // Flecha limpia de pista cuando existen origen y destino
+                if (hintFromSquare != null && hintToSquare != null && !compactPreview) {
+                    val (fc, fr) = squareToGrid(hintFromSquare, flipped)
+                    val (tc, tr) = squareToGrid(hintToSquare, flipped)
+                    val start = Offset((fc + 0.5f) * sqSize, (fr + 0.5f) * sqSize)
+                    val end = Offset((tc + 0.5f) * sqSize, (tr + 0.5f) * sqSize)
+                    drawLine(
+                        color = palette.hintHighlight.copy(alpha = 0.78f),
+                        start = start,
+                        end = end,
+                        strokeWidth = sqSize * 0.14f,
+                        cap = StrokeCap.Round
+                    )
+                }
+
+                // Halo circular estilo chessground sobre la casilla destino durante arrastre
+                val hover = dragHoverSquare
+                if (hover != null && draggingFrom != null) {
+                    val (hc, hr) = squareToGrid(hover, flipped)
+                    val center = Offset((hc + 0.5f) * sqSize, (hr + 0.5f) * sqSize)
+                    drawCircle(
+                        color = Color(0x36000000),
+                        radius = sqSize * 0.95f,
+                        center = center
+                    )
+                }
+            }
+
+            // 2. Coordenadas legibles en bordes izquierdo (filas 1-8) e inferior (columnas a-h)
+            if (showCoordinates && !compactPreview) {
+                for (row in 0..7) {
+                    val rank = if (flipped) row else 7 - row
+                    val fileLeft = if (flipped) 7 else 0
+                    val sqLeft = Square.of(fileLeft, rank)
+                    val coordColor = if (sqLeft.isLightSquare) palette.coordOnLight else palette.coordOnDark
+                    Text(
+                        text = sqLeft.rankChar.toString(),
+                        color = coordColor,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .offset { IntOffset(2.dp.roundToPx(), (row * squarePx + 1.dp.toPx()).roundToInt()) }
+                    )
+                }
+                for (col in 0..7) {
+                    val file = if (flipped) 7 - col else col
+                    val rankBottom = if (flipped) 7 else 0
+                    val sqBottom = Square.of(file, rankBottom)
+                    val coordColor = if (sqBottom.isLightSquare) palette.coordOnLight else palette.coordOnDark
+                    Box(
+                        modifier = Modifier
+                            .offset { IntOffset((col * squarePx).roundToInt(), (7 * squarePx).roundToInt()) }
+                            .size(squareSizeDp),
+                        contentAlignment = Alignment.BottomEnd
+                    ) {
+                        Text(
+                            text = sqBottom.fileChar.toString(),
+                            color = coordColor,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(end = 3.dp, bottom = 1.dp)
+                        )
+                    }
+                }
+            }
+
+            // 3. Piezas (con animación suave de deslizamiento en lastMove y ocultación del origen en arrastre)
+            val piecePadding = if (compactPreview) 0.5.dp else 2.dp
+            val activeSlideMove = animatedMove
+            val t = slideProgress.value
+
+            for (idx in 0..63) {
+                val sq = Square(idx)
+                val piece = board.pieceAt(sq) ?: continue
+                if (sq == draggingFrom) continue
+
+                val (destCol, destRow) = squareToGrid(sq, flipped)
+                val (drawX, drawY) = if (activeSlideMove != null && sq == activeSlideMove.to && t < 1f) {
+                    val (fromCol, fromRow) = squareToGrid(activeSlideMove.from, flipped)
+                    val x = (fromCol + (destCol - fromCol) * t) * squarePx
+                    val y = (fromRow + (destRow - fromRow) * t) * squarePx
+                    x to y
+                } else {
+                    (destCol * squarePx) to (destRow * squarePx)
+                }
+
+                Image(
+                    painter = painterResource(id = piece.toDrawableRes(pieceSet)),
+                    contentDescription = if (compactPreview) null else "${piece.type.name} ${sq.algebraic}",
+                    modifier = Modifier
+                        .offset { IntOffset(drawX.roundToInt(), drawY.roundToInt()) }
+                        .size(squareSizeDp)
+                        .padding(piecePadding)
+                )
+            }
+
+            // 4. Pieza flotante elevada durante arrastre (1.55x y desplazada arriba del dedo como chessground)
+            val dPiece = draggingPiece
+            val dPos = dragFingerPos
+            if (dPiece != null && dPos != null) {
+                val dragSizeDp = squareSizeDp * 1.55f
+                val dragSizePx = squarePx * 1.55f
+                val liftY = squarePx * 0.55f
+                Image(
+                    painter = painterResource(id = dPiece.toDrawableRes(pieceSet)),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .offset {
+                            IntOffset(
+                                (dPos.x - dragSizePx / 2f).roundToInt(),
+                                (dPos.y - dragSizePx / 2f - liftY).roundToInt()
+                            )
+                        }
+                        .size(dragSizeDp)
+                )
+            }
+
+            // 5. Selector inline de coronación estilo Lichess chessground (Dama, Caballo, Torre, Alfil)
+            if (pendingPromotionMoves.isNotEmpty() && onPromotionSelected != null && onDismissPromotion != null) {
+                val promoTarget = pendingPromotionMoves.first().to
+                val promoColor = board.sideToMove
+                val (promoCol, promoRow) = squareToGrid(promoTarget, flipped)
+                val isAtTop = promoRow == 0
+                val rolesTopDown = listOf(PieceType.QUEEN, PieceType.KNIGHT, PieceType.ROOK, PieceType.BISHOP)
+                val orderedRoles = if (isAtTop) rolesTopDown else rolesTopDown.reversed()
+                val startRow = if (isAtTop) 0 else 4
+
+                // Scrim semitransparente para cancelar tocando fuera
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color(0x99000000))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onDismissPromotion
+                        )
+                )
+
+                // Columna de 4 piezas exactamente sobre la columna de coronación
+                Column(
+                    modifier = Modifier
+                        .offset { IntOffset((promoCol * squarePx).roundToInt(), (startRow * squarePx).roundToInt()) }
+                        .shadow(8.dp, RoundedCornerShape(6.dp))
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color(0xFFF2F4F7))
+                ) {
+                    for (role in orderedRoles) {
                         Box(
                             modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .background(baseColor)
-                                .then(
-                                    if (isSelected) Modifier.background(palette.selectedSquare) else Modifier
-                                )
-                                .then(
-                                    if (isCheckedKing) Modifier.background(palette.checkHighlight.copy(alpha = 0.55f)) else Modifier
-                                )
-                                .then(
-                                    if (isHint) Modifier.border(3.dp, palette.hintHighlight) else Modifier
-                                )
-                                .clickable(enabled = enabled) { onSquareClick(sq) },
+                                .size(squareSizeDp)
+                                .clickable { onPromotionSelected(role) }
+                                .padding(3.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            if (piece != null) {
-                                Image(
-                                    painter = painterResource(id = piece.toDrawableRes(pieceSet)),
-                                    contentDescription = "${piece.type.name} ${sq.algebraic}",
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(2.dp)
-                                )
-                            }
-
-                            if (isLegalTarget) {
-                                if (piece != null) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .padding(3.dp)
-                                            .border(3.dp, Color(0x9910202E), CircleShape)
-                                    )
-                                } else {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(12.dp)
-                                            .clip(CircleShape)
-                                            .background(Color(0x7010202E))
-                                    )
-                                }
-                            }
-
-                            if (showCoordinates) {
-                                val coordColor = if (isLight) palette.coordOnLight else palette.coordOnDark
-                                if (col == 0) {
-                                    Text(
-                                        text = sq.rankChar.toString(),
-                                        color = coordColor,
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier
-                                            .align(Alignment.TopStart)
-                                            .padding(start = 2.dp, top = 1.dp)
-                                    )
-                                }
-                                if (row == 7) {
-                                    Text(
-                                        text = sq.fileChar.toString(),
-                                        color = coordColor,
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier
-                                            .align(Alignment.BottomEnd)
-                                            .padding(end = 2.dp)
-                                    )
-                                }
-                            }
+                            Image(
+                                painter = painterResource(id = Piece.of(promoColor, role).toDrawableRes(pieceSet)),
+                                contentDescription = role.name,
+                                modifier = Modifier.fillMaxSize()
+                            )
                         }
                     }
                 }
@@ -230,9 +572,9 @@ fun PromotionPickerDialog(
 ) {
     val options = listOf(
         PieceType.QUEEN to "Dama",
+        PieceType.KNIGHT to "Caballo",
         PieceType.ROOK to "Torre",
-        PieceType.BISHOP to "Alfil",
-        PieceType.KNIGHT to "Caballo"
+        PieceType.BISHOP to "Alfil"
     )
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -244,7 +586,7 @@ fun PromotionPickerDialog(
             ) {
                 for ((type, label) in options) {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(10.dp),
                         color = ChessVoiceColors.SurfaceElevated,
                         modifier = Modifier
                             .clickable { onSelect(type) }

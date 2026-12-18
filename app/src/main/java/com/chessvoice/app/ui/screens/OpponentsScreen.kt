@@ -2,6 +2,7 @@ package com.chessvoice.app.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,17 +21,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -84,47 +80,45 @@ fun OpponentsScreen(
             .fillMaxSize()
             .background(ChessVoiceColors.Background)
     ) {
-        // Cabecera
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 6.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = ChessVoiceColors.TextPrimary)
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text("Oponentes", style = MaterialTheme.typography.headlineSmall, color = ChessVoiceColors.TextPrimary)
                 Text(
-                    "${allOpponents.size} personalidades · Arquitectura preparada hasta 200",
+                    "${allOpponents.size} personalidades originales · Catálogo escalable hasta 200",
                     style = MaterialTheme.typography.labelSmall,
                     color = ChessVoiceColors.TextSecondary
                 )
             }
         }
 
-        // Búsqueda + filtros de nivel
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
             placeholder = { Text("Buscar por nombre, estilo o Elo…", fontSize = 13.sp) },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
             singleLine = true,
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(10.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp)
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             for (tier in tiers) {
                 FilterChip(
@@ -135,37 +129,20 @@ fun OpponentsScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
-        // Lista de oponentes
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
                 .padding(horizontal = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             items(filtered, key = { it.id }) { profile ->
-                OpponentProfileCard(
+                OpponentRowCard(
                     profile = profile,
                     selected = profile.id == selectedPersonalityId,
                     onSelect = { onSelectOpponent(profile) }
                 )
-            }
-            if (filtered.isEmpty()) {
-                item {
-                    Surface(
-                        color = ChessVoiceColors.Surface,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp)
-                    ) {
-                        Text(
-                            text = "No se encontraron oponentes con ese filtro.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = ChessVoiceColors.TextSecondary,
-                            modifier = Modifier.padding(16.dp)
-                        )
-                    }
-                }
             }
             item { Spacer(modifier = Modifier.height(8.dp)) }
         }
@@ -178,35 +155,35 @@ fun OpponentsScreen(
 }
 
 @Composable
-private fun OpponentProfileCard(
+private fun OpponentRowCard(
     profile: PersonalityProfile,
     selected: Boolean,
     onSelect: () -> Unit
 ) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = ChessVoiceColors.Surface),
-        shape = RoundedCornerShape(18.dp),
+    val subtitleText = if (profile.styleTag.equals(profile.levelTier, ignoreCase = true)) {
+        "${profile.displayName} · ${profile.levelTier}"
+    } else {
+        "${profile.displayName} · ${profile.styleTag} (${profile.levelTier})"
+    }
+
+    Surface(
+        color = ChessVoiceColors.Surface,
+        shape = RoundedCornerShape(12.dp),
         modifier = Modifier
             .fillMaxWidth()
             .border(
-                if (selected) 1.5.dp else 1.dp,
-                if (selected) ChessVoiceColors.AccentGold else ChessVoiceColors.Divider,
-                RoundedCornerShape(18.dp)
+                width = if (selected) 1.5.dp else 0.dp,
+                color = if (selected) ChessVoiceColors.AccentBlue else Color.Transparent,
+                shape = RoundedCornerShape(12.dp)
             )
+            .clickable(onClick = onSelect)
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OpponentPortrait(
-                    profile = profile,
-                    size = 60.dp,
-                    highlighted = selected
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OpponentPortrait(profile = profile, size = 50.dp, circular = true, highlighted = selected)
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Row(
@@ -217,113 +194,59 @@ private fun OpponentProfileCard(
                         Text(
                             text = profile.personaName,
                             style = MaterialTheme.typography.titleLarge,
-                            color = ChessVoiceColors.TextPrimary,
-                            modifier = Modifier.weight(1f)
+                            color = ChessVoiceColors.TextPrimary
                         )
-                        Surface(
-                            color = ChessVoiceColors.AccentGoldSoft,
-                            shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.border(1.dp, ChessVoiceColors.AccentGold.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
-                        ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
                                 text = "~${profile.targetElo} Elo est.",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontFamily = FontFamily.Monospace,
-                                color = ChessVoiceColors.AccentGold,
                                 fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                color = ChessVoiceColors.AccentGold
                             )
+                            if (selected) {
+                                Icon(Icons.Default.Check, contentDescription = "Elegido", tint = ChessVoiceColors.AccentBlue, modifier = Modifier.size(16.dp))
+                            }
                         }
                     }
-                    val subtitleText = if (profile.styleTag.equals(profile.levelTier, ignoreCase = true)) {
-                        "${profile.displayName} · ${profile.levelTier}"
-                    } else {
-                        "${profile.displayName} · ${profile.styleTag} (${profile.levelTier})"
-                    }
-                    Text(
-                        text = subtitleText,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (selected) ChessVoiceColors.AccentGold else ChessVoiceColors.TextSecondary
-                    )
-                    Spacer(modifier = Modifier.height(3.dp))
-                    Text(
-                        text = profile.shortDescription,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ChessVoiceColors.TextSecondary
-                    )
+                    Text(subtitleText, style = MaterialTheme.typography.labelMedium, color = ChessVoiceColors.AccentBlue)
+                    Text(profile.shortDescription, style = MaterialTheme.typography.bodySmall, color = ChessVoiceColors.TextSecondary)
                 }
             }
 
-            // Barras de atributos reales procedentes de PersonalityProfile
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                TraitMeterRow("Ataque", profile.aggression, if (selected) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentEmerald)
-                TraitMeterRow("Defensa", profile.defense, ChessVoiceColors.AccentEmerald)
-                TraitMeterRow("Táctica", profile.tacticalBias, ChessVoiceColors.AccentCyan)
-            }
-
-            if (selected) {
-                Button(
-                    onClick = onSelect,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(46.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentGold)
-                ) {
-                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = ChessVoiceColors.OnGold, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Elegido · Configurar partida", color = ChessVoiceColors.OnGold, fontWeight = FontWeight.Bold)
-                }
-            } else {
-                OutlinedButton(
-                    onClick = onSelect,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(46.dp),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text("Elegir oponente", color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.SemiBold)
-                }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                CompactTraitBar("Ataque", profile.aggression, ChessVoiceColors.AccentGold, Modifier.weight(1f))
+                CompactTraitBar("Defensa", profile.defense, ChessVoiceColors.AccentBlue, Modifier.weight(1f))
+                CompactTraitBar("Táctica", profile.tacticalBias, ChessVoiceColors.AccentEmerald, Modifier.weight(1f))
             }
         }
     }
 }
 
 @Composable
-private fun TraitMeterRow(label: String, value: Int, barColor: Color) {
-    val fraction = (value / 100f).coerceIn(0.05f, 1f)
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = ChessVoiceColors.TextSecondary,
-            modifier = Modifier.width(62.dp)
-        )
+private fun CompactTraitBar(label: String, value: Int, color: Color, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.TextSecondary)
+            Text("$value", style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace, color = ChessVoiceColors.TextPrimary)
+        }
         Box(
             modifier = Modifier
-                .weight(1f)
-                .height(6.dp)
+                .fillMaxWidth()
+                .height(4.dp)
                 .clip(RoundedCornerShape(3.dp))
                 .background(ChessVoiceColors.SurfaceElevated)
         ) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(fraction)
-                    .height(6.dp)
+                    .fillMaxWidth((value.coerceIn(0, 100) / 100f))
+                    .height(4.dp)
                     .clip(RoundedCornerShape(3.dp))
-                    .background(barColor)
+                    .background(color)
             )
         }
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = "$value",
-            style = MaterialTheme.typography.labelSmall,
-            fontFamily = FontFamily.Monospace,
-            color = ChessVoiceColors.TextSecondary,
-            modifier = Modifier.width(24.dp)
-        )
     }
 }

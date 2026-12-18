@@ -1,0 +1,175 @@
+package com.chessvoice.app.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.GridOn
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.chessvoice.app.BuildConfig
+import com.chessvoice.app.core.engine.EngineRuntimeDiagnostics
+import com.chessvoice.app.ui.AppScreen
+import com.chessvoice.app.ui.UpdaterUiState
+import com.chessvoice.app.ui.components.ChessVoiceBottomNavBar
+import com.chessvoice.app.ui.components.ChessVoiceLogoMark
+import com.chessvoice.app.ui.components.LichessInsetDivider
+import com.chessvoice.app.ui.components.LichessListRow
+import com.chessvoice.app.ui.components.LichessListSection
+import com.chessvoice.app.ui.components.LichessSectionHeader
+import com.chessvoice.app.ui.theme.ChessVoiceColors
+import com.chessvoice.core.data.SavedGameRecord
+
+/**
+ * Pestaña «Más» inspirada directamente en el menú «Más» de Lichess Mobile:
+ * secciones agrupadas limpias para Herramientas, Entrenamiento y Preferencias/Actualizador.
+ */
+@Composable
+fun MoreScreen(
+    savedGames: List<SavedGameRecord>,
+    engineDiagnostics: EngineRuntimeDiagnostics,
+    updaterState: UpdaterUiState,
+    onOpenHistory: () -> Unit,
+    onOpenStats: () -> Unit,
+    onOpenCoordinates: () -> Unit,
+    onOpenPhysicalBoard: () -> Unit,
+    onOpenOpponents: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onNavigateTab: (AppScreen) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ChessVoiceColors.Background)
+    ) {
+        // Cabecera sobria con emblema Chess Voice
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ChessVoiceLogoMark(size = 32.dp)
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Chess Voice",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = ChessVoiceColors.TextPrimary
+                )
+                Text(
+                    text = "v${BuildConfig.VERSION_NAME} (código ${BuildConfig.VERSION_CODE}) · 100 % sin conexión",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChessVoiceColors.TextSecondary
+                )
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            LichessSectionHeader(title = "Herramientas")
+            LichessListSection {
+                LichessListRow(
+                    title = "Tablero de análisis e historial",
+                    subtitle = "Revisa partidas guardadas, exporta PGN y evalúa con Stockfish",
+                    icon = Icons.Default.Analytics,
+                    iconTint = ChessVoiceColors.AccentBlue,
+                    trailingText = if (savedGames.isNotEmpty()) "${savedGames.size}" else null,
+                    showChevron = true,
+                    onClick = onOpenHistory
+                )
+                LichessInsetDivider()
+                LichessListRow(
+                    title = "Estadísticas reales",
+                    subtitle = "Elo estimado, resultados, precisión de voz y tiempo en tablero físico",
+                    icon = Icons.Default.BarChart,
+                    iconTint = ChessVoiceColors.AccentEmerald,
+                    showChevron = true,
+                    onClick = onOpenStats
+                )
+                LichessInsetDivider()
+                LichessListRow(
+                    title = "Entrenar coordenadas",
+                    subtitle = "Identifica casillas al instante por tacto o voz en español",
+                    icon = Icons.Default.GridOn,
+                    iconTint = ChessVoiceColors.AccentCyan,
+                    showChevron = true,
+                    onClick = onOpenCoordinates
+                )
+                LichessInsetDivider()
+                LichessListRow(
+                    title = "Modo tablero físico",
+                    subtitle = "Interfaz manos libres optimizada para jugar sobre tablero real",
+                    icon = Icons.Default.GraphicEq,
+                    iconTint = ChessVoiceColors.AccentEmerald,
+                    showChevron = true,
+                    onClick = onOpenPhysicalBoard
+                )
+                LichessInsetDivider()
+                LichessListRow(
+                    title = "Catálogo de oponentes",
+                    subtitle = "8 personalidades originales diferenciadas (arquitectura hasta 200)",
+                    icon = Icons.Default.Groups,
+                    iconTint = ChessVoiceColors.AccentGold,
+                    showChevron = true,
+                    onClick = onOpenOpponents
+                )
+            }
+
+            LichessSectionHeader(title = "Aplicación")
+            LichessListSection {
+                LichessListRow(
+                    title = "Preferencias",
+                    subtitle = "Tema oscuro/claro, piezas, tablero, voz Vosk/TTS y motor ${engineDiagnostics.engineIdName}",
+                    icon = Icons.Default.Settings,
+                    iconTint = ChessVoiceColors.AccentBlue,
+                    showChevron = true,
+                    onClick = onOpenSettings
+                )
+                LichessInsetDivider()
+                LichessListRow(
+                    title = "Actualizaciones oficiales",
+                    subtitle = updaterState.availableRelease?.let {
+                        "Nueva versión ${it.versionName} disponible en GitHub Releases"
+                    } ?: "github.com/GianCL/ChessVoice · Verificación criptográfica v2/v3",
+                    icon = Icons.Default.SystemUpdate,
+                    iconTint = if (updaterState.availableRelease != null) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary,
+                    trailingText = "v${BuildConfig.VERSION_NAME}",
+                    showChevron = true,
+                    onClick = onOpenSettings
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+
+        ChessVoiceBottomNavBar(
+            currentScreen = AppScreen.MORE,
+            onNavigate = onNavigateTab
+        )
+    }
+}

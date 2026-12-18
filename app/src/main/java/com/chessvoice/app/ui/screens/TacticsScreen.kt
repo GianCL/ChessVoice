@@ -1,10 +1,10 @@
 package com.chessvoice.app.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,8 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.NavigateNext
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
@@ -37,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.sp
 import com.chessvoice.app.core.voice.VoiceBridgeState
 import com.chessvoice.app.ui.TacticsUiState
 import com.chessvoice.app.ui.components.ChessBoardView
-import com.chessvoice.app.ui.components.PromotionPickerDialog
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.app.ui.theme.toBoardPalette
 import com.chessvoice.core.chess.Color as ChessColor
@@ -55,6 +54,11 @@ import com.chessvoice.core.data.AppPreferences
 import com.chessvoice.core.data.TacticsDifficulty
 import com.chessvoice.core.voice.VoicePipelineState
 
+/**
+ * Pantalla activa de resolución de tácticas con diseño limpio estilo Lichess Mobile:
+ * - Tablero edge-to-edge con arrastre, toque, animación y coronación inline.
+ * - Validación por voz en español o tablero táctil, pistas progresivas en 3 niveles.
+ */
 @Composable
 fun TacticsScreen(
     tacticsState: TacticsUiState,
@@ -63,6 +67,7 @@ fun TacticsScreen(
     onBack: () -> Unit,
     onSelectDifficulty: (TacticsDifficulty?) -> Unit,
     onSquareClick: (Square) -> Unit,
+    onMoveDrag: (Square, Square) -> Unit,
     onPromotionSelected: (PieceType) -> Unit,
     onDismissPromotion: () -> Unit,
     onMicClick: () -> Unit,
@@ -80,257 +85,225 @@ fun TacticsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(ChessVoiceColors.Background)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Cabecera
+        // Cabecera compacta
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = onBack, modifier = Modifier.size(38.dp)) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = ChessVoiceColors.TextPrimary)
             }
-            Text("Tácticas", style = MaterialTheme.typography.headlineSmall, color = ChessVoiceColors.TextPrimary, modifier = Modifier.weight(1f))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "#${tacticsState.puzzleIndex + 1}/${tacticsState.totalInFilter} · ${puzzle.title}",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = ChessVoiceColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "$sideLabel · ${puzzle.theme}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChessVoiceColors.TextSecondary
+                )
+            }
             Surface(
                 color = ChessVoiceColors.Surface,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(12.dp))
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier.padding(end = 6.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
                     Text(
-                        "${tacticsState.progress.tacticalRating} Elo",
+                        "${tacticsState.progress.tacticalRating}",
                         style = MaterialTheme.typography.labelMedium,
                         fontFamily = FontFamily.Monospace,
-                        color = ChessVoiceColors.AccentGold,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = ChessVoiceColors.AccentGold
                     )
                     Text(" · ", color = ChessVoiceColors.TextSecondary)
                     Text(
-                        "Racha ${tacticsState.progress.currentStreak}",
+                        "🔥${tacticsState.progress.currentStreak}",
                         style = MaterialTheme.typography.labelMedium,
                         fontFamily = FontFamily.Monospace,
-                        color = ChessVoiceColors.AccentEmerald,
-                        fontWeight = FontWeight.Bold
+                        color = ChessVoiceColors.AccentEmerald
                     )
                 }
             }
         }
 
-        // Chips de dificultad progresiva
-        Row(
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            FilterChip(
-                selected = tacticsState.selectedDifficulty == null,
-                onClick = { onSelectDifficulty(null) },
-                label = { Text("Progresivo", fontSize = 12.sp) }
-            )
-            for (diff in TacticsDifficulty.entries) {
+            // Filtros de dificultad
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 FilterChip(
-                    selected = tacticsState.selectedDifficulty == diff,
-                    onClick = { onSelectDifficulty(diff) },
-                    label = { Text(diff.displayName, fontSize = 12.sp) }
+                    selected = tacticsState.selectedDifficulty == null,
+                    onClick = { onSelectDifficulty(null) },
+                    label = { Text("Progresivo", fontSize = 12.sp) }
                 )
+                for (diff in TacticsDifficulty.entries) {
+                    FilterChip(
+                        selected = tacticsState.selectedDifficulty == diff,
+                        onClick = { onSelectDifficulty(diff) },
+                        label = { Text(diff.displayName, fontSize = 12.sp) }
+                    )
+                }
             }
-        }
 
-        // Info del reto actual
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = "#${tacticsState.puzzleIndex + 1}/${tacticsState.totalInFilter}",
-                style = MaterialTheme.typography.labelMedium,
-                fontFamily = FontFamily.Monospace,
-                color = ChessVoiceColors.AccentGold
+            // Tablero edge-to-edge con arrastre + toque + animación + coronación inline
+            ChessBoardView(
+                board = tacticsState.board,
+                palette = palette,
+                pieceSet = preferences.pieceSet,
+                flipped = tacticsState.flipped,
+                selectedSquare = tacticsState.selectedSquare,
+                legalTargets = tacticsState.legalTargets,
+                lastMove = tacticsState.lastMove,
+                hintFromSquare = tacticsState.hintFromSquare,
+                hintToSquare = tacticsState.hintToSquare,
+                showCoordinates = preferences.showCoordinates,
+                showLegalHints = preferences.showLegalMoveHints,
+                enabled = !tacticsState.solvedCurrent,
+                edgeToEdge = true,
+                pendingPromotionMoves = tacticsState.pendingPromotionMoves,
+                onPromotionSelected = onPromotionSelected,
+                onDismissPromotion = onDismissPromotion,
+                onMoveDrag = onMoveDrag,
+                onSquareClick = onSquareClick
             )
-            Text(
-                text = puzzle.title,
-                style = MaterialTheme.typography.titleMedium,
-                color = ChessVoiceColors.TextPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
+
+            // Retroalimentación clara
             Surface(
-                color = ChessVoiceColors.AccentGoldSoft,
+                color = when {
+                    tacticsState.solvedCurrent -> ChessVoiceColors.AccentEmeraldSoft
+                    tacticsState.isErrorFeedback -> ChessVoiceColors.ErrorCoral.copy(alpha = 0.16f)
+                    else -> ChessVoiceColors.Surface
+                },
                 shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.border(1.dp, ChessVoiceColors.AccentGold.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp)
             ) {
                 Text(
-                    text = "$sideLabel · ${puzzle.theme}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ChessVoiceColors.AccentGold,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                )
-            }
-            if (tacticsState.solvedCurrent) {
-                Icon(Icons.Default.CheckCircle, contentDescription = "Resuelto", tint = ChessVoiceColors.AccentEmerald, modifier = Modifier.size(22.dp))
-            }
-        }
-
-        // Tablero táctico al máximo ancho
-        ChessBoardView(
-            board = tacticsState.board,
-            palette = palette,
-            pieceSet = preferences.pieceSet,
-            flipped = tacticsState.flipped,
-            selectedSquare = tacticsState.selectedSquare,
-            legalTargets = tacticsState.legalTargets,
-            lastMove = tacticsState.lastMove,
-            hintFromSquare = tacticsState.hintFromSquare,
-            hintToSquare = tacticsState.hintToSquare,
-            showCoordinates = preferences.showCoordinates,
-            showLegalHints = preferences.showLegalMoveHints,
-            enabled = !tacticsState.solvedCurrent,
-            onSquareClick = onSquareClick
-        )
-
-        // Banner de guía táctica / resultado
-        val displayMsg = if (voiceState.partialTranscript.isNotBlank()) {
-            "Escuchando: «${voiceState.partialTranscript}»"
-        } else {
-            tacticsState.feedbackMessage
-        }
-        Surface(
-            color = when {
-                tacticsState.solvedCurrent -> ChessVoiceColors.AccentEmeraldSoft
-                tacticsState.isErrorFeedback -> ChessVoiceColors.ErrorCoral.copy(alpha = 0.16f)
-                else -> ChessVoiceColors.Surface
-            },
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(
-                    1.dp,
-                    when {
+                    text = tacticsState.feedbackMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = when {
                         tacticsState.solvedCurrent -> ChessVoiceColors.AccentEmerald
                         tacticsState.isErrorFeedback -> ChessVoiceColors.ErrorCoral
-                        else -> ChessVoiceColors.Divider
+                        else -> ChessVoiceColors.TextPrimary
                     },
-                    RoundedCornerShape(14.dp)
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
                 )
-        ) {
+            }
+
+            // Controles principales: Responder por voz + Pista
             Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Default.Lightbulb, contentDescription = null, tint = ChessVoiceColors.AccentGold, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(displayMsg, style = MaterialTheme.typography.bodySmall, color = ChessVoiceColors.TextPrimary)
-            }
-        }
-
-        // Botón grande Responder por voz + Pista (n/3)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Button(
-                onClick = onMicClick,
-                enabled = !tacticsState.solvedCurrent,
                 modifier = Modifier
-                    .weight(1.3f)
-                    .height(52.dp),
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald)
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(
-                    imageVector = if (isListening) Icons.Default.Mic else Icons.Default.MicOff,
-                    contentDescription = "Hablar jugada",
-                    tint = ChessVoiceColors.OnEmerald,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = if (isListening) "Escuchando…" else "Responder por voz",
-                    color = ChessVoiceColors.OnEmerald,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Button(
+                    onClick = onMicClick,
+                    modifier = Modifier.weight(1.25f).height(46.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isListening) ChessVoiceColors.AccentEmerald else ChessVoiceColors.AccentBlue
+                    )
+                ) {
+                    Icon(
+                        imageVector = if (isListening) Icons.Default.Mic else Icons.Default.MicOff,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (isListening) "Escuchando…" else "Responder por voz",
+                        color = Color.White,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp
+                    )
+                }
+
+                Button(
+                    onClick = onHintClick,
+                    enabled = !tacticsState.solvedCurrent,
+                    modifier = Modifier.weight(1f).height(46.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.Surface)
+                ) {
+                    Icon(Icons.Default.Lightbulb, contentDescription = null, tint = ChessVoiceColors.AccentGold, modifier = Modifier.size(17.dp))
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text("Pista (${tacticsState.hintLevel}/3)", color = ChessVoiceColors.TextPrimary, fontSize = 13.sp)
+                }
             }
 
-            Button(
-                onClick = onHintClick,
-                enabled = !tacticsState.solvedCurrent,
+            // Acciones secundarias: Repetir / Reintentar / Siguiente
+            Row(
                 modifier = Modifier
-                    .weight(0.9f)
-                    .height(52.dp),
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentGold)
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Default.Lightbulb, contentDescription = "Pista", tint = ChessVoiceColors.OnGold, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Pista (${tacticsState.hintLevel}/3)", color = ChessVoiceColors.OnGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                OutlinedButton(
+                    onClick = onRepeatClick,
+                    modifier = Modifier.weight(1f).height(42.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                ) {
+                    Icon(Icons.Default.Replay, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Repetir", fontSize = 12.sp, maxLines = 1)
+                }
+                OutlinedButton(
+                    onClick = onResetClick,
+                    modifier = Modifier.weight(1f).height(42.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Reintentar", fontSize = 12.sp, maxLines = 1)
+                }
+                Button(
+                    onClick = onNextClick,
+                    modifier = Modifier.weight(1.05f).height(42.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (tacticsState.solvedCurrent) ChessVoiceColors.AccentEmerald else ChessVoiceColors.SurfaceElevated
+                    )
+                ) {
+                    Text(
+                        "Siguiente",
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (tacticsState.solvedCurrent) Color.White else ChessVoiceColors.TextPrimary
+                    )
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = if (tacticsState.solvedCurrent) Color.White else ChessVoiceColors.TextPrimary,
+                        modifier = Modifier.size(15.dp)
+                    )
+                }
             }
-        }
 
-        // 3 botones inferiores cómodos
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            OutlinedButton(
-                onClick = onRepeatClick,
-                modifier = Modifier.weight(1f).height(46.dp),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(Icons.Default.Replay, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Repetir", fontSize = 12.sp)
-            }
-            OutlinedButton(
-                onClick = onResetClick,
-                modifier = Modifier.weight(1f).height(46.dp),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Reintentar", fontSize = 12.sp)
-            }
-            Button(
-                onClick = onNextClick,
-                modifier = Modifier.weight(1f).height(46.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (tacticsState.solvedCurrent) ChessVoiceColors.AccentEmerald else ChessVoiceColors.SurfaceHighlight
-                )
-            ) {
-                Text(
-                    "Siguiente",
-                    fontSize = 12.sp,
-                    color = if (tacticsState.solvedCurrent) ChessVoiceColors.OnEmerald else ChessVoiceColors.TextPrimary,
-                    fontWeight = FontWeight.Bold
-                )
-                Icon(
-                    Icons.AutoMirrored.Filled.NavigateNext,
-                    contentDescription = null,
-                    tint = if (tacticsState.solvedCurrent) ChessVoiceColors.OnEmerald else ChessVoiceColors.TextPrimary,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
+            Spacer(modifier = Modifier.height(10.dp))
         }
-    }
-
-    if (tacticsState.pendingPromotionMoves.isNotEmpty()) {
-        PromotionPickerDialog(
-            color = tacticsState.board.sideToMove,
-            pieceSet = preferences.pieceSet,
-            onSelect = onPromotionSelected,
-            onDismiss = onDismissPromotion
-        )
     }
 }

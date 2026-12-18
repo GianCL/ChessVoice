@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Automatiza la compilacion, verificacion criptografica, generacion de manifiesto y empaquetado
     local de un lanzamiento oficial de Chess Voice para GitHub Releases (GianCL/ChessVoice).

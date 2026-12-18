@@ -24,8 +24,8 @@ android {
         applicationId = "com.chessvoice.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = overrideVersionCode ?: 1
-        versionName = overrideVersionName ?: "1.0"
+        versionCode = overrideVersionCode ?: 2
+        versionName = overrideVersionName ?: "1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {

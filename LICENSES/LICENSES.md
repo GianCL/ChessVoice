@@ -38,6 +38,7 @@ Los archivos vectoriales SVG originales se conservan en el repositorio bajo `art
 - **Colección integrada v1.0:** 20 posiciones tácticas originales y motivos clásicos de dominio público (mates en 1 y 2, horquillas, clavadas, descubiertos, desviaciones, pasillo y coronación) validados algorítmicamente mediante `:core-chess`.
 - **Fuente abierta verificada para futuras ampliaciones:** Base de datos de problemas de Lichess (`https://database.lichess.org/#puzzles`), publicada oficialmente bajo **Creative Commons CC0 1.0 Universal (Dominio Público)** — https://creativecommons.org/publicdomain/zero/1.0/.
 
-## 5. Personalidades, retratos y estilos de tablero
+## 5. Personalidades, retratos, diseño y estilos de tablero
 
 - Las 8 personalidades iniciales de Chess Voice (*Lucas Soto*, *Sofía Ríos*, *Mateo Vega*, *Elena Cruz*, *Diego Lara*, *Clara Solís*, *Andrés Mora* y *Valeria Paz*), sus retratos y las 5 paletas geométricas de tablero son originales de Chess Voice.
+- El sistema visual y la interacción del tablero en Kotlin / Jetpack Compose de Chess Voice v1.1 toman como referencia de calidad y ergonomía los proyectos abiertos **Lichess Mobile** (`https://github.com/lichess-org/mobile`, GNU GPLv3) y **flutter-chessground** (`https://github.com/lichess-org/flutter-chessground`, GNU GPLv3), implementados desde cero en código nativo Android Kotlin/Compose.

@@ -132,11 +132,11 @@ fun SettingsScreen(
 
                 // Vista previa compacta de la opción Tema Claro
                 Surface(
-                    color = Color(0xFFF4F7FC),
-                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xFFEDECEA),
+                    shape = RoundedCornerShape(10.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(1.dp, Color(0xFFD2DEEE), RoundedCornerShape(12.dp))
+                        .border(1.dp, Color(0xFFDDE2E7), RoundedCornerShape(10.dp))
                         .clickable { onUpdatePreferences { it.copy(themeMode = AppThemeMode.LIGHT) } }
                 ) {
                     Row(
@@ -559,10 +559,8 @@ private fun SettingsSectionCard(
 ) {
     Card(
         colors = CardDefaults.cardColors(containerColor = ChessVoiceColors.Surface),
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(16.dp))
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier
@@ -573,8 +571,8 @@ private fun SettingsSectionCard(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                color = ChessVoiceColors.AccentGold,
-                fontWeight = FontWeight.Bold
+                color = ChessVoiceColors.AccentBlue,
+                fontWeight = FontWeight.SemiBold
             )
             content()
         }

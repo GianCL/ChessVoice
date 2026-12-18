@@ -1,0 +1,302 @@
+package com.chessvoice.app.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.chessvoice.app.ui.AppScreen
+import com.chessvoice.app.ui.TacticsUiState
+import com.chessvoice.app.ui.components.ChessBoardView
+import com.chessvoice.app.ui.components.ChessVoiceBottomNavBar
+import com.chessvoice.app.ui.components.LichessInsetDivider
+import com.chessvoice.app.ui.components.LichessListRow
+import com.chessvoice.app.ui.components.LichessListSection
+import com.chessvoice.app.ui.components.LichessSectionHeader
+import com.chessvoice.app.ui.theme.ChessVoiceColors
+import com.chessvoice.app.ui.theme.toBoardPalette
+import com.chessvoice.core.chess.ChessBoard
+import com.chessvoice.core.chess.Color as ChessColor
+import com.chessvoice.core.data.AppPreferences
+import com.chessvoice.core.data.BuiltInTacticsPack
+import com.chessvoice.core.data.TacticsDifficulty
+import com.chessvoice.core.data.TacticsPuzzle
+
+/**
+ * Pestaña «Ejercicios» inspirada directamente en Lichess Mobile:
+ * - ListSection superior con modalidades tácticas operativas.
+ * - Tarjetas de vista previa con tableros reales en miniatura (FEN real del motor de reglas).
+ */
+@Composable
+fun TacticsHubScreen(
+    tacticsState: TacticsUiState,
+    preferences: AppPreferences,
+    onOpenDifficulty: (TacticsDifficulty?) -> Unit,
+    onOpenPuzzleById: (String) -> Unit,
+    onOpenStats: () -> Unit,
+    onNavigateTab: (AppScreen) -> Unit
+) {
+    val palette = preferences.boardTheme.toBoardPalette()
+    val progress = tacticsState.progress
+    val totalCount = BuiltInTacticsPack.puzzles.size
+    val solvedCount = progress.solvedPuzzleIds.size
+
+    val nextUnsolved = remember(progress.solvedPuzzleIds) {
+        BuiltInTacticsPack.puzzles.firstOrNull { it.id !in progress.solvedPuzzleIds }
+            ?: BuiltInTacticsPack.puzzles.first()
+    }
+    val secondaryPreview = remember(nextUnsolved.id) {
+        BuiltInTacticsPack.puzzles.firstOrNull {
+            it.id != nextUnsolved.id && it.difficulty == TacticsDifficulty.INTERMEDIO
+        } ?: BuiltInTacticsPack.puzzles.last()
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ChessVoiceColors.Background)
+    ) {
+        // Cabecera limpia
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = "Ejercicios",
+                style = MaterialTheme.typography.headlineMedium,
+                color = ChessVoiceColors.TextPrimary
+            )
+            Surface(
+                color = ChessVoiceColors.Surface,
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "${progress.tacticalRating} Elo",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        color = ChessVoiceColors.AccentGold
+                    )
+                    Text("·", color = ChessVoiceColors.TextSecondary)
+                    Text(
+                        text = "$solvedCount/$totalCount",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontFamily = FontFamily.Monospace,
+                        color = ChessVoiceColors.TextSecondary
+                    )
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // Bloque principal de modalidades (100 % operativas)
+            LichessListSection {
+                LichessListRow(
+                    title = "Entrenamiento progresivo",
+                    subtitle = "Resuelve ejercicios ordenados desde mates básicos hasta combinaciones",
+                    icon = Icons.Default.Extension,
+                    iconTint = ChessVoiceColors.AccentBlue,
+                    trailingText = "$solvedCount/$totalCount",
+                    onClick = { onOpenDifficulty(null) }
+                )
+                LichessInsetDivider()
+                LichessListRow(
+                    title = "Nivel básico e intermedio",
+                    subtitle = "Mates del pasillo, horquillas, clavadas y ataques descubiertos",
+                    icon = Icons.Default.School,
+                    iconTint = ChessVoiceColors.AccentEmerald,
+                    onClick = { onOpenDifficulty(TacticsDifficulty.BASICO) }
+                )
+                LichessInsetDivider()
+                LichessListRow(
+                    title = "Reto avanzado y experto",
+                    subtitle = "Desviación, sacrificio de atracción y mates en dos jugadas",
+                    icon = Icons.Default.Bolt,
+                    iconTint = ChessVoiceColors.AccentGold,
+                    onClick = { onOpenDifficulty(TacticsDifficulty.AVANZADO) }
+                )
+                LichessInsetDivider()
+                LichessListRow(
+                    title = "Tácticas por voz en español",
+                    subtitle = "Resuelve dictando la jugada ganadora sin tocar la pantalla",
+                    icon = Icons.Default.GraphicEq,
+                    iconTint = ChessVoiceColors.AccentCyan,
+                    onClick = { onOpenDifficulty(null) }
+                )
+                LichessInsetDivider()
+                LichessListRow(
+                    title = "Panel de progreso real",
+                    subtitle = "Racha actual: ${progress.currentStreak} · Mejor racha: ${progress.bestStreak}",
+                    icon = Icons.Default.BarChart,
+                    iconTint = ChessVoiceColors.TextSecondary,
+                    onClick = onOpenStats
+                )
+            }
+
+            // Sección «Entrenador de táctica» con tableros en miniatura reales (estilo Lichess Mobile)
+            LichessSectionHeader(title = "Entrenador de táctica de ajedrez")
+
+            TacticPreviewCard(
+                headerTitle = "Siguiente ejercicio · ${nextUnsolved.title}",
+                subtitle = "${nextUnsolved.theme} · ${nextUnsolved.difficulty.displayName} (~${nextUnsolved.rating} Elo)",
+                puzzle = nextUnsolved,
+                palette = palette,
+                preferences = preferences,
+                badgeIcon = Icons.Default.LocalFireDepartment,
+                badgeTint = ChessVoiceColors.AccentGold,
+                onClick = { onOpenPuzzleById(nextUnsolved.id) }
+            )
+
+            TacticPreviewCard(
+                headerTitle = "Práctica táctica · ${secondaryPreview.title}",
+                subtitle = "${secondaryPreview.theme} · ${secondaryPreview.difficulty.displayName} (~${secondaryPreview.rating} Elo)",
+                puzzle = secondaryPreview,
+                palette = palette,
+                preferences = preferences,
+                badgeIcon = Icons.Default.Extension,
+                badgeTint = ChessVoiceColors.AccentBlue,
+                onClick = { onOpenPuzzleById(secondaryPreview.id) }
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+
+        ChessVoiceBottomNavBar(
+            currentScreen = AppScreen.TACTICS_HUB,
+            onNavigate = onNavigateTab
+        )
+    }
+}
+
+@Composable
+private fun TacticPreviewCard(
+    headerTitle: String,
+    subtitle: String,
+    puzzle: TacticsPuzzle,
+    palette: com.chessvoice.app.ui.theme.BoardPalette,
+    preferences: AppPreferences,
+    badgeIcon: androidx.compose.ui.graphics.vector.ImageVector,
+    badgeTint: androidx.compose.ui.graphics.Color,
+    onClick: () -> Unit
+) {
+    val previewBoard = remember(puzzle.fen) {
+        ChessBoard.fromFen(puzzle.fen).getOrElse { ChessBoard.initial() }
+    }
+    val flipped = previewBoard.sideToMove == ChessColor.BLACK
+    val sideLabel = if (previewBoard.sideToMove == ChessColor.WHITE) "Juegan las blancas" else "Juegan las negras"
+
+    Surface(
+        color = ChessVoiceColors.Surface,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(112.dp)
+                    .clip(RoundedCornerShape(6.dp))
+            ) {
+                ChessBoardView(
+                    board = previewBoard,
+                    palette = palette,
+                    pieceSet = preferences.pieceSet,
+                    flipped = flipped,
+                    selectedSquare = null,
+                    legalTargets = emptySet(),
+                    lastMove = null,
+                    showCoordinates = false,
+                    showLegalHints = false,
+                    enabled = false,
+                    edgeToEdge = false,
+                    compactPreview = true,
+                    onSquareClick = {}
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = headerTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = ChessVoiceColors.TextPrimary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ChessVoiceColors.TextSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(badgeIcon, contentDescription = null, tint = badgeTint, modifier = Modifier.size(15.dp))
+                    Text(
+                        text = sideLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = ChessVoiceColors.TextPrimary
+                    )
+                }
+            }
+        }
+    }
+}

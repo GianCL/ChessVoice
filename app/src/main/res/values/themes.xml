@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.ChessVoice" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#08101E</item>
+        <item name="android:windowBackground">#2B3640</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>

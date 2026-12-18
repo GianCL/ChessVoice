@@ -62,14 +62,33 @@ import kotlin.random.Random
 
 enum class AppScreen {
     MENU,
+    TACTICS_HUB,
+    LEARN,
+    COORDINATES,
     OPPONENTS,
     MATCH_SETUP,
     GAME,
     PHYSICAL_BOARD,
     TACTICS,
+    MORE,
     HISTORY,
     STATS,
     SETTINGS
+}
+
+data class CoordinatesUiState(
+    val targetSquare: Square = Square.of(4, 3), // e4 inicial
+    val flipped: Boolean = false,
+    val attempts: Int = 0,
+    val hits: Int = 0,
+    val currentStreak: Int = 0,
+    val bestStreak: Int = 0,
+    val lastFeedbackSquare: Square? = null,
+    val lastFeedbackCorrect: Boolean? = null,
+    val statusMessage: String = "Toca la casilla indicada o dila en voz alta."
+) {
+    val accuracyPercent: Int?
+        get() = if (attempts > 0) ((hits * 100) / attempts) else null
 }
 
 enum class ColorChoice(val displayName: String) {
@@ -239,6 +258,9 @@ class ChessVoiceController(
     private val _tacticsState = MutableStateFlow(TacticsUiState())
     val tacticsState: StateFlow<TacticsUiState> = _tacticsState.asStateFlow()
 
+    private val _coordinatesState = MutableStateFlow(CoordinatesUiState(targetSquare = Square(Random.nextInt(64))))
+    val coordinatesState: StateFlow<CoordinatesUiState> = _coordinatesState.asStateFlow()
+
     private val _analysisState = MutableStateFlow(AnalysisUiState())
     val analysisState: StateFlow<AnalysisUiState> = _analysisState.asStateFlow()
 
@@ -281,6 +303,10 @@ class ChessVoiceController(
                 startClockIfNeeded()
             }
             AppScreen.TACTICS -> {
+                stopClock()
+                syncVoiceContextForCurrentScreen()
+            }
+            AppScreen.COORDINATES -> {
                 stopClock()
                 syncVoiceContextForCurrentScreen()
             }
@@ -616,6 +642,21 @@ class ChessVoiceController(
         }
     }
 
+    fun onGameMoveDragged(from: Square, to: Square) {
+        val st = _gameState.value
+        if (!st.isUserTurn || from == to) return
+        val matchingMoves = activeGame.legalMovesFrom(from).filter { it.to == to }
+        when {
+            matchingMoves.size == 1 -> applyUserMoveInGame(matchingMoves.first())
+            matchingMoves.size > 1 -> _gameState.value = st.copy(
+                pendingPromotionMoves = matchingMoves,
+                selectedSquare = null,
+                legalTargets = emptySet()
+            )
+            else -> _gameState.value = st.copy(selectedSquare = null, legalTargets = emptySet())
+        }
+    }
+
     fun onGamePromotionSelected(pieceType: PieceType) {
         val move = _gameState.value.pendingPromotionMoves.firstOrNull { it.promotion == pieceType }
         _gameState.value = _gameState.value.copy(pendingPromotionMoves = emptyList())
@@ -876,6 +917,135 @@ class ChessVoiceController(
         }
     }
 
+    fun openTacticsPuzzleById(puzzleId: String) {
+        val idx = BuiltInTacticsPack.puzzles.indexOfFirst { it.id == puzzleId }.takeIf { it >= 0 } ?: 0
+        loadTacticsPuzzle(null, idx)
+        navigateTo(AppScreen.TACTICS)
+    }
+
+    fun onTacticsMoveDragged(from: Square, to: Square) {
+        val st = _tacticsState.value
+        if (st.solvedCurrent || from == to) return
+        val matching = tacticsGame.legalMovesFrom(from).filter { it.to == to }
+        when {
+            matching.size == 1 -> applyTacticsUserMove(matching.first())
+            matching.size > 1 -> _tacticsState.value = st.copy(
+                pendingPromotionMoves = matching,
+                selectedSquare = null,
+                legalTargets = emptySet()
+            )
+            else -> _tacticsState.value = st.copy(selectedSquare = null, legalTargets = emptySet())
+        }
+    }
+
+    // === ENTRENAMIENTO DE COORDENADAS (TÁCTIL + VOZ) ===
+
+    fun toggleCoordinatesSide() {
+        _coordinatesState.value = _coordinatesState.value.copy(
+            flipped = !_coordinatesState.value.flipped,
+            lastFeedbackSquare = null,
+            lastFeedbackCorrect = null
+        )
+    }
+
+    fun resetCoordinatesSession() {
+        val nextSq = pickNextCoordinateSquare(_coordinatesState.value.targetSquare)
+        _coordinatesState.value = CoordinatesUiState(
+            targetSquare = nextSq,
+            flipped = _coordinatesState.value.flipped,
+            statusMessage = "Sesión reiniciada. Encuentra ${nextSq.algebraic}."
+        )
+    }
+
+    fun speakCurrentCoordinateTarget() {
+        val sq = _coordinatesState.value.targetSquare
+        voiceBridge.speak("Encuentra la casilla ${formatSquareSpoken(sq)}", forceEvenIfDisabled = true)
+    }
+
+    fun onCoordinatesSquareClicked(square: Square) {
+        val cur = _coordinatesState.value
+        val isCorrect = square == cur.targetSquare
+        val nextAttempts = cur.attempts + 1
+        val nextHits = cur.hits + if (isCorrect) 1 else 0
+        val nextStreak = if (isCorrect) cur.currentStreak + 1 else 0
+        val nextBest = maxOf(cur.bestStreak, nextStreak)
+        val nextTarget = if (isCorrect) pickNextCoordinateSquare(cur.targetSquare) else cur.targetSquare
+
+        _coordinatesState.value = cur.copy(
+            targetSquare = nextTarget,
+            attempts = nextAttempts,
+            hits = nextHits,
+            currentStreak = nextStreak,
+            bestStreak = nextBest,
+            lastFeedbackSquare = square,
+            lastFeedbackCorrect = isCorrect,
+            statusMessage = if (isCorrect) {
+                "¡Correcto (${square.algebraic})! Siguiente: ${nextTarget.algebraic}"
+            } else {
+                "Tocaste ${square.algebraic}. Busca ${cur.targetSquare.algebraic}."
+            }
+        )
+        if (isCorrect) {
+            voiceBridge.speak("Correcto. Siguiente: ${formatSquareSpoken(nextTarget)}")
+        } else {
+            voiceBridge.speak("Esa es ${formatSquareSpoken(square)}. Busca ${formatSquareSpoken(cur.targetSquare)}")
+        }
+    }
+
+    private fun pickNextCoordinateSquare(current: Square): Square {
+        var candidate = Square(Random.nextInt(64))
+        while (candidate == current) {
+            candidate = Square(Random.nextInt(64))
+        }
+        return candidate
+    }
+
+    private fun formatSquareSpoken(sq: Square): String {
+        val fileWord = when (sq.fileChar) {
+            'a' -> "a"
+            'b' -> "be"
+            'c' -> "ce"
+            'd' -> "de"
+            'e' -> "e"
+            'f' -> "efe"
+            'g' -> "ge"
+            else -> "hache"
+        }
+        val rankWord = when (sq.rankChar) {
+            '1' -> "uno"
+            '2' -> "dos"
+            '3' -> "tres"
+            '4' -> "cuatro"
+            '5' -> "cinco"
+            '6' -> "seis"
+            '7' -> "siete"
+            else -> "ocho"
+        }
+        return "$fileWord $rankWord"
+    }
+
+    private fun handleCoordinatesVoiceInput(rawText: String) {
+        val norm = rawText.lowercase()
+            .replace("á", "a").replace("é", "e").replace("í", "i").replace("ó", "o").replace("ú", "u")
+            .replace("uno", "1").replace("dos", "2").replace("tres", "3").replace("cuatro", "4")
+            .replace("cinco", "5").replace("seis", "6").replace("siete", "7").replace("ocho", "8")
+            .replace("efe", "f").replace("hache", "h").replace("be", "b").replace("ce", "c")
+            .replace("de", "d").replace("ge", "g")
+        val match = Regex("\\b([a-h])\\s*([1-8])\\b").find(norm)
+        if (match != null) {
+            val fileIdx = match.groupValues[1][0] - 'a'
+            val rankIdx = match.groupValues[2][0] - '1'
+            val sq = Square.of(fileIdx, rankIdx)
+            recordVoiceStat(true)
+            onCoordinatesSquareClicked(sq)
+            return
+        }
+        recordVoiceStat(false)
+        _coordinatesState.value = _coordinatesState.value.copy(
+            statusMessage = "No entendí «$rawText». Di por ejemplo «e cuatro» o «efe seis»."
+        )
+    }
+
     fun onTacticsPromotionSelected(pieceType: PieceType) {
         val move = _tacticsState.value.pendingPromotionMoves.firstOrNull { it.promotion == pieceType }
         _tacticsState.value = _tacticsState.value.copy(pendingPromotionMoves = emptyList())
@@ -1071,6 +1241,7 @@ class ChessVoiceController(
         when (_screen.value) {
             AppScreen.GAME, AppScreen.PHYSICAL_BOARD -> handleGameVoiceInput(rawText)
             AppScreen.TACTICS -> handleTacticsVoiceInput(rawText)
+            AppScreen.COORDINATES -> handleCoordinatesVoiceInput(rawText)
             else -> Unit
         }
     }
@@ -1548,6 +1719,12 @@ class ChessVoiceController(
                 voiceBridge.updatePositionContext(
                     board = tacticsGame.currentBoard,
                     isUserTurn = !_tacticsState.value.solvedCurrent
+                )
+            }
+            AppScreen.COORDINATES -> {
+                voiceBridge.updatePositionContext(
+                    board = ChessBoard.initial(),
+                    isUserTurn = true
                 )
             }
             else -> voiceBridge.stopListening()
