@@ -14,6 +14,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
+import java.io.RandomAccessFile
 import kotlin.random.Random
 
 class OfflineEngineTest {
@@ -148,6 +149,53 @@ class OfflineEngineTest {
             val recovered = selector.chooseMoveWithDetails(ChessBoard.INITIAL_FEN, emptyList(), noBook)
             assertEquals(STOCKFISH_ID, recovered.sourceId)
             assertNull(engine.currentDiagnostics().fallbackReason)
+        } finally {
+            engine.close()
+        }
+    }
+
+    @Test fun corruptedSameSizeNnueFileRecoversAutomatically() = runBlocking {
+        val engine = StockfishAndroidEngineGateway(context)
+        try {
+            val initialDiag = engine.warmUpAndVerify()
+            assertTrue(initialDiag.toString(), initialDiag.isStockfishActive && initialDiag.verifiedByUciHandshake)
+            engine.releaseIdleProcess()
+
+            val nnueFile = File(File(context.filesDir, "nnue"), StockfishAndroidEngineGateway.NNUE_FILE_NAME)
+            assertTrue("Archivo NNUE debe existir tras inicialización", nnueFile.isFile)
+            assertEquals(StockfishAndroidEngineGateway.NNUE_EXPECTED_SIZE_BYTES, nnueFile.length())
+
+            // Corromper el archivo en disco conservando EXACTAMENTE el mismo tamaño en bytes
+            RandomAccessFile(nnueFile, "rw").use { raf ->
+                val head = ByteArray(4096) { 0x5A }
+                raf.seek(0L)
+                raf.write(head)
+                raf.seek(StockfishAndroidEngineGateway.NNUE_EXPECTED_SIZE_BYTES / 2)
+                raf.write(head)
+            }
+            assertEquals(StockfishAndroidEngineGateway.NNUE_EXPECTED_SIZE_BYTES, nnueFile.length())
+            assertNotEquals(
+                "El archivo dañado debe tener SHA-256 distinto antes de la recuperación",
+                StockfishAndroidEngineGateway.NNUE_EXPECTED_SHA256,
+                NnueAssetManager.computeSha256Hex(nnueFile)
+            )
+
+            // Al reanudar, StockfishAndroidEngineGateway debe detectar el SHA-256 dañado, re-extraer y arrancar limpio
+            val recoveredDiag = engine.warmUpAndVerify()
+            assertTrue(recoveredDiag.toString(), recoveredDiag.isStockfishActive && recoveredDiag.verifiedByUciHandshake)
+            assertEquals(
+                "El archivo NNUE recuperado debe restaurar exactamente el SHA-256 oficial",
+                StockfishAndroidEngineGateway.NNUE_EXPECTED_SHA256,
+                NnueAssetManager.computeSha256Hex(nnueFile)
+            )
+
+            val lines = engine.evaluatePosition(
+                ChessBoard.INITIAL_FEN,
+                EngineSearchConfig(threads = 1, hashMb = 16, depthLimit = 4, moveTimeMs = 10_000L, multiPv = 1)
+            )
+            assertTrue(lines.isNotEmpty())
+            assertEquals(STOCKFISH_ID, lines.first().engineId)
+            assertEquals(StockfishAndroidEngineGateway.NNUE_FILE_NAME, engine.currentDiagnostics().nnueNetwork)
         } finally {
             engine.close()
         }

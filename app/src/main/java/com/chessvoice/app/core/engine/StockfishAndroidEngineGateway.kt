@@ -57,10 +57,19 @@ class StockfishAndroidEngineGateway(
         const val NNUE_ASSET_PATH = "nnue/nn-1a298aa575a0.nnue"
         const val NNUE_FILE_NAME = "nn-1a298aa575a0.nnue"
         const val NNUE_EXPECTED_SIZE_BYTES = 98_511_183L
+        const val NNUE_EXPECTED_SHA256 = "1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2"
         private const val INIT_WATCHDOG_MS = 20_000L
         private const val READY_INIT_TIMEOUT_MS = 15_000L
         private const val READY_SEARCH_TIMEOUT_MS = 5_000L
     }
+
+    private val nnueAssetManager = NnueAssetManager(
+        nnueDir = File(context.applicationContext.filesDir, "nnue"),
+        fileName = NNUE_FILE_NAME,
+        expectedSizeBytes = NNUE_EXPECTED_SIZE_BYTES,
+        expectedSha256Hex = NNUE_EXPECTED_SHA256,
+        assetStreamProvider = { context.applicationContext.assets.open(NNUE_ASSET_PATH) }
+    )
 
     private val appContext = context.applicationContext
     private val engineMutex = Mutex()
@@ -289,38 +298,8 @@ class StockfishAndroidEngineGateway(
         return if (candidate.canExecute()) candidate else null
     }
 
-    private fun ensureNnueAssetExtracted(): File {
-        val nnueDir = File(appContext.filesDir, "nnue").apply { mkdirs() }
-        val target = File(nnueDir, NNUE_FILE_NAME)
-        if (target.isFile && target.length() == NNUE_EXPECTED_SIZE_BYTES) {
-            return target
-        }
-        // Limpiar versiones antiguas de redes NNUE si las hubiera
-        nnueDir.listFiles()?.forEach { existing ->
-            if (existing.name != NNUE_FILE_NAME && existing.name.endsWith(".nnue")) {
-                runCatching { existing.delete() }
-            }
-        }
-        val tmp = File(nnueDir, "$NNUE_FILE_NAME.tmp")
-        if (tmp.exists()) runCatching { tmp.delete() }
-        appContext.assets.open(NNUE_ASSET_PATH).use { input ->
-            tmp.outputStream().buffered(64 * 1024).use { output ->
-                input.copyTo(output, bufferSize = 64 * 1024)
-            }
-        }
-        if (tmp.length() != NNUE_EXPECTED_SIZE_BYTES) {
-            runCatching { tmp.delete() }
-            throw IllegalStateException(
-                "Tamaño inesperado al extraer red NNUE: ${tmp.length()} bytes (esperado $NNUE_EXPECTED_SIZE_BYTES)"
-            )
-        }
-        if (target.exists()) runCatching { target.delete() }
-        if (!tmp.renameTo(target)) {
-            tmp.copyTo(target, overwrite = true)
-            runCatching { tmp.delete() }
-        }
-        return target
-    }
+    private fun ensureNnueAssetExtracted(forceReextract: Boolean = false): File =
+        nnueAssetManager.ensureVerifiedFile(forceReextract = forceReextract).file
 
     private fun ensureProcessLocked() {
         val current = process
@@ -331,8 +310,27 @@ class StockfishAndroidEngineGateway(
 
         val binary = locateBinary()
             ?: throw IllegalStateException("Binario libstockfish.so no disponible en esta arquitectura")
-        val nnueFile = ensureNnueAssetExtracted()
 
+        var lastStartupError: Throwable? = null
+        for (attempt in 0..1) {
+            val forceReextract = attempt > 0
+            try {
+                val nnueFile = ensureNnueAssetExtracted(forceReextract = forceReextract)
+                startAndInitializeProcessLocked(binary, nnueFile)
+                return
+            } catch (t: Throwable) {
+                lastStartupError = t
+                destroyProcessLocked()
+                if (attempt == 0) {
+                    // Si falló la carga de EvalFile / arranque inicial, invalidar copia local y re-extraer una vez
+                    nnueAssetManager.invalidateExtractedFile()
+                }
+            }
+        }
+        throw lastStartupError ?: IllegalStateException("No se pudo inicializar Stockfish 19 NNUE")
+    }
+
+    private fun startAndInitializeProcessLocked(binary: File, nnueFile: File) {
         val started = ProcessBuilder(binary.absolutePath)
             .redirectErrorStream(true)
             .start()
