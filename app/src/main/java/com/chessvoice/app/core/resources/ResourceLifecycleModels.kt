@@ -70,16 +70,20 @@ data class DeviceHealthSnapshot(
 ) {
     val effectiveThermalSeverity: Int
         get() {
+            // Según la especificación oficial de Android PowerManager.getThermalHeadroom():
+            // 1.0f corresponde al umbral de THERMAL_STATUS_SEVERE (estrangulamiento severo).
             val headroomSeverity = when {
                 thermalHeadroom == null || thermalHeadroom.isNaN() -> 0
-                thermalHeadroom >= 1.0f -> ThermalLevel.CRITICAL.severity
-                thermalHeadroom >= 0.90f -> ThermalLevel.SEVERE.severity
-                thermalHeadroom >= 0.78f -> ThermalLevel.MODERATE.severity
-                thermalHeadroom >= 0.65f -> ThermalLevel.LIGHT.severity
+                thermalHeadroom >= 1.10f -> ThermalLevel.CRITICAL.severity
+                thermalHeadroom >= 1.00f -> ThermalLevel.SEVERE.severity
+                thermalHeadroom >= 0.95f -> ThermalLevel.MODERATE.severity
                 else -> 0
             }
             return maxOf(thermalLevel.severity, headroomSeverity)
         }
+
+    val effectiveThermalLevel: ThermalLevel
+        get() = ThermalLevel.entries.firstOrNull { it.severity == effectiveThermalSeverity } ?: thermalLevel
 }
 
 data class EffectiveEngineBudget(

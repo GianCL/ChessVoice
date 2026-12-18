@@ -65,7 +65,7 @@ class ThermalAndBatteryPolicyTest {
         val custom = CustomPerformanceLimits(maxThreads = 4, maxHashMb = 64, maxThinkingTimeMs = 3000L, idleTimeoutSeconds = 240)
         val severeDevice = coolHealthyDevice.copy(thermalLevel = ThermalLevel.SEVERE)
         val criticalDevice = coolHealthyDevice.copy(thermalLevel = ThermalLevel.CRITICAL)
-        val headroomHighDevice = coolHealthyDevice.copy(thermalLevel = ThermalLevel.NONE, thermalHeadroom = 0.94f)
+        val headroomHighDevice = coolHealthyDevice.copy(thermalLevel = ThermalLevel.NONE, thermalHeadroom = 1.02f)
 
         for (mode in PerformanceMode.entries) {
             val bSevere = ThermalAndBatteryPolicy.computeBudget(mode, custom, severeDevice)

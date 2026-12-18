@@ -413,7 +413,7 @@ fun SettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
-                            text = "Estado motor: ${resourceSnapshot.activeNativeEngineState.displayName} · Térmico: ${health.thermalLevel.displayName}",
+                            text = "Estado motor: ${resourceSnapshot.activeNativeEngineState.displayName} · Térmico: ${health.effectiveThermalLevel.displayName}",
                             style = MaterialTheme.typography.labelMedium,
                             color = statusColor
                         )
