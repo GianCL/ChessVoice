@@ -854,7 +854,7 @@ class ChessVoiceController(
     fun buildSharePgnIntent(pgn: String, title: String): Intent =
         Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Chess Voice · $title")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez · $title")
             putExtra(Intent.EXTRA_TEXT, pgn)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
@@ -1110,7 +1110,7 @@ class ChessVoiceController(
 
     fun testVoiceSynthesis() {
         voiceBridge.speak(
-            "Chess Voice listo. Caballo a efe tres. Velocidad de voz configurada.",
+            "Reyes del Ajedrez con tecnología Chess Voice listo. Caballo a efe tres.",
             forceEvenIfDisabled = true
         )
     }

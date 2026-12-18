@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
 Compila de forma reproducible Stockfish 16 NNUE y Rodent IV 0.33 para Android
 (arm64-v8a, armeabi-v7a y x86_64) con alineación ELF de 16 KiB en ABIs de 64 bits.

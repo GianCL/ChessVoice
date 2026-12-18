@@ -142,7 +142,7 @@ fun ChessVoiceLogoMark(
         ) {
             Image(
                 painter = painterResource(id = R.drawable.piece_wn),
-                contentDescription = "Chess Voice",
+                contentDescription = "Reyes del Ajedrez",
                 modifier = Modifier.size(size * 0.56f)
             )
             Spacer(modifier = Modifier.width(1.dp))

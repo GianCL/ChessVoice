@@ -24,13 +24,9 @@ android {
         applicationId = "com.chessvoice.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = overrideVersionCode ?: 2
-        versionName = overrideVersionName ?: "1.1"
+        versionCode = overrideVersionCode ?: 3
+        versionName = overrideVersionName ?: "1.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
-        ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
-        }
     }
 
     signingConfigs {
@@ -71,11 +67,19 @@ android {
     buildTypes {
         debug {
             signingConfig = signingConfigs.getByName("chessvoiceDebug")
+            ndk {
+                // Opción C: x86_64 disponible en compilaciones de desarrollo y pruebas
+                abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+            }
         }
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.findByName("chessvoiceRelease")
                 ?: signingConfigs.getByName("chessvoiceDebug")
+            ndk {
+                // Opción C: APK oficial de distribución con ARM64 (16 KiB) y ARMv7
+                abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            }
         }
     }
 

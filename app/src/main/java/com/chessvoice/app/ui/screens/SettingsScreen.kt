@@ -100,7 +100,7 @@ fun SettingsScreen(
             }
             Column {
                 Text("Ajustes", style = MaterialTheme.typography.headlineSmall, color = ChessVoiceColors.TextPrimary)
-                Text("Chess Voice · Configuración", style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.TextSecondary)
+                Text("Reyes del Ajedrez · Entrenamiento profesional", style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.TextSecondary)
             }
         }
 
@@ -268,8 +268,8 @@ fun SettingsScreen(
                 )
             }
 
-            // === 2. VOZ EN ESPAÑOL (100 % OFFLINE) ===
-            SettingsSectionCard(title = "Voz en español (100 % offline)") {
+            // === 2. TECNOLOGÍA CHESS VOICE (100 % OFFLINE) ===
+            SettingsSectionCard(title = "Tecnología de voz Chess Voice (offline)") {
                 Surface(
                     color = ChessVoiceColors.AccentEmeraldSoft,
                     shape = RoundedCornerShape(10.dp),

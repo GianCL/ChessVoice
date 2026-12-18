@@ -115,12 +115,12 @@ fun MainMenuScreen(
                     Spacer(modifier = Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Chess Voice",
+                            text = "Reyes del Ajedrez",
                             style = MaterialTheme.typography.headlineSmall,
                             color = ChessVoiceColors.TextPrimary
                         )
                         Text(
-                            text = "Ajedrez por voz · 100 % sin conexión",
+                            text = "Entrenamiento profesional de ajedrez · Entrena como un maestro",
                             style = MaterialTheme.typography.labelSmall,
                             color = ChessVoiceColors.TextSecondary
                         )
@@ -153,9 +153,9 @@ fun MainMenuScreen(
                     val asrLoading = voiceState.asrStatus == AsrBackendStatus.INITIALIZING
                     CompactStatusChip(
                         label = when {
-                            asrReady -> "Voz Offline ES"
-                            asrLoading -> "Cargando voz…"
-                            else -> "Voz manual"
+                            asrReady -> "Chess Voice ES · Offline"
+                            asrLoading -> "Cargando Chess Voice…"
+                            else -> "Chess Voice manual"
                         },
                         dotColor = when {
                             asrReady -> ChessVoiceColors.AccentEmerald

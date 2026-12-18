@@ -72,12 +72,12 @@ fun MoreScreen(
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Chess Voice",
+                    text = "Reyes del Ajedrez",
                     style = MaterialTheme.typography.headlineSmall,
                     color = ChessVoiceColors.TextPrimary
                 )
                 Text(
-                    text = "v${BuildConfig.VERSION_NAME} (código ${BuildConfig.VERSION_CODE}) · 100 % sin conexión",
+                    text = "Entrena como un maestro · Tecnología Chess Voice · v${BuildConfig.VERSION_NAME}",
                     style = MaterialTheme.typography.labelSmall,
                     color = ChessVoiceColors.TextSecondary
                 )
@@ -132,7 +132,7 @@ fun MoreScreen(
                 LichessInsetDivider()
                 LichessListRow(
                     title = "Catálogo de oponentes",
-                    subtitle = "8 personalidades originales diferenciadas (arquitectura hasta 200)",
+                    subtitle = "${com.chessvoice.core.personalities.BuiltInPersonalities.allPersonalities().size} personalidades originales diferenciadas (arquitectura hasta 500)",
                     icon = Icons.Default.Groups,
                     iconTint = ChessVoiceColors.AccentGold,
                     showChevron = true,

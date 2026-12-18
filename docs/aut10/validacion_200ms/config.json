@@ -1,0 +1,23 @@
+{
+  "games_per_profile_requested": 8,
+  "total_games_executed": 60,
+  "movetime_ms": 200,
+  "seed": 20261001,
+  "elapsed_sec": 306.51,
+  "profiles_evaluated": [
+    "principiante",
+    "atacante",
+    "avanzado",
+    "lab08_saul",
+    "lab08_ada",
+    "lab08_bruno"
+  ],
+  "anchors": [
+    "anchor_1200",
+    "anchor_1600",
+    "anchor_2000",
+    "anchor_2400"
+  ],
+  "maestro_included": false,
+  "note": "Elo relativo interno con IC 95% bootstrap. No equivale a Elo FIDE."
+}

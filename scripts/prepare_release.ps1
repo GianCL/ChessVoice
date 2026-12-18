@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Automatiza la compilacion, verificacion criptografica, generacion de manifiesto y empaquetado
     local de un lanzamiento oficial de Chess Voice para GitHub Releases (GianCL/ChessVoice).
@@ -38,7 +38,7 @@ $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 Set-Location $ProjectRoot
 
 Write-Host "============================================================" -ForegroundColor Cyan
-Write-Host " Chess Voice Release Preflight & Builder - v$VersionName (code $VersionCode)" -ForegroundColor Cyan
+Write-Host " Reyes del Ajedrez Release Preflight & Builder - v$VersionName (code $VersionCode)" -ForegroundColor Cyan
 Write-Host "============================================================" -ForegroundColor Cyan
 
 # 1. Verificar proteccion del keystore (debe estar FUERA del repositorio)
@@ -57,6 +57,7 @@ Write-Host "[OK] Keystore externo verificado y repositorio libre de credenciales
 
 # 2. Localizar herramientas Android SDK (apksigner y aapt2)
 $SdkRoot = $env:ANDROID_SDK_ROOT
+if (-not $SdkRoot) { $SdkRoot = $env:ANDROID_HOME }
 if (-not $SdkRoot -and (Test-Path (Join-Path $ProjectRoot "local.properties"))) {
     $sdkLine = Get-Content (Join-Path $ProjectRoot "local.properties") | Where-Object { $_ -match '^sdk\.dir=' } | Select-Object -First 1
     if ($sdkLine) {
@@ -150,7 +151,7 @@ Write-Host "[OK] Metadatos aapt2 verificados: $ExpectedPackageName v$VersionName
 $StageDir = Join-Path $ProjectRoot "release-staging\v$VersionName"
 New-Item -ItemType Directory -Force -Path $StageDir | Out-Null
 
-$ApkAssetName = "ChessVoice-$VersionName.apk"
+$ApkAssetName = "ReyesDelAjedrez-$VersionName.apk"
 $StagedApk = Join-Path $StageDir $ApkAssetName
 Copy-Item $BuiltApk $StagedApk -Force
 
@@ -180,7 +181,9 @@ Set-Content -Path (Join-Path $StageDir "update-manifest.json") -Value $ManifestJ
 
 # Notas de lanzamiento para GitHub Releases
 $ReleaseNotesMd = @"
-# Chess Voice v$VersionName
+# Reyes del Ajedrez v$VersionName
+
+> Entrenamiento profesional de ajedrez · Entrena como un maestro (con tecnologia de control por voz **Chess Voice**).
 
 $Notes
 
@@ -189,17 +192,19 @@ $Notes
 - **Paquete:** ``$ExpectedPackageName``
 - **versionName:** ``$VersionName``
 - **versionCode:** ``$VersionCode``
-- **Compatibilidad:** Android 8.0+ (API $MinSdk+) · APK universal (``arm64-v8a``, ``armeabi-v7a``)
+- **Compatibilidad:** Android 8.0+ (API $MinSdk+) · APK oficial ARM64 (16 KiB) + ARMv7
 - **Archivo APK:** ``$ApkAssetName`` ($([math]::Round($ApkSizeBytes / 1MB, 2)) MB / $ApkSizeBytes bytes)
 - **SHA-256:** ``$ApkSha256``
 - **Certificado de firma (SHA-256):** ``$ActualCertSha``
 
 ## Licencias y codigo fuente correspondiente
 
-Chess Voice es gratuito y utiliza componentes abiertos verificados:
-- **Stockfish NNUE:** GNU GPLv3 (codigo fuente correspondiente en https://github.com/official-stockfish/Stockfish y detalles en ``LICENSES/LICENSES.md``).
+Reyes del Ajedrez es gratuito y utiliza componentes abiertos verificados:
+- **Stockfish 16 NNUE:** GNU GPLv3 (`sf_16`, alineacion 16 KiB en `arm64-v8a`, https://github.com/official-stockfish/Stockfish).
+- **Rodent IV 0.33:** GNU GPLv3 (alineacion 16 KiB en `arm64-v8a`, https://github.com/nescitus/rodent-iv).
 - **Piezas Cburnett y Merida:** GNU GPLv2+ · **Piezas Kosal:** CC BY 4.0.
-- **Vosk ASR + modelo en espanol:** Apache License 2.0.
+- **Vosk ASR + modelo en espanol (tecnologia Chess Voice):** Apache License 2.0.
+- Detalles completos en ``LICENSES/LICENSES.md``.
 "@
 Set-Content -Path (Join-Path $StageDir "RELEASE_NOTES.md") -Value $ReleaseNotesMd -Encoding utf8
 
