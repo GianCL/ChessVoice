@@ -93,7 +93,6 @@ fun PhysicalBoardScreen(
     onPromotionSelected: (PieceType) -> Unit,
     onDismissPromotion: () -> Unit
 ) {
-    val clockState by clockStateFlow.collectAsState()
     var showVerifyBoard by remember { mutableStateOf(false) }
 
     val phase = resolveVoiceDisplayPhase(
@@ -150,15 +149,9 @@ fun PhysicalBoardScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Reloj opcional
+            // Reloj opcional (aislado para evitar recomposiciones innecesarias en el resto de la pantalla)
             if (gameState.timeControlEnabled) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    PhysicalClockCard("Blancas", clockState.whiteRemainingMs, Modifier.weight(1f))
-                    PhysicalClockCard("Negras", clockState.blackRemainingMs, Modifier.weight(1f))
-                }
+                IsolatedPhysicalClockRow(clockStateFlow = clockStateFlow)
             }
 
             // Tarjeta protagonista: última jugada de la máquina
@@ -431,6 +424,18 @@ private fun PhysicalActionTile(icon: ImageVector, label: String, tint: Color, on
             Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(19.dp))
             Text(label, style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.TextPrimary)
         }
+    }
+}
+
+@Composable
+private fun IsolatedPhysicalClockRow(clockStateFlow: StateFlow<ClockUiState>) {
+    val clockState by clockStateFlow.collectAsState()
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        PhysicalClockCard("Blancas", clockState.whiteRemainingMs, Modifier.weight(1f))
+        PhysicalClockCard("Negras", clockState.blackRemainingMs, Modifier.weight(1f))
     }
 }
 

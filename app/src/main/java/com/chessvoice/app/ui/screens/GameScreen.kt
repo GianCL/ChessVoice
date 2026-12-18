@@ -107,8 +107,8 @@ fun GameScreen(
     onUpdateVoiceQuickSettings: (Boolean, Float) -> Unit,
     pgnProvider: () -> String
 ) {
-    val boardPalette = preferences.boardTheme.toBoardPalette()
-    val clockState by clockStateFlow.collectAsState()
+    val boardPalette = remember(preferences.boardTheme) { preferences.boardTheme.toBoardPalette() }
+    val movePairs = remember(gameState.moveHistorySan) { gameState.moveHistorySan.chunked(2) }
     var showHistoryDialog by remember { mutableStateOf(false) }
 
     val voicePhase = resolveVoiceDisplayPhase(
@@ -117,8 +117,6 @@ fun GameScreen(
     )
     val isContinuous = voiceState.inputMode == VoiceInputMode.AUTO_ON_USER_TURN
     val machineIsWhite = gameState.userColor == ChessColor.BLACK
-    val machineClockMs = if (machineIsWhite) clockState.whiteRemainingMs else clockState.blackRemainingMs
-    val userClockMs = if (machineIsWhite) clockState.blackRemainingMs else clockState.whiteRemainingMs
     val machineTurn = !gameState.isUserTurn && !gameState.isGameOver
     val userTurn = gameState.isUserTurn && !gameState.isGameOver
 
@@ -193,8 +191,8 @@ fun GameScreen(
                         color = ChessVoiceColors.TextSecondary
                     )
                 } else {
-                    gameState.moveHistorySan.chunked(2).forEachIndexed { idx, pair ->
-                        val isLatestPair = (idx == (gameState.moveHistorySan.size - 1) / 2)
+                    movePairs.forEachIndexed { idx, pair ->
+                        val isLatestPair = (idx == movePairs.lastIndex)
                         Text(
                             text = "${idx + 1}. ${pair.joinToString(" ")}",
                             style = MaterialTheme.typography.labelMedium,
@@ -216,7 +214,7 @@ fun GameScreen(
         ) {
             Spacer(modifier = Modifier.height(2.dp))
 
-            // 3. Franja superior de jugador
+            // 3. Franja superior de jugador (reloj aislado para evitar recomposiciones del tablero)
             if (topIsMachine) {
                 PlayerStripRow(
                     name = gameState.personality.personaName,
@@ -224,7 +222,8 @@ fun GameScreen(
                     profile = gameState.personality,
                     isActiveTurn = machineTurn,
                     statusLabel = if (gameState.engineThinking) "Pensando…" else null,
-                    clockMs = if (gameState.timeControlEnabled) machineClockMs else null
+                    clockStateFlow = if (gameState.timeControlEnabled) clockStateFlow else null,
+                    clockIsWhite = machineIsWhite
                 )
             } else {
                 PlayerStripRow(
@@ -233,7 +232,8 @@ fun GameScreen(
                     profile = null,
                     isActiveTurn = userTurn,
                     statusLabel = if (userTurn) "Tu turno" else null,
-                    clockMs = if (gameState.timeControlEnabled) userClockMs else null
+                    clockStateFlow = if (gameState.timeControlEnabled) clockStateFlow else null,
+                    clockIsWhite = !machineIsWhite
                 )
             }
 
@@ -259,7 +259,7 @@ fun GameScreen(
                 onSquareClick = onSquareClick
             )
 
-            // 5. Franja inferior de jugador
+            // 5. Franja inferior de jugador (reloj aislado para evitar recomposiciones del tablero)
             if (topIsMachine) {
                 PlayerStripRow(
                     name = "Tú",
@@ -267,7 +267,8 @@ fun GameScreen(
                     profile = null,
                     isActiveTurn = userTurn,
                     statusLabel = if (userTurn) "Tu turno" else null,
-                    clockMs = if (gameState.timeControlEnabled) userClockMs else null
+                    clockStateFlow = if (gameState.timeControlEnabled) clockStateFlow else null,
+                    clockIsWhite = !machineIsWhite
                 )
             } else {
                 PlayerStripRow(
@@ -276,7 +277,8 @@ fun GameScreen(
                     profile = gameState.personality,
                     isActiveTurn = machineTurn,
                     statusLabel = if (gameState.engineThinking) "Pensando…" else null,
-                    clockMs = if (gameState.timeControlEnabled) machineClockMs else null
+                    clockStateFlow = if (gameState.timeControlEnabled) clockStateFlow else null,
+                    clockIsWhite = machineIsWhite
                 )
             }
 
@@ -449,7 +451,8 @@ private fun PlayerStripRow(
     profile: com.chessvoice.core.personalities.PersonalityProfile?,
     isActiveTurn: Boolean,
     statusLabel: String?,
-    clockMs: Long?
+    clockStateFlow: StateFlow<ClockUiState>?,
+    clockIsWhite: Boolean
 ) {
     Row(
         modifier = Modifier
@@ -493,21 +496,36 @@ private fun PlayerStripRow(
                 )
             }
         }
-        if (clockMs != null) {
-            Surface(
-                color = if (isActiveTurn) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Surface,
-                shape = RoundedCornerShape(6.dp)
-            ) {
-                Text(
-                    text = formatClockCompact(clockMs),
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    color = if (isActiveTurn) Color.White else ChessVoiceColors.TextPrimary,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                )
-            }
+        if (clockStateFlow != null) {
+            IsolatedClockBadge(
+                clockStateFlow = clockStateFlow,
+                isWhite = clockIsWhite,
+                isActiveTurn = isActiveTurn
+            )
         }
+    }
+}
+
+@Composable
+private fun IsolatedClockBadge(
+    clockStateFlow: StateFlow<ClockUiState>,
+    isWhite: Boolean,
+    isActiveTurn: Boolean
+) {
+    val clockState by clockStateFlow.collectAsState()
+    val clockMs = if (isWhite) clockState.whiteRemainingMs else clockState.blackRemainingMs
+    Surface(
+        color = if (isActiveTurn) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Surface,
+        shape = RoundedCornerShape(6.dp)
+    ) {
+        Text(
+            text = formatClockCompact(clockMs),
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            fontSize = 14.sp,
+            color = if (isActiveTurn) Color.White else ChessVoiceColors.TextPrimary,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+        )
     }
 }
 

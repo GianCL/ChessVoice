@@ -29,8 +29,25 @@ enum class BoardThemeId(val displayName: String) {
 }
 
 @Serializable
+enum class PerformanceMode(val displayName: String, val summary: String) {
+    BATTERY_SAVER("Ahorro de batería", "Menor consumo y temperatura; libera motores rápido."),
+    SMART_AUTO("Inteligente", "Equilibrio automático según batería, temperatura y memoria."),
+    HIGH_PERFORMANCE("Alto rendimiento", "Mayor velocidad respetando siempre límites térmicos."),
+    CUSTOM("Personalizado", "Ajusta hilos, Hash, tiempo y retención con límites seguros.")
+}
+
+@Serializable
+data class CustomPerformanceLimits(
+    val maxThreads: Int = 2,
+    val maxHashMb: Int = 32,
+    val maxThinkingTimeMs: Long = 1200L,
+    val maxDepthCap: Int? = null,
+    val idleTimeoutSeconds: Int = 90
+)
+
+@Serializable
 data class AppPreferences(
-    val schemaVersion: Int = 2,
+    val schemaVersion: Int = 3,
     val themeMode: AppThemeMode = AppThemeMode.DARK,
     val boardTheme: BoardThemeId = BoardThemeId.TOURNAMENT_GREEN,
     val pieceSet: PieceSetId = PieceSetId.CBURNETT,
@@ -44,6 +61,8 @@ data class AppPreferences(
     val verboseMoveAnnouncement: Boolean = false,
     val echoGuardMs: Long = 380L,
     val defaultThinkingTimeMs: Long = 550L,
+    val performanceMode: PerformanceMode = PerformanceMode.SMART_AUTO,
+    val customPerformanceLimits: CustomPerformanceLimits = CustomPerformanceLimits(),
     val autoCheckUpdates: Boolean = true,
     val lastUpdateCheckEpochMs: Long = 0L,
     val updateRepoOwner: String = "GianCL",

@@ -1,0 +1,127 @@
+package com.chessvoice.app.core.resources
+
+import com.chessvoice.core.data.PerformanceMode
+
+/**
+ * Estados explícitos del ciclo de vida de cada subsistema gestionado por [AppResourceManager].
+ */
+enum class ResourceLifecycleState(val displayName: String) {
+    OFF("Apagado"),
+    LOADING("Cargando"),
+    READY_IDLE("Preparado sin calcular"),
+    COMPUTING("Calculando"),
+    SUSPENDED("Suspendido"),
+    RELEASING("Liberando recursos"),
+    ERROR_RECOVERING("Error y recuperación")
+}
+
+/**
+ * Subsistemas actuales y futuros coordinados por el gestor central de recursos.
+ * Garantiza exclusión mutua entre cargas pesadas (`isHeavyCompute = true`), carga bajo demanda,
+ * prioridades y preparación limpia para fases futuras sin integrar modelos pesados todavía.
+ */
+enum class ManagedSubsystemId(
+    val displayName: String,
+    val priority: Int,
+    val isHeavyCompute: Boolean,
+    val isDownloadableOptional: Boolean,
+    val operationalNow: Boolean
+) {
+    STOCKFISH_19("Stockfish 19 NNUE", priority = 90, isHeavyCompute = true, isDownloadableOptional = false, operationalNow = true),
+    RODENT_IV("Rodent IV 0.33", priority = 80, isHeavyCompute = true, isDownloadableOptional = false, operationalNow = true),
+    VOSK_ASR("Chess Voice ASR (Vosk)", priority = 85, isHeavyCompute = false, isDownloadableOptional = false, operationalNow = true),
+    ANDROID_TTS("Síntesis de voz local (TTS)", priority = 75, isHeavyCompute = false, isDownloadableOptional = false, operationalNow = true),
+    OPENING_SQLITE("Repertorios SQLite", priority = 60, isHeavyCompute = false, isDownloadableOptional = false, operationalNow = true),
+
+    // Subsistemas de fases futuras registrados arquitectónicamente (sin modelos pesados integrados en v1.2)
+    MAIA_3_5M("Maia-3 5M (futuro)", priority = 72, isHeavyCompute = true, isDownloadableOptional = true, operationalNow = false),
+    SUPERTONIC_3_REINA("Supertonic 3 · Reina (futuro)", priority = 78, isHeavyCompute = true, isDownloadableOptional = true, operationalNow = false),
+    AI_COACH("Profesor inteligente (futuro)", priority = 65, isHeavyCompute = true, isDownloadableOptional = true, operationalNow = false),
+    CAMERA_BOARD_RECOGNITION("Reconocimiento de tablero por cámara (futuro)", priority = 88, isHeavyCompute = true, isDownloadableOptional = true, operationalNow = false)
+}
+
+enum class ThermalLevel(val severity: Int, val displayName: String) {
+    NONE(0, "Normal"),
+    LIGHT(1, "Templado"),
+    MODERATE(2, "Moderado"),
+    SEVERE(3, "Alto (protección activa)"),
+    CRITICAL(4, "Crítico (suspensión térmica)")
+}
+
+enum class MemoryPressureLevel(val severity: Int, val displayName: String) {
+    NORMAL(0, "Normal"),
+    MODERATE(1, "Moderada"),
+    LOW(2, "Baja"),
+    CRITICAL(3, "Crítica")
+}
+
+data class DeviceHealthSnapshot(
+    val thermalLevel: ThermalLevel = ThermalLevel.NONE,
+    val thermalHeadroom: Float? = null,
+    val isPowerSaveMode: Boolean = false,
+    val batteryPercent: Int? = null,
+    val isCharging: Boolean = false,
+    val memoryPressure: MemoryPressureLevel = MemoryPressureLevel.NORMAL,
+    val availableRamMb: Long = 2048L,
+    val totalRamMb: Long = 4096L,
+    val cpuCores: Int = 4,
+    val isInForeground: Boolean = true,
+    val isPhysicalBoardMode: Boolean = false
+) {
+    val effectiveThermalSeverity: Int
+        get() {
+            val headroomSeverity = when {
+                thermalHeadroom == null || thermalHeadroom.isNaN() -> 0
+                thermalHeadroom >= 1.0f -> ThermalLevel.CRITICAL.severity
+                thermalHeadroom >= 0.90f -> ThermalLevel.SEVERE.severity
+                thermalHeadroom >= 0.78f -> ThermalLevel.MODERATE.severity
+                thermalHeadroom >= 0.65f -> ThermalLevel.LIGHT.severity
+                else -> 0
+            }
+            return maxOf(thermalLevel.severity, headroomSeverity)
+        }
+}
+
+data class EffectiveEngineBudget(
+    val maxThreads: Int,
+    val maxHashMb: Int,
+    val maxMoveTimeMs: Long,
+    val maxAnalysisTimeMs: Long,
+    val maxDepthCap: Int?,
+    val allowIntensiveAnalysis: Boolean,
+    val stockfishIdleTimeoutMs: Long,
+    val rodentIdleTimeoutMs: Long,
+    val thermalThrottleActive: Boolean,
+    val throttleReason: String? = null
+)
+
+data class ResourceManagerTelemetry(
+    val nnueSha256Verifications: Int = 0,
+    val nnueAutoRecoveries: Int = 0,
+    val idleReleasesCount: Int = 0,
+    val backgroundReleasesCount: Int = 0,
+    val thermalThrottleEvents: Int = 0,
+    val engineSwitchesCount: Int = 0,
+    val memoryTrimEvents: Int = 0
+)
+
+data class ResourceManagerSnapshot(
+    val mode: PerformanceMode = PerformanceMode.SMART_AUTO,
+    val health: DeviceHealthSnapshot = DeviceHealthSnapshot(),
+    val budget: EffectiveEngineBudget = ThermalAndBatteryPolicy.computeBudget(
+        mode = PerformanceMode.SMART_AUTO,
+        custom = com.chessvoice.core.data.CustomPerformanceLimits(),
+        health = DeviceHealthSnapshot()
+    ),
+    val states: Map<ManagedSubsystemId, ResourceLifecycleState> = ManagedSubsystemId.entries.associateWith {
+        ResourceLifecycleState.OFF
+    },
+    val activeHeavySubsystem: ManagedSubsystemId? = null,
+    val telemetry: ResourceManagerTelemetry = ResourceManagerTelemetry()
+) {
+    val activeNativeEngineState: ResourceLifecycleState
+        get() = activeHeavySubsystem?.let { states[it] }
+            ?: states[ManagedSubsystemId.STOCKFISH_19]?.takeIf { it != ResourceLifecycleState.OFF }
+            ?: states[ManagedSubsystemId.RODENT_IV]
+            ?: ResourceLifecycleState.OFF
+}

@@ -5,6 +5,9 @@ import android.content.Intent
 import com.chessvoice.app.core.engine.EngineRuntimeDiagnostics
 import com.chessvoice.app.core.engine.HybridAndroidEngineGateway
 import com.chessvoice.app.core.personalities.AndroidSqliteOpeningRepository
+import com.chessvoice.app.core.resources.AndroidDeviceHealthMonitor
+import com.chessvoice.app.core.resources.AppResourceManager
+import com.chessvoice.app.core.resources.ResourceManagerSnapshot
 import com.chessvoice.app.core.updater.GitHubReleaseUpdater
 import com.chessvoice.app.core.updater.OfficialUpdateChannel
 import com.chessvoice.app.core.updater.ReleaseUpdateInfo
@@ -216,6 +219,8 @@ class ChessVoiceController(
 ) {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val persistDispatcher = Dispatchers.IO.limitedParallelism(1)
 
     private val prefsStore = FileAppPreferencesStore(File(appContext.filesDir, "preferences.json"))
     private val activeSessionStore = FileActiveSessionStore(File(appContext.filesDir, "active_session.json"))
@@ -223,14 +228,32 @@ class ChessVoiceController(
     private val tacticsProgressStore = FileTacticsProgressStore(File(appContext.filesDir, "tactics_progress.json"))
     private val statsStore = FileUserTrainingStatsStore(File(appContext.filesDir, "training_stats.json"))
 
-    val engineGateway = HybridAndroidEngineGateway(appContext)
-    private val openingRepository = AndroidSqliteOpeningRepository(appContext)
+    private val initialLoadedPrefs = prefsStore.load()
+    val healthMonitor = AndroidDeviceHealthMonitor(appContext)
+    val resourceManager = AppResourceManager(
+        healthMonitor = healthMonitor,
+        initialMode = initialLoadedPrefs.performanceMode,
+        initialCustomLimits = initialLoadedPrefs.customPerformanceLimits
+    )
+    val resourceSnapshot: StateFlow<ResourceManagerSnapshot> = resourceManager.snapshot
+
+    val engineGateway = HybridAndroidEngineGateway(
+        context = appContext,
+        resourceManager = resourceManager
+    )
+    private val openingRepository = AndroidSqliteOpeningRepository(
+        context = appContext,
+        resourceManager = resourceManager
+    )
     private val personalitySelector = EngineBackedPersonalitySelector(
         engineGateway = engineGateway,
         openingRepository = openingRepository
     )
     val updater = GitHubReleaseUpdater(appContext)
-    val voiceBridge = AndroidVoiceBridge(appContext) { spoken ->
+    val voiceBridge = AndroidVoiceBridge(
+        context = appContext,
+        resourceManager = resourceManager
+    ) { spoken ->
         handleSpokenUtterance(spoken)
     }
 
@@ -245,14 +268,17 @@ class ChessVoiceController(
     private var recordedOutcomeForGameId: String? = null
 
     private var engineJob: Job? = null
+    private var hintJob: Job? = null
     private var analysisJob: Job? = null
+    private var tacticsReplyJob: Job? = null
+    private var prefsSaveJob: Job? = null
     private var clockJob: Job? = null
     private var physicalModeEnteredAtMs: Long? = null
 
     private val _screen = MutableStateFlow(AppScreen.MENU)
     val screen: StateFlow<AppScreen> = _screen.asStateFlow()
 
-    private val _preferences = MutableStateFlow(prefsStore.load())
+    private val _preferences = MutableStateFlow(initialLoadedPrefs)
     val preferences: StateFlow<AppPreferences> = _preferences.asStateFlow()
 
     private val _setupConfig = MutableStateFlow(
@@ -302,6 +328,8 @@ class ChessVoiceController(
 
     private fun verifyStockfishAtStartup() {
         scope.launch {
+            // Diferir ligeramente la verificación UCI para no competir con el primer frame de Compose
+            delay(350L)
             val diag = engineGateway.warmUpAndVerify()
             _engineDiagnostics.value = diag
             _gameState.value = _gameState.value.copy(engineDisplayName = lastSourceName())
@@ -310,9 +338,35 @@ class ChessVoiceController(
 
     fun navigateTo(target: AppScreen) {
         flushPhysicalBoardDurationIfLeaving(target)
+        val leavingEngineScreen = target != AppScreen.GAME && target != AppScreen.PHYSICAL_BOARD && target != AppScreen.HISTORY
+        if (target != AppScreen.HISTORY) {
+            analysisJob?.cancel()
+            analysisJob = null
+        }
+        if (target != AppScreen.GAME && target != AppScreen.PHYSICAL_BOARD) {
+            hintJob?.cancel()
+            hintJob = null
+            if (_gameState.value.engineThinking) {
+                engineJob?.cancel()
+                engineJob = null
+                engineGateway.stopSearch()
+                _gameState.value = _gameState.value.copy(engineThinking = false)
+            }
+        }
+        if (target != AppScreen.TACTICS) {
+            tacticsReplyJob?.cancel()
+            tacticsReplyJob = null
+        }
+
         _screen.value = target
+        resourceManager.onScreenChanged(
+            engineScreenActive = !leavingEngineScreen,
+            physicalBoardActive = target == AppScreen.PHYSICAL_BOARD
+        )
+
         when (target) {
             AppScreen.GAME, AppScreen.PHYSICAL_BOARD -> {
+                voiceBridge.ensureVoskReadyIfNeeded()
                 if (target == AppScreen.PHYSICAL_BOARD) {
                     physicalModeEnteredAtMs = System.currentTimeMillis()
                 }
@@ -327,10 +381,12 @@ class ChessVoiceController(
             }
             AppScreen.TACTICS -> {
                 stopClock()
+                voiceBridge.ensureVoskReadyIfNeeded()
                 syncVoiceContextForCurrentScreen()
             }
             AppScreen.COORDINATES -> {
                 stopClock()
+                voiceBridge.ensureVoskReadyIfNeeded()
                 syncVoiceContextForCurrentScreen()
             }
             AppScreen.HISTORY -> {
@@ -380,6 +436,9 @@ class ChessVoiceController(
 
     fun startNewGame(config: NewGameConfig) {
         engineJob?.cancel()
+        hintJob?.cancel()
+        analysisJob?.cancel()
+        engineGateway.stopSearch()
         stopClock()
 
         val personality = BuiltInPersonalities.findById(config.personalityId)
@@ -472,6 +531,9 @@ class ChessVoiceController(
 
     fun loadSavedGame(record: SavedGameRecord) {
         engineJob?.cancel()
+        hintJob?.cancel()
+        analysisJob?.cancel()
+        engineGateway.stopSearch()
         stopClock()
 
         val restored = record.snapshot.restoreGame().getOrNull() ?: return
@@ -608,14 +670,24 @@ class ChessVoiceController(
             _analysisState.value = _analysisState.value.copy(evaluating = false)
             return
         }
+        val budget = resourceManager.currentBudget()
+        if (!budget.allowIntensiveAnalysis) {
+            _analysisState.value = _analysisState.value.copy(
+                evaluating = false,
+                evalCentipawnsWhite = null,
+                evalMateWhite = null,
+                evalBestMoveSan = null
+            )
+            return
+        }
         _analysisState.value = _analysisState.value.copy(evaluating = true)
         analysisJob = scope.launch {
             val fen = board.toFen()
             val lines = runCatching {
-                engineGateway.evaluatePosition(
+                engineGateway.evaluateAnalysisPosition(
                     fen = fen,
                     config = EngineSearchConfig(
-                        moveTimeMs = 350L,
+                        moveTimeMs = budget.maxAnalysisTimeMs.coerceIn(180L, 650L),
                         initialFen = analysisFullGame?.initialFen,
                         historyUci = analysisFullGame?.history.orEmpty()
                             .take(_analysisState.value.currentPly).map { it.move.toUci() },
@@ -706,6 +778,8 @@ class ChessVoiceController(
 
     fun undoLastMoveInGame() {
         engineJob?.cancel()
+        hintJob?.cancel()
+        engineGateway.stopSearch()
         val st = _gameState.value
         if (!activeGame.canUndo()) {
             _gameState.value = st.copy(feedbackBanner = "No hay jugadas para deshacer.", isFeedbackError = false)
@@ -773,18 +847,22 @@ class ChessVoiceController(
     fun requestGameHint() {
         val st = _gameState.value
         if (!st.isUserTurn) return
-        scope.launch {
+        hintJob?.cancel()
+        hintJob = scope.launch {
             _gameState.value = st.copy(feedbackBanner = "Calculando pista…", isFeedbackError = false)
             val boardBefore = activeGame.currentBoard.copy()
-            val lines = engineGateway.evaluatePosition(
+            val budget = resourceManager.currentBudget()
+            val hintTimeMs = if (budget.maxAnalysisTimeMs > 0L) minOf(350L, budget.maxAnalysisTimeMs) else 200L
+            val lines = engineGateway.evaluateAnalysisPosition(
                 fen = activeGame.toFen(),
                 config = EngineSearchConfig(
-                    moveTimeMs = 350L,
+                    moveTimeMs = hintTimeMs,
                     initialFen = activeGame.initialFen,
                     historyUci = activeGame.history.map { it.move.toUci() },
                     enginePreference = STOCKFISH_ID
                 )
             )
+            ensureActive()
             if (activeGame.toFen() != boardBefore.toFen() || _gameState.value.gameId != st.gameId ||
                 !_gameState.value.isUserTurn) return@launch
             val best = lines.firstOrNull()?.move ?: return@launch
@@ -1103,9 +1181,20 @@ class ChessVoiceController(
     fun updatePreferences(transform: (AppPreferences) -> AppPreferences) {
         val updated = transform(_preferences.value)
         _preferences.value = updated
-        prefsStore.save(updated)
         applyPreferencesToVoice(updated)
+        resourceManager.updatePerformanceSettings(
+            mode = updated.performanceMode,
+            custom = updated.customPerformanceLimits
+        )
         _gameState.value = _gameState.value.copy(thinkingTimeMs = updated.defaultThinkingTimeMs)
+        // Persistir fuera del hilo principal con debounce suave para evitar escrituras excesivas al arrastrar sliders
+        prefsSaveJob?.cancel()
+        prefsSaveJob = scope.launch {
+            delay(220L)
+            withContext(persistDispatcher) {
+                prefsStore.save(updated)
+            }
+        }
     }
 
     fun testVoiceSynthesis() {
@@ -1194,38 +1283,80 @@ class ChessVoiceController(
 
     fun buildUnknownSourcesIntent(): Intent = updater.buildUnknownSourcesSettingsIntent()
 
+    fun onResumeApp() {
+        resourceManager.onAppForegrounded()
+        val curScreen = _screen.value
+        if (curScreen == AppScreen.GAME || curScreen == AppScreen.PHYSICAL_BOARD) {
+            voiceBridge.ensureVoskReadyIfNeeded()
+            syncVoiceContextForCurrentScreen()
+            startClockIfNeeded()
+            if (!_gameState.value.isGameOver &&
+                _gameState.value.board.sideToMove != _gameState.value.userColor &&
+                !_gameState.value.engineThinking
+            ) {
+                triggerEngineMove()
+            }
+        } else if (curScreen == AppScreen.TACTICS || curScreen == AppScreen.COORDINATES) {
+            voiceBridge.ensureVoskReadyIfNeeded()
+            syncVoiceContextForCurrentScreen()
+        }
+    }
+
     fun onPauseApp() {
         flushPhysicalBoardDurationIfLeaving(null)
         stopClock()
-        engineGateway.stopSearch()
-        voiceBridge.stopListening()
-        if (_gameState.value.hasActiveGame) {
-            persistActiveSession()
+        engineJob?.cancel()
+        hintJob?.cancel()
+        analysisJob?.cancel()
+        if (_gameState.value.engineThinking) {
+            _gameState.value = _gameState.value.copy(engineThinking = false)
         }
+        resourceManager.onAppPaused()
+        voiceBridge.stopListening()
+        flushPendingPersistenceSync()
     }
 
     fun onStopApp() {
         flushPhysicalBoardDurationIfLeaving(null)
         stopClock()
-        engineGateway.releaseIdleProcess()
-        voiceBridge.stopListening()
-        if (_gameState.value.hasActiveGame) {
-            persistActiveSession()
+        engineJob?.cancel()
+        hintJob?.cancel()
+        analysisJob?.cancel()
+        tacticsReplyJob?.cancel()
+        if (_gameState.value.engineThinking) {
+            _gameState.value = _gameState.value.copy(engineThinking = false)
         }
+        resourceManager.onAppBackgrounded()
+        voiceBridge.stopListening()
+        flushPendingPersistenceSync()
+    }
+
+    fun onTrimMemory(level: Int) {
+        resourceManager.onTrimMemory(level)
     }
 
     fun destroy() {
         flushPhysicalBoardDurationIfLeaving(null)
         engineJob?.cancel()
+        hintJob?.cancel()
         analysisJob?.cancel()
+        tacticsReplyJob?.cancel()
         stopClock()
-        if (_gameState.value.hasActiveGame) {
-            persistActiveSession()
-        }
+        flushPendingPersistenceSync()
         voiceBridge.destroy()
         engineGateway.close()
         openingRepository.close()
+        resourceManager.close()
         scope.cancel()
+    }
+
+    private fun flushPendingPersistenceSync() {
+        prefsSaveJob?.cancel()
+        prefsSaveJob = null
+        runCatching { prefsStore.save(_preferences.value) }
+        if (_gameState.value.hasActiveGame) {
+            runCatching { activeSessionStore.save(buildActiveSnapshot()) }
+        }
     }
 
     // === LÓGICA INTERNA ===
@@ -1441,6 +1572,7 @@ class ChessVoiceController(
 
         if (statusAfter.isGameOver) {
             stopClock()
+            resourceManager.onGameEnded()
             val outcome = when (statusAfter) {
                 is GameStatus.Checkmate -> if (statusAfter.winner == st.userColor) MatchOutcome.WIN else MatchOutcome.LOSS
                 else -> MatchOutcome.DRAW
@@ -1550,6 +1682,7 @@ class ChessVoiceController(
 
             if (statusAfter.isGameOver) {
                 stopClock()
+                resourceManager.onGameEnded()
                 val outcome = when (statusAfter) {
                     is GameStatus.Checkmate -> if (statusAfter.winner == cur.userColor) MatchOutcome.WIN else MatchOutcome.LOSS
                     else -> MatchOutcome.DRAW
@@ -1557,6 +1690,7 @@ class ChessVoiceController(
                 recordCompletedMatchIfNeeded(outcome)
                 voiceBridge.speak("$spokenMove. ${buildGameOverAnnouncement(statusAfter, cur.userColor)}")
             } else {
+                resourceManager.onUserTurnStarted()
                 voiceBridge.speak(spokenMove)
             }
         }
@@ -1639,8 +1773,11 @@ class ChessVoiceController(
             isErrorFeedback = false
         )
 
-        scope.launch {
+        tacticsReplyJob?.cancel()
+        val puzzleIdAtLaunch = st.currentPuzzle.id
+        tacticsReplyJob = scope.launch {
             delay(450L)
+            if (_tacticsState.value.currentPuzzle.id != puzzleIdAtLaunch) return@launch
             val replyUci = st.currentPuzzle.solutionUci.getOrNull(nextStep) ?: return@launch
             val beforeReply = tacticsGame.currentBoard.copy()
             val replyRec = tacticsGame.playUci(replyUci) ?: return@launch
@@ -1672,6 +1809,8 @@ class ChessVoiceController(
     }
 
     private fun loadTacticsPuzzle(difficulty: TacticsDifficulty?, index: Int) {
+        tacticsReplyJob?.cancel()
+        tacticsReplyJob = null
         val list = BuiltInTacticsPack.byDifficulty(difficulty).ifEmpty { BuiltInTacticsPack.puzzles }
         val safeIdx = index.coerceIn(0, list.lastIndex)
         val puzzle = list[safeIdx]
@@ -1761,7 +1900,10 @@ class ChessVoiceController(
     }
 
     private fun persistActiveSession() {
-        activeSessionStore.save(buildActiveSnapshot())
+        val snap = buildActiveSnapshot()
+        scope.launch(persistDispatcher) {
+            runCatching { activeSessionStore.save(snap) }
+        }
     }
 
     private fun applyPreferencesToVoice(prefs: AppPreferences) {
@@ -1821,6 +1963,7 @@ class ChessVoiceController(
             timeoutWinner = winner, engineThinking = false, feedbackBanner = message
         )
         recordCompletedMatchIfNeeded(if (st.userColor == winner) MatchOutcome.WIN else MatchOutcome.LOSS)
+        resourceManager.onGameEnded()
         voiceBridge.speak(message)
         persistActiveSession()
         return false
@@ -1832,7 +1975,11 @@ class ChessVoiceController(
         clockTickMs = SystemClock.elapsedRealtime()
         clockJob = scope.launch {
             while (true) {
-                delay(250L)
+                // Intervalo adaptativo: 500 ms en juego normal (reloj MM:SS), 100 ms bajo 20 s de apuro
+                val clk = _clockState.value
+                val activeMs = if (activeGame.sideToMove == Color.WHITE) clk.whiteRemainingMs else clk.blackRemainingMs
+                val tickDelay = if (activeMs <= 20_000L) 100L else 500L
+                delay(tickDelay)
                 if (_screen.value != AppScreen.GAME && _screen.value != AppScreen.PHYSICAL_BOARD) break
                 if (!settleClock()) break
             }

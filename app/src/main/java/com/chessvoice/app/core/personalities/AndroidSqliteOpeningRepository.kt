@@ -2,6 +2,10 @@ package com.chessvoice.app.core.personalities
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import com.chessvoice.app.core.resources.AppResourceManager
+import com.chessvoice.app.core.resources.ManagedSubsystemController
+import com.chessvoice.app.core.resources.ManagedSubsystemId
+import com.chessvoice.app.core.resources.ResourceLifecycleState
 import com.chessvoice.core.chess.ChessBoard
 import com.chessvoice.core.chess.Color
 import com.chessvoice.core.personalities.OpeningPackPayload
@@ -20,8 +24,21 @@ import java.io.File
 class AndroidSqliteOpeningRepository(
     context: Context,
     private val assetPath: String = "openings/repertoires_v1.db",
-    private val expectedRevision: Int = 1
-) : OpeningRepertoireRepository {
+    private val expectedRevision: Int = 1,
+    private val resourceManager: AppResourceManager? = null
+) : OpeningRepertoireRepository, ManagedSubsystemController {
+
+    override val id: ManagedSubsystemId = ManagedSubsystemId.OPENING_SQLITE
+
+    init {
+        resourceManager?.registerSubsystem(this)
+    }
+
+    override fun cancelActiveWork() = Unit
+
+    override fun releaseResources() {
+        releaseIfIdle()
+    }
 
     private val appContext = context.applicationContext
     private val openingsDir = File(appContext.filesDir, "openings")
@@ -42,15 +59,25 @@ class AndroidSqliteOpeningRepository(
                 openingsDir.mkdirs()
                 val needsExtract = !baseDbFile.exists() || readPackRevision(baseDbFile) < expectedRevision
                 if (needsExtract) {
+                    val tmp = File(openingsDir, "repertoires_v1.db.tmp")
+                    if (tmp.exists()) runCatching { tmp.delete() }
                     appContext.assets.open(assetPath).use { input ->
-                        baseDbFile.outputStream().use { output -> input.copyTo(output) }
+                        tmp.outputStream().buffered(64 * 1024).use { output -> input.copyTo(output, 64 * 1024) }
+                    }
+                    if (baseDbFile.exists()) runCatching { baseDbFile.delete() }
+                    if (!tmp.renameTo(baseDbFile)) {
+                        tmp.copyTo(baseDbFile, overwrite = true)
+                        runCatching { tmp.delete() }
                     }
                 }
                 SQLiteDatabase.openDatabase(
                     baseDbFile.absolutePath,
                     null,
                     SQLiteDatabase.OPEN_READONLY
-                ).also { baseDb = it }
+                ).also {
+                    baseDb = it
+                    resourceManager?.reportState(id, ResourceLifecycleState.READY_IDLE)
+                }
             }.getOrNull()
         }
     }
@@ -206,10 +233,18 @@ class AndroidSqliteOpeningRepository(
         return imported
     }
 
+    /** Libera los descriptores SQLite en reposo/segundo plano; se reabren bajo demanda al consultar. */
+    fun releaseIfIdle() {
+        synchronized(this) {
+            runCatching { baseDb?.close() }
+            runCatching { customDb?.close() }
+            baseDb = null
+            customDb = null
+        }
+        resourceManager?.reportState(id, ResourceLifecycleState.OFF)
+    }
+
     fun close() {
-        runCatching { baseDb?.close() }
-        runCatching { customDb?.close() }
-        baseDb = null
-        customDb = null
+        releaseIfIdle()
     }
 }

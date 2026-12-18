@@ -84,6 +84,7 @@ class MainActivity : ComponentActivity() {
                         val analysisState by controller.analysisState.collectAsState()
                         val updaterState by controller.updaterState.collectAsState()
                         val engineDiagnostics by controller.engineDiagnostics.collectAsState()
+                        val resourceSnapshot by controller.resourceSnapshot.collectAsState()
 
                         val handleMicClick: () -> Unit = {
                             if (controller.voiceBridge.hasRecordAudioPermission()) {
@@ -275,6 +276,7 @@ class MainActivity : ComponentActivity() {
                                 preferences = preferences,
                                 voiceState = voiceState,
                                 engineDiagnostics = engineDiagnostics,
+                                resourceSnapshot = resourceSnapshot,
                                 updaterState = updaterState,
                                 onBack = { controller.navigateTo(AppScreen.MORE) },
                                 onUpdatePreferences = { controller.updatePreferences(it) },
@@ -293,6 +295,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        controller.onResumeApp()
+    }
+
     override fun onPause() {
         super.onPause()
         controller.onPauseApp()
@@ -301,6 +308,14 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         controller.onStopApp()
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (::controller.isInitialized) {
+            controller.onTrimMemory(level)
+        }
     }
 
     override fun onDestroy() {

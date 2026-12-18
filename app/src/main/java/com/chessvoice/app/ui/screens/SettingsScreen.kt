@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chessvoice.app.BuildConfig
 import com.chessvoice.app.core.engine.EngineRuntimeDiagnostics
+import com.chessvoice.app.core.resources.ResourceManagerSnapshot
 import com.chessvoice.app.core.updater.OfficialUpdateChannel
 import com.chessvoice.app.core.voice.VoiceBridgeState
 import com.chessvoice.app.ui.AppScreen
@@ -65,6 +66,7 @@ import com.chessvoice.core.chess.Piece
 import com.chessvoice.core.data.AppPreferences
 import com.chessvoice.core.data.AppThemeMode
 import com.chessvoice.core.data.BoardThemeId
+import com.chessvoice.core.data.PerformanceMode
 import com.chessvoice.core.data.PieceSetId
 import com.chessvoice.core.voice.VoiceInputMode
 import java.util.Locale
@@ -75,6 +77,7 @@ fun SettingsScreen(
     preferences: AppPreferences,
     voiceState: VoiceBridgeState,
     engineDiagnostics: EngineRuntimeDiagnostics,
+    resourceSnapshot: ResourceManagerSnapshot = ResourceManagerSnapshot(),
     updaterState: UpdaterUiState,
     onBack: () -> Unit,
     onUpdatePreferences: ((AppPreferences) -> AppPreferences) -> Unit,
@@ -391,6 +394,114 @@ fun SettingsScreen(
                     },
                     valueRange = 200f..3000f
                 )
+            }
+
+            // === 3B. RENDIMIENTO, BATERÍA Y PROTECCIÓN TÉRMICA ===
+            SettingsSectionCard(title = "Rendimiento, batería y temperatura") {
+                val health = resourceSnapshot.health
+                val budget = resourceSnapshot.budget
+                val statusColor = if (budget.thermalThrottleActive) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentEmerald
+                val statusBg = if (budget.thermalThrottleActive) ChessVoiceColors.AccentGoldSoft else ChessVoiceColors.AccentEmeraldSoft
+
+                Surface(
+                    color = statusBg,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = "Estado motor: ${resourceSnapshot.activeNativeEngineState.displayName} · Térmico: ${health.thermalLevel.displayName}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = statusColor
+                        )
+                        Text(
+                            text = "Límites activos: ${budget.maxThreads} hilo(s) · Hash ${budget.maxHashMb} MiB · Espera ${budget.stockfishIdleTimeoutMs / 1000L} s",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                        budget.throttleReason?.let { reason ->
+                            Text(
+                                text = "Protección activa: $reason",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ChessVoiceColors.AccentGold
+                            )
+                        }
+                    }
+                }
+
+                Text("Modo de rendimiento (respeta siempre límites térmicos)", style = MaterialTheme.typography.labelMedium)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    for (mode in PerformanceMode.entries) {
+                        FilterChip(
+                            selected = preferences.performanceMode == mode,
+                            onClick = { onUpdatePreferences { it.copy(performanceMode = mode) } },
+                            label = { Text(mode.displayName, fontSize = 11.sp) }
+                        )
+                    }
+                }
+                Text(
+                    text = "${preferences.performanceMode.summary} No altera el estilo ni la dificultad de las personalidades.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChessVoiceColors.TextSecondary
+                )
+
+                if (preferences.performanceMode == PerformanceMode.CUSTOM) {
+                    val custom = preferences.customPerformanceLimits
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Máximo de hilos", style = MaterialTheme.typography.bodySmall, color = ChessVoiceColors.TextSecondary)
+                        Text("${custom.maxThreads}", fontFamily = FontFamily.Monospace, color = ChessVoiceColors.AccentEmerald)
+                    }
+                    Slider(
+                        value = custom.maxThreads.toFloat(),
+                        onValueChange = { v ->
+                            onUpdatePreferences {
+                                it.copy(customPerformanceLimits = it.customPerformanceLimits.copy(maxThreads = v.roundToInt().coerceIn(1, 4)))
+                            }
+                        },
+                        valueRange = 1f..4f,
+                        steps = 2
+                    )
+
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Memoria Hash máxima", style = MaterialTheme.typography.bodySmall, color = ChessVoiceColors.TextSecondary)
+                        Text("${custom.maxHashMb} MiB", fontFamily = FontFamily.Monospace, color = ChessVoiceColors.AccentEmerald)
+                    }
+                    Slider(
+                        value = custom.maxHashMb.toFloat(),
+                        onValueChange = { v ->
+                            val snapped = ((v / 8f).roundToInt() * 8).coerceIn(8, 64)
+                            onUpdatePreferences {
+                                it.copy(customPerformanceLimits = it.customPerformanceLimits.copy(maxHashMb = snapped))
+                            }
+                        },
+                        valueRange = 8f..64f,
+                        steps = 6
+                    )
+
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Retención en espera", style = MaterialTheme.typography.bodySmall, color = ChessVoiceColors.TextSecondary)
+                        Text("${custom.idleTimeoutSeconds} s", fontFamily = FontFamily.Monospace, color = ChessVoiceColors.AccentEmerald)
+                    }
+                    Slider(
+                        value = custom.idleTimeoutSeconds.toFloat(),
+                        onValueChange = { v ->
+                            val snapped = ((v / 15f).roundToInt() * 15).coerceIn(15, 300)
+                            onUpdatePreferences {
+                                it.copy(customPerformanceLimits = it.customPerformanceLimits.copy(idleTimeoutSeconds = snapped))
+                            }
+                        },
+                        valueRange = 15f..300f
+                    )
+                }
             }
 
             // === 4. ACTUALIZACIONES ONLINE (GITHUB RELEASES) ===

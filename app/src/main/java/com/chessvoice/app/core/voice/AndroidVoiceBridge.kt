@@ -13,6 +13,10 @@ import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.core.content.ContextCompat
+import com.chessvoice.app.core.resources.AppResourceManager
+import com.chessvoice.app.core.resources.ManagedSubsystemController
+import com.chessvoice.app.core.resources.ManagedSubsystemId
+import com.chessvoice.app.core.resources.ResourceLifecycleState
 import com.chessvoice.core.chess.ChessBoard
 import com.chessvoice.core.voice.HalfDuplexVoiceCoordinator
 import com.chessvoice.core.voice.SpanishChessGrammar
@@ -70,8 +74,11 @@ data class VoiceBridgeState(
  */
 class AndroidVoiceBridge(
     context: Context,
+    private val resourceManager: AppResourceManager? = null,
     private val onUtteranceRecognized: (String) -> Unit
-) {
+) : ManagedSubsystemController {
+
+    override val id: ManagedSubsystemId = ManagedSubsystemId.VOSK_ASR
     private val appContext = context.applicationContext
     private val mainHandler = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -98,14 +105,53 @@ class AndroidVoiceBridge(
     private var ttsPitch: Float = 1.0f
     private var preferredVoiceName: String? = null
     private var echoGuardJob: Job? = null
+    private var voskInitJob: Job? = null
     private var lastFinalText: String = ""
     private var lastFinalTimestampMs: Long = 0L
     private var isDestroyed = false
 
     init {
+        resourceManager?.registerSubsystem(this)
         coordinator.setInputMode(VoiceInputMode.MANUAL_PUSH_TO_TALK)
         initTts()
-        initVoskOfflineAsync()
+        // Diferir ligeramente la carga de Vosk (250 ms) para no competir con el primer frame de la UI
+        initVoskOfflineAsync(initialDelayMs = 250L)
+    }
+
+    override fun cancelActiveWork() {
+        stopListening()
+    }
+
+    override fun releaseResources() {
+        releaseModelUnderMemoryPressure()
+    }
+
+    fun ensureVoskReadyIfNeeded() {
+        if (isDestroyed) return
+        if (voskModel == null && voskInitJob?.isActive != true &&
+            _state.value.asrStatus != AsrBackendStatus.UNAVAILABLE
+        ) {
+            initVoskOfflineAsync(initialDelayMs = 0L)
+        }
+    }
+
+    /**
+     * Libera el modelo nativo Vosk (~100 MiB) únicamente ante presión crítica de memoria
+     * cuando no se está usando escucha activa; se recarga transparentemente al volver a voz.
+     */
+    fun releaseModelUnderMemoryPressure() {
+        mainHandler.post {
+            if (isDestroyed) return@post
+            stopListeningInternal()
+            voskInitJob?.cancel()
+            voskInitJob = null
+            val m = voskModel
+            voskModel = null
+            if (m != null) {
+                runCatching { m.close() }
+                resourceManager?.reportState(ManagedSubsystemId.VOSK_ASR, ResourceLifecycleState.SUSPENDED)
+            }
+        }
     }
 
     fun hasRecordAudioPermission(): Boolean =
@@ -167,6 +213,7 @@ class AndroidVoiceBridge(
     }
 
     fun toggleManualListen(): Boolean {
+        ensureVoskReadyIfNeeded()
         refreshPermissionState()
         if (!_state.value.micPermissionGranted) {
             _state.value = _state.value.copy(
@@ -319,6 +366,7 @@ class AndroidVoiceBridge(
                 })
 
                 mainHandler.post {
+                    resourceManager?.reportState(ManagedSubsystemId.ANDROID_TTS, ResourceLifecycleState.READY_IDLE)
                     _state.value = _state.value.copy(
                         ttsReady = true,
                         ttsOfflineAvailable = offlineVoice != null,
@@ -360,8 +408,12 @@ class AndroidVoiceBridge(
         }
     }
 
-    private fun initVoskOfflineAsync() {
-        scope.launch {
+    private fun initVoskOfflineAsync(initialDelayMs: Long = 0L) {
+        voskInitJob?.cancel()
+        voskInitJob = scope.launch {
+            if (initialDelayMs > 0L) delay(initialDelayMs)
+            if (isDestroyed) return@launch
+            resourceManager?.reportState(ManagedSubsystemId.VOSK_ASR, ResourceLifecycleState.LOADING)
             val loadedModel = withContext(Dispatchers.IO) {
                 runCatching {
                     val targetDir = ensureVoskModelExtracted()
@@ -374,18 +426,21 @@ class AndroidVoiceBridge(
             }
             if (loadedModel != null) {
                 voskModel = loadedModel
+                resourceManager?.reportState(ManagedSubsystemId.VOSK_ASR, ResourceLifecycleState.READY_IDLE)
                 _state.value = _state.value.copy(
                     asrStatus = AsrBackendStatus.VOSK_OFFLINE,
                     statusDetail = "Reconocimiento de voz 100 % sin conexión listo."
                 )
                 syncListeningWithCoordinator()
             } else if (SpeechRecognizer.isRecognitionAvailable(appContext)) {
+                resourceManager?.reportState(ManagedSubsystemId.VOSK_ASR, ResourceLifecycleState.READY_IDLE)
                 _state.value = _state.value.copy(
                     asrStatus = AsrBackendStatus.ANDROID_FALLBACK,
                     statusDetail = "Modelo offline no cargado; usando reconocimiento del sistema con prioridad sin conexión."
                 )
                 syncListeningWithCoordinator()
             } else {
+                resourceManager?.reportState(ManagedSubsystemId.VOSK_ASR, ResourceLifecycleState.OFF)
                 _state.value = _state.value.copy(
                     asrStatus = AsrBackendStatus.UNAVAILABLE,
                     statusDetail = "Reconocimiento sin conexión no disponible en este dispositivo. Usa el tablero táctil."

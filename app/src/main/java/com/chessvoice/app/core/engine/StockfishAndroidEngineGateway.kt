@@ -2,6 +2,11 @@ package com.chessvoice.app.core.engine
 
 import android.app.ActivityManager
 import android.content.Context
+import com.chessvoice.app.core.resources.AppResourceManager
+import com.chessvoice.app.core.resources.ManagedSubsystemController
+import com.chessvoice.app.core.resources.ManagedSubsystemId
+import com.chessvoice.app.core.resources.ResourceLifecycleState
+import com.chessvoice.app.core.resources.ThermalAndBatteryPolicy
 import com.chessvoice.core.chess.ChessBoard
 import com.chessvoice.core.engine.ChessEngineGateway
 import com.chessvoice.core.engine.EngineSearchConfig
@@ -50,8 +55,19 @@ class StockfishAndroidEngineGateway(
     context: Context,
     private val fallbackEngine: LocalAlphaBetaEngine = LocalAlphaBetaEngine(),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val binaryLocator: (() -> File?)? = null
-) : ChessEngineGateway {
+    private val binaryLocator: (() -> File?)? = null,
+    private val resourceManager: AppResourceManager? = null
+) : ChessEngineGateway, ManagedSubsystemController {
+
+    override val id: ManagedSubsystemId = ManagedSubsystemId.STOCKFISH_19
+
+    @Volatile
+    var nnueSha256CheckCount: Int = 0
+        private set
+
+    @Volatile
+    var nnueRecoveryCount: Int = 0
+        private set
 
     companion object {
         const val NNUE_ASSET_PATH = "nnue/nn-1a298aa575a0.nnue"
@@ -70,6 +86,18 @@ class StockfishAndroidEngineGateway(
         expectedSha256Hex = NNUE_EXPECTED_SHA256,
         assetStreamProvider = { context.applicationContext.assets.open(NNUE_ASSET_PATH) }
     )
+
+    init {
+        resourceManager?.registerSubsystem(this)
+    }
+
+    override fun cancelActiveWork() {
+        stopSearch()
+    }
+
+    override fun releaseResources() {
+        releaseIdleProcess()
+    }
 
     private val appContext = context.applicationContext
     private val engineMutex = Mutex()
@@ -164,26 +192,44 @@ class StockfishAndroidEngineGateway(
     }
 
     override suspend fun evaluatePosition(fen: String, config: EngineSearchConfig): List<EvaluatedLine> =
+        evaluatePositionInternal(fen, config, isAnalysis = false)
+
+    suspend fun evaluateAnalysisPosition(fen: String, config: EngineSearchConfig): List<EvaluatedLine> =
+        evaluatePositionInternal(fen, config, isAnalysis = true)
+
+    private suspend fun evaluatePositionInternal(
+        fen: String,
+        config: EngineSearchConfig,
+        isAnalysis: Boolean
+    ): List<EvaluatedLine> =
         withContext(ioDispatcher) {
             val board = ChessBoard.fromFen(fen).getOrThrow()
             val legal = board.legalMoves()
             if (legal.isEmpty()) return@withContext emptyList()
 
-            val position = config.positionCommand(fen)
+            val effectiveConfig = resourceManager?.currentBudget()?.let { budget ->
+                ThermalAndBatteryPolicy.applyBudgetToConfig(config, budget, isAnalysis = isAnalysis)
+            } ?: config
+
+            val position = effectiveConfig.positionCommand(fen)
             if (stockfishUnavailable) {
-                return@withContext fallbackEngine.evaluatePosition(fen, config)
+                return@withContext fallbackEngine.evaluatePosition(fen, effectiveConfig)
             }
 
             engineMutex.withLock {
                 var watchdogTask: ScheduledFuture<*>? = null
                 try {
                     ensureProcessLocked()
+                    resourceManager?.reportState(id, ResourceLifecycleState.COMPUTING)
                     val (defaultThreads, defaultHash) = recommendedDefaults
-                    val threads = config.threads.coerceIn(1, defaultThreads)
-                    val hash = config.hashMb.coerceIn(8, defaultHash)
-                    val skill = (config.skillLevel ?: 20).coerceIn(0, 20)
-                    val targetElo = config.targetElo?.coerceIn(1320, 3190)
-                    val multiPv = config.multiPv.coerceIn(1, 8)
+                    val budget = resourceManager?.currentBudget()
+                    val maxAllowedThreads = budget?.maxThreads ?: defaultThreads
+                    val maxAllowedHash = budget?.maxHashMb ?: defaultHash
+                    val threads = effectiveConfig.threads.coerceIn(1, maxAllowedThreads)
+                    val hash = effectiveConfig.hashMb.coerceIn(8, maxAllowedHash)
+                    val skill = (effectiveConfig.skillLevel ?: 20).coerceIn(0, 20)
+                    val targetElo = effectiveConfig.targetElo?.coerceIn(1320, 3190)
+                    val multiPv = effectiveConfig.multiPv.coerceIn(1, 8)
 
                     if (threads != lastThreads) {
                         sendCommandLocked("setoption name Threads value $threads")
@@ -214,11 +260,11 @@ class StockfishAndroidEngineGateway(
                     waitForReadyLocked()
                     sendCommandLocked(position)
 
-                    val goCmd = UciProtocolCodec.buildGoCommand(config)
+                    val goCmd = UciProtocolCodec.buildGoCommand(effectiveConfig)
                     sendCommandLocked(goCmd)
 
                     // Watchdog real: evita bloqueos indefinidos en readLine() si el proceso se atasca
-                    val maxWaitMs = ((config.moveTimeMs ?: 1500L) + 6_500L).coerceIn(4_000L, 18_000L)
+                    val maxWaitMs = ((effectiveConfig.moveTimeMs ?: 1500L) + 6_500L).coerceIn(4_000L, 18_000L)
                     val procRef = process
                     watchdogTask = watchdogExecutor.schedule({
                         runCatching { sendStopAsync() }
@@ -252,19 +298,25 @@ class StockfishAndroidEngineGateway(
 
                     val result = search.finish(bestMoveUci)
                     search.nnueNetwork?.let { verifiedNetwork = it }
+                    resourceManager?.reportState(id, ResourceLifecycleState.READY_IDLE)
                     result
                 } catch (e: CancellationException) {
                     watchdogTask?.cancel(false)
+                    // Detener y limpiar el canal UCI para evitar desincronización de `bestmove` en búsquedas futuras
                     runCatching { sendStopAsync() }
+                    destroyProcessLocked()
+                    resourceManager?.reportState(id, ResourceLifecycleState.OFF)
                     throw e
                 } catch (t: Throwable) {
                     watchdogTask?.cancel(false)
                     lastErrorMessage = t.message ?: t.javaClass.simpleName
+                    resourceManager?.reportState(id, ResourceLifecycleState.ERROR_RECOVERING)
                     destroyProcessLocked()
+                    resourceManager?.reportState(id, ResourceLifecycleState.OFF)
                     if (locateBinary() == null || t is SecurityException || t is java.io.IOException) {
                         stockfishUnavailable = true
                     }
-                    fallbackEngine.evaluatePosition(fen, config)
+                    fallbackEngine.evaluatePosition(fen, effectiveConfig)
                 }
             }
         }
@@ -298,8 +350,13 @@ class StockfishAndroidEngineGateway(
         return if (candidate.canExecute()) candidate else null
     }
 
-    private fun ensureNnueAssetExtracted(forceReextract: Boolean = false): File =
-        nnueAssetManager.ensureVerifiedFile(forceReextract = forceReextract).file
+    private fun ensureNnueAssetExtracted(forceReextract: Boolean = false): File {
+        val result = nnueAssetManager.ensureVerifiedFile(forceReextract = forceReextract)
+        nnueSha256CheckCount++
+        if (result.reextracted) nnueRecoveryCount++
+        resourceManager?.recordNnueVerification(reextracted = result.reextracted)
+        return result.file
+    }
 
     private fun ensureProcessLocked() {
         val current = process
@@ -307,6 +364,7 @@ class StockfishAndroidEngineGateway(
             return
         }
         destroyProcessLocked()
+        resourceManager?.reportState(id, ResourceLifecycleState.LOADING)
 
         val binary = locateBinary()
             ?: throw IllegalStateException("Binario libstockfish.so no disponible en esta arquitectura")
@@ -315,8 +373,12 @@ class StockfishAndroidEngineGateway(
         for (attempt in 0..1) {
             val forceReextract = attempt > 0
             try {
+                if (attempt > 0) {
+                    resourceManager?.reportState(id, ResourceLifecycleState.ERROR_RECOVERING)
+                }
                 val nnueFile = ensureNnueAssetExtracted(forceReextract = forceReextract)
                 startAndInitializeProcessLocked(binary, nnueFile)
+                resourceManager?.reportState(id, ResourceLifecycleState.READY_IDLE)
                 return
             } catch (t: Throwable) {
                 lastStartupError = t
@@ -327,6 +389,7 @@ class StockfishAndroidEngineGateway(
                 }
             }
         }
+        resourceManager?.reportState(id, ResourceLifecycleState.OFF)
         throw lastStartupError ?: IllegalStateException("No se pudo inicializar Stockfish 19 NNUE")
     }
 

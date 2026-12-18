@@ -1,6 +1,9 @@
 package com.chessvoice.app.core.engine
 
 import android.content.Context
+import com.chessvoice.app.core.resources.AppResourceManager
+import com.chessvoice.app.core.resources.ManagedSubsystemId
+import com.chessvoice.app.core.resources.ResourceLifecycleState
 import com.chessvoice.core.engine.ChessEngineGateway
 import com.chessvoice.core.engine.EngineSearchConfig
 import com.chessvoice.core.engine.EvaluatedLine
@@ -23,8 +26,17 @@ import kotlinx.coroutines.sync.withLock
 class HybridAndroidEngineGateway(
     context: Context,
     private val fallbackEngine: LocalAlphaBetaEngine = LocalAlphaBetaEngine(),
-    val stockfish: StockfishAndroidEngineGateway = StockfishAndroidEngineGateway(context, fallbackEngine),
-    val rodent: RodentAndroidEngineGateway = RodentAndroidEngineGateway(context, fallbackEngine)
+    private val resourceManager: AppResourceManager? = null,
+    val stockfish: StockfishAndroidEngineGateway = StockfishAndroidEngineGateway(
+        context = context,
+        fallbackEngine = fallbackEngine,
+        resourceManager = resourceManager
+    ),
+    val rodent: RodentAndroidEngineGateway = RodentAndroidEngineGateway(
+        context = context,
+        fallbackEngine = fallbackEngine,
+        resourceManager = resourceManager
+    )
 ) : ChessEngineGateway {
 
     private val routingMutex = Mutex()
@@ -72,6 +84,7 @@ class HybridAndroidEngineGateway(
         }
         // Liberar Stockfish antes de verificar Rodent IV para no duplicar memoria simultáneamente
         stockfish.releaseIdleProcess()
+        resourceManager?.reportState(ManagedSubsystemId.STOCKFISH_19, ResourceLifecycleState.OFF)
 
         val rodentOk = rodent.warmUpAndVerify()
         rodentVerifiedByUci = rodentOk
@@ -79,6 +92,7 @@ class HybridAndroidEngineGateway(
             lastKnownRodentName = rodent.detectedName() ?: "Rodent IV 0.33"
         }
         rodent.releaseIdleProcess()
+        resourceManager?.reportState(ManagedSubsystemId.RODENT_IV, ResourceLifecycleState.OFF)
 
         currentDiagnostics()
     }
@@ -103,23 +117,46 @@ class HybridAndroidEngineGateway(
     }
 
     override suspend fun evaluatePosition(fen: String, config: EngineSearchConfig): List<EvaluatedLine> =
+        evaluateRouted(fen, config, isAnalysis = false)
+
+    suspend fun evaluateAnalysisPosition(fen: String, config: EngineSearchConfig): List<EvaluatedLine> =
+        evaluateRouted(fen, config, isAnalysis = true)
+
+    private suspend fun evaluateRouted(
+        fen: String,
+        config: EngineSearchConfig,
+        isAnalysis: Boolean
+    ): List<EvaluatedLine> =
         routingMutex.withLock {
-            val useRodent = config.enginePreference == RODENT_ID && rodent.isBinaryAvailable
+            val useRodent = !isAnalysis && config.enginePreference == RODENT_ID && rodent.isBinaryAvailable
             if (useRodent) {
-                // Evitar mantener Stockfish y Rodent activos a la vez
-                stockfish.releaseIdleProcess()
+                if (resourceManager != null) {
+                    resourceManager.prepareForHeavySubsystem(ManagedSubsystemId.RODENT_IV)
+                } else {
+                    stockfish.releaseIdleProcess()
+                }
                 lastActiveEngineId = RODENT_ID
                 val lines = rodent.evaluatePosition(fen, config)
                 if (lines.firstOrNull()?.engineId == RODENT_ID) {
                     rodentVerifiedByUci = true
+                    resourceManager?.onHeavyComputeFinished(ManagedSubsystemId.RODENT_IV)
                 }
                 lines
             } else {
-                rodent.releaseIdleProcess()
+                if (resourceManager != null) {
+                    resourceManager.prepareForHeavySubsystem(ManagedSubsystemId.STOCKFISH_19)
+                } else {
+                    rodent.releaseIdleProcess()
+                }
                 lastActiveEngineId = STOCKFISH_ID
-                val lines = stockfish.evaluatePosition(fen, config)
+                val lines = if (isAnalysis) {
+                    stockfish.evaluateAnalysisPosition(fen, config)
+                } else {
+                    stockfish.evaluatePosition(fen, config)
+                }
                 if (lines.firstOrNull()?.engineId == STOCKFISH_ID) {
                     stockfishVerifiedByUci = true
+                    resourceManager?.onHeavyComputeFinished(ManagedSubsystemId.STOCKFISH_19)
                 }
                 lines
             }
@@ -134,6 +171,8 @@ class HybridAndroidEngineGateway(
     fun releaseIdleProcess() {
         stockfish.releaseIdleProcess()
         rodent.releaseIdleProcess()
+        resourceManager?.reportState(ManagedSubsystemId.STOCKFISH_19, ResourceLifecycleState.OFF)
+        resourceManager?.reportState(ManagedSubsystemId.RODENT_IV, ResourceLifecycleState.OFF)
     }
 
     override fun close() {

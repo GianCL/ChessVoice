@@ -2,6 +2,11 @@ package com.chessvoice.app.core.engine
 
 import android.app.ActivityManager
 import android.content.Context
+import com.chessvoice.app.core.resources.AppResourceManager
+import com.chessvoice.app.core.resources.ManagedSubsystemController
+import com.chessvoice.app.core.resources.ManagedSubsystemId
+import com.chessvoice.app.core.resources.ResourceLifecycleState
+import com.chessvoice.app.core.resources.ThermalAndBatteryPolicy
 import com.chessvoice.core.chess.ChessBoard
 import com.chessvoice.core.engine.ChessEngineGateway
 import com.chessvoice.core.engine.EngineSearchConfig
@@ -40,8 +45,23 @@ class RodentAndroidEngineGateway(
     context: Context,
     private val fallbackEngine: LocalAlphaBetaEngine = LocalAlphaBetaEngine(),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val binaryLocator: (() -> File?)? = null
-) : ChessEngineGateway {
+    private val binaryLocator: (() -> File?)? = null,
+    private val resourceManager: AppResourceManager? = null
+) : ChessEngineGateway, ManagedSubsystemController {
+
+    override val id: ManagedSubsystemId = ManagedSubsystemId.RODENT_IV
+
+    init {
+        resourceManager?.registerSubsystem(this)
+    }
+
+    override fun cancelActiveWork() {
+        stopSearch()
+    }
+
+    override fun releaseResources() {
+        releaseIdleProcess()
+    }
 
     private val appContext = context.applicationContext
     private val engineMutex = Mutex()
@@ -127,20 +147,26 @@ class RodentAndroidEngineGateway(
             val legal = board.legalMoves()
             if (legal.isEmpty()) return@withContext emptyList()
 
-            val position = config.positionCommand(fen)
+            val effectiveConfig = resourceManager?.currentBudget()?.let { budget ->
+                ThermalAndBatteryPolicy.applyBudgetToConfig(config, budget, isAnalysis = false)
+            } ?: config
+
+            val position = effectiveConfig.positionCommand(fen)
             if (rodentUnavailable) {
-                return@withContext fallbackEngine.evaluatePosition(fen, config)
+                return@withContext fallbackEngine.evaluatePosition(fen, effectiveConfig)
             }
 
             engineMutex.withLock {
                 var watchdogTask: ScheduledFuture<*>? = null
                 try {
                     ensureProcessLocked()
+                    resourceManager?.reportState(id, ResourceLifecycleState.COMPUTING)
                     val (defaultThreads, defaultHash) = recommendedDefaults
-                    val threads = config.threads.coerceIn(1, defaultThreads)
-                    val hash = config.hashMb.coerceIn(8, defaultHash)
-                    val targetElo = config.targetElo?.coerceIn(800, 2800)
-                    val multiPv = config.multiPv.coerceIn(1, 12)
+                    val budget = resourceManager?.currentBudget()
+                    val threads = effectiveConfig.threads.coerceIn(1, budget?.maxThreads ?: defaultThreads)
+                    val hash = effectiveConfig.hashMb.coerceIn(8, budget?.maxHashMb ?: defaultHash)
+                    val targetElo = effectiveConfig.targetElo?.coerceIn(800, 2800)
+                    val multiPv = effectiveConfig.multiPv.coerceIn(1, 12)
 
                     if (threads != lastThreads) {
                         sendCommandLocked("setoption name Threads value $threads")
@@ -165,7 +191,7 @@ class RodentAndroidEngineGateway(
                     }
 
                     // Aplicar opciones sanitizadas de estilo (restaurando defaults si cambia el perfil)
-                    val desiredStyle = RodentUciOptions.sanitize(config.uciOptions)
+                    val desiredStyle = RodentUciOptions.sanitize(effectiveConfig.uciOptions)
                     for ((optName, optValue) in desiredStyle) {
                         if (appliedStyleOptions[optName] != optValue) {
                             sendCommandLocked("setoption name $optName value $optValue")
@@ -176,10 +202,10 @@ class RodentAndroidEngineGateway(
                     waitForReadyLocked()
                     sendCommandLocked(position)
 
-                    val goCmd = UciProtocolCodec.buildGoCommand(config)
+                    val goCmd = UciProtocolCodec.buildGoCommand(effectiveConfig)
                     sendCommandLocked(goCmd)
 
-                    val maxWaitMs = ((config.moveTimeMs ?: 1500L) + 6_500L).coerceIn(4_000L, 18_000L)
+                    val maxWaitMs = ((effectiveConfig.moveTimeMs ?: 1500L) + 6_500L).coerceIn(4_000L, 18_000L)
                     val procRef = process
                     watchdogTask = watchdogExecutor.schedule({
                         runCatching { sendStopAsync() }
@@ -211,19 +237,25 @@ class RodentAndroidEngineGateway(
                         throw IllegalStateException("Rodent IV no devolvió bestmove válido")
                     }
 
-                    search.finish(bestMoveUci)
+                    val result = search.finish(bestMoveUci)
+                    resourceManager?.reportState(id, ResourceLifecycleState.READY_IDLE)
+                    result
                 } catch (e: CancellationException) {
                     watchdogTask?.cancel(false)
                     runCatching { sendStopAsync() }
+                    destroyProcessLocked()
+                    resourceManager?.reportState(id, ResourceLifecycleState.OFF)
                     throw e
                 } catch (t: Throwable) {
                     watchdogTask?.cancel(false)
                     lastErrorMessage = t.message ?: t.javaClass.simpleName
+                    resourceManager?.reportState(id, ResourceLifecycleState.ERROR_RECOVERING)
                     destroyProcessLocked()
+                    resourceManager?.reportState(id, ResourceLifecycleState.OFF)
                     if (locateBinary() == null || t is SecurityException || t is java.io.IOException) {
                         rodentUnavailable = true
                     }
-                    fallbackEngine.evaluatePosition(fen, config)
+                    fallbackEngine.evaluatePosition(fen, effectiveConfig)
                 }
             }
         }
@@ -259,6 +291,7 @@ class RodentAndroidEngineGateway(
             return
         }
         destroyProcessLocked()
+        resourceManager?.reportState(id, ResourceLifecycleState.LOADING)
 
         val binary = locateBinary()
             ?: throw IllegalStateException("Binario librodent.so no disponible en esta arquitectura")
@@ -306,6 +339,7 @@ class RodentAndroidEngineGateway(
         lastMultiPv = -1
         appliedStyleOptions.clear()
         lastErrorMessage = null
+        resourceManager?.reportState(id, ResourceLifecycleState.READY_IDLE)
     }
 
     private fun waitForReadyLocked() {
