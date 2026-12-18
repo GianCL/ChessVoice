@@ -158,7 +158,7 @@ class StockfishAndroidEngineGateway(
                     ensureProcessLocked()
                     val (defaultThreads, defaultHash) = recommendedDefaults
                     val threads = config.threads.coerceIn(1, defaultThreads)
-                    val hash = config.hashMb.coerceIn(8, defaultHash.coerceAtLeast(32))
+                    val hash = config.hashMb.coerceIn(8, defaultHash)
                     val skill = (config.skillLevel ?: 20).coerceIn(0, 20)
                     val targetElo = config.targetElo?.coerceIn(1320, 3190)
                     val multiPv = config.multiPv.coerceIn(1, 8)
@@ -208,7 +208,7 @@ class StockfishAndroidEngineGateway(
                         }
                     }, maxWaitMs, TimeUnit.MILLISECONDS)
 
-                    val search = UciSearch(board)
+                    val search = UciSearch(board, requestedMultiPv = multiPv)
                     var bestMoveUci: String? = null
 
                     while (true) {
@@ -273,9 +273,6 @@ class StockfishAndroidEngineGateway(
         val nativeDir = appContext.applicationInfo.nativeLibraryDir ?: return null
         val candidate = File(nativeDir, "libstockfish.so")
         if (!candidate.exists() || !candidate.isFile) return null
-        if (!candidate.canExecute()) {
-            runCatching { candidate.setExecutable(true) }
-        }
         return if (candidate.canExecute()) candidate else null
     }
 
@@ -326,6 +323,7 @@ class StockfishAndroidEngineGateway(
             initWatchdog.cancel(false)
         }
 
+        stockfishUnavailable = false
         stockfishReady = true
         lastThreads = -1
         lastHashMb = -1

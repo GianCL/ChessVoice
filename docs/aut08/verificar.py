@@ -109,7 +109,7 @@ def positions(db):
     assert board.is_checkmate()
     source = next((ROOT / "core-personalities/src/main").rglob("BuiltInPersonalities.kt"))
     entries = re.findall(r'"([a-h0-9 ]*)" to listOf\(([^)]+)\)', source.read_text(encoding="utf8"))
-    assert len(entries) == 43
+    assert len(entries) == 47
     count = 0
     for history, candidates in entries:
         board = replay(history)

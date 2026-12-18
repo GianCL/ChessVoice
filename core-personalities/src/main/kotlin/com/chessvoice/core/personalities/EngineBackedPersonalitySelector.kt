@@ -189,7 +189,7 @@ class EngineBackedPersonalitySelector(
         // 1. Consulta opcional al repertorio de aperturas de la personalidad
         val bookMove = if (initialFen == ChessBoard.INITIAL_FEN &&
             (uciHistory.isNotEmpty() || fen == initialFen)
-        ) trySelectOpeningBookMove(board, uciHistory, profile) else null
+        ) trySelectOpeningBookMove(board, uciHistory, profile, legal) else null
         if (bookMove != null) {
             return PersonalityDecision(
                 move = bookMove,
@@ -348,16 +348,15 @@ class EngineBackedPersonalitySelector(
     private fun trySelectOpeningBookMove(
         board: ChessBoard,
         uciHistory: List<String>,
-        profile: PersonalityProfile
+        profile: PersonalityProfile,
+        legal: List<Move>
     ): Move? {
         if (uciHistory.size > 10) return null
         val book = catalog.findOpeningBook(profile.openingBookId) ?: return null
-        val key = uciHistory.joinToString(" ").trim()
-        val preferredUcis = book.movesByHistoryKey[key] ?: return null
-        val legalByUci = board.legalMoves().associateBy { it.toUci() }
-        val legalBookMoves = preferredUcis.mapNotNull { legalByUci[it.lowercase()] }
-        if (legalBookMoves.isEmpty()) return null
-        return legalBookMoves[random.nextInt(legalBookMoves.size)]
+        val legalByUci = legal.associateBy { it.toUci() }
+        val weights = OpeningPreferences.choices(book, board, uciHistory, profile.id)
+            .filterKeys { it.lowercase() in legalByUci }
+        return OpeningPreferences.choose(weights, random)?.let { legalByUci[it.lowercase()] }
     }
 
     private fun effectiveCp(line: EvaluatedLine): Double = when {

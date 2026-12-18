@@ -76,4 +76,37 @@ class UciSearchTest {
         assertEquals("position fen $start moves d1d8",
             EngineSearchConfig(initialFen = start, historyUci = moves).positionCommand(fen))
     }
+
+    @Test fun interruptedMultiPvKeepsLastCompleteSameDepthWhenConsistent() {
+        val multi = UciSearch(board, requestedMultiPv = 3)
+        multi.accept("info depth 10 multipv 1 score cp 28 pv e2e4")
+        multi.accept("info depth 10 multipv 2 score cp 22 pv d2d4")
+        multi.accept("info depth 10 multipv 3 score cp 15 pv g1f3")
+        // Depth 11 interrupted after emitting only multipv 1 with consistent score
+        multi.accept("info depth 11 multipv 1 score cp 31 pv e2e4")
+        val consistent = multi.finish("e2e4")
+        assertEquals(listOf("e2e4", "d2d4", "g1f3"), consistent.map { it.move.toUci() })
+        assertTrue(consistent.all { it.searchDepth == 10 })
+
+        // If depth 11 finds a major tactical swing on bestmove, never revert to stale depth 10
+        val tactical = UciSearch(board, requestedMultiPv = 3)
+        tactical.accept("info depth 10 multipv 1 score cp 28 pv e2e4")
+        tactical.accept("info depth 10 multipv 2 score cp 22 pv d2d4")
+        tactical.accept("info depth 10 multipv 3 score cp 15 pv g1f3")
+        tactical.accept("info depth 11 multipv 1 score cp -180 pv e2e4")
+        val swing = tactical.finish("e2e4")
+        assertEquals(listOf("e2e4"), swing.map { it.move.toUci() })
+        assertEquals(-180, swing.single().centipawns)
+        assertEquals(11, swing.single().searchDepth)
+
+        // If bestmove came from depth 10 PV 2 and depth 11 stopped after PV 1, keep depth 10 set
+        val handicap = UciSearch(board, requestedMultiPv = 3)
+        handicap.accept("info depth 10 multipv 1 score cp 28 pv e2e4")
+        handicap.accept("info depth 10 multipv 2 score cp 10 pv d2d4")
+        handicap.accept("info depth 11 multipv 1 score cp 32 pv e2e4")
+        val recovered = handicap.finish("d2d4")
+        assertEquals(listOf("d2d4", "e2e4"), recovered.map { it.move.toUci() })
+        assertEquals(10, recovered.first().centipawns)
+        assertTrue(recovered.all { it.searchDepth == 10 })
+    }
 }

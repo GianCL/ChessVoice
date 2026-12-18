@@ -67,6 +67,33 @@ class DecisionRegressionTest {
         assertEquals(ExchangeEvidence.EVEN_TRADE, selector.exchangeEvidence(queens, trade))
     }
 
+    @Test fun weightedPlansArePersonalAndColorSpecific() {
+        val shared = BuiltInPersonalities.findOpeningBook("book_balanced")!!
+        val novice = OpeningPreferences.choices(shared, board, emptyList(), "principiante")
+        val balanced = OpeningPreferences.choices(shared, board, emptyList(), "equilibrado")
+        assertEquals(mapOf("e2e4" to 6, "d2d4" to 1), novice)
+        assertEquals(2, balanced["e2e4"])
+        val rng = Random(8)
+        val e4 = List(1000) { OpeningPreferences.choose(novice, rng) }.count { it == "e2e4" }
+        assertTrue(e4 in 805..905)
+        assertNotNull(board.makeUciMove("e2e4"))
+        assertEquals(mapOf("e7e5" to 6, "c7c5" to 1),
+            OpeningPreferences.choices(shared, board, listOf("e2e4"), "principiante"))
+    }
+
+    @Test fun transposedBookPositionUsesRightsAndPlyWithoutChangingCustomBooks() = runTest {
+        val path = listOf("g1f3", "b8c6", "e2e4", "e7e5")
+        path.forEach { assertNotNull(board.makeUciMove(it)) }
+        val choice = selector.chooseMoveWithDetails(board.toFen(), path, profile)
+        assertTrue(choice.fromOpeningBook && choice.move.toUci() in setOf("f1c4", "d2d4"))
+        val book = BuiltInPersonalities.findOpeningBook(profile.openingBookId)!!
+        val noCastle = ChessBoard.fromFen(board.toFen().replace("KQkq", "-")).getOrThrow()
+        assertTrue(OpeningPreferences.choices(book, noCastle, path, profile.id).isEmpty())
+        assertTrue(OpeningPreferences.choices(book, board, path + path, profile.id).isEmpty())
+        val custom = book.copy(movesByHistoryKey = mapOf(path.joinToString(" ") to listOf("a2a3")))
+        assertEquals(mapOf("a2a3" to 1), OpeningPreferences.choices(custom, board, path, profile.id))
+    }
+
     @Test fun bookFallbackAndEmptySearchHaveDifferentOutcomes() = runTest {
         val book = selector.chooseMoveWithDetails(board.toFen(), emptyList(), profile)
         assertEquals("book:book_attacking", book.sourceId)
