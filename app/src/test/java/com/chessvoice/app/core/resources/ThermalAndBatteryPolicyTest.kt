@@ -170,4 +170,60 @@ class ThermalAndBatteryPolicyTest {
         assertEquals(PerformanceMode.SMART_AUTO, loaded.performanceMode)
         assertEquals(650L, loaded.defaultThinkingTimeMs)
     }
+
+    @Test
+    fun calibratedNodeBudgetedPersonalitiesStayConsistentAcrossPerformanceModes() {
+        val custom = CustomPerformanceLimits()
+        val personalityConfig = EngineSearchConfig(
+            nodesLimit = 18_000L,
+            moveTimeMs = 600L,
+            multiPv = 3,
+            threads = 1,
+            hashMb = 32,
+            targetElo = 1920,
+            enginePreference = RODENT_ID
+        )
+        val saver = ThermalAndBatteryPolicy.applyBudgetToConfig(
+            personalityConfig,
+            ThermalAndBatteryPolicy.computeBudget(PerformanceMode.BATTERY_SAVER, custom, coolHealthyDevice),
+            isAnalysis = false
+        )
+        val smart = ThermalAndBatteryPolicy.applyBudgetToConfig(
+            personalityConfig,
+            ThermalAndBatteryPolicy.computeBudget(PerformanceMode.SMART_AUTO, custom, coolHealthyDevice),
+            isAnalysis = false
+        )
+        val high = ThermalAndBatteryPolicy.applyBudgetToConfig(
+            personalityConfig,
+            ThermalAndBatteryPolicy.computeBudget(PerformanceMode.HIGH_PERFORMANCE, custom, coolHealthyDevice),
+            isAnalysis = false
+        )
+
+        // Exact same 1T / 16 MiB / 18k nodes tree across all three normal modes -> 0 Elo drift!
+        assertEquals(1, saver.threads)
+        assertEquals(1, smart.threads)
+        assertEquals(1, high.threads)
+        assertEquals(16, saver.hashMb)
+        assertEquals(16, smart.hashMb)
+        assertEquals(16, high.hashMb)
+        assertEquals(18_000L, saver.nodesLimit)
+        assertEquals(18_000L, smart.nodesLimit)
+        assertEquals(18_000L, high.nodesLimit)
+    }
+
+    @Test
+    fun oemThermalThresholdsOverrideFallbackConservativelyWhenProvided() {
+        // Real OEM curve observed on Android 17 emulator: LIGHT=0.933, MODERATE=0.967, SEVERE=1.0, CRITICAL=1.033
+        val oemMap = mapOf(
+            ThermalLevel.LIGHT to 0.933f,
+            ThermalLevel.MODERATE to 0.967f,
+            ThermalLevel.SEVERE to 1.000f,
+            ThermalLevel.CRITICAL to 1.033f
+        )
+        val snapCritical = coolHealthyDevice.copy(thermalHeadroom = 1.035f, oemThermalThresholds = oemMap)
+        val snapLight = coolHealthyDevice.copy(thermalHeadroom = 0.940f, oemThermalThresholds = oemMap)
+
+        assertEquals(ThermalLevel.CRITICAL, snapCritical.effectiveThermalLevel)
+        assertEquals(ThermalLevel.LIGHT, snapLight.effectiveThermalLevel)
+    }
 }

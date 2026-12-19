@@ -2,6 +2,8 @@ package com.chessvoice.core.personalities
 
 import com.chessvoice.core.chess.ChessBoard
 import com.chessvoice.core.engine.EvaluatedLine
+import com.chessvoice.core.engine.HUMANIZED_BEGINNER_ID
+import com.chessvoice.core.engine.KOTLIN_ENGINE_ID
 import com.chessvoice.core.engine.LocalAlphaBetaEngine
 import com.chessvoice.core.engine.RODENT_ID
 import com.chessvoice.core.engine.STOCKFISH_ID
@@ -15,10 +17,12 @@ import kotlin.random.Random
 class PersonalitiesTest {
 
     @Test
-    fun `catalog contains all 16 original personalities with differentiated parameters and engines`() {
+    fun `catalog contains all 19 original personalities across 4 calibrated engine tiers`() {
         val all = BuiltInPersonalities.allPersonalities()
-        assertEquals(16, all.size)
+        assertEquals(19, all.size)
         val ids = all.map { it.id }.toSet()
+        val child3 = setOf("child_300", "child_400", "child_500")
+        assertTrue(ids.containsAll(child3))
         val preservedOriginal8 = setOf(
             "principiante", "atacante", "defensivo", "tactico",
             "posicional", "equilibrado", "avanzado", "maestro"
@@ -30,11 +34,27 @@ class PersonalitiesTest {
         )
         assertTrue(ids.containsAll(added8))
 
-        // Maestro uses Stockfish NNUE; all 15 style personalities route to Rodent IV with distinct options
-        assertEquals(STOCKFISH_ID, BuiltInPersonalities.MAESTRO.engineId)
-        val rodentProfiles = all.filter { it.id != "maestro" }
-        assertTrue(rodentProfiles.all { it.engineId == RODENT_ID && it.engineOptions.isNotEmpty() })
-        assertEquals(rodentProfiles.size, rodentProfiles.map { it.engineOptions }.toSet().size)
+        // Verify 4-tier architecture routing:
+        // Tier 1 (200-650): HumanizedBeginnerEngine
+        val tier1 = all.filter { it.targetElo <= 650 }
+        assertEquals(5, tier1.size)
+        assertTrue(tier1.all { it.engineId == HUMANIZED_BEGINNER_ID && it.engineOptions.isNotEmpty() })
+
+        // Tier 2 (700-1300): Selective Kotlin LocalAlphaBetaEngine
+        val tier2 = all.filter { it.targetElo in 700..1300 }
+        assertEquals(2, tier2.size)
+        assertTrue(tier2.all { it.engineId == KOTLIN_ENGINE_ID })
+
+        // Tier 3 (1350-2400): Rodent IV 0.33 with 1T + reproducible node budget + distinct style options
+        val tier3 = all.filter { it.targetElo in 1350..2400 }
+        assertEquals(10, tier3.size)
+        assertTrue(tier3.all { it.engineId == RODENT_ID && it.preferredThreads == 1 && (it.searchNodesBudget ?: 0L) > 0L })
+        assertEquals(tier3.size, tier3.map { it.engineOptions }.toSet().size)
+
+        // Tier 4 (2450-3200+): Stockfish 19 NNUE with 1T + calibrated UCI_Elo + node budget
+        val tier4 = all.filter { it.targetElo >= 2450 }
+        assertEquals(2, tier4.size)
+        assertTrue(tier4.all { it.engineId == STOCKFISH_ID && it.preferredThreads == 1 && it.uciEloLimit != null && (it.searchNodesBudget ?: 0L) > 0L })
 
         // Verify genuinely distinct parameter tuples (not just renamed copies)
         val paramTuples = all.map {

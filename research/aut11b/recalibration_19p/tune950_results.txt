@@ -1,0 +1,7 @@
+=== TUNE 950 PROBE (240 games in 109.357s) ===
+  lab08_tomas    vs principiante   40W- 0D- 0L (100.0%) dElo=  >+400 | A_castle=17.5% | avgQ=42.0
+  lab08_tomas    vs SF19_1320       4W-11D-25L ( 23.8%) dElo= -202.6 | A_castle=22.5% | avgQ=60.6
+  lab08_elisa    vs principiante   40W- 0D- 0L (100.0%) dElo=  >+400 | A_castle=45.0% | avgQ=44.5
+  lab08_elisa    vs SF19_1320       7W-12D-21L ( 32.5%) dElo= -127.0 | A_castle=57.5% | avgQ=72.8
+  tomas_d3_q0    vs SF19_1320       5W-10D-25L ( 25.0%) dElo= -190.8 | A_castle=32.5% | avgQ=67.9
+  elisa_d3_q0    vs SF19_1320       9W- 6D-25L ( 30.0%) dElo= -147.2 | A_castle=30.0% | avgQ=61.2

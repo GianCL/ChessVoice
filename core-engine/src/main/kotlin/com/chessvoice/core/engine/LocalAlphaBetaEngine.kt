@@ -33,6 +33,8 @@ class LocalAlphaBetaEngine(
         if (legal.isEmpty()) return emptyList()
 
         val depth = (config.depthLimit ?: 3).coerceIn(1, 4)
+        val quiesceMaxPly = (config.uciOptions["QuiesceMaxPly"]?.toIntOrNull() ?: 0).coerceIn(0, 2)
+        val ownLastMoveUci = if (config.historyUci.size >= 2) config.historyUci[config.historyUci.size - 2] else null
         val deadline = config.moveTimeMs?.let {
             nanoTime() + it.coerceIn(1, Long.MAX_VALUE / 1_000_000L) * 1_000_000L
         }
@@ -47,8 +49,17 @@ class LocalAlphaBetaEngine(
                 if (expired(deadline)) break
                 val next = board.copy()
                 next.makeMove(move)
-                val score = negamax(next, iteration - 1, -INF, INF, 1, deadline) ?: break
-                nextScores.add(move to -score)
+                var score = -(negamax(next, iteration - 1, -INF, INF, 1, deadline, quiesceMaxPly) ?: break)
+                // Penalización ligera anti-vaivén si la jugada simplemente deshace nuestro turno anterior
+                if (ownLastMoveUci != null && ownLastMoveUci.length >= 4 && score in -400..400) {
+                    val u = move.toUci()
+                    if (u.startsWith(ownLastMoveUci.substring(2, 4)) &&
+                        u.substring(2, 4) == ownLastMoveUci.substring(0, 2)
+                    ) {
+                        score -= 35
+                    }
+                }
+                nextScores.add(move to score)
             }
             if (nextScores.size != legal.size) break
             scored = nextScores
@@ -110,7 +121,8 @@ class LocalAlphaBetaEngine(
         alpha: Int,
         beta: Int,
         ply: Int,
-        deadline: Long?
+        deadline: Long?,
+        quiesceMaxPly: Int
     ): Int? {
         currentCoroutineContext().ensureActive()
         if (stopRequested.get() || expired(deadline)) return null
@@ -120,7 +132,11 @@ class LocalAlphaBetaEngine(
             return if (board.inCheck(board.sideToMove)) -(MATE_SCORE - ply) else 0
         }
         if (depth <= 0) {
-            return evaluateStatic(board)
+            return if (quiesceMaxPly > 0) {
+                quiesce(board, alpha, beta, quiesceMaxPly, deadline)
+            } else {
+                evaluateStatic(board)
+            }
         }
 
         var localAlpha = alpha
@@ -128,12 +144,43 @@ class LocalAlphaBetaEngine(
         for (move in orderMoves(board, legal)) {
             val next = board.copy()
             next.makeMove(move)
-            val score = -(negamax(next, depth - 1, -beta, -localAlpha, ply + 1, deadline) ?: return null)
+            val score = -(negamax(next, depth - 1, -beta, -localAlpha, ply + 1, deadline, quiesceMaxPly) ?: return null)
             if (score > best) best = score
             if (score > localAlpha) localAlpha = score
             if (localAlpha >= beta) break
         }
         return best
+    }
+
+    /** Búsqueda selectiva acotada de capturas (máx. 1–2 plies) para el rango 700–1300 Elo. */
+    private suspend fun quiesce(
+        board: ChessBoard,
+        alpha: Int,
+        beta: Int,
+        remainingPly: Int,
+        deadline: Long?
+    ): Int? {
+        currentCoroutineContext().ensureActive()
+        if (stopRequested.get() || expired(deadline)) return null
+
+        val standPat = evaluateStatic(board)
+        if (standPat >= beta) return beta
+        var localAlpha = max(alpha, standPat)
+        if (remainingPly <= 0) return localAlpha
+
+        val captures = board.legalMoves().filter {
+            board.pieceAt(it.to) != null || it.isEnPassant || it.promotion != null
+        }
+        if (captures.isEmpty()) return localAlpha
+
+        for (move in orderMoves(board, captures)) {
+            val next = board.copy()
+            next.makeMove(move)
+            val score = -(quiesce(next, -beta, -localAlpha, remainingPly - 1, deadline) ?: return null)
+            if (score >= beta) return beta
+            if (score > localAlpha) localAlpha = score
+        }
+        return localAlpha
     }
 
     private fun orderMoves(board: ChessBoard, moves: List<Move>): List<Move> {

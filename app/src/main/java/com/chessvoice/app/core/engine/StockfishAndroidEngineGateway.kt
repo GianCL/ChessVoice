@@ -218,6 +218,8 @@ class StockfishAndroidEngineGateway(
 
             engineMutex.withLock {
                 var watchdogTask: ScheduledFuture<*>? = null
+                val watchdogTriggered = java.util.concurrent.atomic.AtomicBoolean(false)
+                val searchStartMs = System.currentTimeMillis()
                 try {
                     ensureProcessLocked()
                     resourceManager?.reportState(id, ResourceLifecycleState.COMPUTING)
@@ -229,7 +231,7 @@ class StockfishAndroidEngineGateway(
                     val hash = effectiveConfig.hashMb.coerceIn(8, maxAllowedHash)
                     val skill = (effectiveConfig.skillLevel ?: 20).coerceIn(0, 20)
                     val targetElo = effectiveConfig.targetElo?.coerceIn(1320, 3190)
-                    val multiPv = effectiveConfig.multiPv.coerceIn(1, 8)
+                    val multiPv = effectiveConfig.multiPv.coerceIn(1, minOf(8, legal.size))
 
                     if (threads != lastThreads) {
                         sendCommandLocked("setoption name Threads value $threads")
@@ -267,6 +269,7 @@ class StockfishAndroidEngineGateway(
                     val maxWaitMs = ((effectiveConfig.moveTimeMs ?: 1500L) + 6_500L).coerceIn(4_000L, 18_000L)
                     val procRef = process
                     watchdogTask = watchdogExecutor.schedule({
+                        watchdogTriggered.set(true)
                         runCatching { sendStopAsync() }
                         runCatching {
                             Thread.sleep(400L)
@@ -291,6 +294,14 @@ class StockfishAndroidEngineGateway(
                     }
                     watchdogTask.cancel(false)
 
+                    val elapsedMs = System.currentTimeMillis() - searchStartMs
+                    val safetyLimitMs = effectiveConfig.moveTimeMs
+                    if (watchdogTriggered.get() ||
+                        (effectiveConfig.nodesLimit != null && safetyLimitMs != null && elapsedMs >= safetyLimitMs - 25L && budget?.thermalThrottleActive == true)
+                    ) {
+                        resourceManager?.recordSearchInterruption(thermal = budget?.thermalThrottleActive == true)
+                    }
+
                     if (bestMoveUci == null) {
                         runCatching { sendCommandLocked("stop") }
                         throw IllegalStateException("Stockfish no devolvió bestmove válido")
@@ -309,11 +320,14 @@ class StockfishAndroidEngineGateway(
                     throw e
                 } catch (t: Throwable) {
                     watchdogTask?.cancel(false)
+                    if (watchdogTriggered.get()) {
+                        resourceManager?.recordSearchInterruption(thermal = resourceManager?.currentBudget()?.thermalThrottleActive == true)
+                    }
                     lastErrorMessage = t.message ?: t.javaClass.simpleName
                     resourceManager?.reportState(id, ResourceLifecycleState.ERROR_RECOVERING)
                     destroyProcessLocked()
                     resourceManager?.reportState(id, ResourceLifecycleState.OFF)
-                    if (locateBinary() == null || t is SecurityException || t is java.io.IOException) {
+                    if (locateBinary() == null || t is SecurityException) {
                         stockfishUnavailable = true
                     }
                     fallbackEngine.evaluatePosition(fen, effectiveConfig)

@@ -61,7 +61,7 @@ fun OpponentsScreen(
     val allOpponents = remember { BuiltInPersonalities.allPersonalities() }
     var searchQuery by remember { mutableStateOf("") }
     var selectedTier by remember { mutableStateOf("Todos") }
-    val tiers = listOf("Todos", "Iniciación", "Club", "Avanzado", "Maestro")
+    val tiers = listOf("Todos", "Infantil", "Iniciación", "Club", "Avanzado", "Maestro")
 
     val filtered = remember(allOpponents, searchQuery, selectedTier) {
         allOpponents.filter { p ->

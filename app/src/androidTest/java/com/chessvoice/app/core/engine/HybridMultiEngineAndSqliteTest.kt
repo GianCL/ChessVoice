@@ -9,6 +9,7 @@ import com.chessvoice.app.core.personalities.AndroidSqliteOpeningRepository
 import com.chessvoice.core.chess.ChessBoard
 import com.chessvoice.core.chess.ChessGame
 import com.chessvoice.core.engine.EngineSearchConfig
+import com.chessvoice.core.engine.HUMANIZED_BEGINNER_ID
 import com.chessvoice.core.engine.KOTLIN_ENGINE_ID
 import com.chessvoice.core.engine.RODENT_ID
 import com.chessvoice.core.engine.STOCKFISH_ID
@@ -100,7 +101,37 @@ class HybridMultiEngineAndSqliteTest {
             )
             val sub800Ms = SystemClock.elapsedRealtime() - t0Sub800
             assertTrue(noviceMove.move in legal)
-            assertEquals("Nora Alba (<800) debe ejecutarse con Rodent IV", RODENT_ID, noviceMove.sourceId)
+            assertEquals("Nora Alba (650) debe ejecutarse en Capa 1 Kotlin humanizado", HUMANIZED_BEGINNER_ID, noviceMove.sourceId)
+
+            val childMove = selector.chooseMoveWithDetails(
+                fen = middlegameFen,
+                uciHistory = emptyList(),
+                profile = BuiltInPersonalities.DANI_SOL.copy(openingBookId = null, whiteOpeningBookId = null),
+                initialFen = middlegameFen,
+                baseMoveTimeMs = 150L
+            )
+            assertTrue(childMove.move in legal)
+            assertEquals("Dani Sol (300) debe ejecutarse en Capa 1 Kotlin humanizado", HUMANIZED_BEGINNER_ID, childMove.sourceId)
+
+            val tier2Move = selector.chooseMoveWithDetails(
+                fen = middlegameFen,
+                uciHistory = emptyList(),
+                profile = BuiltInPersonalities.TOMAS_LAGO.copy(openingBookId = null, whiteOpeningBookId = null),
+                initialFen = middlegameFen,
+                baseMoveTimeMs = 200L
+            )
+            assertTrue(tier2Move.move in legal)
+            assertEquals("Tomás Lago (950) debe ejecutarse en Capa 2 Kotlin selectivo", KOTLIN_ENGINE_ID, tier2Move.sourceId)
+
+            // Regresión Rodent IV Android: 1 jugada legal con MultiPV alto nunca debe bloquearse
+            val oneMoveFen = "6k1/8/8/8/8/8/5PP1/r5K1 w - - 0 1"
+            val rodentOneMove = hybrid.evaluatePosition(
+                fen = oneMoveFen,
+                config = EngineSearchConfig(moveTimeMs = 300L, multiPv = 8, targetElo = 1500, enginePreference = RODENT_ID)
+            )
+            assertEquals(1, rodentOneMove.size)
+            assertEquals("g1h2", rodentOneMove.first().move.toUci())
+            assertEquals(RODENT_ID, rodentOneMove.first().engineId)
 
             val t0Sf = SystemClock.elapsedRealtime()
             val masterMove = selector.chooseMoveWithDetails(

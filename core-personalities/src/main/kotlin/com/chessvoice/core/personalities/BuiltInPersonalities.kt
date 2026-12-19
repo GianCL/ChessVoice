@@ -1,57 +1,163 @@
 package com.chessvoice.core.personalities
 
+import com.chessvoice.core.engine.HUMANIZED_BEGINNER_ID
+import com.chessvoice.core.engine.KOTLIN_ENGINE_ID
 import com.chessvoice.core.engine.RODENT_ID
 import com.chessvoice.core.engine.STOCKFISH_ID
 
 /**
- * Catálogo integrado de 16 personalidades originales de Chess Voice:
+ * Catálogo integrado de 19 personalidades originales de Reyes del Ajedrez:
+ * - 3 nuevas personalidades infantiles calibradas (`child_300` Dani Sol, `child_400` Mía Luz,
+ *   `child_500` Hugo Rey).
  * - 8 identidades originales conservadas (`principiante`, `equilibrado`, `atacante`,
  *   `defensivo`, `tactico`, `posicional`, `avanzado`, `maestro`).
- * - 8 personalidades avanzadas adicionales (`lab08_nora` .. `lab08_bruno`).
+ * - 8 personalidades avanzadas originales (`lab08_nora` .. `lab08_bruno`).
  *
- * Arquitectura multimotor:
- * - Rodent IV 0.33 (GPLv3) ejecuta las 15 personalidades de estilo con parámetros nativos
- *   diferenciados en toda la búsqueda alfa-beta (ataque, defensa, movilidad, estructura,
- *   seguridad del rey, conservación de damas, caballos en posiciones cerradas y finales).
- * - Stockfish 19 NNUE (GPLv3) ejecuta el perfil Élite (`maestro`), además de análisis,
- *   pistas y entrenamiento táctico.
+ * Arquitectura multimotor en 4 capas (objetivos provisionales de calibración en escala interna):
+ * - Capa 1 (200–650 Elo): `HumanizedBeginnerEngine` (Kotlin 1-ply humanizado, sin quiescence).
+ * - Capa 2 (700–1300 Elo): `LocalAlphaBetaEngine` (Kotlin búsqueda selectiva acotada + estilo).
+ * - Capa 3 (1350–2400 Elo): Rodent IV 0.33 (GPLv3, `Threads=1` + presupuesto por nodos).
+ * - Capa 4 (2450–3200+ Elo): Stockfish 19 NNUE (GPLv3, `UCI_LimitStrength` + `go nodes`).
  *
- * Los valores `targetElo` son objetivos orientativos hasta completar calibración empírica.
+ * Todos los `targetElo` son estimaciones internas orientativas, no Elo FIDE certificado.
  */
 object BuiltInPersonalities : PersonalityCatalog {
+
+    // === CAPA 1: INFANTIL E INICIACIÓN (200–650 Elo orientativos · Kotlin humanizado) ===
+
+    val DANI_SOL = PersonalityProfile(
+        id = "child_300",
+        displayName = "Pequeño Peón",
+        targetElo = 300,
+        aggression = 45,
+        defense = 25,
+        sacrificeWillingness = 20,
+        positionalBias = 20,
+        drawContempt = 0,
+        endgamePrecision = 15,
+        timePressureSensitivity = 80,
+        shortDescription = "Primer rival para niños y principiantes absolutos: mueve con sentido y comete descuidos naturales (Elo orientativo).",
+        styleTag = "Curioso",
+        tacticalBias = 20,
+        humanNoiseCp = 215,
+        maxStyleEvalDropCp = 300,
+        multiPvBreadth = 1,
+        searchDepthCap = 1,
+        skillLevel = 0,
+        uciEloLimit = null,
+        openingBookId = "book_child_basic",
+        maxOpeningBookPlies = 2,
+        thinkingTimeMultiplier = 0.4f,
+        personaName = "Dani Sol",
+        levelTier = "Infantil",
+        engineId = HUMANIZED_BEGINNER_ID,
+        engineOptions = mapOf(
+            "TempCp" to "215",
+            "CaptureOversightPct" to "42",
+            "RecaptureCheckPct" to "20",
+            "StyleBias" to "curious"
+        )
+    )
+
+    val MIA_LUZ = PersonalityProfile(
+        id = "child_400",
+        displayName = "Alfil Alegre",
+        targetElo = 400,
+        aggression = 40,
+        defense = 35,
+        sacrificeWillingness = 22,
+        positionalBias = 28,
+        drawContempt = 0,
+        endgamePrecision = 20,
+        timePressureSensitivity = 78,
+        shortDescription = "Desarrolla sus alfiles con alegría y aprovecha capturas sencillas, dejando oportunidades claras (Elo orientativo).",
+        styleTag = "Alegre",
+        tacticalBias = 25,
+        humanNoiseCp = 165,
+        maxStyleEvalDropCp = 280,
+        multiPvBreadth = 1,
+        searchDepthCap = 1,
+        skillLevel = 0,
+        uciEloLimit = null,
+        openingBookId = "book_child_basic",
+        maxOpeningBookPlies = 3,
+        thinkingTimeMultiplier = 0.45f,
+        personaName = "Mía Luz",
+        levelTier = "Infantil",
+        engineId = HUMANIZED_BEGINNER_ID,
+        engineOptions = mapOf(
+            "TempCp" to "165",
+            "CaptureOversightPct" to "32",
+            "RecaptureCheckPct" to "36",
+            "StyleBias" to "cheerful"
+        )
+    )
+
+    val HUGO_REY = PersonalityProfile(
+        id = "child_500",
+        displayName = "Caballo Valiente",
+        targetElo = 500,
+        aggression = 58,
+        defense = 32,
+        sacrificeWillingness = 30,
+        positionalBias = 26,
+        drawContempt = 5,
+        endgamePrecision = 24,
+        timePressureSensitivity = 76,
+        shortDescription = "Le encantan los saltos de caballo y los jaques tempranos; cuida más sus piezas que los niveles iniciales (Elo orientativo).",
+        styleTag = "Valiente",
+        tacticalBias = 34,
+        humanNoiseCp = 125,
+        maxStyleEvalDropCp = 250,
+        multiPvBreadth = 1,
+        searchDepthCap = 1,
+        skillLevel = 0,
+        uciEloLimit = null,
+        openingBookId = "book_child_basic",
+        maxOpeningBookPlies = 4,
+        thinkingTimeMultiplier = 0.48f,
+        personaName = "Hugo Rey",
+        levelTier = "Infantil",
+        engineId = HUMANIZED_BEGINNER_ID,
+        engineOptions = mapOf(
+            "TempCp" to "125",
+            "CaptureOversightPct" to "22",
+            "RecaptureCheckPct" to "54",
+            "StyleBias" to "brave"
+        )
+    )
 
     val PRINCIPIANTE = PersonalityProfile(
         id = "principiante",
         displayName = "Principiante",
         targetElo = 650,
-        aggression = 35,
-        defense = 30,
+        aggression = 38,
+        defense = 34,
         sacrificeWillingness = 25,
-        positionalBias = 25,
+        positionalBias = 30,
         drawContempt = 0,
-        endgamePrecision = 25,
+        endgamePrecision = 28,
         timePressureSensitivity = 75,
-        shortDescription = "Ideal para empezar: juega líneas sencillas y comete imprecisiones naturales (Elo orientativo).",
+        shortDescription = "Ideal para empezar: juega líneas sencillas, protege piezas básicas y comete imprecisiones naturales (Elo orientativo).",
         styleTag = "Iniciación",
-        tacticalBias = 30,
-        humanNoiseCp = 220,
-        maxStyleEvalDropCp = 260,
-        multiPvBreadth = 8,
-        searchDepthCap = 2,
+        tacticalBias = 34,
+        humanNoiseCp = 72,
+        maxStyleEvalDropCp = 220,
+        multiPvBreadth = 1,
+        searchDepthCap = 1,
         skillLevel = 0,
-        uciEloLimit = 800,
+        uciEloLimit = null,
         openingBookId = "book_balanced",
         maxOpeningBookPlies = 4,
         thinkingTimeMultiplier = 0.5f,
         personaName = "Lucas Soto",
         levelTier = "Iniciación",
-        engineId = RODENT_ID,
+        engineId = HUMANIZED_BEGINNER_ID,
         engineOptions = mapOf(
-            "OwnAttack" to "85",
-            "OppAttack" to "75",
-            "OwnMobility" to "95",
-            "SearchSkill" to "0",
-            "Contempt" to "0"
+            "TempCp" to "72",
+            "CaptureOversightPct" to "10",
+            "RecaptureCheckPct" to "78",
+            "StyleBias" to "balanced"
         )
     )
 
@@ -60,62 +166,60 @@ object BuiltInPersonalities : PersonalityCatalog {
         displayName = "Materialista",
         targetElo = 650,
         aggression = 45,
-        defense = 42,
+        defense = 44,
         sacrificeWillingness = 10,
-        positionalBias = 30,
+        positionalBias = 32,
         drawContempt = -5,
-        endgamePrecision = 32,
+        endgamePrecision = 34,
         timePressureSensitivity = 72,
         shortDescription = "Valora cada peón y pieza: busca capturas seguras y evita riesgos innecesarios (Elo orientativo).",
         styleTag = "Materialista",
-        tacticalBias = 42,
-        humanNoiseCp = 195,
-        maxStyleEvalDropCp = 240,
-        multiPvBreadth = 7,
-        searchDepthCap = 2,
+        tacticalBias = 44,
+        humanNoiseCp = 64,
+        maxStyleEvalDropCp = 210,
+        multiPvBreadth = 1,
+        searchDepthCap = 1,
         skillLevel = 0,
-        uciEloLimit = 800,
+        uciEloLimit = null,
         openingBookId = "book_balanced",
         whiteOpeningBookId = "book_tactical",
         blackOpeningBookId = "book_balanced",
-        maxOpeningBookPlies = 5,
-        thinkingTimeMultiplier = 0.55f,
+        maxOpeningBookPlies = 4,
+        thinkingTimeMultiplier = 0.52f,
         personaName = "Nora Alba",
         levelTier = "Iniciación",
-        engineId = RODENT_ID,
+        engineId = HUMANIZED_BEGINNER_ID,
         engineOptions = mapOf(
-            "OwnAttack" to "80",
-            "OppAttack" to "125",
-            "KeepPawn" to "45",
-            "KeepKnight" to "25",
-            "KeepBishop" to "25",
-            "KeepRook" to "35",
-            "KeepQueen" to "60",
-            "SearchSkill" to "0",
-            "Contempt" to "-5"
+            "TempCp" to "64",
+            "CaptureOversightPct" to "6",
+            "RecaptureCheckPct" to "84",
+            "CaptureBiasCp" to "36",
+            "StyleBias" to "materialist"
         )
     )
+
+    // === CAPA 2: INICIACIÓN AVANZADA (700–1300 Elo orientativos · Kotlin búsqueda selectiva) ===
 
     val TOMAS_LAGO = PersonalityProfile(
         id = "lab08_tomas",
         displayName = "Activo",
         targetElo = 950,
-        aggression = 78,
-        defense = 34,
-        sacrificeWillingness = 62,
+        aggression = 82,
+        defense = 32,
+        sacrificeWillingness = 64,
         positionalBias = 38,
-        drawContempt = 22,
-        endgamePrecision = 40,
+        drawContempt = 24,
+        endgamePrecision = 42,
         timePressureSensitivity = 65,
         shortDescription = "Empuja peones pronto, busca iniciativa y partidas abiertas desde el inicio (Elo orientativo).",
         styleTag = "Activo",
-        tacticalBias = 68,
-        humanNoiseCp = 110,
-        maxStyleEvalDropCp = 150,
+        tacticalBias = 70,
+        humanNoiseCp = 148,
+        maxStyleEvalDropCp = 225,
         multiPvBreadth = 6,
-        searchDepthCap = 4,
-        skillLevel = 3,
-        uciEloLimit = 950,
+        searchDepthCap = 2,
+        skillLevel = 6,
+        uciEloLimit = null,
         openingBookId = "book_attacking",
         whiteOpeningBookId = "book_balanced",
         blackOpeningBookId = "book_attacking",
@@ -123,15 +227,9 @@ object BuiltInPersonalities : PersonalityCatalog {
         thinkingTimeMultiplier = 0.65f,
         personaName = "Tomás Lago",
         levelTier = "Iniciación",
-        engineId = RODENT_ID,
+        engineId = KOTLIN_ENGINE_ID,
         engineOptions = mapOf(
-            "OwnAttack" to "170",
-            "OppAttack" to "75",
-            "OwnMobility" to "130",
-            "PawnStorm" to "145",
-            "KeepQueen" to "70",
-            "SearchSkill" to "3",
-            "Contempt" to "22"
+            "QuiesceMaxPly" to "1"
         )
     )
 
@@ -139,38 +237,34 @@ object BuiltInPersonalities : PersonalityCatalog {
         id = "lab08_elisa",
         displayName = "Sólido",
         targetElo = 950,
-        aggression = 28,
-        defense = 84,
-        sacrificeWillingness = 16,
-        positionalBias = 70,
-        drawContempt = -12,
-        endgamePrecision = 52,
+        aggression = 26,
+        defense = 86,
+        sacrificeWillingness = 14,
+        positionalBias = 72,
+        drawContempt = -14,
+        endgamePrecision = 54,
         timePressureSensitivity = 58,
         shortDescription = "Prioriza el enroque temprano, estructuras ordenadas y seguridad del rey (Elo orientativo).",
         styleTag = "Solidez",
-        tacticalBias = 40,
-        humanNoiseCp = 100,
-        maxStyleEvalDropCp = 140,
+        tacticalBias = 42,
+        humanNoiseCp = 152,
+        maxStyleEvalDropCp = 220,
         multiPvBreadth = 6,
-        searchDepthCap = 4,
-        skillLevel = 3,
-        uciEloLimit = 950,
+        searchDepthCap = 2,
+        skillLevel = 6,
+        uciEloLimit = null,
         openingBookId = "book_defensive",
         maxOpeningBookPlies = 6,
-        thinkingTimeMultiplier = 0.7f,
+        thinkingTimeMultiplier = 0.68f,
         personaName = "Elisa Robles",
         levelTier = "Iniciación",
-        engineId = RODENT_ID,
+        engineId = KOTLIN_ENGINE_ID,
         engineOptions = mapOf(
-            "OwnAttack" to "70",
-            "OppAttack" to "165",
-            "PawnShield" to "165",
-            "PawnStructure" to "135",
-            "KeepQueen" to "15",
-            "SearchSkill" to "3",
-            "Contempt" to "-12"
+            "QuiesceMaxPly" to "1"
         )
     )
+
+    // === CAPA 3: CLUB Y TORNEO (1350–2400 Elo orientativos · Rodent IV 0.33, 1T + nodos) ===
 
     val EQUILIBRADO = PersonalityProfile(
         id = "equilibrado",
@@ -186,24 +280,26 @@ object BuiltInPersonalities : PersonalityCatalog {
         shortDescription = "Oponente completo de nivel club que combina estrategia clásica y táctica.",
         styleTag = "Clásico",
         tacticalBias = 58,
-        humanNoiseCp = 42,
-        maxStyleEvalDropCp = 70,
-        multiPvBreadth = 4,
+        humanNoiseCp = 30,
+        maxStyleEvalDropCp = 65,
+        multiPvBreadth = 1,
         searchDepthCap = null,
         skillLevel = 8,
-        uciEloLimit = 1480,
+        uciEloLimit = 1050,
         openingBookId = "book_balanced",
         maxOpeningBookPlies = 8,
         thinkingTimeMultiplier = 0.85f,
         personaName = "Sofía Ríos",
         levelTier = "Club",
         engineId = RODENT_ID,
+        searchNodesBudget = 3_500L,
+        preferredThreads = 1,
         engineOptions = mapOf(
             "OwnAttack" to "105",
             "OppAttack" to "105",
             "OwnMobility" to "108",
             "PawnStructure" to "110",
-            "SearchSkill" to "7",
+            "SearchSkill" to "2",
             "Contempt" to "5"
         )
     )
@@ -222,18 +318,20 @@ object BuiltInPersonalities : PersonalityCatalog {
         shortDescription = "Busca iniciativa, presión al rey, gambitos y sacrificios dinámicos.",
         styleTag = "Ataque",
         tacticalBias = 85,
-        humanNoiseCp = 30,
-        maxStyleEvalDropCp = 115,
-        multiPvBreadth = 5,
+        humanNoiseCp = 24,
+        maxStyleEvalDropCp = 100,
+        multiPvBreadth = 3,
         searchDepthCap = null,
         skillLevel = 10,
-        uciEloLimit = 1550,
+        uciEloLimit = 1440,
         openingBookId = "book_attacking",
         maxOpeningBookPlies = 10,
-        thinkingTimeMultiplier = 0.9f,
+        thinkingTimeMultiplier = 0.65f,
         personaName = "Mateo Vega",
         levelTier = "Club",
         engineId = RODENT_ID,
+        searchNodesBudget = 7_500L,
+        preferredThreads = 1,
         engineOptions = mapOf(
             "OwnAttack" to "220",
             "OppAttack" to "75",
@@ -241,7 +339,7 @@ object BuiltInPersonalities : PersonalityCatalog {
             "KeepQueen" to "100",
             "KingTropism" to "55",
             "PawnStorm" to "160",
-            "SearchSkill" to "8",
+            "SearchSkill" to "6",
             "Contempt" to "35"
         )
     )
@@ -260,12 +358,12 @@ object BuiltInPersonalities : PersonalityCatalog {
         shortDescription = "Busca cambios limpios de damas y piezas para imponer técnica en finales claros.",
         styleTag = "Simplificación",
         tacticalBias = 50,
-        humanNoiseCp = 24,
-        maxStyleEvalDropCp = 90,
-        multiPvBreadth = 4,
+        humanNoiseCp = 20,
+        maxStyleEvalDropCp = 85,
+        multiPvBreadth = 3,
         searchDepthCap = null,
         skillLevel = 10,
-        uciEloLimit = 1550,
+        uciEloLimit = 1320,
         openingBookId = "book_positional",
         whiteOpeningBookId = "book_positional",
         blackOpeningBookId = "book_defensive",
@@ -274,6 +372,8 @@ object BuiltInPersonalities : PersonalityCatalog {
         personaName = "Leo Rivas",
         levelTier = "Club",
         engineId = RODENT_ID,
+        searchNodesBudget = 6_000L,
+        preferredThreads = 1,
         engineOptions = mapOf(
             "OwnAttack" to "75",
             "OppAttack" to "150",
@@ -281,7 +381,7 @@ object BuiltInPersonalities : PersonalityCatalog {
             "KeepRook" to "10",
             "PassedPawns" to "145",
             "PawnStructure" to "135",
-            "SearchSkill" to "8",
+            "SearchSkill" to "5",
             "Contempt" to "-15"
         )
     )
@@ -300,25 +400,27 @@ object BuiltInPersonalities : PersonalityCatalog {
         shortDescription = "Prioriza la seguridad del rey, estructuras firmes y simplificaciones seguras.",
         styleTag = "Solidez",
         tacticalBias = 48,
-        humanNoiseCp = 22,
-        maxStyleEvalDropCp = 100,
-        multiPvBreadth = 5,
+        humanNoiseCp = 18,
+        maxStyleEvalDropCp = 90,
+        multiPvBreadth = 3,
         searchDepthCap = null,
         skillLevel = 11,
-        uciEloLimit = 1600,
+        uciEloLimit = 1520,
         openingBookId = "book_defensive",
         maxOpeningBookPlies = 10,
         thinkingTimeMultiplier = 0.95f,
         personaName = "Elena Cruz",
         levelTier = "Club",
         engineId = RODENT_ID,
+        searchNodesBudget = 9_000L,
+        preferredThreads = 1,
         engineOptions = mapOf(
             "OwnAttack" to "65",
             "OppAttack" to "210",
             "PawnShield" to "175",
             "PawnStructure" to "150",
             "KeepQueen" to "15",
-            "SearchSkill" to "8",
+            "SearchSkill" to "7",
             "Contempt" to "-20"
         )
     )
@@ -337,12 +439,12 @@ object BuiltInPersonalities : PersonalityCatalog {
         shortDescription = "Absorbe la presión inicial y lanza contraataques dinámicos en centro y flanco.",
         styleTag = "Contragolpe",
         tacticalBias = 82,
-        humanNoiseCp = 22,
-        maxStyleEvalDropCp = 95,
-        multiPvBreadth = 5,
+        humanNoiseCp = 18,
+        maxStyleEvalDropCp = 85,
+        multiPvBreadth = 3,
         searchDepthCap = null,
         skillLevel = 11,
-        uciEloLimit = 1600,
+        uciEloLimit = 1460,
         openingBookId = "book_tactical",
         whiteOpeningBookId = "book_positional",
         blackOpeningBookId = "book_tactical",
@@ -351,13 +453,15 @@ object BuiltInPersonalities : PersonalityCatalog {
         personaName = "Inés Montes",
         levelTier = "Club",
         engineId = RODENT_ID,
+        searchNodesBudget = 8_000L,
+        preferredThreads = 1,
         engineOptions = mapOf(
             "OwnAttack" to "135",
             "OppAttack" to "165",
             "OwnMobility" to "140",
             "Outposts" to "140",
             "Selectivity" to "185",
-            "SearchSkill" to "8",
+            "SearchSkill" to "6",
             "Contempt" to "15"
         )
     )
@@ -376,18 +480,20 @@ object BuiltInPersonalities : PersonalityCatalog {
         shortDescription = "Calculador agudo que prefiere combinaciones, jaques y líneas forzadas.",
         styleTag = "Táctica",
         tacticalBias = 96,
-        humanNoiseCp = 18,
-        maxStyleEvalDropCp = 85,
-        multiPvBreadth = 5,
+        humanNoiseCp = 14,
+        maxStyleEvalDropCp = 70,
+        multiPvBreadth = 3,
         searchDepthCap = null,
         skillLevel = 14,
-        uciEloLimit = 1800,
+        uciEloLimit = 1740,
         openingBookId = "book_tactical",
         maxOpeningBookPlies = 10,
-        thinkingTimeMultiplier = 1.05f,
+        thinkingTimeMultiplier = 0.85f,
         personaName = "Diego Lara",
         levelTier = "Avanzado",
         engineId = RODENT_ID,
+        searchNodesBudget = 11_000L,
+        preferredThreads = 1,
         engineOptions = mapOf(
             "OwnAttack" to "185",
             "OppAttack" to "110",
@@ -395,7 +501,7 @@ object BuiltInPersonalities : PersonalityCatalog {
             "OppMobility" to "135",
             "KeepQueen" to "90",
             "Selectivity" to "200",
-            "SearchSkill" to "9",
+            "SearchSkill" to "7",
             "Contempt" to "25"
         )
     )
@@ -414,18 +520,20 @@ object BuiltInPersonalities : PersonalityCatalog {
         shortDescription = "Domina el centro, coordina piezas menores y aprieta en el final.",
         styleTag = "Estrategia",
         tacticalBias = 60,
-        humanNoiseCp = 16,
-        maxStyleEvalDropCp = 80,
-        multiPvBreadth = 5,
+        humanNoiseCp = 12,
+        maxStyleEvalDropCp = 65,
+        multiPvBreadth = 3,
         searchDepthCap = null,
         skillLevel = 15,
-        uciEloLimit = 1850,
+        uciEloLimit = 1780,
         openingBookId = "book_positional",
         maxOpeningBookPlies = 12,
-        thinkingTimeMultiplier = 1.1f,
+        thinkingTimeMultiplier = 0.85f,
         personaName = "Clara Solís",
         levelTier = "Avanzado",
         engineId = RODENT_ID,
+        searchNodesBudget = 12_500L,
+        preferredThreads = 1,
         engineOptions = mapOf(
             "OwnAttack" to "90",
             "OwnMobility" to "135",
@@ -434,7 +542,7 @@ object BuiltInPersonalities : PersonalityCatalog {
             "PawnStructure" to "150",
             "BishopPairMg" to "75",
             "BishopPairEg" to "95",
-            "SearchSkill" to "9",
+            "SearchSkill" to "7",
             "Contempt" to "10"
         )
     )
@@ -453,20 +561,22 @@ object BuiltInPersonalities : PersonalityCatalog {
         shortDescription = "Jugador fuerte de torneo con cálculo preciso y técnica sólida.",
         styleTag = "Torneo",
         tacticalBias = 84,
-        humanNoiseCp = 10,
-        maxStyleEvalDropCp = 38,
+        humanNoiseCp = 8,
+        maxStyleEvalDropCp = 35,
         multiPvBreadth = 3,
         searchDepthCap = null,
         skillLevel = 17,
-        uciEloLimit = 2160,
+        uciEloLimit = 1960,
         openingBookId = "book_positional",
         whiteOpeningBookId = "book_balanced",
         blackOpeningBookId = "book_positional",
         maxOpeningBookPlies = 12,
-        thinkingTimeMultiplier = 1.2f,
+        thinkingTimeMultiplier = 0.95f,
         personaName = "Andrés Mora",
         levelTier = "Avanzado",
         engineId = RODENT_ID,
+        searchNodesBudget = 20_000L,
+        preferredThreads = 1,
         engineOptions = mapOf(
             "OwnAttack" to "120",
             "OppAttack" to "115",
@@ -475,7 +585,7 @@ object BuiltInPersonalities : PersonalityCatalog {
             "PassedPawns" to "145",
             "PawnStructure" to "130",
             "BishopPairEg" to "85",
-            "SearchSkill" to "10",
+            "SearchSkill" to "8",
             "Contempt" to "15"
         )
     )
@@ -494,18 +604,20 @@ object BuiltInPersonalities : PersonalityCatalog {
         shortDescription = "Invierte peones por actividad, columnas abiertas y ataques compensados al rey.",
         styleTag = "Gambitos",
         tacticalBias = 92,
-        humanNoiseCp = 12,
-        maxStyleEvalDropCp = 65,
-        multiPvBreadth = 4,
+        humanNoiseCp = 10,
+        maxStyleEvalDropCp = 55,
+        multiPvBreadth = 3,
         searchDepthCap = null,
         skillLevel = 17,
-        uciEloLimit = 2220,
+        uciEloLimit = 2060,
         openingBookId = "book_attacking",
         maxOpeningBookPlies = 12,
-        thinkingTimeMultiplier = 1.15f,
+        thinkingTimeMultiplier = 0.95f,
         personaName = "Saúl Vidal",
         levelTier = "Avanzado",
         engineId = RODENT_ID,
+        searchNodesBudget = 25_000L,
+        preferredThreads = 1,
         engineOptions = mapOf(
             "OwnAttack" to "235",
             "OppAttack" to "70",
@@ -514,7 +626,7 @@ object BuiltInPersonalities : PersonalityCatalog {
             "PawnStorm" to "165",
             "KeepPawn" to "0",
             "KeepQueen" to "100",
-            "SearchSkill" to "10",
+            "SearchSkill" to "9",
             "Contempt" to "45"
         )
     )
@@ -534,19 +646,21 @@ object BuiltInPersonalities : PersonalityCatalog {
         styleTag = "Finales",
         tacticalBias = 72,
         humanNoiseCp = 6,
-        maxStyleEvalDropCp = 32,
+        maxStyleEvalDropCp = 30,
         multiPvBreadth = 3,
         searchDepthCap = null,
         skillLevel = 18,
-        uciEloLimit = 2360,
+        uciEloLimit = 2120,
         openingBookId = "book_positional",
         whiteOpeningBookId = "book_positional",
         blackOpeningBookId = "book_defensive",
         maxOpeningBookPlies = 14,
-        thinkingTimeMultiplier = 1.25f,
+        thinkingTimeMultiplier = 1.0f,
         personaName = "Ada Bernal",
         levelTier = "Maestro",
         engineId = RODENT_ID,
+        searchNodesBudget = 30_000L,
+        preferredThreads = 1,
         engineOptions = mapOf(
             "OwnAttack" to "85",
             "OppAttack" to "135",
@@ -555,47 +669,42 @@ object BuiltInPersonalities : PersonalityCatalog {
             "PawnStructure" to "155",
             "BishopPairEg" to "100",
             "Outposts" to "135",
-            "SearchSkill" to "10",
+            "SearchSkill" to "9",
             "Contempt" to "8"
         )
     )
+
+    // === CAPA 4: MAESTRO Y ÉLITE (2450–3200+ Elo orientativos · Stockfish 19 NNUE, 1T + nodos) ===
 
     val BRUNO_PAZOS = PersonalityProfile(
         id = "lab08_bruno",
         displayName = "Cerrado",
         targetElo = 2500,
-        aggression = 48,
+        aggression = 44,
         defense = 88,
-        sacrificeWillingness = 30,
-        positionalBias = 95,
-        drawContempt = 12,
-        endgamePrecision = 92,
+        sacrificeWillingness = 26,
+        positionalBias = 96,
+        drawContempt = 10,
+        endgamePrecision = 94,
         timePressureSensitivity = 14,
         shortDescription = "Maestro de estructuras cerradas, maniobras de caballo y rupturas preparadas.",
         styleTag = "Cerrado",
         tacticalBias = 78,
-        humanNoiseCp = 4,
-        maxStyleEvalDropCp = 24,
+        humanNoiseCp = 0,
+        maxStyleEvalDropCp = 22,
         multiPvBreadth = 3,
         searchDepthCap = null,
         skillLevel = 19,
-        uciEloLimit = 2500,
+        uciEloLimit = 2540,
         openingBookId = "book_positional",
         maxOpeningBookPlies = 14,
         thinkingTimeMultiplier = 1.3f,
         personaName = "Bruno Pazos",
         levelTier = "Maestro",
-        engineId = RODENT_ID,
-        engineOptions = mapOf(
-            "KnightLikesClosed" to "10",
-            "PawnStructure" to "165",
-            "Outposts" to "155",
-            "OppAttack" to "145",
-            "KeepKnight" to "40",
-            "KeepPawn" to "30",
-            "SearchSkill" to "10",
-            "Contempt" to "12"
-        )
+        engineId = STOCKFISH_ID,
+        searchNodesBudget = 110_000L,
+        preferredThreads = 1,
+        engineOptions = emptyMap()
     )
 
     val MAESTRO = PersonalityProfile(
@@ -609,25 +718,30 @@ object BuiltInPersonalities : PersonalityCatalog {
         drawContempt = 20,
         endgamePrecision = 98,
         timePressureSensitivity = 10,
-        shortDescription = "Fuerza magistral impulsada por Stockfish NNUE con precisión casi total.",
+        shortDescription = "Fuerza magistral impulsada por Stockfish 19 NNUE calibrado con alta precisión.",
         styleTag = "Élite",
         tacticalBias = 95,
         humanNoiseCp = 0,
-        maxStyleEvalDropCp = 10,
+        maxStyleEvalDropCp = 12,
         multiPvBreadth = 3,
         searchDepthCap = null,
         skillLevel = 20,
-        uciEloLimit = null,
+        uciEloLimit = 2720,
         openingBookId = "book_positional",
         maxOpeningBookPlies = 16,
-        thinkingTimeMultiplier = 1.4f,
+        thinkingTimeMultiplier = 1.35f,
         personaName = "Valeria Paz",
         levelTier = "Maestro",
         engineId = STOCKFISH_ID,
+        searchNodesBudget = 150_000L,
+        preferredThreads = 1,
         engineOptions = emptyMap()
     )
 
     private val builtInList: List<PersonalityProfile> = listOf(
+        DANI_SOL,
+        MIA_LUZ,
+        HUGO_REY,
         PRINCIPIANTE,
         NORA_ALBA,
         TOMAS_LAGO,
@@ -647,6 +761,18 @@ object BuiltInPersonalities : PersonalityCatalog {
     )
 
     private val builtInBooks: Map<String, OpeningRepertoireBook> = listOf(
+        OpeningRepertoireBook(
+            id = "book_child_basic",
+            name = "Repertorio Infantil Básico",
+            movesByHistoryKey = mapOf(
+                "" to listOf("e2e4", "d2d4"),
+                "e2e4" to listOf("e7e5"),
+                "d2d4" to listOf("d7d5"),
+                "e2e4 e7e5" to listOf("g1f3", "f1c4"),
+                "e2e4 e7e5 g1f3" to listOf("b8c6"),
+                "d2d4 d7d5" to listOf("g1f3", "b1c3")
+            )
+        ),
         OpeningRepertoireBook(
             id = "book_attacking",
             name = "Repertorio Agudo",

@@ -1,0 +1,10 @@
+profile_id,persona_name,engine,anchor,games,W,D,L,score_pct,nominal_elo,est_elo_vs_anchor,ci95_half,delta,avg_plies,castling_pct,q_trade_ply
+lab08_tomas,Tomás Lago,kotlin-alphabeta,anchor_sf1320,50,2,12,36,16.0,950,1031.9,131.3,+81.9,98.0,36.0,60.1
+lab08_elisa,Elisa Robles,kotlin-alphabeta,anchor_sf1320,50,4,7,39,15.0,950,1018.7,134.9,+68.7,97.5,46.0,67.3
+atacante,Mateo Vega,rodent-iv-0.33-uci,anchor_sf1550,100,34,19,47,43.5,1550,1504.6,68.7,-45.4,98.1,58.0,68.4
+tactico,Diego Lara,rodent-iv-0.33-uci,anchor_sf1800,100,33,17,50,41.5,1800,1740.4,69.1,-59.6,100.1,69.0,63.6
+posicional,Clara Solís,rodent-iv-0.33-uci,anchor_sf1800,100,30,30,40,45.0,1850,1765.1,68.4,-84.9,110.6,89.0,59.3
+avanzado,Andrés Mora,rodent-iv-0.33-uci,anchor_sf2100,100,37,31,32,52.5,2100,2117.4,68.2,+17.4,107.7,81.0,59.0
+lab08_saul,Saúl Vidal,rodent-iv-0.33-uci,anchor_sf2100,100,35,30,35,50.0,2100,2100.0,68.1,+0.0,109.8,70.0,77.8
+lab08_ada,Ada Bernal,rodent-iv-0.33-uci,anchor_sf2300,100,44,34,22,61.0,2300,2377.7,69.8,+77.7,115.6,90.0,66.1
+maestro,Valeria Paz,stockfish-nnue-uci,anchor_sf2700,100,44,41,15,64.5,2700,2803.7,71.2,+103.7,128.5,88.0,65.2

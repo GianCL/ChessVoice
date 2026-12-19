@@ -9,6 +9,7 @@ import com.chessvoice.core.chess.Square
 const val STOCKFISH_ID = "stockfish-nnue-uci"
 const val RODENT_ID = "rodent-iv-0.33-uci"
 const val KOTLIN_ENGINE_ID = "kotlin-alphabeta"
+const val HUMANIZED_BEGINNER_ID = "kotlin-humanized-beginner"
 
 /**
  * Valores por defecto verificados en Rodent IV 0.33 (`uci`).

@@ -84,6 +84,9 @@ class RodentAndroidEngineGateway(
     private var detectedUciName: String? = null
 
     @Volatile
+    private var needsUciResync = false
+
+    @Volatile
     var lastErrorMessage: String? = null
         private set
 
@@ -158,7 +161,13 @@ class RodentAndroidEngineGateway(
 
             engineMutex.withLock {
                 var watchdogTask: ScheduledFuture<*>? = null
+                val watchdogTriggered = java.util.concurrent.atomic.AtomicBoolean(false)
+                val searchStartMs = System.currentTimeMillis()
                 try {
+                    if (needsUciResync) {
+                        runCatching { waitForReadyLocked() }.onFailure { destroyProcessLocked() }
+                        needsUciResync = false
+                    }
                     ensureProcessLocked()
                     resourceManager?.reportState(id, ResourceLifecycleState.COMPUTING)
                     val (defaultThreads, defaultHash) = recommendedDefaults
@@ -166,7 +175,14 @@ class RodentAndroidEngineGateway(
                     val threads = effectiveConfig.threads.coerceIn(1, budget?.maxThreads ?: defaultThreads)
                     val hash = effectiveConfig.hashMb.coerceIn(8, budget?.maxHashMb ?: defaultHash)
                     val targetElo = effectiveConfig.targetElo?.coerceIn(800, 2800)
-                    val multiPv = effectiveConfig.multiPv.coerceIn(1, 12)
+                    // Protección obligatoria contra deadlock de Rodent IV 0.33:
+                    // 1) Nunca pedir MultiPV superior al número real de jugadas legales.
+                    // 2) Forzar MultiPV=1 con UCI_Elo <= 1050 para evitar bucles Sleep(10ms) en npsLimit.
+                    val multiPv = if (targetElo != null && targetElo <= 1050) {
+                        1
+                    } else {
+                        effectiveConfig.multiPv.coerceIn(1, minOf(12, legal.size))
+                    }
 
                     if (threads != lastThreads) {
                         sendCommandLocked("setoption name Threads value $threads")
@@ -208,6 +224,8 @@ class RodentAndroidEngineGateway(
                     val maxWaitMs = ((effectiveConfig.moveTimeMs ?: 1500L) + 6_500L).coerceIn(4_000L, 18_000L)
                     val procRef = process
                     watchdogTask = watchdogExecutor.schedule({
+                        watchdogTriggered.set(true)
+                        needsUciResync = true
                         runCatching { sendStopAsync() }
                         runCatching {
                             Thread.sleep(400L)
@@ -232,7 +250,16 @@ class RodentAndroidEngineGateway(
                     }
                     watchdogTask.cancel(false)
 
+                    val elapsedMs = System.currentTimeMillis() - searchStartMs
+                    val safetyLimitMs = effectiveConfig.moveTimeMs
+                    if (watchdogTriggered.get() ||
+                        (effectiveConfig.nodesLimit != null && safetyLimitMs != null && elapsedMs >= safetyLimitMs - 25L && budget?.thermalThrottleActive == true)
+                    ) {
+                        resourceManager?.recordSearchInterruption(thermal = budget?.thermalThrottleActive == true)
+                    }
+
                     if (bestMoveUci == null) {
+                        needsUciResync = true
                         runCatching { sendCommandLocked("stop") }
                         throw IllegalStateException("Rodent IV no devolvió bestmove válido")
                     }
@@ -242,17 +269,22 @@ class RodentAndroidEngineGateway(
                     result
                 } catch (e: CancellationException) {
                     watchdogTask?.cancel(false)
+                    needsUciResync = true
                     runCatching { sendStopAsync() }
                     destroyProcessLocked()
                     resourceManager?.reportState(id, ResourceLifecycleState.OFF)
                     throw e
                 } catch (t: Throwable) {
                     watchdogTask?.cancel(false)
+                    if (watchdogTriggered.get()) {
+                        resourceManager?.recordSearchInterruption(thermal = resourceManager?.currentBudget()?.thermalThrottleActive == true)
+                    }
                     lastErrorMessage = t.message ?: t.javaClass.simpleName
                     resourceManager?.reportState(id, ResourceLifecycleState.ERROR_RECOVERING)
                     destroyProcessLocked()
                     resourceManager?.reportState(id, ResourceLifecycleState.OFF)
-                    if (locateBinary() == null || t is SecurityException || t is java.io.IOException) {
+                    // No inhabilitar permanentemente Rodent IV ante un timeout transitorio; solo si falta binario o permiso.
+                    if (locateBinary() == null || t is SecurityException) {
                         rodentUnavailable = true
                     }
                     fallbackEngine.evaluatePosition(fen, effectiveConfig)
@@ -261,6 +293,7 @@ class RodentAndroidEngineGateway(
         }
 
     override fun stopSearch() {
+        needsUciResync = true
         sendStopAsync()
         fallbackEngine.stopSearch()
     }

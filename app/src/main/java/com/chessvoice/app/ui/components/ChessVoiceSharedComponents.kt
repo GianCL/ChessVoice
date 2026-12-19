@@ -63,6 +63,9 @@ import com.chessvoice.core.voice.VoicePipelineState
 
 @DrawableRes
 fun personalityPortraitRes(personalityId: String): Int = when (personalityId) {
+    "child_300" -> R.drawable.portrait_dani
+    "child_400" -> R.drawable.portrait_mia
+    "child_500" -> R.drawable.portrait_hugo
     "principiante" -> R.drawable.portrait_principiante
     "equilibrado" -> R.drawable.portrait_equilibrado
     "atacante" -> R.drawable.portrait_atacante

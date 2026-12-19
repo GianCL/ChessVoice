@@ -4,6 +4,7 @@ import com.chessvoice.core.chess.ChessBoard
 import com.chessvoice.core.chess.Color
 import com.chessvoice.core.chess.Move
 import com.chessvoice.core.engine.EngineSearchConfig
+import com.chessvoice.core.engine.HUMANIZED_BEGINNER_ID
 import com.chessvoice.core.engine.KOTLIN_ENGINE_ID
 import com.chessvoice.core.engine.RODENT_ID
 import com.chessvoice.core.engine.STOCKFISH_ID
@@ -55,7 +56,9 @@ data class PersonalityProfile(
     val whiteOpeningBookId: String? = null,
     val blackOpeningBookId: String? = null,
     val maxOpeningBookPlies: Int = 10,
-    val isEloCalibrated: Boolean = false
+    val isEloCalibrated: Boolean = false,
+    val searchNodesBudget: Long? = null,
+    val preferredThreads: Int? = null
 ) {
     fun openingBookIdFor(side: Color): String? =
         if (side == Color.WHITE) (whiteOpeningBookId ?: openingBookId)
@@ -76,13 +79,17 @@ data class PersonalityProfile(
         } ?: scaledTime
         val clampedElo = when (engineId) {
             RODENT_ID -> uciEloLimit?.coerceIn(800, 2800)
-            else -> uciEloLimit?.coerceIn(1320, 3190)
+            STOCKFISH_ID -> uciEloLimit?.coerceIn(1320, 3190)
+            else -> null
         }
+        val effectiveNodes = if (remainingTimeMs != null && budget < 150L) null else searchNodesBudget
+        val minMultiPv = if (engineId == HUMANIZED_BEGINNER_ID) 1 else 2
         return EngineSearchConfig(
             depthLimit = searchDepthCap,
+            nodesLimit = effectiveNodes,
             moveTimeMs = budget,
-            multiPv = multiPvBreadth.coerceIn(2, 8),
-            threads = threads,
+            multiPv = multiPvBreadth.coerceIn(minMultiPv, 8),
+            threads = preferredThreads ?: threads,
             hashMb = hashMb,
             skillLevel = skillLevel.coerceIn(0, 20),
             targetElo = clampedElo,
@@ -102,7 +109,8 @@ data class PersonalityDecision(
 )
 
 fun sourceDisplayName(sourceId: String): String = when (sourceId) {
-    KOTLIN_ENGINE_ID -> "Motor local Kotlin (respaldo)"
+    HUMANIZED_BEGINNER_ID -> "Motor educativo Kotlin"
+    KOTLIN_ENGINE_ID -> "Motor selectivo Kotlin"
     STOCKFISH_ID -> "Stockfish 19 NNUE"
     RODENT_ID -> "Rodent IV 0.33"
     else -> if (sourceId.startsWith("book:")) "Libro de aperturas" else sourceId

@@ -69,7 +69,7 @@ class OfflineEngineTest {
             pilot("ines", 66, 76, 55, 20, 90), pilot("saul", 98, 10, 98, 18, 91),
             pilot("ada", 35, 79, 30, 96, 52), pilot("bruno", 41, 55, 33, 99, 10)
         )
-        assertEquals(16, profiles.distinctBy { it.id }.size)
+        assertEquals(19, profiles.distinctBy { it.id }.size)
         val cases = InstrumentationRegistry.getInstrumentation().context.assets
             .open("positions08.csv").bufferedReader().use { it.readLines() }
         assertEquals(20, cases.size)

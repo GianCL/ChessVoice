@@ -7,6 +7,7 @@ import com.chessvoice.core.chess.PieceType
 import com.chessvoice.core.chess.Square
 import com.chessvoice.core.engine.ChessEngineGateway
 import com.chessvoice.core.engine.EvaluatedLine
+import com.chessvoice.core.engine.HUMANIZED_BEGINNER_ID
 import com.chessvoice.core.engine.RODENT_ID
 import com.chessvoice.core.engine.STOCKFISH_ID
 import kotlin.math.abs
@@ -231,6 +232,7 @@ class EngineBackedPersonalitySelector(
     ): EvaluatedLine {
         val distinct = lines.sortedBy { it.pvIndex }.distinctBy { it.move }
         val anchor = distinct.first()
+        if (anchor.engineId == HUMANIZED_BEGINNER_ID) return anchor
         if (distinct.size == 1 || (anchor.centipawns == null && anchor.mateIn == null)) return anchor
         val scored = distinct.filter { it.centipawns != null || it.mateIn != null }
         val safe = scored.filter { (it.mateIn ?: 0) >= 0 }.ifEmpty { scored }

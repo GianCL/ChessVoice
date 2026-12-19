@@ -35,6 +35,9 @@ class AndroidDeviceHealthMonitor(
     private var cachedHeadroom: Float? = null
 
     @Volatile
+    private var cachedOemThresholds: Map<ThermalLevel, Float>? = null
+
+    @Volatile
     private var latestTrimPressure: MemoryPressureLevel = MemoryPressureLevel.NORMAL
 
     @Volatile
@@ -143,6 +146,7 @@ class AndroidDeviceHealthMonitor(
     private fun readCurrentHealthInternal(): DeviceHealthSnapshot {
         val thermal = simulatedThermalOverride ?: readThermalLevel()
         val headroom = if (simulatedThermalOverride != null) null else readThermalHeadroomThrottled()
+        val oemThresholds = readOemThermalThresholdsOnce()
         val powerSave = simulatedPowerSaveOverride ?: runCatching { powerManager?.isPowerSaveMode == true }.getOrDefault(false)
         val (batteryPct, charging) = readBatteryInfo()
         val memInfo = ActivityManager.MemoryInfo()
@@ -165,6 +169,7 @@ class AndroidDeviceHealthMonitor(
         return DeviceHealthSnapshot(
             thermalLevel = thermal,
             thermalHeadroom = headroom,
+            oemThermalThresholds = oemThresholds,
             isPowerSaveMode = powerSave,
             batteryPercent = batteryPct,
             isCharging = charging,
@@ -188,6 +193,25 @@ class AndroidDeviceHealthMonitor(
             PowerManager.THERMAL_STATUS_SEVERE -> ThermalLevel.SEVERE
             else -> ThermalLevel.CRITICAL // CRITICAL / EMERGENCY / SHUTDOWN
         }
+    }
+
+    private fun readOemThermalThresholdsOnce(): Map<ThermalLevel, Float> {
+        cachedOemThresholds?.let { return it }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            cachedOemThresholds = emptyMap()
+            return emptyMap()
+        }
+        val mapped = runCatching {
+            val raw = powerManager?.getThermalHeadroomThresholds().orEmpty()
+            val out = LinkedHashMap<ThermalLevel, Float>()
+            raw[PowerManager.THERMAL_STATUS_LIGHT]?.takeIf { !it.isNaN() }?.let { out[ThermalLevel.LIGHT] = it }
+            raw[PowerManager.THERMAL_STATUS_MODERATE]?.takeIf { !it.isNaN() }?.let { out[ThermalLevel.MODERATE] = it }
+            raw[PowerManager.THERMAL_STATUS_SEVERE]?.takeIf { !it.isNaN() }?.let { out[ThermalLevel.SEVERE] = it }
+            raw[PowerManager.THERMAL_STATUS_CRITICAL]?.takeIf { !it.isNaN() }?.let { out[ThermalLevel.CRITICAL] = it }
+            out.toMap()
+        }.getOrDefault(emptyMap())
+        cachedOemThresholds = mapped
+        return mapped
     }
 
     private fun readThermalHeadroomThrottled(): Float? {

@@ -58,6 +58,7 @@ enum class MemoryPressureLevel(val severity: Int, val displayName: String) {
 data class DeviceHealthSnapshot(
     val thermalLevel: ThermalLevel = ThermalLevel.NONE,
     val thermalHeadroom: Float? = null,
+    val oemThermalThresholds: Map<ThermalLevel, Float> = emptyMap(),
     val isPowerSaveMode: Boolean = false,
     val batteryPercent: Int? = null,
     val isCharging: Boolean = false,
@@ -70,13 +71,20 @@ data class DeviceHealthSnapshot(
 ) {
     val effectiveThermalSeverity: Int
         get() {
-            // Según la especificación oficial de Android PowerManager.getThermalHeadroom():
-            // 1.0f corresponde al umbral de THERMAL_STATUS_SEVERE (estrangulamiento severo).
+            // Según la documentación oficial Android ADPF (API 35+ PowerManager.getThermalHeadroomThresholds()):
+            // solo 1.0f == SEVERE es invariante entre fabricantes; LIGHT/MODERATE/CRITICAL varían por OEM.
+            // Si el dispositivo expone umbrales OEM reales los usamos; en API 29–34 usamos respaldo conservador.
+            val criticalThreshold = oemThermalThresholds[ThermalLevel.CRITICAL]?.takeIf { !it.isNaN() && it > 1.0f } ?: 1.04f
+            val severeThreshold = oemThermalThresholds[ThermalLevel.SEVERE]?.takeIf { !it.isNaN() && it > 0.5f } ?: 1.00f
+            val moderateThreshold = oemThermalThresholds[ThermalLevel.MODERATE]?.takeIf { !it.isNaN() && it > 0.4f } ?: 0.92f
+            val lightThreshold = oemThermalThresholds[ThermalLevel.LIGHT]?.takeIf { !it.isNaN() && it > 0.3f }
+
             val headroomSeverity = when {
                 thermalHeadroom == null || thermalHeadroom.isNaN() -> 0
-                thermalHeadroom >= 1.10f -> ThermalLevel.CRITICAL.severity
-                thermalHeadroom >= 1.00f -> ThermalLevel.SEVERE.severity
-                thermalHeadroom >= 0.95f -> ThermalLevel.MODERATE.severity
+                thermalHeadroom >= criticalThreshold -> ThermalLevel.CRITICAL.severity
+                thermalHeadroom >= severeThreshold -> ThermalLevel.SEVERE.severity
+                thermalHeadroom >= moderateThreshold -> ThermalLevel.MODERATE.severity
+                lightThreshold != null && thermalHeadroom >= lightThreshold -> ThermalLevel.LIGHT.severity
                 else -> 0
             }
             return maxOf(thermalLevel.severity, headroomSeverity)
@@ -106,7 +114,9 @@ data class ResourceManagerTelemetry(
     val backgroundReleasesCount: Int = 0,
     val thermalThrottleEvents: Int = 0,
     val engineSwitchesCount: Int = 0,
-    val memoryTrimEvents: Int = 0
+    val memoryTrimEvents: Int = 0,
+    val timeInterruptedSearches: Int = 0,
+    val thermalInterruptedSearches: Int = 0
 )
 
 data class ResourceManagerSnapshot(

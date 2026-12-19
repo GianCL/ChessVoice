@@ -184,31 +184,57 @@ object ThermalAndBatteryPolicy {
     }
 
     /**
-     * Aplica únicamente límites de recursos (`threads`, `hashMb`, `moveTimeMs` y tope de profundidad
+     * Aplica límites de recursos (`threads`, `hashMb`, `moveTimeMs` y tope de profundidad
      * de emergencia/personalizado) sin alterar NUNCA `targetElo`, `skillLevel`, `uciOptions` ni `multiPv`.
+     *
+     * Consistencia entre dispositivos (AUT-11B):
+     * - En partidas calibradas contra personalidades (`!isAnalysis && config.nodesLimit != null`),
+     *   fija `threads = 1` y `hashMb = minOf(16, budget.maxHashMb)` preservando `nodesLimit` para que
+     *   Ahorro de batería, Inteligente y Alto rendimiento evalúen exactamente el mismo árbol de nodos
+     *   sin deriva de fuerza; `moveTimeMs` actúa únicamente como red de seguridad térmica/de reloj.
      */
     fun applyBudgetToConfig(
         config: EngineSearchConfig,
         budget: EffectiveEngineBudget,
         isAnalysis: Boolean = false
     ): EngineSearchConfig {
+        val isNodeBudgetedPersonality = !isAnalysis && config.nodesLimit != null
+        val isRodentLowNps = config.enginePreference == com.chessvoice.core.engine.RODENT_ID &&
+            (config.targetElo ?: 2800) <= 1650
         val capTimeMs = if (isAnalysis && budget.maxAnalysisTimeMs > 0L) {
             budget.maxAnalysisTimeMs
+        } else if (isNodeBudgetedPersonality && !budget.thermalThrottleActive) {
+            if (isRodentLowNps) minOf(maxOf(budget.maxMoveTimeMs, 550L), 650L)
+            else maxOf(budget.maxMoveTimeMs, 1500L)
         } else {
             budget.maxMoveTimeMs
         }
-        val effectiveMoveTime = config.moveTimeMs?.let { minOf(it, capTimeMs) } ?: capTimeMs
+        val effectiveMoveTime = config.moveTimeMs?.let {
+            if (isRodentLowNps) minOf(it, capTimeMs)
+            else if (isNodeBudgetedPersonality && !budget.thermalThrottleActive) maxOf(it, capTimeMs)
+            else minOf(it, capTimeMs)
+        } ?: capTimeMs
         val effectiveDepth = when {
             budget.maxDepthCap == null -> config.depthLimit
             config.depthLimit == null -> budget.maxDepthCap
             else -> minOf(config.depthLimit!!, budget.maxDepthCap)
         }
+        val effectiveThreads = if (isNodeBudgetedPersonality) {
+            1
+        } else {
+            config.threads.coerceIn(1, budget.maxThreads)
+        }
+        val effectiveHash = if (isNodeBudgetedPersonality) {
+            minOf(16, budget.maxHashMb).coerceAtLeast(8)
+        } else {
+            config.hashMb.coerceIn(8, budget.maxHashMb)
+        }
         return config.copy(
-            threads = config.threads.coerceIn(1, budget.maxThreads),
-            hashMb = config.hashMb.coerceIn(8, budget.maxHashMb),
+            threads = effectiveThreads,
+            hashMb = effectiveHash,
             moveTimeMs = effectiveMoveTime.coerceAtLeast(120L),
             depthLimit = effectiveDepth
-            // targetElo, skillLevel, multiPv, enginePreference y uciOptions se preservan íntegros
+            // targetElo, skillLevel, multiPv, nodesLimit, enginePreference y uciOptions se preservan íntegros
         )
     }
 

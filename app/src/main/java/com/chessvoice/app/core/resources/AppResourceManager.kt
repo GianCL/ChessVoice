@@ -247,6 +247,20 @@ class AppResourceManager(
         publishSnapshot()
     }
 
+    fun recordSearchInterruption(thermal: Boolean) {
+        synchronized(stateLock) {
+            telemetry = if (thermal) {
+                telemetry.copy(
+                    thermalInterruptedSearches = telemetry.thermalInterruptedSearches + 1,
+                    timeInterruptedSearches = telemetry.timeInterruptedSearches + 1
+                )
+            } else {
+                telemetry.copy(timeInterruptedSearches = telemetry.timeInterruptedSearches + 1)
+            }
+        }
+        publishSnapshot()
+    }
+
     fun releaseSubsystemNow(id: ManagedSubsystemId, isIdleRelease: Boolean = false) {
         val ctrl = controllers[id] ?: return
         val current = stateMap[id] ?: ResourceLifecycleState.OFF

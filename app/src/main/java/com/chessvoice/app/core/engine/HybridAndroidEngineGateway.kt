@@ -7,6 +7,8 @@ import com.chessvoice.app.core.resources.ResourceLifecycleState
 import com.chessvoice.core.engine.ChessEngineGateway
 import com.chessvoice.core.engine.EngineSearchConfig
 import com.chessvoice.core.engine.EvaluatedLine
+import com.chessvoice.core.engine.HUMANIZED_BEGINNER_ID
+import com.chessvoice.core.engine.HumanizedBeginnerEngine
 import com.chessvoice.core.engine.KOTLIN_ENGINE_ID
 import com.chessvoice.core.engine.LocalAlphaBetaEngine
 import com.chessvoice.core.engine.RODENT_ID
@@ -26,6 +28,7 @@ import kotlinx.coroutines.sync.withLock
 class HybridAndroidEngineGateway(
     context: Context,
     private val fallbackEngine: LocalAlphaBetaEngine = LocalAlphaBetaEngine(),
+    private val beginnerEngine: HumanizedBeginnerEngine = HumanizedBeginnerEngine(),
     private val resourceManager: AppResourceManager? = null,
     val stockfish: StockfishAndroidEngineGateway = StockfishAndroidEngineGateway(
         context = context,
@@ -58,6 +61,8 @@ class HybridAndroidEngineGateway(
 
     override val engineId: String
         get() = when (lastActiveEngineId) {
+            HUMANIZED_BEGINNER_ID -> HUMANIZED_BEGINNER_ID
+            KOTLIN_ENGINE_ID -> KOTLIN_ENGINE_ID
             RODENT_ID -> rodent.engineId
             STOCKFISH_ID -> stockfish.engineId
             else -> KOTLIN_ENGINE_ID
@@ -128,6 +133,14 @@ class HybridAndroidEngineGateway(
         isAnalysis: Boolean
     ): List<EvaluatedLine> =
         routingMutex.withLock {
+            if (!isAnalysis && config.enginePreference == HUMANIZED_BEGINNER_ID) {
+                lastActiveEngineId = HUMANIZED_BEGINNER_ID
+                return@withLock beginnerEngine.evaluatePosition(fen, config)
+            }
+            if (!isAnalysis && config.enginePreference == KOTLIN_ENGINE_ID) {
+                lastActiveEngineId = KOTLIN_ENGINE_ID
+                return@withLock fallbackEngine.evaluatePosition(fen, config)
+            }
             val useRodent = !isAnalysis && config.enginePreference == RODENT_ID && rodent.isBinaryAvailable
             if (useRodent) {
                 if (resourceManager != null) {
