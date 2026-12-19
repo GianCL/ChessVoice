@@ -1,12 +1,17 @@
 package com.chessvoice.app
 
 import com.chessvoice.app.core.voice.ReinaReadyVoiceSynthesizer
+import com.chessvoice.core.chess.ChessBoard
 import com.chessvoice.core.data.ActiveSessionSnapshot
+import com.chessvoice.core.data.AppPreferences
+import com.chessvoice.core.data.FileAppPreferencesStore
 import com.chessvoice.core.data.FileUserTrainingStatsStore
 import com.chessvoice.core.data.TrainingModality
 import com.chessvoice.core.data.UserTrainingStats
 import com.chessvoice.core.voice.ChessVoiceSynthesizer
 import com.chessvoice.core.voice.ReinaVoiceReadinessSpec
+import com.chessvoice.core.voice.SpanishChessGrammar
+import com.chessvoice.core.voice.VoiceCalibrationPrompts
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -121,5 +126,45 @@ class Aut12VoiceArchitectureTest {
         assertTrue(digital.modality != physical.modality)
         assertTrue(physical.modality != blindfold.modality)
         assertTrue(digital.modality != blindfold.modality)
+    }
+
+    @Test
+    fun `digital board voice announcements are disabled by default and persist when enabled`() {
+        val defaultPrefs = AppPreferences()
+        assertFalse(defaultPrefs.digitalBoardVoiceAnnouncements)
+        assertTrue(defaultPrefs.ttsEnabled)
+
+        val tempFile = File.createTempFile("aut12b_prefs", ".json")
+        tempFile.deleteOnExit()
+        try {
+            val store = FileAppPreferencesStore(tempFile)
+            store.save(defaultPrefs.copy(digitalBoardVoiceAnnouncements = true))
+            val reloaded = store.load()
+            assertTrue(reloaded.digitalBoardVoiceAnnouncements)
+        } finally {
+            tempFile.delete()
+        }
+    }
+
+    @Test
+    fun `full 64-square vosk grammar includes illegal squares and confusion probes to prevent forced substitution`() {
+        val initial = ChessBoard.initial()
+        val grammar = SpanishChessGrammar.buildVoskGrammarJson(initial, includeConfirmationPhrases = true)
+
+        // Casillas ilegales en jugada 1 DEBEN existir en el vocabulario FST para no forzar sustituciones silenciosas
+        assertTrue(grammar.contains("\"e cinco\""))
+        assertTrue(grammar.contains("\"hache cinco\""))
+        assertTrue(grammar.contains("\"a seis\""))
+        assertTrue(grammar.contains("\"ge ocho\""))
+        // Sondas fonéticas críticas
+        assertTrue(grammar.contains("\"a ce tres\""))
+        assertTrue(grammar.contains("\"ese cuatro\""))
+        assertTrue(grammar.contains("\"jota tres\""))
+        assertTrue(grammar.contains("\"[unk]\""))
+
+        // 10 muestras de calibración voluntaria
+        assertEquals(10, VoiceCalibrationPrompts.items.size)
+        assertTrue(VoiceCalibrationPrompts.items.any { it.expectedUciOrCommand == "h2h3" })
+        assertTrue(VoiceCalibrationPrompts.items.any { it.expectedUciOrCommand == "c2c3" })
     }
 }

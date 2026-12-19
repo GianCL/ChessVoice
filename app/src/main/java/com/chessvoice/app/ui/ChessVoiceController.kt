@@ -49,6 +49,8 @@ import com.chessvoice.core.voice.AsrHypothesis
 import com.chessvoice.core.voice.ChessMoveSpeechFormatter
 import com.chessvoice.core.voice.LocalPronunciationLearner
 import com.chessvoice.core.voice.SpanishChessVoiceParser
+import com.chessvoice.core.voice.VoiceCalibrationItem
+import com.chessvoice.core.voice.VoiceCalibrationPrompts
 import com.chessvoice.core.voice.VoiceCommand
 import com.chessvoice.core.voice.VoiceErrorCategory
 import com.chessvoice.core.voice.VoiceInputMode
@@ -89,7 +91,31 @@ enum class AppScreen {
     MORE,
     HISTORY,
     STATS,
-    SETTINGS
+    SETTINGS,
+    VOICE_CALIBRATION
+}
+
+data class VoiceCalibrationSampleResult(
+    val item: VoiceCalibrationItem,
+    val heardText: String,
+    val alternatives: List<String>,
+    val matchedFirstTry: Boolean,
+    val latencyMs: Long,
+    val savedToLearner: Boolean = false
+)
+
+data class VoiceCalibrationUiState(
+    val currentIndex: Int = 0,
+    val listening: Boolean = false,
+    val results: List<VoiceCalibrationSampleResult> = emptyList(),
+    val lastFeedback: String = "Pulsa «Grabar muestra» y pronuncia la frase con tu voz natural."
+) {
+    val items: List<VoiceCalibrationItem> get() = VoiceCalibrationPrompts.items
+    val currentItem: VoiceCalibrationItem? get() = items.getOrNull(currentIndex)
+    val isCompleted: Boolean get() = currentIndex >= items.size
+    val firstTryHits: Int get() = results.count { it.matchedFirstTry }
+    val avgLatencyMs: Long
+        get() = if (results.isEmpty()) 0L else results.map { it.latencyMs }.average().toLong()
 }
 
 sealed interface PendingVoiceConfirmation {
@@ -99,6 +125,7 @@ sealed interface PendingVoiceConfirmation {
         val prompt: String
     ) : PendingVoiceConfirmation
 
+    data object UndoAfterErrorConfirmation : PendingVoiceConfirmation
     data object ResignConfirmation : PendingVoiceConfirmation
     data object NewGameConfirmation : PendingVoiceConfirmation
 }
@@ -349,7 +376,26 @@ class ChessVoiceController(
     private val _updaterState = MutableStateFlow(UpdaterUiState())
     val updaterState: StateFlow<UpdaterUiState> = _updaterState.asStateFlow()
 
+    private val _calibrationState = MutableStateFlow(VoiceCalibrationUiState())
+    val calibrationState: StateFlow<VoiceCalibrationUiState> = _calibrationState.asStateFlow()
+
     val voiceState: StateFlow<VoiceBridgeState> = voiceBridge.state
+
+    /**
+     * Regla oficial AUT-CHESSVOICE-12B Sección 4:
+     * - Tablero digital: anuncio hablado DESACTIVADO por defecto (opcional desde Ajustes).
+     * - Tablero físico y Partida a ciegas: anuncio hablado ACTIVO por defecto.
+     */
+    private fun shouldSpeakMovesInModality(modality: TrainingModality): Boolean {
+        val prefs = _preferences.value
+        if (!prefs.ttsEnabled) return false
+        return when (modality) {
+            TrainingModality.DIGITAL_BOARD -> prefs.digitalBoardVoiceAnnouncements
+            TrainingModality.PHYSICAL_BOARD_VOICE,
+            TrainingModality.BLINDFOLD_VOICE,
+            TrainingModality.PERSONALITIES_PRACTICE -> true
+        }
+    }
 
     init {
         applyPreferencesToVoice(_preferences.value)
@@ -566,7 +612,7 @@ class ChessVoiceController(
 
         if (resolvedColor == Color.BLACK) {
             triggerEngineMove()
-        } else {
+        } else if (shouldSpeakMovesInModality(modality)) {
             val modeIntro = when (modality) {
                 TrainingModality.BLINDFOLD_VOICE -> "Partida a ciegas contra ${personality.personaName}. Juegas con blancas."
                 TrainingModality.PHYSICAL_BOARD_VOICE -> "Partida en tablero físico contra ${personality.personaName}. Juegas con blancas."
@@ -856,6 +902,10 @@ class ChessVoiceController(
                 } else {
                     cancelPendingVoiceAction()
                 }
+            }
+            PendingVoiceConfirmation.UndoAfterErrorConfirmation -> {
+                pendingConfirmation = null
+                undoLastMoveInGame(fromVoiceCorrect = false)
             }
             PendingVoiceConfirmation.ResignConfirmation -> {
                 pendingConfirmation = null
@@ -1487,6 +1537,121 @@ class ChessVoiceController(
 
     fun learnedPronunciationsCount(): Int = pronunciationLearner.allEntries().size
 
+    // === CALIBRACIÓN Y DIAGNÓSTICO VOLUNTARIO DE VOZ (AUT-CHESSVOICE-12B) ===
+
+    fun openVoiceCalibration() {
+        voiceBridge.stopListening()
+        voiceBridge.ensureVoskReadyIfNeeded()
+        _calibrationState.value = VoiceCalibrationUiState()
+        _screen.value = AppScreen.VOICE_CALIBRATION
+    }
+
+    fun closeVoiceCalibration() {
+        voiceBridge.stopCalibrationListen()
+        _calibrationState.value = _calibrationState.value.copy(listening = false)
+        navigateTo(AppScreen.SETTINGS)
+    }
+
+    fun startCalibrationSampleCapture() {
+        val st = _calibrationState.value
+        val item = st.currentItem ?: return
+        val started = voiceBridge.startCalibrationSampleListen { hypotheses, latencyMs ->
+            evaluateCalibrationSample(item, hypotheses, latencyMs)
+        }
+        _calibrationState.value = st.copy(
+            listening = started,
+            lastFeedback = if (started) {
+                "Escuchando… pronuncia con claridad: «${item.promptPhrase}»"
+            } else {
+                "Concede permiso de micrófono y espera a que Vosk termine de cargar."
+            }
+        )
+    }
+
+    fun stopCalibrationSampleCapture() {
+        voiceBridge.stopCalibrationListen()
+        _calibrationState.value = _calibrationState.value.copy(
+            listening = false,
+            lastFeedback = "Captura detenida. Pulsa «Grabar muestra» para reintentar."
+        )
+    }
+
+    fun skipCalibrationSample() {
+        voiceBridge.stopCalibrationListen()
+        val st = _calibrationState.value
+        val next = (st.currentIndex + 1).coerceAtMost(st.items.size)
+        _calibrationState.value = st.copy(
+            currentIndex = next,
+            listening = false,
+            lastFeedback = if (next >= st.items.size) "Calibración finalizada." else "Muestra omitida. Continúa con la siguiente."
+        )
+    }
+
+    fun saveCalibrationCorrectionAndAdvance() {
+        val st = _calibrationState.value
+        val last = st.results.lastOrNull() ?: return
+        if (last.heardText.isNotBlank() && !last.matchedFirstTry) {
+            pronunciationLearner.recordConfirmedCorrection(last.heardText, last.item.canonicalTarget)
+            val updatedLast = last.copy(savedToLearner = true)
+            val updatedList = st.results.dropLast(1) + updatedLast
+            val nextIdx = (st.currentIndex + 1).coerceAtMost(st.items.size)
+            _gameState.value = _gameState.value.copy(learnedCorrectionsCount = pronunciationLearner.allEntries().size)
+            _calibrationState.value = st.copy(
+                currentIndex = nextIdx,
+                listening = false,
+                results = updatedList,
+                lastFeedback = "Aprendizaje guardado localmente: «${last.heardText}» → «${last.item.canonicalTarget}»."
+            )
+        }
+    }
+
+    fun resetVoiceCalibration() {
+        voiceBridge.stopCalibrationListen()
+        _calibrationState.value = VoiceCalibrationUiState()
+    }
+
+    private fun evaluateCalibrationSample(
+        item: VoiceCalibrationItem,
+        hypotheses: List<AsrHypothesis>,
+        latencyMs: Long
+    ) {
+        val topText = hypotheses.firstOrNull()?.text.orEmpty()
+        val board = ChessBoard.initial()
+        val outcome = SpanishChessVoiceParser.parseWithAlternatives(
+            board = board,
+            hypotheses = hypotheses,
+            moveNumber = 1,
+            learner = pronunciationLearner
+        )
+        val matched = when (outcome) {
+            is VoiceUtteranceOutcome.MoveAttempt ->
+                (outcome.resolution as? MoveResolution.Resolved)?.move?.toUci() == item.expectedUciOrCommand
+            is VoiceUtteranceOutcome.Command -> outcome.command.name == item.expectedUciOrCommand
+            else -> false
+        }
+        val sampleResult = VoiceCalibrationSampleResult(
+            item = item,
+            heardText = topText,
+            alternatives = hypotheses.drop(1).map { it.text },
+            matchedFirstTry = matched,
+            latencyMs = latencyMs
+        )
+        val st = _calibrationState.value
+        val nextResults = st.results.filterNot { it.item.id == item.id } + sampleResult
+        val nextIdx = if (matched) (st.currentIndex + 1).coerceAtMost(st.items.size) else st.currentIndex
+        val feedback = if (matched) {
+            "Acertado al primer intento: «$topText» (${latencyMs} ms)."
+        } else {
+            "Escuché «$topText» en lugar de «${item.promptPhrase}». Puedes guardar esta corrección local o reintentar."
+        }
+        _calibrationState.value = st.copy(
+            currentIndex = nextIdx,
+            listening = false,
+            results = nextResults,
+            lastFeedback = feedback
+        )
+    }
+
     fun onPauseApp() {
         flushPhysicalBoardDurationIfLeaving(null)
         stopClock()
@@ -1802,14 +1967,31 @@ class ChessVoiceController(
                     MoveResolution.Invalid -> {
                         // Error de ajedrez (jugada entendida pero ilegal) — registrado por separado!
                         recordVoiceStat(recognized = false, errorCategory = VoiceErrorCategory.CHESS_ERROR)
-                        val explanation = outcome.illegalExplanation
+                        val baseExplanation = outcome.illegalExplanation
                             ?: "Jugada $moveNumber: «$rawText» no es posible en esta posición. Di una nueva jugada."
+                        val offerUndoInBlindfold = st.modality == TrainingModality.BLINDFOLD_VOICE && activeGame.canUndo()
+                        val fullMsg = if (offerUndoInBlindfold) {
+                            "$baseExplanation ¿Deseas retroceder la jugada? Di sí para retroceder o dicta una nueva jugada."
+                        } else {
+                            baseExplanation
+                        }
+                        if (offerUndoInBlindfold) {
+                            pendingConfirmation = PendingVoiceConfirmation.UndoAfterErrorConfirmation
+                            voiceBridge.updatePositionContext(
+                                board = activeGame.currentBoard,
+                                isUserTurn = true,
+                                includeConfirmationPhrases = true
+                            )
+                        }
                         _gameState.value = st.copy(
                             sessionChessErrors = st.sessionChessErrors + 1,
-                            feedbackBanner = explanation,
+                            pendingConfirmationPrompt = if (offerUndoInBlindfold) fullMsg else st.pendingConfirmationPrompt,
+                            feedbackBanner = fullMsg,
                             isFeedbackError = true
                         )
-                        voiceBridge.speak(explanation)
+                        if (st.modality != TrainingModality.DIGITAL_BOARD || _preferences.value.digitalBoardVoiceAnnouncements) {
+                            voiceBridge.speak(fullMsg)
+                        }
                     }
                 }
             }
@@ -1912,9 +2094,12 @@ class ChessVoiceController(
             move = played.move,
             statusAfter = statusAfter
         )
-        val shouldAnnounceUserMove = spokenByVoice ||
+        val speakAllowed = shouldSpeakMovesInModality(st.modality)
+        val shouldAnnounceUserMove = speakAllowed && (
             st.modality == TrainingModality.PHYSICAL_BOARD_VOICE ||
-            st.modality == TrainingModality.BLINDFOLD_VOICE
+                st.modality == TrainingModality.BLINDFOLD_VOICE ||
+                spokenByVoice
+            )
         lastUserMoveSpokenByVoice = shouldAnnounceUserMove
 
         val updated = st.copy(
@@ -1950,9 +2135,11 @@ class ChessVoiceController(
             }
             recordCompletedMatchIfNeeded(outcome)
             val fullOver = "$userConfirmationSpoken ${buildGameOverAnnouncement(statusAfter, st.userColor)}"
-            voiceBridge.speak(fullOver)
+            if (speakAllowed) {
+                voiceBridge.speak(fullOver)
+            }
         } else {
-            // Confirmación hablada inmediata de la jugada del usuario (Sección 4)
+            // Confirmación hablada inmediata de la jugada del usuario (Tablero físico / A ciegas / Digital si activado)
             if (shouldAnnounceUserMove) {
                 voiceBridge.speak(userConfirmationSpoken, queueAdd = false)
             }
@@ -2067,10 +2254,14 @@ class ChessVoiceController(
                     else -> MatchOutcome.DRAW
                 }
                 recordCompletedMatchIfNeeded(outcome)
-                voiceBridge.speak("$spokenMove ${buildGameOverAnnouncement(statusAfter, cur.userColor)}", queueAdd = queueAfterUser)
+                if (shouldSpeakMovesInModality(cur.modality)) {
+                    voiceBridge.speak("$spokenMove ${buildGameOverAnnouncement(statusAfter, cur.userColor)}", queueAdd = queueAfterUser)
+                }
             } else {
                 resourceManager.onUserTurnStarted()
-                voiceBridge.speak(spokenMove, queueAdd = queueAfterUser)
+                if (shouldSpeakMovesInModality(cur.modality)) {
+                    voiceBridge.speak(spokenMove, queueAdd = queueAfterUser)
+                }
             }
         }
     }

@@ -55,6 +55,12 @@ data class AppPreferences(
     val showLegalMoveHints: Boolean = true,
     val defaultVoiceInputMode: VoiceInputMode = VoiceInputMode.MANUAL_PUSH_TO_TALK,
     val ttsEnabled: Boolean = true,
+    /**
+     * AUT-CHESSVOICE-12B Sección 4: en modalidad Tablero Digital, el anuncio hablado
+     * de jugadas está DESACTIVADO por defecto y es activable opcionalmente desde Ajustes.
+     * Tablero físico y Partida a ciegas mantienen anuncios hablados activos por defecto.
+     */
+    val digitalBoardVoiceAnnouncements: Boolean = false,
     val ttsSpeechRate: Float = 1.0f,
     val ttsPitch: Float = 1.0f,
     val ttsVoiceName: String? = null,

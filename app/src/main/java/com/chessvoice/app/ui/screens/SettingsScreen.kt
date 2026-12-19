@@ -84,6 +84,7 @@ fun SettingsScreen(
     onTestVoice: () -> Unit,
     learnedPronunciationsCount: Int = 0,
     onClearLearnedPronunciations: () -> Unit = {},
+    onOpenVoiceCalibration: () -> Unit = {},
     onCheckUpdates: () -> Unit,
     onDownloadUpdate: () -> Unit,
     onOpenUnknownSourcesSettings: () -> Unit,
@@ -299,9 +300,14 @@ fun SettingsScreen(
                 }
 
                 SettingSwitchRow(
-                    title = "Anunciar jugadas de la máquina por voz",
+                    title = "Anunciar jugadas por voz (tablero físico y a ciegas)",
                     checked = preferences.ttsEnabled,
                     onCheckedChange = { on -> onUpdatePreferences { it.copy(ttsEnabled = on) } }
+                )
+                SettingSwitchRow(
+                    title = "Anunciar jugadas por voz en tablero digital (desactivado por defecto)",
+                    checked = preferences.digitalBoardVoiceAnnouncements,
+                    onCheckedChange = { on -> onUpdatePreferences { it.copy(digitalBoardVoiceAnnouncements = on) } }
                 )
                 SettingSwitchRow(
                     title = "Anuncio completo (pieza, color y casilla origen)",
@@ -369,6 +375,15 @@ fun SettingsScreen(
                     Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = ChessVoiceColors.AccentEmerald, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Probar pronunciación en español")
+                }
+
+                Button(
+                    onClick = onOpenVoiceCalibration,
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentBlue)
+                ) {
+                    Text("Calibrar y diagnosticar mi voz (10 frases)", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 }
 
                 // Aprendizaje local privado de pronunciación (100 % offline)

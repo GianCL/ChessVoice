@@ -263,6 +263,35 @@ object SpanishChessGrammar {
             )
         }
 
+        // AUT-CHESSVOICE-12B: Vocabulario completo de las 64 casillas + variantes fonéticas LatAm
+        // y sondas de confusión ("a ce uno..ocho", "ese uno..ocho", "jota uno..ocho") + piezas.
+        // Evita que Vosk fuerce una jugada ilegal o "hache tres" hacia otra jugada legal distinta!
+        phrases.addAll(
+            listOf(
+                "peón", "caballo", "alfil", "torre", "dama", "reina", "rey",
+                "a", "en", "por", "captura", "come", "toma", "coronar", "coronación",
+                "enroque corto", "enroque largo", "captura al paso", "al paso",
+                "hache", "ache", "a che", "ce", "se", "ese", "be", "ve", "be larga", "ve corta",
+                "de", "e", "efe", "ge", "je", "jota",
+                "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho"
+            )
+        )
+        for (file in 0..7) {
+            for (rank in 0..7) {
+                val sq = Square.of(file, rank)
+                for (sqVar in squareVariants(sq)) {
+                    phrases.add(sqVar)
+                }
+            }
+        }
+        // Sondas explícitas para detectar "a ce <fila>" sin confundirlo silenciosamente con "c<fila>"
+        for (rankWord in RANK_WORDS) {
+            phrases.add("a ce $rankWord")
+            phrases.add("ace $rankWord")
+            phrases.add("ese $rankWord")
+            phrases.add("jota $rankWord")
+        }
+
         phrases.add("[unk]")
 
         val escaped = phrases.joinToString(separator = ",") { p ->
@@ -271,10 +300,45 @@ object SpanishChessGrammar {
         return "[$escaped]"
     }
 
+    /**
+     * Gramática específica para la calibración voluntaria de 10 frases cortas en español.
+     * Incluye todas las 64 casillas, confusiones críticas y comandos para detectar con precisión
+     * cómo pronuncia el usuario "hache", "ce", "efe", "de", "be", "ge".
+     */
+    fun buildCalibrationGrammarJson(): String =
+        buildVoskGrammarJson(ChessBoard.initial(), includeConfirmationPhrases = true)
+
     private fun squareVariants(sq: Square): List<String> {
         val rank = RANK_WORDS[sq.rank]
         return FILE_VARIANTS[sq.file].orEmpty().map { fw -> "$fw $rank" }
     }
+}
+
+/**
+ * Muestras cortas y voluntarias para personalizar y diagnosticar el reconocimiento de voz
+ * en el celular físico del usuario (AUT-CHESSVOICE-12B Sección 3 y 6).
+ */
+data class VoiceCalibrationItem(
+    val id: String,
+    val promptPhrase: String,
+    val canonicalTarget: String,
+    val focusArea: String,
+    val expectedUciOrCommand: String
+)
+
+object VoiceCalibrationPrompts {
+    val items: List<VoiceCalibrationItem> = listOf(
+        VoiceCalibrationItem("cal_h3", "Hache tres", "peón a hache tres", "Confusión hache vs ce", "h2h3"),
+        VoiceCalibrationItem("cal_c3", "Ce tres", "peón a ce tres", "Confusión ce vs hache/ese", "c2c3"),
+        VoiceCalibrationItem("cal_f3", "Caballo a efe tres", "caballo a efe tres", "Pieza + columna efe", "g1f3"),
+        VoiceCalibrationItem("cal_d4", "Peón a de cuatro", "peón a de cuatro", "Columna de vs efe/e", "d2d4"),
+        VoiceCalibrationItem("cal_e4", "E cuatro", "peón a e cuatro", "Casilla directa corta", "e2e4"),
+        VoiceCalibrationItem("cal_b3", "Be tres", "peón a be tres", "Pronunciación be / ve", "b2b3"),
+        VoiceCalibrationItem("cal_g3", "Ge tres", "peón a ge tres", "Confusión ge vs jota", "g2g3"),
+        VoiceCalibrationItem("cal_a4", "A cuatro", "peón a a cuatro", "Vocal inicial a", "a2a4"),
+        VoiceCalibrationItem("cal_undo", "Retrocede la jugada", "retrocede la jugada", "Comando de retroceso", "UNDO_MOVE"),
+        VoiceCalibrationItem("cal_repeat", "Repite la última jugada", "repite la última jugada", "Comando de repetición", "REPEAT_LAST_MOVE")
+    )
 }
 
 object SpanishChessVoiceParser {
@@ -823,20 +887,28 @@ object SpanishChessVoiceParser {
         alternatives: List<AsrHypothesis>,
         moveNumber: Int
     ): Move? {
-        for (alt in alternatives.take(3)) {
-            if (abs(top.confidence - alt.confidence) > 0.25f) continue
+        // AUT-CHESSVOICE-12B: agregar la masa probabilística de todas las variantes N-best que
+        // decodifican la MISMA jugada canónica (p. ej. "a che tres" + "hache tres" -> h2h3),
+        // evitando confirmaciones innecesarias cuando la jugada principal domina claramente.
+        val massByMove = LinkedHashMap<Move, Float>()
+        massByMove[topMove] = top.confidence
+        for (alt in alternatives.take(4)) {
             val out = parseSingle(board, alt.text, moveNumber, allowPhoneticPrompts = false)
             if (out is VoiceUtteranceOutcome.MoveAttempt && out.resolution is MoveResolution.Resolved) {
                 val altMove = out.resolution.move
-                if (altMove != topMove &&
-                    altMove.to.rank == topMove.to.rank &&
-                    areFilesConfusable(topMove.to.file, altMove.to.file)
-                ) {
-                    return altMove
-                }
+                massByMove[altMove] = (massByMove[altMove] ?: 0f) + alt.confidence
             }
         }
-        return null
+        val topMass = massByMove[topMove] ?: top.confidence
+        val bestRival = massByMove.entries
+            .filter { (m, _) ->
+                m != topMove &&
+                    m.to.rank == topMove.to.rank &&
+                    areFilesConfusable(topMove.to.file, m.to.file)
+            }
+            .maxByOrNull { it.value }
+            ?: return null
+        return if ((topMass - bestRival.value) <= 0.16f) bestRival.key else null
     }
 
     private fun findConfusableLegalAlternative(

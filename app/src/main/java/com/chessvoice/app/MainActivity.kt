@@ -32,6 +32,7 @@ import com.chessvoice.app.ui.screens.SettingsScreen
 import com.chessvoice.app.ui.screens.StatsScreen
 import com.chessvoice.app.ui.screens.TacticsHubScreen
 import com.chessvoice.app.ui.screens.TacticsScreen
+import com.chessvoice.app.ui.screens.VoiceCalibrationScreen
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.app.ui.theme.ChessVoiceTheme
 import com.chessvoice.core.data.AppThemeMode
@@ -86,6 +87,7 @@ class MainActivity : ComponentActivity() {
                         val updaterState by controller.updaterState.collectAsState()
                         val engineDiagnostics by controller.engineDiagnostics.collectAsState()
                         val resourceSnapshot by controller.resourceSnapshot.collectAsState()
+                        val calibrationState by controller.calibrationState.collectAsState()
 
                         val handleMicClick: () -> Unit = {
                             if (controller.voiceBridge.hasRecordAudioPermission()) {
@@ -306,12 +308,30 @@ class MainActivity : ComponentActivity() {
                                 onTestVoice = { controller.testVoiceSynthesis() },
                                 learnedPronunciationsCount = controller.learnedPronunciationsCount(),
                                 onClearLearnedPronunciations = { controller.clearLearnedPronunciations() },
+                                onOpenVoiceCalibration = { controller.openVoiceCalibration() },
                                 onCheckUpdates = { controller.checkUpdatesManually() },
                                 onDownloadUpdate = { controller.downloadAndInstallUpdate() },
                                 onOpenUnknownSourcesSettings = {
                                     startActivity(controller.buildUnknownSourcesIntent())
                                 },
                                 onNavigateTab = { controller.navigateTo(it) }
+                            )
+
+                            AppScreen.VOICE_CALIBRATION -> VoiceCalibrationScreen(
+                                calibrationState = calibrationState,
+                                voiceState = voiceState,
+                                onBack = { controller.closeVoiceCalibration() },
+                                onStartCapture = {
+                                    if (controller.voiceBridge.hasRecordAudioPermission()) {
+                                        controller.startCalibrationSampleCapture()
+                                    } else {
+                                        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                    }
+                                },
+                                onStopCapture = { controller.stopCalibrationSampleCapture() },
+                                onSaveCorrection = { controller.saveCalibrationCorrectionAndAdvance() },
+                                onSkip = { controller.skipCalibrationSample() },
+                                onReset = { controller.resetVoiceCalibration() }
                             )
                         }
                     }

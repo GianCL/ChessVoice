@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -17,6 +18,7 @@ import com.chessvoice.app.core.resources.ManagedSubsystemId
 import com.chessvoice.app.core.resources.ResourceLifecycleState
 import com.chessvoice.core.chess.ChessBoard
 import com.chessvoice.core.voice.AsrHypothesis
+import com.chessvoice.core.voice.AudioPipelineDiagnostics
 import com.chessvoice.core.voice.HalfDuplexVoiceCoordinator
 import com.chessvoice.core.voice.ReinaVoiceReadinessSpec
 import com.chessvoice.core.voice.SpanishChessGrammar
@@ -40,10 +42,9 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.vosk.Model
 import org.vosk.Recognizer
-import org.vosk.android.RecognitionListener as VoskRecognitionListener
-import org.vosk.android.SpeechService
 import java.io.File
 import java.io.FileOutputStream
+import kotlin.math.exp
 
 enum class AsrBackendStatus(val displayLabel: String) {
     INITIALIZING("Preparando voz sin conexión…"),
@@ -64,7 +65,8 @@ data class VoiceBridgeState(
     val ttsBackendLabel: String = "TTS local Android · Reina lista",
     val availableSpanishVoices: List<String> = emptyList(),
     val micPermissionGranted: Boolean = false,
-    val selfEchoBlockedCount: Int = 0
+    val selfEchoBlockedCount: Int = 0,
+    val audioDiagnostics: AudioPipelineDiagnostics = AudioPipelineDiagnostics()
 )
 
 /**
@@ -98,8 +100,9 @@ class AndroidVoiceBridge(
     val state: StateFlow<VoiceBridgeState> = _state.asStateFlow()
 
     private var voskModel: Model? = null
-    private var voskSpeechService: SpeechService? = null
+    private var voskAudioEngine: HighPrecisionVoskAudioEngine? = null
     private var androidRecognizer: SpeechRecognizer? = null
+    private var calibrationHypothesisCallback: ((List<AsrHypothesis>, Long) -> Unit)? = null
 
     val synthesizer: ReinaReadyVoiceSynthesizer
 
@@ -234,6 +237,36 @@ class AndroidVoiceBridge(
         if (coordinator.inputMode == VoiceInputMode.AUTO_ON_USER_TURN) {
             restartVoskIfActiveOrSync()
         }
+    }
+
+    /**
+     * Activa escucha dedicada para una muestra corta de calibración voluntaria (AUT-12B).
+     * Devuelve las hipótesis N-best reales y la latencia de decodificación en ms.
+     */
+    fun startCalibrationSampleListen(onSampleResult: (List<AsrHypothesis>, Long) -> Unit): Boolean {
+        ensureVoskReadyIfNeeded()
+        refreshPermissionState()
+        if (!_state.value.micPermissionGranted) return false
+        if (_state.value.asrStatus == AsrBackendStatus.UNAVAILABLE) return false
+
+        synthesizer.stop()
+        echoGuardJob?.cancel()
+        calibrationHypothesisCallback = onSampleResult
+        currentUserTurnActive = true
+        currentGrammarJson = SpanishChessGrammar.buildCalibrationGrammarJson()
+        coordinator.onManualInterruptTts(shortEchoGuardMs = 0L)
+        coordinator.onManualListenRequested()
+        _state.value = _state.value.copy(
+            pipelineState = VoicePipelineState.LISTENING_USER,
+            partialTranscript = ""
+        )
+        startListeningInternal()
+        return true
+    }
+
+    fun stopCalibrationListen() {
+        calibrationHypothesisCallback = null
+        stopListening()
     }
 
     fun toggleManualListen(): Boolean {
@@ -483,57 +516,49 @@ class AndroidVoiceBridge(
             } else {
                 Recognizer(model, 16000.0f)
             }
-            // AUT-CHESSVOICE-12: habilitar lista N-best de 5 alternativas con confianza
+            // AUT-CHESSVOICE-12B: lista N-best de 5 alternativas + captura dedicada con AEC/NS/AGC + VAD + pre-roll
             runCatching { recognizer.setMaxAlternatives(5) }
 
-            val service = SpeechService(recognizer, 16000.0f)
-            voskSpeechService = service
-            service.startListening(object : VoskRecognitionListener {
-                override fun onPartialResult(hypothesis: String?) {
+            val engine = HighPrecisionVoskAudioEngine(
+                recognizer = recognizer,
+                onPartial = { hypothesis ->
                     val partial = extractJsonField(hypothesis, "partial")
                     if (partial.isNotBlank() && partial != "[unk]") {
                         mainHandler.post {
-                            if (!isDestroyed && coordinator.shouldAcceptAsrHypothesis()) {
+                            if (!isDestroyed && (calibrationHypothesisCallback != null || coordinator.shouldAcceptAsrHypothesis())) {
                                 _state.value = _state.value.copy(partialTranscript = partial)
                             }
                         }
                     }
-                }
-
-                override fun onResult(hypothesis: String?) {
-                    handleFinalHypotheses(parseVoskHypotheses(hypothesis))
-                }
-
-                override fun onFinalResult(hypothesis: String?) {
-                    handleFinalHypotheses(parseVoskHypotheses(hypothesis))
-                }
-
-                override fun onError(exception: Exception?) {
+                },
+                onFinal = { rawJson, decodeLatencyMs ->
+                    handleFinalHypotheses(parseVoskHypotheses(rawJson), decodeLatencyMs)
+                },
+                onDiagnostics = { diag ->
+                    mainHandler.post {
+                        if (!isDestroyed) {
+                            _state.value = _state.value.copy(audioDiagnostics = diag)
+                        }
+                    }
+                },
+                onError = { exception ->
                     mainHandler.post {
                         if (isDestroyed) return@post
                         _state.value = _state.value.copy(
-                            statusDetail = "Error de micrófono: ${exception?.message ?: "reintenta"}",
+                            statusDetail = "Error de micrófono: ${exception.message ?: "reintenta"}",
                             partialTranscript = ""
                         )
-                        if (coordinator.inputMode == VoiceInputMode.MANUAL_PUSH_TO_TALK) {
+                        if (coordinator.inputMode == VoiceInputMode.MANUAL_PUSH_TO_TALK || calibrationHypothesisCallback != null) {
+                            calibrationHypothesisCallback = null
                             coordinator.onManualListenStopped()
                             stopListeningInternal()
                             _state.value = _state.value.copy(pipelineState = coordinator.state)
                         }
                     }
                 }
-
-                override fun onTimeout() {
-                    mainHandler.post {
-                        if (isDestroyed) return@post
-                        if (coordinator.inputMode == VoiceInputMode.MANUAL_PUSH_TO_TALK) {
-                            coordinator.onManualListenStopped()
-                            stopListeningInternal()
-                            _state.value = _state.value.copy(pipelineState = coordinator.state)
-                        }
-                    }
-                }
-            })
+            )
+            voskAudioEngine = engine
+            engine.start()
         }.onFailure { err ->
             _state.value = _state.value.copy(
                 statusDetail = "No se pudo iniciar el micrófono offline: ${err.message}"
@@ -542,12 +567,27 @@ class AndroidVoiceBridge(
         }
     }
 
-    private fun handleFinalHypotheses(hypotheses: List<AsrHypothesis>) {
+    private fun handleFinalHypotheses(hypotheses: List<AsrHypothesis>, decodeLatencyMs: Long = 0L) {
         val valid = hypotheses.filter { it.text.isNotBlank() && it.text != "[unk]" }
         if (valid.isEmpty()) return
         val topText = valid.first().text.trim()
         mainHandler.post {
             if (isDestroyed) return@post
+
+            val calCb = calibrationHypothesisCallback
+            if (calCb != null) {
+                calibrationHypothesisCallback = null
+                coordinator.onManualListenStopped()
+                stopListeningInternal()
+                _state.value = _state.value.copy(
+                    pipelineState = coordinator.state,
+                    partialTranscript = "",
+                    lastFinalTranscript = topText
+                )
+                calCb(valid, decodeLatencyMs)
+                return@post
+            }
+
             if (!coordinator.shouldAcceptAsrHypothesis()) return@post
             // Segunda barrera anti-autoeco: descartar si coincide con la voz recién emitida por la app
             if (coordinator.isAcousticSelfEcho(topText)) {
@@ -581,9 +621,17 @@ class AndroidVoiceBridge(
             if (isDestroyed) return@post
             stopListeningInternal()
             runCatching {
-                val sr = androidRecognizer ?: SpeechRecognizer.createSpeechRecognizer(appContext).also {
-                    androidRecognizer = it
-                }
+                // AUT-CHESSVOICE-12B: en Android 12+ (API 31+) usar explícitamente el reconocedor local
+                // createOnDeviceSpeechRecognizer si el dispositivo dispone de soporte offline real.
+                val sr = androidRecognizer ?: run {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                        SpeechRecognizer.isOnDeviceRecognitionAvailable(appContext)
+                    ) {
+                        SpeechRecognizer.createOnDeviceSpeechRecognizer(appContext)
+                    } else {
+                        SpeechRecognizer.createSpeechRecognizer(appContext)
+                    }
+                }.also { androidRecognizer = it }
                 sr.setRecognitionListener(object : AndroidRecognitionListener {
                     override fun onReadyForSpeech(params: Bundle?) = Unit
                     override fun onBeginningOfSpeech() = Unit
@@ -660,10 +708,9 @@ class AndroidVoiceBridge(
 
     private fun stopListeningInternal() {
         runCatching {
-            voskSpeechService?.stop()
-            voskSpeechService?.shutdown()
+            voskAudioEngine?.stop()
         }
-        voskSpeechService = null
+        voskAudioEngine = null
         mainHandler.post {
             runCatching { androidRecognizer?.cancel() }
         }
@@ -671,9 +718,11 @@ class AndroidVoiceBridge(
 
     /**
      * Extrae hipótesis N-best de Vosk (`alternatives: [{confidence, text}]`) o fallback a `text`.
-     * Normaliza las puntuaciones log/lineales de Vosk a un rango relativo [0..1] para comparar empates.
+     * Usa normalización Softmax sobre las puntuaciones de log-verosimilitud para que empates reales
+     * (p. ej. "hache tres" vs "ce tres") mantengan probabilidades cercanas y disparen confirmación
+     * en vez de quedar ocultos por escalado min-max artificial (AUT-CHESSVOICE-12B).
      */
-    private fun parseVoskHypotheses(raw: String?): List<AsrHypothesis> {
+    internal fun parseVoskHypotheses(raw: String?): List<AsrHypothesis> {
         if (raw.isNullOrBlank()) return emptyList()
         return runCatching {
             val root = json.parseToJsonElement(raw).jsonObject
@@ -686,17 +735,18 @@ class AndroidVoiceBridge(
                     if (text.isBlank()) null else text to conf
                 }
                 if (parsed.isEmpty()) return emptyList()
-                val maxConf = parsed.maxOf { it.second }
-                val minConf = parsed.minOf { it.second }
-                val span = (maxConf - minConf).takeIf { it > 1e-4f } ?: 1f
-                parsed.mapIndexed { idx, (t, rawC) ->
-                    val norm = if (rawC in 0f..1f && maxConf <= 1f) {
-                        rawC
-                    } else {
-                        // Vosk suele devolver log-likelihoods o escalas > 1; normalizamos relativo a top-1
-                        (1.0f - ((maxConf - rawC) / span) * 0.55f - idx * 0.04f).coerceIn(0.1f, 1.0f)
-                    }
-                    AsrHypothesis(t, norm)
+                val allUnitProb = parsed.all { it.second in 0f..1f } && parsed.maxOf { it.second } <= 1f
+                if (allUnitProb) {
+                    return@runCatching parsed.map { (t, c) -> AsrHypothesis(t, c) }
+                }
+                // Softmax calibrado (temperatura T = 8.0 en escala log-likelihood de Kaldi/Vosk)
+                val maxScore = parsed.maxOf { it.second }.toDouble()
+                val temperature = 8.0
+                val weights = parsed.map { (_, sc) -> exp(((sc.toDouble() - maxScore) / temperature).coerceIn(-20.0, 0.0)) }
+                val sumW = weights.sum().coerceAtLeast(1e-9)
+                parsed.mapIndexed { idx, (t, _) ->
+                    val prob = (weights[idx] / sumW).toFloat().coerceIn(0.01f, 1.0f)
+                    AsrHypothesis(t, prob)
                 }
             } else {
                 val text = root["text"]?.jsonPrimitive?.content?.trim().orEmpty()

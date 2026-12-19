@@ -33,6 +33,24 @@ data class AsrHypothesis(
     val confidence: Float = 1.0f
 )
 
+/**
+ * Telemetría en tiempo real de la tubería acústica (AUT-CHESSVOICE-12B):
+ * permite diagnosticar captura de micrófono, ruido ambiental, pérdida de muestras,
+ * detección de inicio/fin de voz (VAD), eco hardware (AEC/NS/AGC) y latencia real.
+ */
+data class AudioPipelineDiagnostics(
+    val sampleRateHz: Int = 16_000,
+    val rmsDb: Float = -60f,
+    val noiseFloorDb: Float = -55f,
+    val speechActive: Boolean = false,
+    val aecActive: Boolean = false,
+    val nsActive: Boolean = false,
+    val agcActive: Boolean = false,
+    val droppedReads: Int = 0,
+    val clippingFrames: Int = 0,
+    val lastDecodeLatencyMs: Long = 0L
+)
+
 sealed interface VoiceMoveParseResult {
     data class Matched(val move: Move) : VoiceMoveParseResult
     data class Ambiguous(val spokenInput: String, val candidates: List<Move>) : VoiceMoveParseResult
