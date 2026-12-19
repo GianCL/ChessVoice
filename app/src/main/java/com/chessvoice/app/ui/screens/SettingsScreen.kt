@@ -82,6 +82,8 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onUpdatePreferences: ((AppPreferences) -> AppPreferences) -> Unit,
     onTestVoice: () -> Unit,
+    learnedPronunciationsCount: Int = 0,
+    onClearLearnedPronunciations: () -> Unit = {},
     onCheckUpdates: () -> Unit,
     onDownloadUpdate: () -> Unit,
     onOpenUnknownSourcesSettings: () -> Unit,
@@ -278,13 +280,22 @@ fun SettingsScreen(
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = "${voiceState.asrStatus.displayLabel} · " +
-                            if (voiceState.ttsOfflineAvailable) "TTS español local activo" else "TTS del sistema",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = ChessVoiceColors.AccentEmerald,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
-                    )
+                    Column(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = "${voiceState.asrStatus.displayLabel} · " +
+                                if (voiceState.ttsOfflineAvailable) "TTS español local activo" else "TTS del sistema",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ChessVoiceColors.AccentEmerald
+                        )
+                        Text(
+                            text = "Síntesis: ${voiceState.ttsBackendLabel}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                    }
                 }
 
                 SettingSwitchRow(
@@ -358,6 +369,30 @@ fun SettingsScreen(
                     Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = ChessVoiceColors.AccentEmerald, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Probar pronunciación en español")
+                }
+
+                // Aprendizaje local privado de pronunciación (100 % offline)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Aprendizaje local de tu voz", style = MaterialTheme.typography.labelMedium, color = ChessVoiceColors.TextPrimary)
+                        Text(
+                            text = "$learnedPronunciationsCount correcciones privadas guardadas en este dispositivo.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                    }
+                    if (learnedPronunciationsCount > 0) {
+                        OutlinedButton(
+                            onClick = onClearLearnedPronunciations,
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text("Limpiar", fontSize = 11.sp)
+                        }
+                    }
                 }
             }
 

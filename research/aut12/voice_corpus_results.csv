@@ -1,0 +1,126 @@
+id,category,spoken_top1,expected_kind,expected_value,actual_kind,actual_value,passed,latency_us
+sq_a1,64_squares,"dama a a uno",RESOLVED,b1a1,RESOLVED,b1a1,true,328
+sq_a2,64_squares,"dama a a dos",RESOLVED,b2a2,RESOLVED,b2a2,true,481
+sq_a3,64_squares,"dama a a tres",RESOLVED,b3a3,RESOLVED,b3a3,true,467
+sq_a4,64_squares,"dama a a cuatro",RESOLVED,b4a4,RESOLVED,b4a4,true,325
+sq_a5,64_squares,"dama a a cinco",RESOLVED,b5a5,RESOLVED,b5a5,true,1624
+sq_a6,64_squares,"dama a a seis",RESOLVED,b6a6,RESOLVED,b6a6,true,424
+sq_a7,64_squares,"dama a a siete",RESOLVED,b7a7,RESOLVED,b7a7,true,489
+sq_a8,64_squares,"dama a a ocho",RESOLVED,b8a8,RESOLVED,b8a8,true,398
+sq_b1,64_squares,"dama a be uno",RESOLVED,a1b1,RESOLVED,a1b1,true,651
+sq_b2,64_squares,"dama a be dos",RESOLVED,a2b2,RESOLVED,a2b2,true,579
+sq_b3,64_squares,"dama a be tres",RESOLVED,a3b3,RESOLVED,a3b3,true,402
+sq_b4,64_squares,"dama a be cuatro",RESOLVED,a4b4,RESOLVED,a4b4,true,11859
+sq_b5,64_squares,"dama a be cinco",RESOLVED,a5b5,RESOLVED,a5b5,true,455
+sq_b6,64_squares,"dama a be seis",RESOLVED,a6b6,RESOLVED,a6b6,true,575
+sq_b7,64_squares,"dama a be siete",RESOLVED,a7b7,RESOLVED,a7b7,true,417
+sq_b8,64_squares,"dama a be ocho",RESOLVED,a8b8,RESOLVED,a8b8,true,531
+sq_c1,64_squares,"dama a ce uno",RESOLVED,b1c1,RESOLVED,b1c1,true,432
+sq_c2,64_squares,"dama a ce dos",RESOLVED,b2c2,RESOLVED,b2c2,true,412
+sq_c3,64_squares,"dama a ce tres",RESOLVED,b3c3,RESOLVED,b3c3,true,396
+sq_c4,64_squares,"dama a ce cuatro",RESOLVED,b4c4,RESOLVED,b4c4,true,1118
+sq_c5,64_squares,"dama a ce cinco",RESOLVED,b5c5,RESOLVED,b5c5,true,868
+sq_c6,64_squares,"dama a ce seis",RESOLVED,b6c6,RESOLVED,b6c6,true,795
+sq_c7,64_squares,"dama a ce siete",RESOLVED,b7c7,RESOLVED,b7c7,true,1100
+sq_c8,64_squares,"dama a ce ocho",RESOLVED,b8c8,RESOLVED,b8c8,true,409
+sq_d1,64_squares,"dama a de uno",RESOLVED,c1d1,RESOLVED,c1d1,true,358
+sq_d2,64_squares,"dama a de dos",RESOLVED,c2d2,RESOLVED,c2d2,true,627
+sq_d3,64_squares,"dama a de tres",RESOLVED,c3d3,RESOLVED,c3d3,true,565
+sq_d4,64_squares,"dama a de cuatro",RESOLVED,c4d4,RESOLVED,c4d4,true,429
+sq_d5,64_squares,"dama a de cinco",RESOLVED,c5d5,RESOLVED,c5d5,true,397
+sq_d6,64_squares,"dama a de seis",RESOLVED,c6d6,RESOLVED,c6d6,true,374
+sq_d7,64_squares,"dama a de siete",RESOLVED,c7d7,RESOLVED,c7d7,true,467
+sq_d8,64_squares,"dama a de ocho",RESOLVED,c8d8,RESOLVED,c8d8,true,1504
+sq_e1,64_squares,"dama a e uno",RESOLVED,d1e1,RESOLVED,d1e1,true,1893
+sq_e2,64_squares,"dama a e dos",RESOLVED,d2e2,RESOLVED,d2e2,true,345
+sq_e3,64_squares,"dama a e tres",RESOLVED,d3e3,RESOLVED,d3e3,true,249
+sq_e4,64_squares,"dama a e cuatro",RESOLVED,d4e4,RESOLVED,d4e4,true,386
+sq_e5,64_squares,"dama a e cinco",RESOLVED,d5e5,RESOLVED,d5e5,true,1547
+sq_e6,64_squares,"dama a e seis",RESOLVED,d6e6,RESOLVED,d6e6,true,791
+sq_e7,64_squares,"dama a e siete",RESOLVED,d7e7,RESOLVED,d7e7,true,309
+sq_e8,64_squares,"dama a e ocho",RESOLVED,d8e8,RESOLVED,d8e8,true,2726
+sq_f1,64_squares,"dama a efe uno",RESOLVED,e1f1,RESOLVED,e1f1,true,324
+sq_f2,64_squares,"dama a efe dos",RESOLVED,e2f2,RESOLVED,e2f2,true,354
+sq_f3,64_squares,"dama a efe tres",RESOLVED,e3f3,RESOLVED,e3f3,true,451
+sq_f4,64_squares,"dama a efe cuatro",RESOLVED,e4f4,RESOLVED,e4f4,true,259
+sq_f5,64_squares,"dama a efe cinco",RESOLVED,e5f5,RESOLVED,e5f5,true,385
+sq_f6,64_squares,"dama a efe seis",RESOLVED,e6f6,RESOLVED,e6f6,true,314
+sq_f7,64_squares,"dama a efe siete",RESOLVED,e7f7,RESOLVED,e7f7,true,577
+sq_f8,64_squares,"dama a efe ocho",RESOLVED,e8f8,RESOLVED,e8f8,true,353
+sq_g1,64_squares,"dama a ge uno",RESOLVED,f1g1,RESOLVED,f1g1,true,385
+sq_g2,64_squares,"dama a ge dos",RESOLVED,f2g2,RESOLVED,f2g2,true,418
+sq_g3,64_squares,"dama a ge tres",RESOLVED,f3g3,RESOLVED,f3g3,true,394
+sq_g4,64_squares,"dama a ge cuatro",RESOLVED,f4g4,RESOLVED,f4g4,true,466
+sq_g5,64_squares,"dama a ge cinco",RESOLVED,f5g5,RESOLVED,f5g5,true,544
+sq_g6,64_squares,"dama a ge seis",RESOLVED,f6g6,RESOLVED,f6g6,true,592
+sq_g7,64_squares,"dama a ge siete",RESOLVED,f7g7,RESOLVED,f7g7,true,392
+sq_g8,64_squares,"dama a ge ocho",RESOLVED,f8g8,RESOLVED,f8g8,true,329
+sq_h1,64_squares,"dama a hache uno",RESOLVED,g1h1,RESOLVED,g1h1,true,787
+sq_h2,64_squares,"dama a hache dos",RESOLVED,g2h2,RESOLVED,g2h2,true,616
+sq_h3,64_squares,"dama a hache tres",RESOLVED,g3h3,RESOLVED,g3h3,true,467
+sq_h4,64_squares,"dama a hache cuatro",RESOLVED,g4h4,RESOLVED,g4h4,true,325
+sq_h5,64_squares,"dama a hache cinco",RESOLVED,g5h5,RESOLVED,g5h5,true,5387
+sq_h6,64_squares,"dama a hache seis",RESOLVED,g6h6,RESOLVED,g6h6,true,401
+sq_h7,64_squares,"dama a hache siete",RESOLVED,g7h7,RESOLVED,g7h7,true,593
+sq_h8,64_squares,"dama a hache ocho",RESOLVED,g8h8,RESOLVED,g8h8,true,329
+nat_peon_e4,natural_variants,"peón a e cuatro",RESOLVED,e2e4,RESOLVED,e2e4,true,563
+nat_caballo_f3,natural_variants,"caballo efe tres",RESOLVED,g1f3,RESOLVED,g1f3,true,305
+nat_mueve_caballo,natural_variants,"mueve el caballo a efe tres",RESOLVED,g1f3,RESOLVED,g1f3,true,436
+nat_hache_3,natural_variants,"hache tres",RESOLVED,h2h3,RESOLVED,h2h3,true,179
+nat_ache_3,natural_variants,"ache tres",RESOLVED,h2h3,RESOLVED,h2h3,true,103
+nat_h_3,natural_variants,"h 3",RESOLVED,h2h3,RESOLVED,h2h3,true,91
+nat_a_che_3,natural_variants,"a che tres",RESOLVED,h2h3,RESOLVED,h2h3,true,102
+nat_be_3,natural_variants,"be tres",RESOLVED,b2b3,RESOLVED,b2b3,true,88
+nat_ve_3,natural_variants,"ve tres",RESOLVED,b2b3,RESOLVED,b2b3,true,88
+nat_ve_corta_3,natural_variants,"ve corta tres",RESOLVED,b2b3,RESOLVED,b2b3,true,1936
+nat_ce_4,natural_variants,"ce cuatro",RESOLVED,c2c4,RESOLVED,c2c4,true,268
+nat_ge_3,natural_variants,"ge tres",RESOLVED,g2g3,RESOLVED,g2g3,true,94
+nat_de_4,natural_variants,"de cuatro",RESOLVED,d2d4,RESOLVED,d2d4,true,87
+nat_efe_3,natural_variants,"efe tres",RESOLVED,f2f3,RESOLVED,f2f3,true,1597
+tac_cap_c4,captures_special,"alfil captura en ce cuatro",RESOLVED,f1c4,RESOLVED,f1c4,true,745
+tac_cap_victim,captures_special,"alfil come caballo en ce cuatro",RESOLVED,f1c4,RESOLVED,f1c4,true,293
+tac_en_passant,captures_special,"captura al paso",RESOLVED,e5d6,RESOLVED,e5d6,true,464
+tac_castle_short,captures_special,"enroque corto",RESOLVED,e1g1,RESOLVED,e1g1,true,1313
+tac_castle_long,captures_special,"enroque largo",RESOLVED,e1c1,RESOLVED,e1c1,true,330
+tac_promo_q,captures_special,"e ocho coronar dama",RESOLVED,e7e8q,RESOLVED,e7e8q,true,343
+tac_promo_n,captures_special,"peón a e ocho caballo",RESOLVED,e7e8n,RESOLVED,e7e8n,true,1359
+tac_promo_r,captures_special,"e ocho torre",RESOLVED,e7e8r,RESOLVED,e7e8r,true,357
+tac_promo_ambig,ambiguity,"e siete a e ocho",AMBIGUOUS,,AMBIGUOUS,,true,1611
+tac_ambig_rook,ambiguity,"torre de uno",AMBIGUOUS,,AMBIGUOUS,,true,494
+tac_disambig_rook,ambiguity,"torre a de uno",RESOLVED,a1d1,RESOLVED,a1d1,true,1169
+tac_checkmate,captures_special,"dama por efe siete jaque mate",RESOLVED,f2f7,RESOLVED,f2f7,true,446
+conf_ace3,phonetic_confusion,"a ce tres",NEEDS_CONFIRMATION,,NEEDS_CONFIRMATION,,true,3151
+conf_ese4,phonetic_confusion,"ese cuatro",NEEDS_CONFIRMATION,,NEEDS_CONFIRMATION,,true,620
+conf_jota3,phonetic_confusion,"jota tres",NEEDS_CONFIRMATION,,NEEDS_CONFIRMATION,,true,548
+conf_nbest_f3_d3,phonetic_confusion,"efe tres",NEEDS_CONFIRMATION,,NEEDS_CONFIRMATION,,true,1842
+conf_nbest_e4_d4,phonetic_confusion,"e cuatro",NEEDS_CONFIRMATION,,NEEDS_CONFIRMATION,,true,1125
+conf_nbest_h3_c3,phonetic_confusion,"hache tres",NEEDS_CONFIRMATION,,NEEDS_CONFIRMATION,,true,1139
+conf_nbest_illegal_vs_confusable,phonetic_confusion,"peón a efe cinco",NEEDS_CONFIRMATION,,NEEDS_CONFIRMATION,,true,7517
+ill_e5_move1,illegal_moves,"peón a e cinco",ILLEGAL,,ILLEGAL,,true,788
+ill_king_e5,illegal_moves,"rey a e cinco",ILLEGAL,,ILLEGAL,,true,514
+ill_castle_blocked,illegal_moves,"enroque corto",ILLEGAL,,ILLEGAL,,true,784
+ill_false_capture,illegal_moves,"peón captura en e cuatro",ILLEGAL,,ILLEGAL,,true,5673
+ill_bishop_jump,illegal_moves,"alfil a ce cuatro",ILLEGAL,,ILLEGAL,,true,340
+ill_rook_blocked,illegal_moves,"torre a hache tres",ILLEGAL,,ILLEGAL,,true,213
+ill_nbest_no_silent_sub,illegal_moves,"alfil a hache seis",ILLEGAL,,ILLEGAL,,true,908
+ill_no_en_passant,illegal_moves,"captura al paso",ILLEGAL,,ILLEGAL,,true,394
+cmd_new,commands,"nueva partida",COMMAND,NEW_GAME,COMMAND,NEW_GAME,true,46
+cmd_undo,commands,"retrocede la jugada",COMMAND,UNDO_MOVE,COMMAND,UNDO_MOVE,true,28
+cmd_correct,commands,"corrige",COMMAND,CORRECT_MOVE,COMMAND,CORRECT_MOVE,true,24
+cmd_repeat,commands,"repite la última jugada",COMMAND,REPEAT_LAST_MOVE,COMMAND,REPEAT_LAST_MOVE,true,95
+cmd_pause,commands,"pausa",COMMAND,PAUSE_GAME,COMMAND,PAUSE_GAME,true,26
+cmd_resume,commands,"continúa",COMMAND,RESUME_GAME,COMMAND,RESUME_GAME,true,3824
+cmd_turn,commands,"de quién es el turno",COMMAND,QUERY_TURN,COMMAND,QUERY_TURN,true,215
+cmd_movenum,commands,"en qué jugada estamos",COMMAND,QUERY_MOVE_NUMBER,COMMAND,QUERY_MOVE_NUMBER,true,51
+cmd_time,commands,"cuánto tiempo me queda",COMMAND,QUERY_REMAINING_TIME,COMMAND,QUERY_REMAINING_TIME,true,46
+cmd_resign,commands,"abandonar partida",COMMAND,RESIGN_REQUEST,COMMAND,RESIGN_REQUEST,true,32
+cmd_yes,commands,"sí confirmo",COMMAND,CONFIRM_YES,COMMAND,CONFIRM_YES,true,63
+cmd_no,commands,"no cancelar",COMMAND,CONFIRM_NO,COMMAND,CONFIRM_NO,true,40
+noise_unk,noise_rejection,"[unk]",UNRECOGNIZED,,UNRECOGNIZED,,true,91
+noise_greeting,noise_rejection,"hola buenos días cómo estás",UNRECOGNIZED,,UNRECOGNIZED,,true,163
+noise_tv,noise_rejection,"el partido de fútbol empieza mañana",UNRECOGNIZED,,UNRECOGNIZED,,true,155
+noise_partial_piece,noise_rejection,"caballo",UNRECOGNIZED,,UNRECOGNIZED,,true,4387
+noise_partial_file,noise_rejection,"hache",UNRECOGNIZED,,UNRECOGNIZED,,true,2707
+noise_empty,noise_rejection,"   ",UNRECOGNIZED,,UNRECOGNIZED,,true,90
+noise_cough,noise_rejection,"eh mmm bueno",UNRECOGNIZED,,UNRECOGNIZED,,true,852
+noise_random_numbers,noise_rejection,"veinticinco cuarenta",UNRECOGNIZED,,UNRECOGNIZED,,true,198

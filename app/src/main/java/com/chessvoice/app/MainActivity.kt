@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.chessvoice.app.ui.AppScreen
 import com.chessvoice.app.ui.ChessVoiceController
+import com.chessvoice.app.ui.screens.BlindfoldGameScreen
 import com.chessvoice.app.ui.screens.CoordinatesTrainerScreen
 import com.chessvoice.app.ui.screens.GameScreen
 import com.chessvoice.app.ui.screens.HistoryAnalysisScreen
@@ -113,8 +114,9 @@ class MainActivity : ComponentActivity() {
                                 themeMode = preferences.themeMode,
                                 onToggleTheme = { controller.toggleThemeMode() },
                                 onResumeActiveGame = { controller.resumeActiveGame() },
-                                onOpenPlaySetup = { controller.openMatchSetup(physicalBoardMode = false) },
-                                onOpenPhysicalBoardSetup = { controller.openMatchSetup(physicalBoardMode = true) },
+                                onOpenPlaySetup = { controller.openMatchSetup(physicalBoardMode = false, blindfoldMode = false) },
+                                onOpenPhysicalBoardSetup = { controller.openMatchSetup(physicalBoardMode = true, blindfoldMode = false) },
+                                onOpenBlindfoldSetup = { controller.openMatchSetup(physicalBoardMode = false, blindfoldMode = true) },
                                 onOpenTactics = { controller.navigateTo(AppScreen.TACTICS_HUB) },
                                 onOpenCoordinates = { controller.navigateTo(AppScreen.COORDINATES) },
                                 onOpenStats = { controller.navigateTo(AppScreen.STATS) },
@@ -184,6 +186,8 @@ class MainActivity : ComponentActivity() {
                                 onPromotionSelected = { controller.onGamePromotionSelected(it) },
                                 onDismissPromotion = { controller.dismissGamePromotion() },
                                 onResolveAmbiguous = { controller.resolveAmbiguousMove(it) },
+                                onConfirmPending = { controller.confirmPendingVoiceAction() },
+                                onCancelPending = { controller.cancelPendingVoiceAction() },
                                 onMicClick = handleMicClick,
                                 onToggleContinuousVoice = handleToggleContinuous,
                                 onRepeatLastMove = { controller.repeatLastSpokenMove() },
@@ -215,7 +219,25 @@ class MainActivity : ComponentActivity() {
                                 onSquareClick = { controller.onGameSquareClicked(it) },
                                 onMoveDrag = { from, to -> controller.onGameMoveDragged(from, to) },
                                 onPromotionSelected = { controller.onGamePromotionSelected(it) },
-                                onDismissPromotion = { controller.dismissGamePromotion() }
+                                onDismissPromotion = { controller.dismissGamePromotion() },
+                                onConfirmPending = { controller.confirmPendingVoiceAction() },
+                                onCancelPending = { controller.cancelPendingVoiceAction() }
+                            )
+
+                            AppScreen.BLINDFOLD -> BlindfoldGameScreen(
+                                gameState = gameState,
+                                clockStateFlow = controller.clockState,
+                                voiceState = voiceState,
+                                onBack = { controller.navigateTo(AppScreen.MENU) },
+                                onMicClick = handleMicClick,
+                                onToggleContinuousVoice = handleToggleContinuous,
+                                onRepeatLastMove = { controller.repeatLastSpokenMove() },
+                                onUndo = { controller.undoLastMoveInGame() },
+                                onHint = { controller.requestGameHint() },
+                                onPauseOrResume = { controller.toggleGamePause() },
+                                onConfirmPending = { controller.confirmPendingVoiceAction() },
+                                onCancelPending = { controller.cancelPendingVoiceAction() },
+                                onResolveAmbiguous = { controller.resolveAmbiguousMove(it) }
                             )
 
                             AppScreen.TACTICS -> TacticsScreen(
@@ -242,7 +264,8 @@ class MainActivity : ComponentActivity() {
                                 onOpenHistory = { controller.navigateTo(AppScreen.HISTORY) },
                                 onOpenStats = { controller.navigateTo(AppScreen.STATS) },
                                 onOpenCoordinates = { controller.navigateTo(AppScreen.COORDINATES) },
-                                onOpenPhysicalBoard = { controller.openMatchSetup(physicalBoardMode = true) },
+                                onOpenPhysicalBoard = { controller.openMatchSetup(physicalBoardMode = true, blindfoldMode = false) },
+                                onOpenBlindfold = { controller.openMatchSetup(physicalBoardMode = false, blindfoldMode = true) },
                                 onOpenOpponents = { controller.navigateTo(AppScreen.OPPONENTS) },
                                 onOpenSettings = { controller.navigateTo(AppScreen.SETTINGS) },
                                 onNavigateTab = { controller.navigateTo(it) }
@@ -281,6 +304,8 @@ class MainActivity : ComponentActivity() {
                                 onBack = { controller.navigateTo(AppScreen.MORE) },
                                 onUpdatePreferences = { controller.updatePreferences(it) },
                                 onTestVoice = { controller.testVoiceSynthesis() },
+                                learnedPronunciationsCount = controller.learnedPronunciationsCount(),
+                                onClearLearnedPronunciations = { controller.clearLearnedPronunciations() },
                                 onCheckUpdates = { controller.checkUpdatesManually() },
                                 onDownloadUpdate = { controller.downloadAndInstallUpdate() },
                                 onOpenUnknownSourcesSettings = {

@@ -34,6 +34,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -91,7 +92,9 @@ fun PhysicalBoardScreen(
     onSquareClick: (Square) -> Unit,
     onMoveDrag: (Square, Square) -> Unit,
     onPromotionSelected: (PieceType) -> Unit,
-    onDismissPromotion: () -> Unit
+    onDismissPromotion: () -> Unit,
+    onConfirmPending: () -> Unit = {},
+    onCancelPending: () -> Unit = {}
 ) {
     var showVerifyBoard by remember { mutableStateOf(false) }
 
@@ -210,6 +213,43 @@ fun PhysicalBoardScreen(
                         Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Repetir en voz alta", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+
+            // Confirmación pendiente (confusión fonética o confirmación de abandono)
+            gameState.pendingConfirmationPrompt?.let { prompt ->
+                Surface(
+                    color = ChessVoiceColors.AccentGoldSoft,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = prompt,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ChessVoiceColors.TextPrimary
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = onConfirmPending,
+                                shape = RoundedCornerShape(8.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Confirmar (Sí)", color = Color.White, fontSize = 12.sp)
+                            }
+                            OutlinedButton(
+                                onClick = onCancelPending,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Cancelar (No)", fontSize = 12.sp)
+                            }
+                        }
                     }
                 }
             }

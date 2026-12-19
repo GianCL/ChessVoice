@@ -97,6 +97,8 @@ fun GameScreen(
     onPromotionSelected: (PieceType) -> Unit,
     onDismissPromotion: () -> Unit,
     onResolveAmbiguous: (Move) -> Unit,
+    onConfirmPending: () -> Unit = {},
+    onCancelPending: () -> Unit = {},
     onMicClick: () -> Unit,
     onToggleContinuousVoice: () -> Unit,
     onRepeatLastMove: () -> Unit,
@@ -282,7 +284,45 @@ fun GameScreen(
                 )
             }
 
-            // 6. Aclaración rápida de jugada ambigua (solo si ocurre)
+            // 6. Confirmación hablada/táctil pendiente o aclaración rápida de jugada ambigua
+            gameState.pendingConfirmationPrompt?.let { prompt ->
+                Surface(
+                    color = ChessVoiceColors.AccentGoldSoft,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = prompt,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ChessVoiceColors.TextPrimary
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = onConfirmPending,
+                                shape = RoundedCornerShape(8.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Confirmar (Sí)", color = Color.White, fontSize = 12.sp)
+                            }
+                            OutlinedButton(
+                                onClick = onCancelPending,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Cancelar (No)", fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+            }
+
             if (gameState.ambiguousCandidates.isNotEmpty()) {
                 Row(
                     modifier = Modifier

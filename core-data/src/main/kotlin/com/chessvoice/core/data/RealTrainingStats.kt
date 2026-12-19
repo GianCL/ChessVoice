@@ -39,8 +39,11 @@ data class UserTrainingStats(
     val schemaVersion: Int = 1,
     val matches: List<CompletedMatchRecord> = emptyList(),
     val physicalBoardTrainingMs: Long = 0L,
+    val blindfoldTrainingMs: Long = 0L,
     val voiceUtterancesTotal: Int = 0,
-    val voiceUtterancesRecognized: Int = 0
+    val voiceUtterancesRecognized: Int = 0,
+    val voiceChessErrors: Int = 0,
+    val voiceRecognitionErrors: Int = 0
 ) {
     val totalGames: Int get() = matches.size
     val wins: Int get() = matches.count { it.outcome == MatchOutcome.WIN }

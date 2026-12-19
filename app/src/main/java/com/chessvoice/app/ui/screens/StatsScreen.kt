@@ -283,6 +283,41 @@ fun StatsScreen(
                             }
                         }
                     }
+
+                    // Desglose separado de errores de ajedrez vs reconocimiento de voz y tiempo a ciegas
+                    val blindfoldMins = (stats.blindfoldTrainingMs / 60_000L).toInt()
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Surface(
+                            color = ChessVoiceColors.SurfaceElevated,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.weight(1f).border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(10.dp))
+                        ) {
+                            Column(modifier = Modifier.padding(8.dp)) {
+                                Text("${stats.voiceChessErrors}", style = MaterialTheme.typography.titleSmall, fontFamily = FontFamily.Monospace, color = ChessVoiceColors.AccentGold)
+                                Text("Errores ajedrez", style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.TextSecondary)
+                            }
+                        }
+                        Surface(
+                            color = ChessVoiceColors.SurfaceElevated,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.weight(1f).border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(10.dp))
+                        ) {
+                            Column(modifier = Modifier.padding(8.dp)) {
+                                Text("${stats.voiceRecognitionErrors}", style = MaterialTheme.typography.titleSmall, fontFamily = FontFamily.Monospace, color = ChessVoiceColors.AccentCyan)
+                                Text("Errores voz", style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.TextSecondary)
+                            }
+                        }
+                        Surface(
+                            color = ChessVoiceColors.SurfaceElevated,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.weight(1f).border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(10.dp))
+                        ) {
+                            Column(modifier = Modifier.padding(8.dp)) {
+                                Text("$blindfoldMins min", style = MaterialTheme.typography.titleSmall, fontFamily = FontFamily.Monospace, color = ChessVoiceColors.AccentEmerald)
+                                Text("A ciegas", style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.TextSecondary)
+                            }
+                        }
+                    }
                 }
             }
 

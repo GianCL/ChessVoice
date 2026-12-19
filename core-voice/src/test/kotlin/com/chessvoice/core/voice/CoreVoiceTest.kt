@@ -154,7 +154,7 @@ class CoreVoiceTest {
             SpanishChessVoiceParser.parse(initial, "Deshacer jugada")
         )
         assertEquals(
-            VoiceUtteranceOutcome.Command(VoiceCommand.UNDO_MOVE),
+            VoiceUtteranceOutcome.Command(VoiceCommand.CORRECT_MOVE),
             SpanishChessVoiceParser.parse(initial, "corregir jugada")
         )
 

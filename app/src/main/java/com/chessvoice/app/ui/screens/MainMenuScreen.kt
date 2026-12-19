@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -87,6 +88,7 @@ fun MainMenuScreen(
     onResumeActiveGame: () -> Unit,
     onOpenPlaySetup: () -> Unit,
     onOpenPhysicalBoardSetup: () -> Unit,
+    onOpenBlindfoldSetup: () -> Unit,
     onOpenTactics: () -> Unit,
     onOpenCoordinates: () -> Unit,
     onOpenStats: () -> Unit,
@@ -286,6 +288,15 @@ fun MainMenuScreen(
                         iconTint = ChessVoiceColors.AccentEmerald,
                         showChevron = true,
                         onClick = onOpenPhysicalBoardSetup
+                    )
+                    LichessInsetDivider()
+                    LichessListRow(
+                        title = "Partida a ciegas",
+                        subtitle = "Entrenamiento sin tablero visual, 100 % controlado por voz",
+                        icon = Icons.Default.VisibilityOff,
+                        iconTint = ChessVoiceColors.AccentGold,
+                        showChevron = true,
+                        onClick = onOpenBlindfoldSetup
                     )
                     LichessInsetDivider()
                     LichessListRow(

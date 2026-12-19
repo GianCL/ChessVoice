@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,6 +53,7 @@ fun MoreScreen(
     onOpenStats: () -> Unit,
     onOpenCoordinates: () -> Unit,
     onOpenPhysicalBoard: () -> Unit,
+    onOpenBlindfold: () -> Unit,
     onOpenOpponents: () -> Unit,
     onOpenSettings: () -> Unit,
     onNavigateTab: (AppScreen) -> Unit
@@ -128,6 +130,15 @@ fun MoreScreen(
                     iconTint = ChessVoiceColors.AccentEmerald,
                     showChevron = true,
                     onClick = onOpenPhysicalBoard
+                )
+                LichessInsetDivider()
+                LichessListRow(
+                    title = "Partida a ciegas",
+                    subtitle = "Entrenamiento sin tablero con confirmación hablada dual y comandos",
+                    icon = Icons.Default.VisibilityOff,
+                    iconTint = ChessVoiceColors.AccentGold,
+                    showChevron = true,
+                    onClick = onOpenBlindfold
                 )
                 LichessInsetDivider()
                 LichessListRow(

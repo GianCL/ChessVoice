@@ -1,10 +1,15 @@
 package com.chessvoice.core.voice
 
+import java.text.Normalizer
+import java.util.Locale
+
 /**
- * Máquina de estados Half-Duplex para impedir que la app escuche y procese su propia voz TTS.
+ * Máquina de estados Half-Duplex + filtro anti-autoeco acústico para impedir que la app
+ * escuche y procese su propia voz TTS (incluso en anuncios duales encadenados con QUEUE_ADD).
  */
 class HalfDuplexVoiceCoordinator(
-    private val echoGuardMs: Long = 350L,
+    private val echoGuardMs: Long = 450L,
+    private val selfEchoTextWindowMs: Long = 2200L,
     private val nowMsProvider: () -> Long = { System.currentTimeMillis() }
 ) {
     var inputMode: VoiceInputMode = VoiceInputMode.AUTO_ON_USER_TURN
@@ -13,8 +18,14 @@ class HalfDuplexVoiceCoordinator(
     var state: VoicePipelineState = VoicePipelineState.IDLE
         private set
 
+    var selfEchoBlockedCount: Int = 0
+        private set
+
     private var cooldownUntilMs: Long = 0L
     private var isUserTurnActive: Boolean = false
+    private var activeTtsUtterances: Int = 0
+    private var lastSpokenNormalizedTokens: Set<String> = emptySet()
+    private var lastTtsFinishedMs: Long = 0L
 
     fun setInputMode(mode: VoiceInputMode) {
         inputMode = mode
@@ -26,13 +37,30 @@ class HalfDuplexVoiceCoordinator(
         refreshListeningState()
     }
 
-    fun onTtsSpeechStarted() {
+    fun onTtsSpeechStarted(spokenText: String = "", queuedAdditional: Boolean = false) {
         cooldownUntilMs = 0L
+        activeTtsUtterances = if (queuedAdditional) (activeTtsUtterances + 1).coerceAtLeast(1) else 1
+        if (spokenText.isNotBlank()) {
+            val newTokens = tokenizeForEcho(spokenText)
+            lastSpokenNormalizedTokens = if (queuedAdditional) {
+                lastSpokenNormalizedTokens + newTokens
+            } else {
+                newTokens
+            }
+        }
         state = VoicePipelineState.SPEAKING_TTS
     }
 
     fun onTtsSpeechFinished() {
-        cooldownUntilMs = nowMsProvider() + echoGuardMs
+        if (activeTtsUtterances > 1) {
+            activeTtsUtterances--
+            state = VoicePipelineState.SPEAKING_TTS
+            return
+        }
+        activeTtsUtterances = 0
+        val now = nowMsProvider()
+        lastTtsFinishedMs = now
+        cooldownUntilMs = now + echoGuardMs
         state = VoicePipelineState.ECHO_GUARD_COOLDOWN
     }
 
@@ -52,8 +80,11 @@ class HalfDuplexVoiceCoordinator(
      * Permite al usuario interrumpir explícitamente el TTS pulsando el botón de micrófono,
      * aplicando una breve ventana anti-eco para evitar capturar el último eco del altavoz.
      */
-    fun onManualInterruptTts(shortEchoGuardMs: Long = 180L) {
-        cooldownUntilMs = nowMsProvider() + shortEchoGuardMs.coerceAtLeast(0L)
+    fun onManualInterruptTts(shortEchoGuardMs: Long = 200L) {
+        activeTtsUtterances = 0
+        val now = nowMsProvider()
+        lastTtsFinishedMs = now
+        cooldownUntilMs = now + shortEchoGuardMs.coerceAtLeast(0L)
         state = VoicePipelineState.ECHO_GUARD_COOLDOWN
     }
 
@@ -65,12 +96,33 @@ class HalfDuplexVoiceCoordinator(
 
     fun shouldAcceptAsrHypothesis(): Boolean {
         val now = nowMsProvider()
-        if (state == VoicePipelineState.SPEAKING_TTS) return false
+        if (state == VoicePipelineState.SPEAKING_TTS || activeTtsUtterances > 0) return false
         if (now < cooldownUntilMs) return false
         if (state == VoicePipelineState.ECHO_GUARD_COOLDOWN) {
             refreshListeningState()
         }
         return state == VoicePipelineState.LISTENING_USER
+    }
+
+    /**
+     * Segunda barrera anti-autoeco: si justo después de finalizar una locución TTS (< 2.2 s)
+     * el micrófono devuelve un fragmento que coincide con la propia frase pronunciada por la app
+     * (p. ej. "mi respuesta es caballo a ce seis" o "caballo ce seis"), se descarta con seguridad.
+     */
+    fun isAcousticSelfEcho(heardText: String): Boolean {
+        if (lastSpokenNormalizedTokens.isEmpty()) return false
+        val elapsed = nowMsProvider() - lastTtsFinishedMs
+        if (elapsed < 0L || elapsed > selfEchoTextWindowMs) return false
+        val heardTokens = tokenizeForEcho(heardText)
+        if (heardTokens.isEmpty()) return false
+        val overlap = heardTokens.count { it in lastSpokenNormalizedTokens }
+        val ratio = overlap.toDouble() / heardTokens.size.toDouble()
+        val isEcho = (heardTokens.size >= 2 && ratio >= 0.70) ||
+            (heardTokens.size == 1 && heardTokens.first().length >= 5 && overlap == 1 && elapsed < 1000L)
+        if (isEcho) {
+            selfEchoBlockedCount++
+        }
+        return isEcho
     }
 
     fun remainingEchoGuardDelayMs(): Long {
@@ -79,7 +131,7 @@ class HalfDuplexVoiceCoordinator(
     }
 
     private fun refreshListeningState() {
-        if (state == VoicePipelineState.SPEAKING_TTS) return
+        if (state == VoicePipelineState.SPEAKING_TTS || activeTtsUtterances > 0) return
         val now = nowMsProvider()
         if (now < cooldownUntilMs) {
             state = VoicePipelineState.ECHO_GUARD_COOLDOWN
@@ -90,5 +142,18 @@ class HalfDuplexVoiceCoordinator(
         } else {
             VoicePipelineState.IDLE
         }
+    }
+
+    private fun tokenizeForEcho(raw: String): Set<String> {
+        val norm = Normalizer.normalize(raw.lowercase(Locale.ROOT), Normalizer.Form.NFD)
+            .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
+            .replace(Regex("[^a-z0-9\\s]"), " ")
+            .trim()
+        if (norm.isBlank()) return emptySet()
+        return norm.split(Regex("\\s+")).filter { it.isNotBlank() && it !in ECHO_STOP_WORDS }.toSet()
+    }
+
+    companion object {
+        private val ECHO_STOP_WORDS = setOf("a", "al", "la", "el", "en", "de", "es", "mi", "tu", "has")
     }
 }

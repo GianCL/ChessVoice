@@ -10,15 +10,15 @@ import android.os.Looper
 import android.speech.RecognitionListener as AndroidRecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
-import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
 import androidx.core.content.ContextCompat
 import com.chessvoice.app.core.resources.AppResourceManager
 import com.chessvoice.app.core.resources.ManagedSubsystemController
 import com.chessvoice.app.core.resources.ManagedSubsystemId
 import com.chessvoice.app.core.resources.ResourceLifecycleState
 import com.chessvoice.core.chess.ChessBoard
+import com.chessvoice.core.voice.AsrHypothesis
 import com.chessvoice.core.voice.HalfDuplexVoiceCoordinator
+import com.chessvoice.core.voice.ReinaVoiceReadinessSpec
 import com.chessvoice.core.voice.SpanishChessGrammar
 import com.chessvoice.core.voice.VoiceInputMode
 import com.chessvoice.core.voice.VoicePipelineState
@@ -34,6 +34,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.floatOrNull
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.vosk.Model
@@ -42,12 +44,10 @@ import org.vosk.android.RecognitionListener as VoskRecognitionListener
 import org.vosk.android.SpeechService
 import java.io.File
 import java.io.FileOutputStream
-import java.util.Locale
-import java.util.UUID
 
 enum class AsrBackendStatus(val displayLabel: String) {
     INITIALIZING("Preparando voz sin conexión…"),
-    VOSK_OFFLINE("Vosk sin conexión (español)"),
+    VOSK_OFFLINE("Vosk sin conexión (gramática dinámica ES)"),
     ANDROID_FALLBACK("Reconocimiento del sistema (respaldo)"),
     UNAVAILABLE("Voz no disponible (usa el tablero táctil)")
 }
@@ -61,21 +61,25 @@ data class VoiceBridgeState(
     val lastFinalTranscript: String = "",
     val ttsReady: Boolean = false,
     val ttsOfflineAvailable: Boolean = false,
+    val ttsBackendLabel: String = "TTS local Android · Reina lista",
     val availableSpanishVoices: List<String> = emptyList(),
-    val micPermissionGranted: Boolean = false
+    val micPermissionGranted: Boolean = false,
+    val selfEchoBlockedCount: Int = 0
 )
 
 /**
- * Puente completo de voz en español para Android:
- * - Prioriza Vosk 100 % offline con gramática dinámica de jugadas legales.
- * - Respaldo automático con Android SpeechRecognizer (preferencia offline).
- * - Síntesis de voz (TTS) en español con velocidad/tono/voz configurables.
- * - Coordinación Half-Duplex anti-eco mediante HalfDuplexVoiceCoordinator.
+ * Puente avanzado de voz en español para Android (AUT-CHESSVOICE-12):
+ * - Prioriza Vosk 100 % offline con gramática legal dinámica por posición y `setMaxAlternatives(5)` N-best.
+ * - Respaldo automático con Android SpeechRecognizer (N-best + prioridad offline).
+ * - Síntesis desacoplada mediante [ReinaReadyVoiceSynthesizer] (Android TTS activo con prioridad es-419,
+ *   listo para Supertonic 3 / Sarah «Reina» opcional, con cola `QUEUE_ADD` para confirmación dual).
+ * - Doble protección anti-autoeco: máquina de estados Half-Duplex (`450 ms` cooldown) + filtro textual
+ *   acústico (`isAcousticSelfEcho`) para evitar que el micrófono interprete la propia voz de la app.
  */
 class AndroidVoiceBridge(
     context: Context,
     private val resourceManager: AppResourceManager? = null,
-    private val onUtteranceRecognized: (String) -> Unit
+    private val onHypothesesRecognized: (List<AsrHypothesis>) -> Unit
 ) : ManagedSubsystemController {
 
     override val id: ManagedSubsystemId = ManagedSubsystemId.VOSK_ASR
@@ -84,7 +88,7 @@ class AndroidVoiceBridge(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val json = Json { ignoreUnknownKeys = true }
 
-    private val coordinator = HalfDuplexVoiceCoordinator(echoGuardMs = 380L)
+    private val coordinator = HalfDuplexVoiceCoordinator(echoGuardMs = 450L)
 
     private val _state = MutableStateFlow(
         VoiceBridgeState(
@@ -96,14 +100,12 @@ class AndroidVoiceBridge(
     private var voskModel: Model? = null
     private var voskSpeechService: SpeechService? = null
     private var androidRecognizer: SpeechRecognizer? = null
-    private var tts: TextToSpeech? = null
+
+    val synthesizer: ReinaReadyVoiceSynthesizer
 
     private var currentGrammarJson: String? = null
     private var currentUserTurnActive: Boolean = false
     private var ttsEnabled: Boolean = true
-    private var ttsRate: Float = 1.0f
-    private var ttsPitch: Float = 1.0f
-    private var preferredVoiceName: String? = null
     private var echoGuardJob: Job? = null
     private var voskInitJob: Job? = null
     private var lastFinalText: String = ""
@@ -113,9 +115,20 @@ class AndroidVoiceBridge(
     init {
         resourceManager?.registerSubsystem(this)
         coordinator.setInputMode(VoiceInputMode.MANUAL_PUSH_TO_TALK)
-        initTts()
-        // Diferir ligeramente la carga de Vosk (250 ms) para no competir con el primer frame de la UI
-        initVoskOfflineAsync(initialDelayMs = 250L)
+        val androidTts = AndroidSystemTtsSynthesizer(appContext) { ready, offline, voices ->
+            if (isDestroyed) return@AndroidSystemTtsSynthesizer
+            if (ready) {
+                resourceManager?.reportState(ManagedSubsystemId.ANDROID_TTS, ResourceLifecycleState.READY_IDLE)
+            }
+            _state.value = _state.value.copy(
+                ttsReady = ready,
+                ttsOfflineAvailable = offline,
+                ttsBackendLabel = synthesizer.displayName,
+                availableSpanishVoices = voices
+            )
+        }
+        synthesizer = ReinaReadyVoiceSynthesizer(fallbackSynthesizer = androidTts)
+        initVoskOfflineAsync(initialDelayMs = 1200L)
     }
 
     override fun cancelActiveWork() {
@@ -135,10 +148,6 @@ class AndroidVoiceBridge(
         }
     }
 
-    /**
-     * Libera el modelo nativo Vosk (~100 MiB) únicamente ante presión crítica de memoria
-     * cuando no se está usando escucha activa; se recarga transparentemente al volver a voz.
-     */
     fun releaseModelUnderMemoryPressure() {
         mainHandler.post {
             if (isDestroyed) return@post
@@ -175,14 +184,12 @@ class AndroidVoiceBridge(
         voiceName: String?
     ) {
         ttsEnabled = enabled
-        ttsRate = speechRate.coerceIn(0.6f, 1.6f)
-        ttsPitch = pitch.coerceIn(0.75f, 1.3f)
-        preferredVoiceName = voiceName
-        tts?.let { engine ->
-            engine.setSpeechRate(ttsRate)
-            engine.setPitch(ttsPitch)
-            applyPreferredSpanishVoice(engine)
-        }
+        synthesizer.configure(
+            speechRate = speechRate,
+            pitch = pitch,
+            preferredVoiceName = voiceName,
+            preferredLocaleTag = ReinaVoiceReadinessSpec.PREFERRED_LOCALE_TAG
+        )
     }
 
     fun setInputMode(mode: VoiceInputMode) {
@@ -198,16 +205,33 @@ class AndroidVoiceBridge(
         }
     }
 
-    fun updatePositionContext(board: ChessBoard, isUserTurn: Boolean) {
+    fun updatePositionContext(
+        board: ChessBoard,
+        isUserTurn: Boolean,
+        includeConfirmationPhrases: Boolean = false
+    ) {
         currentUserTurnActive = isUserTurn
-        currentGrammarJson = SpanishChessGrammar.buildVoskGrammarJson(board)
+        currentGrammarJson = SpanishChessGrammar.buildVoskGrammarJson(
+            board = board,
+            includeConfirmationPhrases = includeConfirmationPhrases
+        )
         coordinator.updateTurnState(isUserTurn)
         _state.value = _state.value.copy(pipelineState = coordinator.state)
 
         if (!isUserTurn) {
             stopListeningInternal()
         } else if (coordinator.inputMode == VoiceInputMode.AUTO_ON_USER_TURN) {
-            // Reinicia el reconocedor Vosk con la nueva gramática legal del turno actual
+            restartVoskIfActiveOrSync()
+        }
+    }
+
+    fun updateConfirmationOnlyContext(active: Boolean) {
+        if (!active) return
+        currentUserTurnActive = true
+        currentGrammarJson = SpanishChessGrammar.buildConfirmationGrammarJson()
+        coordinator.updateTurnState(true)
+        _state.value = _state.value.copy(pipelineState = coordinator.state)
+        if (coordinator.inputMode == VoiceInputMode.AUTO_ON_USER_TURN) {
             restartVoskIfActiveOrSync()
         }
     }
@@ -242,17 +266,16 @@ class AndroidVoiceBridge(
 
         val allowed = coordinator.onManualListenRequested()
         if (!allowed) {
-            // Si está hablando TTS, interrumpimos TTS de forma limpia y abrimos escucha tras una breve guarda anti-eco
             if (coordinator.state == VoicePipelineState.SPEAKING_TTS) {
-                tts?.stop()
+                synthesizer.stop()
                 echoGuardJob?.cancel()
-                coordinator.onManualInterruptTts(shortEchoGuardMs = 180L)
+                coordinator.onManualInterruptTts(shortEchoGuardMs = 200L)
                 _state.value = _state.value.copy(
                     pipelineState = coordinator.state,
                     partialTranscript = ""
                 )
                 echoGuardJob = scope.launch {
-                    delay(190L)
+                    delay(210L)
                     if (isDestroyed) return@launch
                     if (coordinator.onManualListenRequested()) {
                         _state.value = _state.value.copy(pipelineState = coordinator.state)
@@ -280,20 +303,40 @@ class AndroidVoiceBridge(
         )
     }
 
-    fun speak(text: String, forceEvenIfDisabled: Boolean = false) {
+    /**
+     * Emite una locución suspendiendo el micrófono durante toda su duración más cooldown anti-eco.
+     * Si `queueAdd = true`, encadena la frase tras la anterior sin cortarla (p. ej. confirmación
+     * de jugada del usuario seguida inmediatamente por la respuesta del rival).
+     */
+    fun speak(
+        text: String,
+        forceEvenIfDisabled: Boolean = false,
+        queueAdd: Boolean = false
+    ) {
         if (text.isBlank()) return
         if (!ttsEnabled && !forceEvenIfDisabled) return
-        val engine = tts ?: return
-        if (!_state.value.ttsReady) return
+        if (!synthesizer.isReady) return
 
         stopListeningInternal()
         echoGuardJob?.cancel()
-        coordinator.onTtsSpeechStarted()
+        coordinator.onTtsSpeechStarted(spokenText = text, queuedAdditional = queueAdd)
         _state.value = _state.value.copy(pipelineState = coordinator.state)
 
-        val utteranceId = "cv_${UUID.randomUUID()}"
-        val params = Bundle()
-        engine.speak(text, TextToSpeech.QUEUE_FLUSH, params, utteranceId)
+        val accepted = synthesizer.speak(
+            text = text,
+            flushQueue = !queueAdd,
+            onUtteranceStarted = {
+                if (isDestroyed) return@speak
+                stopListeningInternal()
+                _state.value = _state.value.copy(pipelineState = coordinator.state)
+            },
+            onUtteranceFinished = {
+                onTtsFinishedInternal()
+            }
+        )
+        if (!accepted) {
+            onTtsFinishedInternal()
+        }
     }
 
     fun destroy() {
@@ -304,91 +347,8 @@ class AndroidVoiceBridge(
         androidRecognizer = null
         runCatching { voskModel?.close() }
         voskModel = null
-        runCatching {
-            tts?.stop()
-            tts?.shutdown()
-        }
-        tts = null
+        runCatching { synthesizer.shutdown() }
         scope.cancel()
-    }
-
-    private fun initTts() {
-        tts = TextToSpeech(appContext) { status ->
-            if (isDestroyed) return@TextToSpeech
-            if (status == TextToSpeech.SUCCESS) {
-                val engine = tts ?: return@TextToSpeech
-                val esEs = Locale.forLanguageTag("es-ES")
-                val es = Locale.forLanguageTag("es")
-                val res = engine.setLanguage(esEs)
-                if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
-                    engine.setLanguage(es)
-                }
-                engine.setSpeechRate(ttsRate)
-                engine.setPitch(ttsPitch)
-
-                val allSpanishVoices = runCatching {
-                    engine.voices
-                        ?.filter { it.locale?.language?.equals("es", ignoreCase = true) == true }
-                        ?.sortedWith(compareBy<android.speech.tts.Voice> { it.isNetworkConnectionRequired }.thenBy { it.name })
-                        .orEmpty()
-                }.getOrDefault(emptyList())
-
-                val offlineVoice = allSpanishVoices.firstOrNull { !it.isNetworkConnectionRequired }
-                if (preferredVoiceName == null && offlineVoice != null) {
-                    runCatching { engine.voice = offlineVoice }
-                }
-                val spanishVoices = allSpanishVoices.map { it.name }
-
-                applyPreferredSpanishVoice(engine)
-
-                engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                    override fun onStart(utteranceId: String?) {
-                        mainHandler.post {
-                            if (isDestroyed) return@post
-                            coordinator.onTtsSpeechStarted()
-                            stopListeningInternal()
-                            _state.value = _state.value.copy(pipelineState = coordinator.state)
-                        }
-                    }
-
-                    override fun onDone(utteranceId: String?) {
-                        onTtsFinishedInternal()
-                    }
-
-                    @Deprecated("Deprecated in Java")
-                    override fun onError(utteranceId: String?) {
-                        onTtsFinishedInternal()
-                    }
-
-                    override fun onError(utteranceId: String?, errorCode: Int) {
-                        onTtsFinishedInternal()
-                    }
-                })
-
-                mainHandler.post {
-                    resourceManager?.reportState(ManagedSubsystemId.ANDROID_TTS, ResourceLifecycleState.READY_IDLE)
-                    _state.value = _state.value.copy(
-                        ttsReady = true,
-                        ttsOfflineAvailable = offlineVoice != null,
-                        availableSpanishVoices = spanishVoices
-                    )
-                }
-            } else {
-                mainHandler.post {
-                    _state.value = _state.value.copy(ttsReady = false)
-                }
-            }
-        }
-    }
-
-    private fun applyPreferredSpanishVoice(engine: TextToSpeech) {
-        val target = preferredVoiceName ?: return
-        runCatching {
-            val match = engine.voices?.firstOrNull { it.name == target }
-            if (match != null) {
-                engine.voice = match
-            }
-        }
     }
 
     private fun onTtsFinishedInternal() {
@@ -396,9 +356,13 @@ class AndroidVoiceBridge(
             if (isDestroyed) return@post
             coordinator.onTtsSpeechFinished()
             _state.value = _state.value.copy(pipelineState = coordinator.state)
+            if (coordinator.state == VoicePipelineState.SPEAKING_TTS) {
+                // Todavía quedan frases encadenadas en la cola TTS (confirmación dual)
+                return@post
+            }
             echoGuardJob?.cancel()
             echoGuardJob = scope.launch {
-                val delayMs = coordinator.remainingEchoGuardDelayMs().coerceAtLeast(120L)
+                val delayMs = coordinator.remainingEchoGuardDelayMs().coerceAtLeast(150L)
                 delay(delayMs)
                 if (isDestroyed) return@launch
                 coordinator.onEchoGuardTimerElapsed()
@@ -429,7 +393,7 @@ class AndroidVoiceBridge(
                 resourceManager?.reportState(ManagedSubsystemId.VOSK_ASR, ResourceLifecycleState.READY_IDLE)
                 _state.value = _state.value.copy(
                     asrStatus = AsrBackendStatus.VOSK_OFFLINE,
-                    statusDetail = "Reconocimiento de voz 100 % sin conexión listo."
+                    statusDetail = "Reconocimiento de voz 100 % sin conexión listo (gramática dinámica + N-best)."
                 )
                 syncListeningWithCoordinator()
             } else if (SpeechRecognizer.isRecognitionAvailable(appContext)) {
@@ -519,6 +483,9 @@ class AndroidVoiceBridge(
             } else {
                 Recognizer(model, 16000.0f)
             }
+            // AUT-CHESSVOICE-12: habilitar lista N-best de 5 alternativas con confianza
+            runCatching { recognizer.setMaxAlternatives(5) }
+
             val service = SpeechService(recognizer, 16000.0f)
             voskSpeechService = service
             service.startListening(object : VoskRecognitionListener {
@@ -534,11 +501,11 @@ class AndroidVoiceBridge(
                 }
 
                 override fun onResult(hypothesis: String?) {
-                    handleFinalVoskHypothesis(extractJsonField(hypothesis, "text"))
+                    handleFinalHypotheses(parseVoskHypotheses(hypothesis))
                 }
 
                 override fun onFinalResult(hypothesis: String?) {
-                    handleFinalVoskHypothesis(extractJsonField(hypothesis, "text"))
+                    handleFinalHypotheses(parseVoskHypotheses(hypothesis))
                 }
 
                 override fun onError(exception: Exception?) {
@@ -575,29 +542,37 @@ class AndroidVoiceBridge(
         }
     }
 
-    private fun handleFinalVoskHypothesis(text: String) {
-        val cleaned = text.trim()
-        if (cleaned.isBlank() || cleaned == "[unk]") return
+    private fun handleFinalHypotheses(hypotheses: List<AsrHypothesis>) {
+        val valid = hypotheses.filter { it.text.isNotBlank() && it.text != "[unk]" }
+        if (valid.isEmpty()) return
+        val topText = valid.first().text.trim()
         mainHandler.post {
             if (isDestroyed) return@post
             if (!coordinator.shouldAcceptAsrHypothesis()) return@post
-            val now = System.currentTimeMillis()
-            // Evitar reconocimientos duplicados accidentales en < 1.5 s
-            if (cleaned.equals(lastFinalText, ignoreCase = true) && (now - lastFinalTimestampMs) < 1500L) {
+            // Segunda barrera anti-autoeco: descartar si coincide con la voz recién emitida por la app
+            if (coordinator.isAcousticSelfEcho(topText)) {
+                _state.value = _state.value.copy(
+                    partialTranscript = "",
+                    selfEchoBlockedCount = coordinator.selfEchoBlockedCount
+                )
                 return@post
             }
-            lastFinalText = cleaned
+            val now = System.currentTimeMillis()
+            if (topText.equals(lastFinalText, ignoreCase = true) && (now - lastFinalTimestampMs) < 1500L) {
+                return@post
+            }
+            lastFinalText = topText
             lastFinalTimestampMs = now
             _state.value = _state.value.copy(
                 partialTranscript = "",
-                lastFinalTranscript = cleaned
+                lastFinalTranscript = topText
             )
             if (coordinator.inputMode == VoiceInputMode.MANUAL_PUSH_TO_TALK) {
                 coordinator.onManualListenStopped()
                 stopListeningInternal()
                 _state.value = _state.value.copy(pipelineState = coordinator.state)
             }
-            onUtteranceRecognized(cleaned)
+            onHypothesesRecognized(valid)
         }
     }
 
@@ -626,18 +601,28 @@ class AndroidVoiceBridge(
                     }
 
                     override fun onResults(results: Bundle?) {
-                        val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                            ?.firstOrNull().orEmpty().trim()
+                        val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
+                        val scores = results?.getFloatArray(SpeechRecognizer.CONFIDENCE_SCORES)
+                        val hyps = list.mapIndexedNotNull { idx, raw ->
+                            val clean = raw.trim()
+                            if (clean.isBlank()) null
+                            else {
+                                val conf = scores?.getOrNull(idx)?.takeIf { it >= 0f } ?: (1.0f - idx * 0.12f).coerceAtLeast(0.1f)
+                                AsrHypothesis(clean, conf)
+                            }
+                        }
                         if (coordinator.inputMode == VoiceInputMode.MANUAL_PUSH_TO_TALK) {
                             coordinator.onManualListenStopped()
                             _state.value = _state.value.copy(pipelineState = coordinator.state)
                         }
-                        if (text.isNotBlank() && coordinator.shouldAcceptAsrHypothesis()) {
+                        if (hyps.isNotEmpty() && coordinator.shouldAcceptAsrHypothesis() &&
+                            !coordinator.isAcousticSelfEcho(hyps.first().text)
+                        ) {
                             _state.value = _state.value.copy(
                                 partialTranscript = "",
-                                lastFinalTranscript = text
+                                lastFinalTranscript = hyps.first().text
                             )
-                            onUtteranceRecognized(text)
+                            onHypothesesRecognized(hyps)
                         } else if (coordinator.inputMode == VoiceInputMode.AUTO_ON_USER_TURN &&
                             coordinator.state == VoicePipelineState.LISTENING_USER
                         ) {
@@ -663,7 +648,8 @@ class AndroidVoiceBridge(
                 })
                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-ES")
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-419")
+                    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
                     putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                     putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
                 }
@@ -681,6 +667,42 @@ class AndroidVoiceBridge(
         mainHandler.post {
             runCatching { androidRecognizer?.cancel() }
         }
+    }
+
+    /**
+     * Extrae hipótesis N-best de Vosk (`alternatives: [{confidence, text}]`) o fallback a `text`.
+     * Normaliza las puntuaciones log/lineales de Vosk a un rango relativo [0..1] para comparar empates.
+     */
+    private fun parseVoskHypotheses(raw: String?): List<AsrHypothesis> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return runCatching {
+            val root = json.parseToJsonElement(raw).jsonObject
+            val alts = root["alternatives"]?.jsonArray
+            if (alts != null && alts.isNotEmpty()) {
+                val parsed = alts.mapNotNull { elem ->
+                    val obj = elem.jsonObject
+                    val text = obj["text"]?.jsonPrimitive?.content?.trim().orEmpty()
+                    val conf = obj["confidence"]?.jsonPrimitive?.floatOrNull ?: 0f
+                    if (text.isBlank()) null else text to conf
+                }
+                if (parsed.isEmpty()) return emptyList()
+                val maxConf = parsed.maxOf { it.second }
+                val minConf = parsed.minOf { it.second }
+                val span = (maxConf - minConf).takeIf { it > 1e-4f } ?: 1f
+                parsed.mapIndexed { idx, (t, rawC) ->
+                    val norm = if (rawC in 0f..1f && maxConf <= 1f) {
+                        rawC
+                    } else {
+                        // Vosk suele devolver log-likelihoods o escalas > 1; normalizamos relativo a top-1
+                        (1.0f - ((maxConf - rawC) / span) * 0.55f - idx * 0.04f).coerceIn(0.1f, 1.0f)
+                    }
+                    AsrHypothesis(t, norm)
+                }
+            } else {
+                val text = root["text"]?.jsonPrimitive?.content?.trim().orEmpty()
+                if (text.isBlank()) emptyList() else listOf(AsrHypothesis(text, 1.0f))
+            }
+        }.getOrDefault(emptyList())
     }
 
     private fun extractJsonField(raw: String?, field: String): String {

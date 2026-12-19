@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -141,28 +142,57 @@ fun MatchSetupScreen(
                 }
             }
 
-            // Modalidad: Tablero digital vs Tablero físico
-            LichessSectionHeader(title = "Modalidad")
+            // Modalidades independientes: Tablero digital, Tablero físico y A ciegas
+            LichessSectionHeader(title = "Modalidad de entrenamiento")
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 SetupTile(
-                    title = "Tablero digital",
-                    subtitle = "Toque, arrastre y voz",
+                    title = "Digital",
+                    subtitle = "Tablero y voz",
                     icon = Icons.Default.GridOn,
-                    selected = !config.physicalBoardMode,
+                    selected = !config.physicalBoardMode && !config.blindfoldMode,
                     accent = ChessVoiceColors.AccentBlue,
-                    onClick = { onUpdateConfig { it.copy(physicalBoardMode = false) } },
+                    onClick = {
+                        onUpdateConfig {
+                            it.copy(physicalBoardMode = false, blindfoldMode = false)
+                        }
+                    },
                     modifier = Modifier.weight(1f)
                 )
                 SetupTile(
-                    title = "Tablero físico",
-                    subtitle = "Manos libres por voz",
+                    title = "Físico",
+                    subtitle = "Manos libres",
                     icon = Icons.Default.GraphicEq,
-                    selected = config.physicalBoardMode,
+                    selected = config.physicalBoardMode && !config.blindfoldMode,
                     accent = ChessVoiceColors.AccentEmerald,
-                    onClick = { onUpdateConfig { it.copy(physicalBoardMode = true, continuousVoiceEnabled = true) } },
+                    onClick = {
+                        onUpdateConfig {
+                            it.copy(
+                                physicalBoardMode = true,
+                                blindfoldMode = false,
+                                continuousVoiceEnabled = true
+                            )
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                SetupTile(
+                    title = "A ciegas",
+                    subtitle = "Sin tablero",
+                    icon = Icons.Default.VisibilityOff,
+                    selected = config.blindfoldMode,
+                    accent = ChessVoiceColors.AccentGold,
+                    onClick = {
+                        onUpdateConfig {
+                            it.copy(
+                                physicalBoardMode = false,
+                                blindfoldMode = true,
+                                continuousVoiceEnabled = true
+                            )
+                        }
+                    },
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -354,7 +384,11 @@ fun MatchSetupScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald)
             ) {
                 Text(
-                    text = if (config.physicalBoardMode) "Iniciar con tablero físico" else "Iniciar partida",
+                    text = when {
+                        config.blindfoldMode -> "Iniciar partida a ciegas"
+                        config.physicalBoardMode -> "Iniciar con tablero físico"
+                        else -> "Iniciar partida"
+                    },
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
