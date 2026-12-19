@@ -113,10 +113,15 @@ object SpanishChessGrammar {
         phrases.addAll(
             listOf(
                 "peón", "caballo", "alfil", "torre", "dama", "reina", "rey",
-                "a", "en", "por", "captura", "come", "toma", "mueve", "mover", "el", "la",
+                "a", "en", "por", "equis", "x", "con", "captura", "come", "toma", "mata", "mueve", "mover", "el", "la",
                 "corona", "coronar", "coronación", "promociona", "promocionar",
-                "enroque corto", "enroque largo", "enrocar corto", "enrocar largo",
+                "enroque", "enrocar", "enroque corto", "enroque largo", "enrocar corto", "enrocar largo",
                 "enroque pequeño", "enroque grande", "al paso", "captura al paso",
+                // Expresiones naturales pieza-por-pieza y orden invertido (AUT-12G)
+                "peón por peón", "peón come peón", "peón captura peón",
+                "caballo por peón", "caballo come peón", "alfil captura caballo", "alfil por caballo",
+                "dama por torre", "dama captura torre", "torre por torre", "torre por peón",
+                "come la torre con el alfil", "come el peón con el caballo", "peón por peón en de cinco",
                 // Frases naturales frecuentes SIN preposición "a" (AUT-CHESSVOICE-12D Sección 2)
                 "peón e cuatro", "peón de cuatro", "peón de cinco", "peón e cinco",
                 "peón hache tres", "peón hache cuatro", "peón ce tres", "peón ce cuatro",
@@ -170,6 +175,20 @@ object SpanishChessGrammar {
             phrases.add("a ce $rankWord")
             phrases.add("ese $rankWord")
             phrases.add("jota $rankWord")
+        }
+        // Notación algebraica abreviada de captura de peón (14 pares adyacentes × 4 verbos, FST compacto estático)
+        val capVerbs = listOf("por", "equis", "come", "captura")
+        for (f in 0..6) {
+            val leftVars = listOf(FILE_WORDS[f]) + if (f == 1) listOf("ve") else emptyList()
+            val rightVars = listOf(FILE_WORDS[f + 1]) + if (f + 1 == 1) listOf("ve") else emptyList()
+            for (v in capVerbs) {
+                for (l in leftVars) {
+                    phrases.add("$l $v ${FILE_WORDS[f + 1]}")
+                }
+                for (r in rightVars) {
+                    phrases.add("$r $v ${FILE_WORDS[f]}")
+                }
+            }
         }
         phrases.add("[unk]")
         val escaped = phrases.joinToString(separator = ",") { p ->
@@ -574,7 +593,7 @@ object SpanishChessVoiceParser {
         "casilla", "columna", "fila", "pieza", "larga", "grande", "corta", "chica", "mi", "su"
     )
 
-    private val CAPTURE_CUES = setOf("captura", "capturar", "capturo", "come", "comer", "como", "toma", "tomar", "mata", "por")
+    private val CAPTURE_CUES = setOf("captura", "capturar", "capturo", "come", "comer", "como", "toma", "tomar", "tomo", "mata", "matar", "mato", "por", "equis", "x")
 
     /**
      * Entrada N-best oficial de AUT-CHESSVOICE-12D:
@@ -947,7 +966,20 @@ object SpanishChessVoiceParser {
             checkPhoneticConfusionSpecialCases(board, rawSpokenText, norm)?.let { return it }
         }
 
-        // 4. Atajo directo SAN / UCI compacto ("Cf3", "e4", "h3", "e2e4")
+        // Pre-fusionar variantes de 2 palabras de "hache": "a che" / "ah che" -> "hache"
+        val normalizedMerged = mergeMultiWordLetters(norm)
+
+        // 3b. Resolutor inteligente de lenguaje natural ajedrecístico y notación algebraica abreviada
+        //     ("e por de cinco", "e equis de cinco", "peón por peón", "come la torre con el alfil", "enroque")
+        NaturalChessIntentResolver.tryResolve(
+            board = board,
+            rawSpoken = rawSpokenText,
+            normMerged = normalizedMerged,
+            moveNumber = moveNumber,
+            allowPhoneticPrompts = allowPhoneticPrompts
+        )?.let { return it }
+
+        // 4. Atajo directo SAN / UCI compacto ("Cf3", "e4", "h3", "e2e4", "exd5")
         val rawTrim = rawSpokenText.trim()
         if (!rawTrim.contains(' ')) {
             val uciMatch = board.legalMoves().firstOrNull { it.toUci().equals(rawTrim, ignoreCase = true) }
@@ -956,8 +988,6 @@ object SpanishChessVoiceParser {
             if (sanDirect !is MoveResolution.Invalid) return VoiceUtteranceOutcome.MoveAttempt(sanDirect)
         }
 
-        // Pre-fusionar variantes de 2 palabras de "hache": "a che" / "ah che" -> "hache"
-        val normalizedMerged = mergeMultiWordLetters(norm)
         val tokens = expandSquareTokens(normalizedMerged.split(Regex("\\s+")).filter { it.isNotBlank() })
         if (tokens.isEmpty()) return VoiceUtteranceOutcome.Unrecognized
 
@@ -1623,19 +1653,52 @@ object ChessMoveSpeechFormatter {
     }
 
     fun formatAmbiguityQuestion(board: ChessBoard, candidates: List<Move>): String {
-        if (candidates.isEmpty()) return "Jugada ambigua. Repite indicando la casilla de origen."
-        val isPromotionAmbiguity = candidates.all {
-            it.from == candidates.first().from && it.to == candidates.first().to && it.promotion != null
+        if (candidates.isEmpty()) return "Repite."
+        val distinct = candidates.distinct()
+        if (distinct.size == 1) {
+            return ChessMoveSpeechFormatter.formatConfirmationQuestion(board, distinct.first())
+        }
+        // 1) Enroque corto vs largo
+        val allCastles = distinct.all { it.isCastleKingSide || it.isCastleQueenSide }
+        if (allCastles) {
+            return "¿Corto o largo?"
+        }
+        // 2) Ambigüedad únicamente de pieza de coronación
+        val isPromotionAmbiguity = distinct.all {
+            it.from == distinct.first().from && it.to == distinct.first().to && it.promotion != null
         }
         if (isPromotionAmbiguity) {
-            val dest = SpanishChessGrammar.squarePhrase(candidates.first().to)
-            return "Coronación en $dest. ¿A qué pieza deseas coronar: dama, torre, alfil o caballo?"
+            return "¿Coronar dama, torre, alfil o caballo?"
         }
-        val pieceName = board.pieceAt(candidates.first().from)?.let { spanishPieceName(it.type) } ?: "Pieza"
-        val origins = candidates.take(3).joinToString(" o ") { move ->
-            "$pieceName de ${SpanishChessGrammar.squarePhrase(move.from)}"
+        // 3) Si hay distintos destinos ("peón por peón" -> exd5 vs cxd5 vs dxe5): preguntar solo la casilla o captura mínima
+        val uniqueDestinations = distinct.map { it.to }.distinct()
+        val uniquePieces = distinct.mapNotNull { board.pieceAt(it.from)?.type }.distinct()
+        if (uniqueDestinations.size > 1 && uniquePieces.size == 1) {
+            val labels = distinct.take(3).map { m ->
+                val sameDestCount = distinct.count { it.to == m.to }
+                if (sameDestCount > 1) {
+                    val f = SpanishChessGrammar.fileWord(m.from.file)
+                    val d = SpanishChessGrammar.squarePhrase(m.to)
+                    "$f por $d"
+                } else {
+                    SpanishChessGrammar.squarePhrase(m.to)
+                }
+            }.distinct()
+            return "¿${labels.joinToString(" o ")}?"
         }
-        return "Jugada ambigua. ¿$origins?"
+        // 4) Mismo destino y misma pieza -> preguntar solo la columna/casilla de origen
+        if (uniqueDestinations.size == 1 && uniquePieces.size == 1) {
+            val uniqueFromFiles = distinct.map { it.from.file }.distinct()
+            val origins = if (uniqueFromFiles.size == distinct.size) {
+                distinct.take(3).map { SpanishChessGrammar.fileWord(it.from.file) }
+            } else {
+                distinct.take(3).map { SpanishChessGrammar.squarePhrase(it.from) }
+            }
+            return "¿De ${origins.joinToString(" o ")}?"
+        }
+        // 5) Diferentes piezas atacantes/capturas -> mencionar la frase natural más corta de cada opción
+        val shortPhrases = distinct.take(3).map { formatNaturalMovePhrase(board, it) }.distinct()
+        return "¿${shortPhrases.joinToString(" o ")}?"
     }
 
     fun formatDisambiguationChipLabel(board: ChessBoard, move: Move): String {

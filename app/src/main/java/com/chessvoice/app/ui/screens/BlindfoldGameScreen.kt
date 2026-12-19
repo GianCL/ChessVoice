@@ -72,6 +72,7 @@ import com.chessvoice.core.chess.Move
 import com.chessvoice.core.data.AppPreferences
 import com.chessvoice.core.voice.ChessMoveSpeechFormatter
 import com.chessvoice.core.voice.VoiceInputMode
+import com.chessvoice.core.voice.VoiceRuntimeDiagnostics
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -93,6 +94,7 @@ fun BlindfoldGameScreen(
     onToggleBackgroundContinuity: (Boolean) -> Unit,
     isBatteryUnrestricted: Boolean,
     oemBatteryGuidance: String,
+    runtimeDiagnosticsFlow: StateFlow<VoiceRuntimeDiagnostics>? = null,
     onOpenBatterySettings: () -> Unit,
     onMicClick: () -> Unit,
     onToggleContinuousVoice: () -> Unit,
@@ -499,6 +501,7 @@ fun BlindfoldGameScreen(
                 gameOver = gameState.isGameOver,
                 isBatteryUnrestricted = isBatteryUnrestricted,
                 oemBatteryGuidance = oemBatteryGuidance,
+                runtimeDiagnosticsFlow = runtimeDiagnosticsFlow,
                 onToggle = onToggleBackgroundContinuity,
                 onOpenBatterySettings = onOpenBatterySettings
             )

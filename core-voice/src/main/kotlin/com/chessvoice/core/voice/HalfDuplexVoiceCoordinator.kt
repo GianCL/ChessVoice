@@ -70,6 +70,33 @@ class HalfDuplexVoiceCoordinator(
         return state
     }
 
+    /**
+     * Recuperación de seguridad cuando un motor TTS OEM no emite `onDone`/`onError`
+     * (p. ej. con pantalla apagada o `QUEUE_FLUSH` descartando callbacks previos).
+     */
+    fun forceClearStuckTts(shortEchoGuardMs: Long = 220L): VoicePipelineState {
+        activeTtsUtterances = 0
+        val now = nowMsProvider()
+        lastTtsFinishedMs = now
+        cooldownUntilMs = if (shortEchoGuardMs > 0L) now + shortEchoGuardMs else 0L
+        state = if (cooldownUntilMs > now) VoicePipelineState.ECHO_GUARD_COOLDOWN else VoicePipelineState.IDLE
+        refreshListeningState()
+        return state
+    }
+
+    /**
+     * Limpia enfriamientos vencidos y fuerza el estado de escucha si corresponde al turno humano
+     * en modo continuo (p. ej. tras recuperación del servicio con pantalla apagada).
+     */
+    fun ensureListeningIfContinuousUserTurn(): VoicePipelineState {
+        if (activeTtsUtterances > 0 || state == VoicePipelineState.SPEAKING_TTS) return state
+        refreshListeningState()
+        return state
+    }
+
+    val isSpeakingTts: Boolean
+        get() = state == VoicePipelineState.SPEAKING_TTS || activeTtsUtterances > 0
+
     fun onManualListenRequested(): Boolean {
         if (state == VoicePipelineState.SPEAKING_TTS) return false
         if (nowMsProvider() < cooldownUntilMs) return false

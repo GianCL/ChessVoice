@@ -424,6 +424,7 @@ class ChessVoiceController(
 
     val voiceState: StateFlow<VoiceBridgeState> = voiceBridge.state
     val audioDiagnostics: StateFlow<AudioPipelineDiagnostics> = voiceBridge.audioDiagnostics
+    val voiceRuntimeDiagnostics: StateFlow<com.chessvoice.core.voice.VoiceRuntimeDiagnostics> = voiceBridge.runtimeDiagnostics
 
     private fun refreshLearnedProfileFlows() {
         val entries = pronunciationLearner.allEntries()
@@ -1409,23 +1410,44 @@ class ChessVoiceController(
             )
             return
         }
+        // AUT-12G: Si el usuario estaba en modo manual, activar escucha continua automáticamente
+        // porque con la pantalla apagada no se puede pulsar el botón de micrófono.
+        val switchedToContinuous = voiceBridge.state.value.inputMode != VoiceInputMode.AUTO_ON_USER_TURN
+        if (switchedToContinuous) {
+            voiceBridge.setInputMode(VoiceInputMode.AUTO_ON_USER_TURN)
+        }
         resourceManager.setBackgroundVoiceContinuityActive(true)
+        voiceBridge.setBackgroundContinuityActive(true)
         _gameState.value = _gameState.value.copy(
             backgroundContinuityActive = true,
-            feedbackBanner = "Continuidad en segundo plano activa. Puedes apagar la pantalla.",
+            feedbackBanner = if (switchedToContinuous) {
+                "Continuidad activa con escucha continua. Ya puedes apagar la pantalla."
+            } else {
+                "Continuidad en segundo plano activa. Ya puedes apagar la pantalla."
+            },
             isFeedbackError = false
         )
-        voiceBridge.ensureVoskReadyIfNeeded()
-        voiceBridge.ensureTtsReadyIfNeeded()
-        soundManager.ensurePreloadedAsync()
+        // Iniciar primero el ForegroundService (type=microphone) ANTES de abrir/recuperar AudioRecord
         val started = VoiceMatchForegroundService.start(appContext)
         if (!started) {
             onBackgroundServiceRejected()
+            return
         }
+        voiceBridge.ensureVoskReadyIfNeeded()
+        voiceBridge.ensureTtsReadyIfNeeded()
+        soundManager.ensurePreloadedAsync()
+        syncVoiceContextForCurrentScreen()
+    }
+
+    fun verifyBackgroundVoiceHealth(reason: String) {
+        if (!isBackgroundContinuityRunning()) return
+        if (_gameState.value.isGamePaused || !_gameState.value.isUserTurn) return
+        voiceBridge.verifyAndRecoverMicrophoneIfNeeded(reason)
     }
 
     fun stopBackgroundVoiceContinuity() {
         resourceManager.setBackgroundVoiceContinuityActive(false)
+        voiceBridge.setBackgroundContinuityActive(false)
         if (_gameState.value.backgroundContinuityActive) {
             _gameState.value = _gameState.value.copy(backgroundContinuityActive = false)
         }
@@ -1434,6 +1456,7 @@ class ChessVoiceController(
 
     fun onBackgroundServiceRejected() {
         resourceManager.setBackgroundVoiceContinuityActive(false)
+        voiceBridge.setBackgroundContinuityActive(false)
         _gameState.value = _gameState.value.copy(
             backgroundContinuityActive = false,
             feedbackBanner = "Android no permitió iniciar el servicio de voz en segundo plano.",
@@ -1473,6 +1496,7 @@ class ChessVoiceController(
             isFeedbackError = false
         )
         resourceManager.setBackgroundVoiceContinuityActive(false)
+        voiceBridge.setBackgroundContinuityActive(false)
         resourceManager.releaseAllHeavySubsystems(isBackground = true)
         VoiceMatchForegroundService.stop(appContext)
         flushPendingPersistenceSync()
@@ -1519,6 +1543,7 @@ class ChessVoiceController(
             backgroundContinuityActive = false
         )
         resourceManager.setBackgroundVoiceContinuityActive(false)
+        voiceBridge.setBackgroundContinuityActive(false)
         resourceManager.onAppBackgrounded()
         flushPendingPersistenceSync()
     }
@@ -2474,6 +2499,19 @@ class ChessVoiceController(
             learner = pronunciationLearner
         )
 
+        // 1b) Respuesta corta de desambiguación en Modo directo (AUT-12G):
+        //     Ej.: "¿Corto o largo?" -> "corto", "¿Dama, torre, alfil o caballo?" -> "dama",
+        //     "¿De e o ce?" -> "ce", "¿En de cinco o e cinco?" -> "de cinco".
+        if (st.ambiguousCandidates.size >= 2 && activePending == null) {
+            val narrowed = narrowAmbiguousCandidatesByShortReply(activeGame.currentBoard, st.ambiguousCandidates, rawText)
+            if (narrowed != null) {
+                recordVoiceStat(true)
+                _gameState.value = st.copy(ambiguousCandidates = emptyList(), pendingConfirmationPrompt = null)
+                applyUserMoveInGame(narrowed, spokenByVoice = true, confirmedByVoiceDialog = false)
+                return
+            }
+        }
+
         // Si la partida está en pausa, solo aceptar comandos de reanudación o consulta
         if (st.isGamePaused && outcome !is VoiceUtteranceOutcome.Command) {
             voiceBridge.speak("La partida está en pausa. Di continúa para seguir.")
@@ -2665,15 +2703,16 @@ class ChessVoiceController(
                             res.candidates
                         )
                         if (_preferences.value.voiceConfirmationMode == com.chessvoice.core.voice.VoiceConfirmationMode.DIRECT_MODE) {
-                            // En modo directo: sin Sí/No; pedir únicamente «Repite» sin tocar el tablero
+                            // En modo directo (AUT-12G): preguntar ÚNICAMENTE el dato mínimo diferenciador
+                            // (p. ej. "¿Corto o largo?", "¿En de cinco o e cinco?", "¿De ce o e?")
                             _gameState.value = st.copy(
                                 pendingConfirmationPrompt = null,
                                 ambiguousCandidates = res.candidates,
-                                feedbackBanner = "Jugada ambigua. Repite indicando origen.",
-                                isFeedbackError = true
+                                feedbackBanner = question,
+                                isFeedbackError = false
                             )
                             if (_preferences.value.ttsEnabled) {
-                                voiceBridge.speak("Repite.", forceEvenIfDisabled = true)
+                                voiceBridge.speak(question, forceEvenIfDisabled = true)
                             }
                         } else {
                             requestMoveConfirmationFromReina(
@@ -2704,6 +2743,64 @@ class ChessVoiceController(
                 }
             }
         }
+    }
+
+    private fun narrowAmbiguousCandidatesByShortReply(
+        board: ChessBoard,
+        candidates: List<Move>,
+        rawReply: String
+    ): Move? {
+        val norm = SpanishChessVoiceParser.normalizeText(rawReply)
+        if (norm.isBlank()) return null
+        // 1) Enroque corto / largo
+        val castleHits = when (norm) {
+            "corto", "el corto", "enroque corto" -> candidates.filter { it.isCastleKingSide }
+            "largo", "el largo", "enroque largo" -> candidates.filter { it.isCastleQueenSide }
+            else -> emptyList()
+        }
+        if (castleHits.size == 1) return castleHits.first()
+
+        // 2) Pieza de coronación
+        val promoType = when (norm) {
+            "dama", "reina", "la dama", "la reina" -> PieceType.QUEEN
+            "torre", "la torre" -> PieceType.ROOK
+            "alfil", "el alfil" -> PieceType.BISHOP
+            "caballo", "el caballo" -> PieceType.KNIGHT
+            else -> null
+        }
+        if (promoType != null) {
+            val promoHits = candidates.filter { it.promotion == promoType }
+            if (promoHits.size == 1) return promoHits.first()
+        }
+
+        // 3) Columna de origen ("e", "ce", "la e", "de la e")
+        val fileToken = norm.removePrefix("de la ").removePrefix("la ").removePrefix("de ").trim()
+        val fileIdx = when (fileToken) {
+            "a" -> 0
+            "b", "be", "ve" -> 1
+            "c", "ce", "se" -> 2
+            "d", "de" -> 3
+            "e" -> 4
+            "f", "efe" -> 5
+            "g", "ge" -> 6
+            "h", "hache", "ache" -> 7
+            else -> null
+        }
+        if (fileIdx != null) {
+            val byFrom = candidates.filter { it.from.file == fileIdx }
+            if (byFrom.size == 1) return byFrom.first()
+        }
+
+        // 4) Casilla de destino ("de cinco", "e cinco")
+        val byDest = candidates.filter { cand ->
+            val destSpoken = SpanishChessVoiceParser.normalizeText(
+                com.chessvoice.core.voice.SpanishChessGrammar.squarePhrase(cand.to)
+            )
+            val normClean = norm.removePrefix("en ").removePrefix("a ").trim()
+            normClean == destSpoken || normClean == cand.to.algebraic
+        }
+        if (byDest.size == 1) return byDest.first()
+        return null
     }
 
     private fun requestMoveConfirmationFromReina(

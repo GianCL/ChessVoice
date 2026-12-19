@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioManager
+import android.media.AudioRecordingConfiguration
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -25,6 +27,7 @@ import com.chessvoice.core.voice.ReinaVoiceReadinessSpec
 import com.chessvoice.core.voice.SpanishChessGrammar
 import com.chessvoice.core.voice.VoiceInputMode
 import com.chessvoice.core.voice.VoicePipelineState
+import com.chessvoice.core.voice.VoiceRuntimeDiagnostics
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -123,6 +126,13 @@ class AndroidVoiceBridge(
     private val _audioDiagnostics = MutableStateFlow(AudioPipelineDiagnostics())
     val audioDiagnostics: StateFlow<AudioPipelineDiagnostics> = _audioDiagnostics.asStateFlow()
 
+    /**
+     * Diagnóstico local y ligero de continuidad con pantalla apagada/bloqueada (AUT-12G).
+     * NO almacena audio ni envía datos fuera del dispositivo.
+     */
+    private val _runtimeDiagnostics = MutableStateFlow(VoiceRuntimeDiagnostics())
+    val runtimeDiagnostics: StateFlow<VoiceRuntimeDiagnostics> = _runtimeDiagnostics.asStateFlow()
+
     @Volatile private var voskModel: Model? = null
     @Volatile private var cachedChessRecognizer: Recognizer? = null
     @Volatile private var cachedConfirmRecognizer: Recognizer? = null
@@ -137,12 +147,21 @@ class AndroidVoiceBridge(
     private var currentUserTurnActive: Boolean = false
     private var ttsEnabled: Boolean = true
     private var echoGuardJob: Job? = null
+    private var ttsWatchdogJob: Job? = null
+    private var deferredListenSafetyJob: Job? = null
+    private var audioRecoveryJob: Job? = null
     private var voskInitJob: Job? = null
     private var lastFinalText: String = ""
     private var lastFinalTimestampMs: Long = 0L
     private var lastSpokenText: String = ""
     private var lastSpokenTimestampMs: Long = 0L
     private var consecutiveFallbackErrors: Int = 0
+    private var consecutiveAudioRecoveryAttempts: Int = 0
+    private var totalRecoveryAttempts: Int = 0
+    private var totalTtsWatchdogRecoveries: Int = 0
+    @Volatile private var backgroundContinuityActive: Boolean = false
+    private var audioManagerForCallback: AudioManager? = null
+    private var recordingCallback: Any? = null
     private val listenGeneration = AtomicLong(0L)
     @Volatile private var isDestroyed = false
 
@@ -162,8 +181,151 @@ class AndroidVoiceBridge(
             )
         }
         synthesizer = ReinaReadyVoiceSynthesizer(fallbackSynthesizer = androidTts)
+        audioManagerForCallback = appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        registerAudioRecordingCallbackIfSupported()
         // AUT-CHESSVOICE-12C: NO cargar Vosk ni vincular TTS al abrir Inicio. Carga estrictamente bajo demanda.
         resourceManager?.reportState(ManagedSubsystemId.VOSK_ASR, ResourceLifecycleState.OFF)
+    }
+
+    fun setBackgroundContinuityActive(active: Boolean) {
+        backgroundContinuityActive = active
+        if (!active) {
+            audioRecoveryJob?.cancel()
+            audioRecoveryJob = null
+            consecutiveAudioRecoveryAttempts = 0
+        }
+        updateRuntimeDiagnostics {
+            it.copy(serviceForegroundActive = active)
+        }
+    }
+
+    fun reportServiceDiagnostics(
+        serviceForegroundActive: Boolean? = null,
+        wakeLockHeld: Boolean? = null,
+        screenStateLabel: String? = null,
+        audioFocusLabel: String? = null,
+        lastRestartReason: String? = null
+    ) {
+        updateRuntimeDiagnostics { cur ->
+            cur.copy(
+                serviceForegroundActive = serviceForegroundActive ?: cur.serviceForegroundActive,
+                wakeLockHeld = wakeLockHeld ?: cur.wakeLockHeld,
+                screenStateLabel = screenStateLabel ?: cur.screenStateLabel,
+                audioFocusLabel = audioFocusLabel ?: cur.audioFocusLabel,
+                lastRestartReason = lastRestartReason ?: cur.lastRestartReason
+            )
+        }
+    }
+
+    /**
+     * Verifica la salud REAL del micrófono (no solo si el servicio sigue vivo) y recupera
+     * limpiamente tras bloqueo de pantalla, TTS atascado o silenciado transitorio de AudioRecord.
+     */
+    fun verifyAndRecoverMicrophoneIfNeeded(reason: String) {
+        if (isDestroyed || !currentUserTurnActive) return
+        if (coordinator.inputMode != VoiceInputMode.AUTO_ON_USER_TURN) return
+        if (!hasRecordAudioPermission()) return
+
+        // 1) Si el TTS quedó atascado sin emitir onDone(), liberar watchdog
+        if (coordinator.isSpeakingTts && ttsWatchdogJob?.isActive != true) {
+            totalTtsWatchdogRecoveries++
+            coordinator.forceClearStuckTts(shortEchoGuardMs = 150L)
+            updateRuntimeDiagnostics {
+                it.copy(
+                    ttsWatchdogRecoveries = totalTtsWatchdogRecoveries,
+                    lastRestartReason = "$reason (tts_unstuck)"
+                )
+            }
+        }
+        if (coordinator.isSpeakingTts) return
+
+        // 2) Asegurar estado coherente del coordinador si el enfriamiento anti-eco ya expiró
+        if (coordinator.ensureListeningIfContinuousUserTurn() != VoicePipelineState.LISTENING_USER) {
+            // Si está en cooldown activo, esperar a que termine sin forzar eco
+            if (coordinator.remainingEchoGuardDelayMs() > 0L) return
+            coordinator.onEchoGuardTimerElapsed()
+            if (coordinator.state != VoicePipelineState.LISTENING_USER) return
+        }
+
+        val engine = voskAudioEngine
+        val healthy = engine != null && engine.isCapturingHealthy(staleThresholdMs = 3_800L)
+        if (healthy && !_runtimeDiagnostics.value.clientSilencedByOs) {
+            updateRuntimeDiagnostics {
+                it.copy(
+                    audioRecordingActive = true,
+                    pcmFramesReceived = engine.totalFramesReceived,
+                    lastRmsDb = engine.lastRmsDb,
+                    audioReadErrors = engine.totalReadErrors
+                )
+            }
+            return
+        }
+
+        if (consecutiveAudioRecoveryAttempts >= MAX_AUTO_AUDIO_RECOVERIES) {
+            updateRuntimeDiagnostics {
+                it.copy(
+                    audioRecordingActive = false,
+                    lastRestartReason = "$reason (límite alcanzado)",
+                    lastErrorSummary = "El sistema bloqueó o silenció el micrófono repetidamente."
+                )
+            }
+            return
+        }
+        consecutiveAudioRecoveryAttempts++
+        totalRecoveryAttempts++
+        updateRuntimeDiagnostics {
+            it.copy(
+                recoveryAttempts = totalRecoveryAttempts,
+                lastRestartReason = reason,
+                audioRecordingActive = false
+            )
+        }
+        if (voskModel == null && hasBundledVoskAsset) {
+            ensureVoskReadyIfNeeded()
+        } else {
+            startListeningInternal()
+        }
+    }
+
+    private fun updateRuntimeDiagnostics(transform: (VoiceRuntimeDiagnostics) -> VoiceRuntimeDiagnostics) {
+        _runtimeDiagnostics.value = transform(_runtimeDiagnostics.value)
+    }
+
+    private fun registerAudioRecordingCallbackIfSupported() {
+        val am = audioManagerForCallback ?: return
+        runCatching {
+            val cb = object : AudioManager.AudioRecordingCallback() {
+                override fun onRecordingConfigChanged(configs: MutableList<AudioRecordingConfiguration>?) {
+                    if (isDestroyed) return
+                    val activeConfigs = configs.orEmpty()
+                    val silenced = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        activeConfigs.any { it.isClientSilenced }
+                    } else {
+                        false
+                    }
+                    val prevSilenced = _runtimeDiagnostics.value.clientSilencedByOs
+                    updateRuntimeDiagnostics {
+                        it.copy(
+                            clientSilencedByOs = silenced,
+                            audioRecordingActive = voskAudioEngine?.isCapturing() == true && !silenced,
+                            lastErrorSummary = if (silenced) "OS silenció el micrófono en segundo plano." else if (prevSilenced) "" else it.lastErrorSummary
+                        )
+                    }
+                    if (prevSilenced && !silenced && backgroundContinuityActive) {
+                        mainHandler.post { verifyAndRecoverMicrophoneIfNeeded("os_unsilenced") }
+                    }
+                }
+            }
+            recordingCallback = cb
+            am.registerAudioRecordingCallback(cb, mainHandler)
+        }
+    }
+
+    private fun unregisterAudioRecordingCallbackIfSupported() {
+        val am = audioManagerForCallback ?: return
+        val cb = recordingCallback as? AudioManager.AudioRecordingCallback ?: return
+        runCatching { am.unregisterAudioRecordingCallback(cb) }
+        recordingCallback = null
     }
 
     override fun cancelActiveWork() {
@@ -269,6 +431,8 @@ class AndroidVoiceBridge(
         @Suppress("UNUSED_PARAMETER") includeConfirmationPhrases: Boolean = false,
         willSpeakImmediately: Boolean = false
     ) {
+        deferredListenSafetyJob?.cancel()
+        deferredListenSafetyJob = null
         currentUserTurnActive = isUserTurn
         val grammarChanged = useConfirmationOnlyGrammar
         useConfirmationOnlyGrammar = false
@@ -278,11 +442,21 @@ class AndroidVoiceBridge(
             _state.value = _state.value.copy(pipelineState = coordinator.state, partialTranscript = "")
             stopListeningInternal()
         } else if (willSpeakImmediately) {
-            // El TTS está a punto de hablar: no encender el micrófono para apagarlo inmediatamente después
+            // El TTS está a punto de hablar: no encender el micrófono para apagarlo inmediatamente después,
+            // pero dejar una red de seguridad por si TTS no está listo o no se invocó speak().
             _state.value = _state.value.copy(pipelineState = VoicePipelineState.IDLE, partialTranscript = "")
+            if (coordinator.inputMode == VoiceInputMode.AUTO_ON_USER_TURN) {
+                deferredListenSafetyJob = scope.launch {
+                    delay(1_100L)
+                    if (isDestroyed || !currentUserTurnActive) return@launch
+                    if (!coordinator.isSpeakingTts && voskAudioEngine?.isCapturing() != true) {
+                        syncListeningWithCoordinator()
+                    }
+                }
+            }
         } else if (coordinator.inputMode == VoiceInputMode.AUTO_ON_USER_TURN) {
             ensureVoskReadyIfNeeded()
-            if (grammarChanged || voskAudioEngine == null) {
+            if (grammarChanged || voskAudioEngine == null || voskAudioEngine?.isCapturing() != true) {
                 syncListeningWithCoordinator()
             } else {
                 // El Recognizer universal sigue escuchando sin recompilar ni reiniciar AudioRecord!
@@ -444,15 +618,28 @@ class AndroidVoiceBridge(
         forceEvenIfDisabled: Boolean = false,
         queueAdd: Boolean = false
     ) {
+        deferredListenSafetyJob?.cancel()
+        deferredListenSafetyJob = null
         val trimmed = text.trim()
-        if (trimmed.isBlank()) return
-        if (!ttsEnabled && !forceEvenIfDisabled) return
+        if (trimmed.isBlank()) {
+            recoverListenIfContinuousAndIdle()
+            return
+        }
+        if (!ttsEnabled && !forceEvenIfDisabled) {
+            recoverListenIfContinuousAndIdle()
+            return
+        }
         ensureTtsReadyIfNeeded()
-        if (!synthesizer.isReady) return
+        if (!synthesizer.isReady) {
+            // AUT-12G: Nunca dejar el micrófono muerto si TTS aún no está listo tras willSpeakImmediately=true
+            recoverListenIfContinuousAndIdle()
+            return
+        }
 
         // Evitar anuncios duplicados consecutivos (< 800 ms) salvo petición explícita ("Repite la jugada")
         val nowMs = SystemClock.elapsedRealtime()
         if (!forceEvenIfDisabled && trimmed.equals(lastSpokenText, ignoreCase = true) && (nowMs - lastSpokenTimestampMs) < 800L) {
+            recoverListenIfContinuousAndIdle()
             return
         }
         lastSpokenText = trimmed
@@ -462,6 +649,27 @@ class AndroidVoiceBridge(
         echoGuardJob?.cancel()
         coordinator.onTtsSpeechStarted(spokenText = trimmed, queuedAdditional = queueAdd)
         _state.value = _state.value.copy(pipelineState = coordinator.state)
+
+        // Watchdog de seguridad TTS: evita bloqueo permanente en SPEAKING_TTS si el motor OEM
+        // omite onDone()/onError() al tener la pantalla apagada o al hacer QUEUE_FLUSH.
+        val watchdogMs = (trimmed.length * 115L + 3_500L).coerceIn(4_500L, 12_000L)
+        ttsWatchdogJob?.cancel()
+        ttsWatchdogJob = scope.launch {
+            delay(watchdogMs)
+            if (isDestroyed) return@launch
+            if (coordinator.isSpeakingTts) {
+                totalTtsWatchdogRecoveries++
+                coordinator.forceClearStuckTts(shortEchoGuardMs = 180L)
+                updateRuntimeDiagnostics {
+                    it.copy(
+                        ttsWatchdogRecoveries = totalTtsWatchdogRecoveries,
+                        lastRestartReason = "tts_watchdog"
+                    )
+                }
+                _state.value = _state.value.copy(pipelineState = coordinator.state)
+                syncListeningWithCoordinator()
+            }
+        }
 
         val accepted = synthesizer.speak(
             text = trimmed,
@@ -480,11 +688,24 @@ class AndroidVoiceBridge(
         }
     }
 
+    private fun recoverListenIfContinuousAndIdle() {
+        if (isDestroyed || !currentUserTurnActive) return
+        if (coordinator.inputMode == VoiceInputMode.AUTO_ON_USER_TURN && !coordinator.isSpeakingTts) {
+            coordinator.ensureListeningIfContinuousUserTurn()
+            _state.value = _state.value.copy(pipelineState = coordinator.state)
+            syncListeningWithCoordinator()
+        }
+    }
+
     fun destroy() {
         isDestroyed = true
         listenGeneration.incrementAndGet()
         echoGuardJob?.cancel()
+        ttsWatchdogJob?.cancel()
+        deferredListenSafetyJob?.cancel()
+        audioRecoveryJob?.cancel()
         voskInitJob?.cancel()
+        unregisterAudioRecordingCallbackIfSupported()
         runCatching { voskAudioEngine?.stop(waitJoinMs = 180L) }
         voskAudioEngine = null
         runCatching { cachedChessRecognizer?.close() }
@@ -504,9 +725,11 @@ class AndroidVoiceBridge(
             if (isDestroyed) return@post
             coordinator.onTtsSpeechFinished()
             _state.value = _state.value.copy(pipelineState = coordinator.state)
-            if (coordinator.state == VoicePipelineState.SPEAKING_TTS) {
+            if (coordinator.isSpeakingTts) {
                 return@post
             }
+            ttsWatchdogJob?.cancel()
+            ttsWatchdogJob = null
             echoGuardJob?.cancel()
             echoGuardJob = scope.launch {
                 val delayMs = coordinator.remainingEchoGuardDelayMs().coerceAtLeast(120L)
@@ -694,8 +917,12 @@ class AndroidVoiceBridge(
                 emitDiagnostics = wantDiagnostics,
                 isSoundEffectGuardActive = { coordinator.isSoundEffectGuardActive() },
                 onAudioReady = { startLatencyMs ->
+                    consecutiveAudioRecoveryAttempts = 0
                     mainHandler.post {
                         if (!isDestroyed && gen == listenGeneration.get()) {
+                            updateRuntimeDiagnostics {
+                                it.copy(audioRecordingActive = true, lastErrorSummary = "")
+                            }
                             if (wantDiagnostics) {
                                 _audioDiagnostics.value = _audioDiagnostics.value.copy(
                                     audioStartLatencyMs = startLatencyMs,
@@ -703,6 +930,20 @@ class AndroidVoiceBridge(
                                 )
                             }
                             _state.value = _state.value.copy(pipelineState = VoicePipelineState.LISTENING_USER)
+                        }
+                    }
+                },
+                onRuntimeHealth = { frames, lastRmsDb, readErrors, frameEpochMs ->
+                    if (!isDestroyed && gen == listenGeneration.get()) {
+                        if (frames > 0L) consecutiveAudioRecoveryAttempts = 0
+                        updateRuntimeDiagnostics {
+                            it.copy(
+                                audioRecordingActive = true,
+                                pcmFramesReceived = frames,
+                                lastRmsDb = lastRmsDb,
+                                audioReadErrors = readErrors,
+                                lastFrameEpochMs = frameEpochMs
+                            )
                         }
                     }
                 },
@@ -731,8 +972,15 @@ class AndroidVoiceBridge(
                 onError = { exception ->
                     mainHandler.post {
                         if (isDestroyed || gen != listenGeneration.get()) return@post
+                        val errMsg = exception.message ?: "reintenta"
+                        updateRuntimeDiagnostics {
+                            it.copy(
+                                audioRecordingActive = false,
+                                lastErrorSummary = errMsg
+                            )
+                        }
                         _state.value = _state.value.copy(
-                            statusDetail = "Error de micrófono: ${exception.message ?: "reintenta"}",
+                            statusDetail = "Error de micrófono: $errMsg",
                             partialTranscript = ""
                         )
                         if (coordinator.inputMode == VoiceInputMode.MANUAL_PUSH_TO_TALK || calibrationHypothesisCallback != null) {
@@ -740,6 +988,29 @@ class AndroidVoiceBridge(
                             coordinator.onManualListenStopped()
                             stopListeningInternal()
                             _state.value = _state.value.copy(pipelineState = coordinator.state)
+                        } else if (coordinator.inputMode == VoiceInputMode.AUTO_ON_USER_TURN &&
+                            currentUserTurnActive &&
+                            consecutiveAudioRecoveryAttempts < MAX_AUTO_AUDIO_RECOVERIES
+                        ) {
+                            // AUT-12G: Recuperación automática con backoff acotado cuando AudioRecord
+                            // cae en modo continuo (p. ej. al apagar pantalla en Xiaomi/Samsung).
+                            consecutiveAudioRecoveryAttempts++
+                            totalRecoveryAttempts++
+                            val backoffMs = (700L * consecutiveAudioRecoveryAttempts).coerceAtMost(3_000L)
+                            updateRuntimeDiagnostics {
+                                it.copy(
+                                    recoveryAttempts = totalRecoveryAttempts,
+                                    lastRestartReason = "audio_error_retry_$consecutiveAudioRecoveryAttempts"
+                                )
+                            }
+                            audioRecoveryJob?.cancel()
+                            audioRecoveryJob = scope.launch {
+                                delay(backoffMs)
+                                if (isDestroyed || !currentUserTurnActive || coordinator.isSpeakingTts) return@launch
+                                if (coordinator.inputMode == VoiceInputMode.AUTO_ON_USER_TURN) {
+                                    startListeningInternal()
+                                }
+                            }
                         }
                     }
                 }
@@ -747,6 +1018,10 @@ class AndroidVoiceBridge(
             voskAudioEngine = engine
             engine.start(requestStartedAtMs = requestTs)
         }
+    }
+
+    companion object {
+        private const val MAX_AUTO_AUDIO_RECOVERIES = 4
     }
 
     private fun getOrCreateRecognizerOnWorker(model: Model, confirmOnly: Boolean): Recognizer {
@@ -933,6 +1208,7 @@ class AndroidVoiceBridge(
 
     private fun stopListeningInternal() {
         listenGeneration.incrementAndGet()
+        updateRuntimeDiagnostics { it.copy(audioRecordingActive = false) }
         if (voskAudioEngine != null) {
             scope.launch(voiceIoDispatcher) {
                 stopAudioEngineOnWorker()

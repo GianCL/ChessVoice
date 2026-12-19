@@ -284,6 +284,7 @@ class MainActivity : ComponentActivity() {
                                     onToggleBackgroundContinuity = { handleBackgroundContinuityToggle(it) },
                                     isBatteryUnrestricted = controller.isIgnoringBatteryOptimizations(),
                                     oemBatteryGuidance = controller.batteryOemGuidance(),
+                                    runtimeDiagnosticsFlow = controller.voiceRuntimeDiagnostics,
                                     onOpenBatterySettings = {
                                         runCatching { startActivity(controller.buildBatterySettingsIntent()) }
                                     },
@@ -317,6 +318,7 @@ class MainActivity : ComponentActivity() {
                                     onToggleBackgroundContinuity = { handleBackgroundContinuityToggle(it) },
                                     isBatteryUnrestricted = controller.isIgnoringBatteryOptimizations(),
                                     oemBatteryGuidance = controller.batteryOemGuidance(),
+                                    runtimeDiagnosticsFlow = controller.voiceRuntimeDiagnostics,
                                     onOpenBatterySettings = {
                                         runCatching { startActivity(controller.buildBatterySettingsIntent()) }
                                     },

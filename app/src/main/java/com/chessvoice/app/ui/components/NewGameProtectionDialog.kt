@@ -1,6 +1,7 @@
 package com.chessvoice.app.ui.components
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,15 +29,23 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chessvoice.app.ui.GameUiState
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.core.chess.Color as ChessColor
+import com.chessvoice.core.voice.VoiceRuntimeDiagnostics
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Diálogo unificado de «Nueva partida» para las 3 modalidades (Tablero digital, Tablero físico, A ciegas):
@@ -144,11 +153,13 @@ fun BackgroundContinuityCard(
     gameOver: Boolean,
     isBatteryUnrestricted: Boolean,
     oemBatteryGuidance: String,
+    runtimeDiagnosticsFlow: StateFlow<VoiceRuntimeDiagnostics>? = null,
     onToggle: (Boolean) -> Unit,
     onOpenBatterySettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val borderColor = if (enabled) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider
+    var showDiagnostics by remember { mutableStateOf(false) }
     Surface(
         color = ChessVoiceColors.Surface,
         shape = RoundedCornerShape(12.dp),
@@ -223,6 +234,44 @@ fun BackgroundContinuityCard(
                         )
                         TextButton(onClick = onOpenBatterySettings) {
                             Text("Batería", fontSize = 11.sp, color = ChessVoiceColors.AccentGold)
+                        }
+                    }
+                }
+            }
+            if (enabled && runtimeDiagnosticsFlow != null) {
+                Text(
+                    text = if (showDiagnostics) "Ocultar diagnóstico local de voz" else "Ver diagnóstico local de voz",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChessVoiceColors.AccentBlue,
+                    modifier = Modifier
+                        .clickable { showDiagnostics = !showDiagnostics }
+                        .padding(vertical = 2.dp)
+                )
+                if (showDiagnostics) {
+                    val diag by runtimeDiagnosticsFlow.collectAsState()
+                    Surface(
+                        color = ChessVoiceColors.SurfaceElevated,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            val line1 = "FG:${if (diag.serviceForegroundActive) "ON" else "OFF"} · WL:${if (diag.wakeLockHeld) "ON" else "OFF"} · Mic:${if (diag.audioRecordingActive) "ON" else "OFF"} · SilencOS:${if (diag.clientSilencedByOs) "SÍ" else "NO"}"
+                            val line2 = "PCM:${diag.pcmFramesReceived} · RMS:${diag.lastRmsDb.toInt()}dB · Err:${diag.audioReadErrors} · Rec:${diag.recoveryAttempts} · TTSw:${diag.ttsWatchdogRecoveries}"
+                            val line3 = "Pant:${diag.screenStateLabel} · Foco:${diag.audioFocusLabel} · Mot:${diag.lastRestartReason}"
+                            Text(line1, fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = ChessVoiceColors.TextPrimary)
+                            Text(line2, fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = ChessVoiceColors.AccentEmerald)
+                            Text(line3, fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = ChessVoiceColors.TextSecondary)
+                            if (diag.lastErrorSummary.isNotBlank()) {
+                                Text(diag.lastErrorSummary, fontSize = 10.sp, color = ChessVoiceColors.AccentGold)
+                            }
+                            Text(
+                                text = "Local · 0 grabaciones guardadas · 0 datos enviados",
+                                fontSize = 9.sp,
+                                color = ChessVoiceColors.TextSecondary
+                            )
                         }
                     }
                 }

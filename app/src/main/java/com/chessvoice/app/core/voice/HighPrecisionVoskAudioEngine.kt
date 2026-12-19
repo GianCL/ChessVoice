@@ -55,6 +55,7 @@ class HighPrecisionVoskAudioEngine(
     private val onPartial: (String) -> Unit,
     private val onFinal: (rawJson: String, decodeLatencyMs: Long) -> Unit,
     private val onDiagnostics: (AudioPipelineDiagnostics) -> Unit = {},
+    private val onRuntimeHealth: (frames: Long, lastRmsDb: Float, readErrors: Long, frameEpochMs: Long) -> Unit = { _, _, _, _ -> },
     private val onError: (Throwable) -> Unit
 ) {
     private val running = AtomicBoolean(false)
@@ -64,6 +65,24 @@ class HighPrecisionVoskAudioEngine(
     @Volatile private var aec: AcousticEchoCanceler? = null
     @Volatile private var ns: NoiseSuppressor? = null
     @Volatile private var agc: AutomaticGainControl? = null
+
+    @Volatile var totalFramesReceived: Long = 0L
+        private set
+    @Volatile var totalReadErrors: Long = 0L
+        private set
+    @Volatile var lastFrameElapsedMs: Long = 0L
+        private set
+    @Volatile var lastRmsDb: Float = -60f
+        private set
+
+    fun isCapturing(): Boolean = running.get()
+
+    fun isCapturingHealthy(staleThresholdMs: Long = 3_500L): Boolean {
+        if (!running.get()) return false
+        val last = lastFrameElapsedMs
+        if (last <= 0L) return false
+        return (SystemClock.elapsedRealtime() - last) <= staleThresholdMs
+    }
 
     fun start(requestStartedAtMs: Long = SystemClock.elapsedRealtime()) {
         if (!running.compareAndSet(false, true)) return
@@ -173,9 +192,12 @@ class HighPrecisionVoskAudioEngine(
         var lastSpeechMs = 0L
         var lastPartialPollMs = 0L
         var droppedReads = 0
+        var consecutiveReadErrors = 0
+        var consecutiveZeroReads = 0
         var clippingFrames = 0
         var lastDecodeLatencyMs = 0L
         var lastDiagEmitMs = 0L
+        var lastHealthEmitMs = 0L
         var lastPartialSent = ""
         var partialWordCount = 0
         var partialIsShortConfirmOrCmd = false
@@ -188,7 +210,9 @@ class HighPrecisionVoskAudioEngine(
                 runCatching { recognizer.reset() }
             }
             record.startRecording()
-            val startLatencyMs = (SystemClock.elapsedRealtime() - requestStartedAtMs).coerceAtLeast(1L)
+            val nowStartMs = SystemClock.elapsedRealtime()
+            lastFrameElapsedMs = nowStartMs
+            val startLatencyMs = (nowStartMs - requestStartedAtMs).coerceAtLeast(1L)
             if (running.get()) {
                 onAudioReady(startLatencyMs)
             }
@@ -197,9 +221,32 @@ class HighPrecisionVoskAudioEngine(
                 val read = record.read(pcmFrame, 0, frameShorts)
                 if (read < 0) {
                     droppedReads++
+                    totalReadErrors++
+                    consecutiveReadErrors++
+                    // AUT-12G: Detectar fallo real de AudioRecord (ERROR_DEAD_OBJECT / INVALID_OPERATION / BAD_VALUE)
+                    // en vez de girar en bucle infinito al 100 % de CPU cuando la pantalla se apaga.
+                    val isFatalAudioError = read == AudioRecord.ERROR_DEAD_OBJECT ||
+                        read == AudioRecord.ERROR_INVALID_OPERATION ||
+                        read == AudioRecord.ERROR_BAD_VALUE
+                    if (isFatalAudioError || consecutiveReadErrors >= 5) {
+                        throw IllegalStateException("AudioRecord detenido por el sistema (código=$read).")
+                    }
+                    runCatching { Thread.sleep(25L) }
                     continue
                 }
-                if (read == 0) continue
+                if (read == 0) {
+                    consecutiveZeroReads++
+                    if (consecutiveZeroReads >= 45) {
+                        throw IllegalStateException("AudioRecord dejó de entregar muestras PCM (0 bytes repetidos).")
+                    }
+                    runCatching { Thread.sleep(20L) }
+                    continue
+                }
+                consecutiveReadErrors = 0
+                consecutiveZeroReads = 0
+                totalFramesReceived++
+                val frameNowElapsed = SystemClock.elapsedRealtime()
+                lastFrameElapsedMs = frameNowElapsed
 
                 // Si acaba de sonar un efecto breve de SoundPool (p. ej. jugada del tablero), descartar la trama
                 // sin cerrar AudioRecord ni reiniciar Vosk (evita que un sonido de pieza dispare el VAD).
@@ -222,8 +269,15 @@ class HighPrecisionVoskAudioEngine(
                 if (clipped) clippingFrames++
                 val rms = sqrt(sumSq / read.toDouble()).coerceAtLeast(1.0)
                 val rmsDb = (20.0 * log10(rms / 32768.0)).toFloat().coerceIn(-80f, 0f)
+                lastRmsDb = rmsDb
                 val byteLen = read * 2
-                val nowMs = SystemClock.elapsedRealtime()
+                val nowMs = frameNowElapsed
+
+                // Reportar salud ligera (~0.5 Hz, sin recomponer pantallas de partida)
+                if (nowMs - lastHealthEmitMs >= 2_000L || totalFramesReceived == 1L) {
+                    lastHealthEmitMs = nowMs
+                    onRuntimeHealth(totalFramesReceived, rmsDb, totalReadErrors, System.currentTimeMillis())
+                }
 
                 // Calibrar ruido base inicial durante las primeras 3 tramas (~96 ms) sin disparar falsos positivos
                 if (bootstrapFrames < 3) {

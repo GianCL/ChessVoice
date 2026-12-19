@@ -77,6 +77,27 @@ data class AudioPipelineDiagnostics(
     val profileLabel: String = "Ligero"
 )
 
+/**
+ * Diagnóstico local y ligero de continuidad con pantalla apagada/bloqueada (AUT-CHESSVOICE-12G).
+ * NO almacena grabaciones ni envía audio a ningún servidor.
+ */
+data class VoiceRuntimeDiagnostics(
+    val serviceForegroundActive: Boolean = false,
+    val wakeLockHeld: Boolean = false,
+    val audioRecordingActive: Boolean = false,
+    val clientSilencedByOs: Boolean = false,
+    val screenStateLabel: String = "Encendida",
+    val audioFocusLabel: String = "Libre",
+    val pcmFramesReceived: Long = 0L,
+    val lastFrameEpochMs: Long = 0L,
+    val lastRmsDb: Float = -60f,
+    val audioReadErrors: Long = 0L,
+    val recoveryAttempts: Int = 0,
+    val ttsWatchdogRecoveries: Int = 0,
+    val lastRestartReason: String = "—",
+    val lastErrorSummary: String = ""
+)
+
 sealed interface VoiceMoveParseResult {
     data class Matched(val move: Move) : VoiceMoveParseResult
     data class Ambiguous(val spokenInput: String, val candidates: List<Move>) : VoiceMoveParseResult

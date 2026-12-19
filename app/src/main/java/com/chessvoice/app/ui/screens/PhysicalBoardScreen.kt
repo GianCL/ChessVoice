@@ -73,6 +73,7 @@ import com.chessvoice.core.chess.PieceType
 import com.chessvoice.core.chess.Square
 import com.chessvoice.core.data.AppPreferences
 import com.chessvoice.core.voice.VoiceInputMode
+import com.chessvoice.core.voice.VoiceRuntimeDiagnostics
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -95,6 +96,7 @@ fun PhysicalBoardScreen(
     onToggleBackgroundContinuity: (Boolean) -> Unit,
     isBatteryUnrestricted: Boolean,
     oemBatteryGuidance: String,
+    runtimeDiagnosticsFlow: StateFlow<VoiceRuntimeDiagnostics>? = null,
     onOpenBatterySettings: () -> Unit,
     onMicClick: () -> Unit,
     onToggleContinuousVoice: () -> Unit,
@@ -439,6 +441,7 @@ fun PhysicalBoardScreen(
                 gameOver = gameState.isGameOver,
                 isBatteryUnrestricted = isBatteryUnrestricted,
                 oemBatteryGuidance = oemBatteryGuidance,
+                runtimeDiagnosticsFlow = runtimeDiagnosticsFlow,
                 onToggle = onToggleBackgroundContinuity,
                 onOpenBatterySettings = onOpenBatterySettings
             )
