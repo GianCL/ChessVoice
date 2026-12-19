@@ -352,12 +352,12 @@ fun SettingsScreen(
                 }
                 Text(
                     text = when (preferences.voiceConfirmationMode) {
-                        VoiceConfirmationMode.ALWAYS_CONFIRM ->
-                            "Reina pregunta antes de ejecutar cada jugada por voz (p. ej. «¿Caballo efe tres?»). Recomendado para máxima seguridad."
                         VoiceConfirmationMode.SMART_CONFIRM ->
-                            "Pregunta cuando hay incertidumbre fonética o ambigüedad; ejecuta directo si la certeza es alta."
+                            "Predeterminado: ejecuta y anuncia directo las jugadas claras («Caballo efe tres.»); solo pregunta «Sí / No» o corrección ante incertidumbre o ambigüedad."
                         VoiceConfirmationMode.DIRECT_MODE ->
-                            "Ejecuta jugadas legales e inequívocas de alta confianza; ante cualquier duda sigue pidiendo confirmación."
+                            "Sin confirmaciones de sí o no: ejecuta y anuncia directo las jugadas inequívocas; si hay duda o ilegalidad pide repetir sin tocar el tablero."
+                        VoiceConfirmationMode.ALWAYS_CONFIRM ->
+                            "Reina pregunta antes de ejecutar cada jugada por voz (p. ej. «¿Caballo efe tres?»)."
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = ChessVoiceColors.TextSecondary

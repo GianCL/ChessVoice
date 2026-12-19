@@ -2316,13 +2316,28 @@ class ChessVoiceController(
             is VoiceUtteranceOutcome.NeedsConfirmation -> {
                 if (!st.isUserTurn) return
                 recordVoiceStat(true)
-                requestMoveConfirmationFromReina(
-                    spokenRaw = outcome.spokenInput,
-                    candidates = outcome.candidates,
-                    prompt = outcome.confirmationPrompt,
-                    previousMisheardRaw = lastHeardBeforeUndoOrCorrection,
-                    loopCount = 0
-                )
+                if (_preferences.value.voiceConfirmationMode == com.chessvoice.core.voice.VoiceConfirmationMode.DIRECT_MODE) {
+                    // Modo directo (Sección 1): sin diálogos sí/no; pedir repetir sin modificar el tablero
+                    lastHeardBeforeUndoOrCorrection = outcome.spokenInput
+                    val repeatMsg = "No estoy segura de la jugada. Repite por favor."
+                    _gameState.value = st.copy(
+                        pendingConfirmationPrompt = null,
+                        ambiguousCandidates = emptyList(),
+                        feedbackBanner = repeatMsg,
+                        isFeedbackError = true
+                    )
+                    if (shouldSpeakMovesInModality(st.modality) || _preferences.value.ttsEnabled) {
+                        voiceBridge.speak(repeatMsg, forceEvenIfDisabled = true)
+                    }
+                } else {
+                    requestMoveConfirmationFromReina(
+                        spokenRaw = outcome.spokenInput,
+                        candidates = outcome.candidates,
+                        prompt = outcome.confirmationPrompt,
+                        previousMisheardRaw = lastHeardBeforeUndoOrCorrection,
+                        loopCount = 0
+                    )
+                }
             }
             is VoiceUtteranceOutcome.MoveAttempt -> {
                 if (!st.isUserTurn) return
@@ -2330,8 +2345,24 @@ class ChessVoiceController(
                     is MoveResolution.Resolved -> {
                         recordVoiceStat(true)
                         val mode = _preferences.value.voiceConfirmationMode
-                        val mustConfirm = SpanishChessVoiceParser.shouldAskConfirmationForVoiceMove(mode, outcome, hypotheses)
-                        if (mustConfirm) {
+                        val needsGuard = SpanishChessVoiceParser.shouldAskConfirmationForVoiceMove(
+                            mode = mode,
+                            outcome = outcome,
+                            hypotheses = hypotheses,
+                            board = activeGame.currentBoard
+                        )
+                        if (needsGuard && mode == com.chessvoice.core.voice.VoiceConfirmationMode.DIRECT_MODE) {
+                            // En modo directo, si existe incertidumbre, solicitar repetición sin sí/no y sin mover
+                            lastHeardBeforeUndoOrCorrection = rawText
+                            val repeatMsg = "No estoy segura de haberte entendido. Repite la jugada por favor."
+                            _gameState.value = st.copy(
+                                pendingConfirmationPrompt = null,
+                                ambiguousCandidates = emptyList(),
+                                feedbackBanner = repeatMsg,
+                                isFeedbackError = true
+                            )
+                            voiceBridge.speak(repeatMsg, forceEvenIfDisabled = true)
+                        } else if (needsGuard) {
                             val question = ChessMoveSpeechFormatter.formatConfirmationQuestion(activeGame.currentBoard, res.move)
                             requestMoveConfirmationFromReina(
                                 spokenRaw = rawText,
@@ -2357,13 +2388,25 @@ class ChessVoiceController(
                             activeGame.currentBoard,
                             res.candidates
                         )
-                        requestMoveConfirmationFromReina(
-                            spokenRaw = rawText,
-                            candidates = res.candidates,
-                            prompt = question,
-                            previousMisheardRaw = lastHeardBeforeUndoOrCorrection,
-                            loopCount = 0
-                        )
+                        if (_preferences.value.voiceConfirmationMode == com.chessvoice.core.voice.VoiceConfirmationMode.DIRECT_MODE) {
+                            // En modo directo: sin confirmación sí/no; pedir repetir aclarando origen
+                            val repeatMsg = "Jugada ambigua. Repite indicando la casilla de origen."
+                            _gameState.value = st.copy(
+                                pendingConfirmationPrompt = null,
+                                ambiguousCandidates = res.candidates,
+                                feedbackBanner = repeatMsg,
+                                isFeedbackError = true
+                            )
+                            voiceBridge.speak(repeatMsg, forceEvenIfDisabled = true)
+                        } else {
+                            requestMoveConfirmationFromReina(
+                                spokenRaw = rawText,
+                                candidates = res.candidates,
+                                prompt = question,
+                                previousMisheardRaw = lastHeardBeforeUndoOrCorrection,
+                                loopCount = 0
+                            )
+                        }
                     }
                     MoveResolution.Invalid -> {
                         handleIllegalVoiceMoveAttempt(rawText, outcome.illegalExplanation, moveNumber)

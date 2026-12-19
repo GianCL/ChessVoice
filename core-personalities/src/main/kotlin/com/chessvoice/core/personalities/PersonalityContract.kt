@@ -83,12 +83,11 @@ data class PersonalityProfile(
             else -> null
         }
         val effectiveNodes = if (remainingTimeMs != null && budget < 150L) null else searchNodesBudget
-        val minMultiPv = if (engineId == HUMANIZED_BEGINNER_ID) 1 else 2
         return EngineSearchConfig(
             depthLimit = searchDepthCap,
             nodesLimit = effectiveNodes,
             moveTimeMs = budget,
-            multiPv = multiPvBreadth.coerceIn(minMultiPv, 8),
+            multiPv = multiPvBreadth.coerceIn(1, 8),
             threads = preferredThreads ?: threads,
             hashMb = hashMb,
             skillLevel = skillLevel.coerceIn(0, 20),

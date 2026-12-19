@@ -35,12 +35,13 @@ class DecisionRegressionTest {
 
     @Test fun masterCanChooseAnEquivalentAlternativeButNotAnExpensiveOne() {
         val master = BuiltInPersonalities.MAESTRO
-        assertTrue(master.toEngineSearchConfig().multiPv >= 2)
-        assertTrue(master.copy(multiPvBreadth = 1).toEngineSearchConfig().multiPv >= 2)
+        assertEquals(1, master.toEngineSearchConfig().multiPv)
+        val bruno = BuiltInPersonalities.BRUNO_PAZOS
+        assertEquals(2, bruno.toEngineSearchConfig().multiPv)
         val quiet = line("h2h3", 1, 10)
         val active = line("g1f3", 2, 9)
-        assertEquals(active, selector.selectStyledLine(board, listOf(quiet, active), master))
-        assertEquals(quiet, selector.selectStyledLine(board, listOf(quiet, active.copy(centipawns = -80)), master))
+        assertEquals(active, selector.selectStyledLine(board, listOf(quiet, active), bruno))
+        assertEquals(quiet, selector.selectStyledLine(board, listOf(quiet, active.copy(centipawns = -80)), bruno))
     }
 
     @Test fun clockBudgetRespectsPressureAndUnlimitedMode() {

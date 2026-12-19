@@ -51,10 +51,10 @@ class PersonalitiesTest {
         assertTrue(tier3.all { it.engineId == RODENT_ID && it.preferredThreads == 1 && (it.searchNodesBudget ?: 0L) > 0L })
         assertEquals(tier3.size, tier3.map { it.engineOptions }.toSet().size)
 
-        // Tier 4 (2450-3200+): Stockfish 19 NNUE with 1T + calibrated UCI_Elo + node budget
+        // Tier 4 (2450-3200+): Stockfish 19 NNUE with 1T + Skill 20 + deterministic node budget (no UCI_Elo jitter)
         val tier4 = all.filter { it.targetElo >= 2450 }
         assertEquals(2, tier4.size)
-        assertTrue(tier4.all { it.engineId == STOCKFISH_ID && it.preferredThreads == 1 && it.uciEloLimit != null && (it.searchNodesBudget ?: 0L) > 0L })
+        assertTrue(tier4.all { it.engineId == STOCKFISH_ID && it.preferredThreads == 1 && it.skillLevel == 20 && it.uciEloLimit == null && (it.searchNodesBudget ?: 0L) >= 140_000L })
 
         // Verify genuinely distinct parameter tuples (not just renamed copies)
         val paramTuples = all.map {

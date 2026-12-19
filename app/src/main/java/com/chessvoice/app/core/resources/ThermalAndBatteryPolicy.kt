@@ -257,19 +257,18 @@ object ThermalAndBatteryPolicy {
         isAnalysis: Boolean = false
     ): EngineSearchConfig {
         val isNodeBudgetedPersonality = !isAnalysis && config.nodesLimit != null
-        val isRodentLowNps = config.enginePreference == com.chessvoice.core.engine.RODENT_ID &&
-            (config.targetElo ?: 2800) <= 1650
         val capTimeMs = if (isAnalysis && budget.maxAnalysisTimeMs > 0L) {
             budget.maxAnalysisTimeMs
         } else if (isNodeBudgetedPersonality && !budget.thermalThrottleActive) {
-            if (isRodentLowNps) minOf(maxOf(budget.maxMoveTimeMs, 550L), 650L)
-            else maxOf(budget.maxMoveTimeMs, 1500L)
+            // Red de seguridad amplia para completar presupuestos deterministas de nodos
+            // (especialmente Stockfish 19 en 2500–2700 y Rodent IV en 1450–2300) sin throttling falso.
+            val desiredFloor = if ((config.nodesLimit ?: 0L) >= 250_000L) 2400L else 1500L
+            maxOf(budget.maxMoveTimeMs, desiredFloor)
         } else {
             budget.maxMoveTimeMs
         }
         val effectiveMoveTime = config.moveTimeMs?.let {
-            if (isRodentLowNps) minOf(it, capTimeMs)
-            else if (isNodeBudgetedPersonality && !budget.thermalThrottleActive) maxOf(it, capTimeMs)
+            if (isNodeBudgetedPersonality && !budget.thermalThrottleActive) maxOf(it, capTimeMs)
             else minOf(it, capTimeMs)
         } ?: capTimeMs
         val effectiveDepth = when {

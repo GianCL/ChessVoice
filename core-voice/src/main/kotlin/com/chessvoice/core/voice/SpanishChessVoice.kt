@@ -793,42 +793,68 @@ object SpanishChessVoiceParser {
     }
 
     /**
-     * Determina si una jugada reconocida por voz debe pasar por confirmación hablada de Reina
-     * según el modo configurado (`ALWAYS_CONFIRM`, `SMART_CONFIRM`, `DIRECT_MODE`) y la certeza
-     * de las hipótesis N-best (AUT-CHESSVOICE-12D Sección 5).
+     * Determina si una jugada reconocida por voz debe pasar por confirmación o repetición
+     * según el modo configurado (`SMART_CONFIRM` [predeterminado], `DIRECT_MODE`, `ALWAYS_CONFIRM`)
+     * agregando la masa probabilística N-best por jugada canónica para evitar confirmaciones
+     * innecesarias cuando varias variantes ("caballo efe tres" + "caballo a efe tres") coinciden
+     * en la MISMA jugada legal (AUT-CHESSVOICE-12E).
      */
     fun shouldAskConfirmationForVoiceMove(
         mode: VoiceConfirmationMode,
         outcome: VoiceUtteranceOutcome,
-        hypotheses: List<AsrHypothesis>
+        hypotheses: List<AsrHypothesis>,
+        board: ChessBoard? = null
     ): Boolean {
         if (outcome is VoiceUtteranceOutcome.NeedsConfirmation) return true
         if (outcome !is VoiceUtteranceOutcome.MoveAttempt) return false
-        if (outcome.resolution !is MoveResolution.Resolved) return false
+        val resolvedMove = (outcome.resolution as? MoveResolution.Resolved)?.move ?: return false
+
+        if (mode == VoiceConfirmationMode.ALWAYS_CONFIRM) return true
+
+        val (resolvedMass, bestRivalMass) = computeMoveConfidenceMass(board, resolvedMove, hypotheses)
+        val gap = resolvedMass - bestRivalMass
 
         return when (mode) {
             VoiceConfirmationMode.ALWAYS_CONFIRM -> true
             VoiceConfirmationMode.SMART_CONFIRM -> {
-                val top = hypotheses.firstOrNull() ?: return true
-                val second = hypotheses.getOrNull(1)
-                val gap = if (second != null) top.confidence - second.confidence else 1.0f
-                val normTop = normalizeText(top.text)
-                val hasShortConfusableFile = Regex("\\b(ce|se|de|be|ve|ge|je|e|efe|hache|ache)\\b").containsMatchIn(normTop)
-                when {
-                    top.confidence < 0.74f -> true
-                    gap < 0.20f -> true
-                    hasShortConfusableFile && top.confidence < 0.84f -> true
-                    else -> false
-                }
+                // Confirmación inteligente: ejecuta directo cuando hay seguridad suficiente;
+                // pregunta únicamente si la confianza agregada es baja o existe un rival cercano.
+                resolvedMass < 0.58f || gap < 0.18f
             }
             VoiceConfirmationMode.DIRECT_MODE -> {
-                val top = hypotheses.firstOrNull() ?: return true
-                val second = hypotheses.getOrNull(1)
-                val gap = if (second != null) top.confidence - second.confidence else 1.0f
-                // Incluso en modo directo, ante cualquier duda o baja confianza se solicita confirmación
-                top.confidence < 0.72f || gap < 0.16f
+                // Modo directo: ejecuta directo jugadas claras; si hay incertidumbre real,
+                // el controlador pide repetir la jugada (sin diálogo sí/no).
+                resolvedMass < 0.55f || gap < 0.15f
             }
         }
+    }
+
+    private fun computeMoveConfidenceMass(
+        board: ChessBoard?,
+        resolvedMove: Move,
+        hypotheses: List<AsrHypothesis>
+    ): Pair<Float, Float> {
+        val cleaned = hypotheses.filter { it.text.isNotBlank() && it.text != "[unk]" }
+        if (cleaned.isEmpty()) return 0f to 0f
+        if (board == null || cleaned.size == 1) {
+            val top = cleaned.first().confidence
+            val second = cleaned.getOrNull(1)?.confidence ?: 0f
+            return top to second
+        }
+        val massByMove = LinkedHashMap<Move, Float>()
+        massByMove[resolvedMove] = cleaned.first().confidence
+        for (alt in cleaned.drop(1).take(4)) {
+            val out = parseSingle(board, alt.text, moveNumber = 1, allowPhoneticPrompts = false)
+            if (out is VoiceUtteranceOutcome.MoveAttempt && out.resolution is MoveResolution.Resolved) {
+                val m = out.resolution.move
+                massByMove[m] = (massByMove[m] ?: 0f) + alt.confidence
+            }
+        }
+        val myMass = (massByMove[resolvedMove] ?: cleaned.first().confidence).coerceAtMost(1.0f)
+        val rivalMass = massByMove.entries
+            .filter { it.key != resolvedMove }
+            .maxOfOrNull { it.value } ?: 0f
+        return myMass to rivalMass
     }
 
     fun parse(

@@ -48,7 +48,7 @@ data class CustomPerformanceLimits(
 
 @Serializable
 data class AppPreferences(
-    val schemaVersion: Int = 3,
+    val schemaVersion: Int = 4,
     val themeMode: AppThemeMode = AppThemeMode.DARK,
     val boardTheme: BoardThemeId = BoardThemeId.TOURNAMENT_GREEN,
     val pieceSet: PieceSetId = PieceSetId.CBURNETT,
@@ -56,9 +56,11 @@ data class AppPreferences(
     val showLegalMoveHints: Boolean = true,
     val defaultVoiceInputMode: VoiceInputMode = VoiceInputMode.MANUAL_PUSH_TO_TALK,
     /**
-     * AUT-CHESSVOICE-12D Sección 5: modo de confirmación hablada de Reina (ALWAYS_CONFIRM por defecto).
+     * AUT-CHESSVOICE-12E: Confirmación inteligente como modo predeterminado.
+     * Ejecuta y anuncia directamente jugadas reconocidas con seguridad; solo pide confirmación
+     * ante incertidumbre, ambigüedad o riesgo fonético real.
      */
-    val voiceConfirmationMode: VoiceConfirmationMode = VoiceConfirmationMode.ALWAYS_CONFIRM,
+    val voiceConfirmationMode: VoiceConfirmationMode = VoiceConfirmationMode.SMART_CONFIRM,
     val ttsEnabled: Boolean = true,
     /**
      * AUT-CHESSVOICE-12B Sección 4: en modalidad Tablero Digital, el anuncio hablado
@@ -100,7 +102,15 @@ class FileAppPreferencesStore(
     fun load(): AppPreferences {
         if (!file.exists() || !file.isFile) return AppPreferences()
         return runCatching {
-            json.decodeFromString<AppPreferences>(file.readText(Charsets.UTF_8))
+            val loaded = json.decodeFromString<AppPreferences>(file.readText(Charsets.UTF_8))
+            // Migración única de AUT-12D (schemaVersion < 4) -> SMART_CONFIRM por defecto
+            if (loaded.schemaVersion < 4 && loaded.voiceConfirmationMode == VoiceConfirmationMode.ALWAYS_CONFIRM) {
+                loaded.copy(schemaVersion = 4, voiceConfirmationMode = VoiceConfirmationMode.SMART_CONFIRM)
+            } else if (loaded.schemaVersion < 4) {
+                loaded.copy(schemaVersion = 4)
+            } else {
+                loaded
+            }
         }.getOrElse { AppPreferences() }
     }
 

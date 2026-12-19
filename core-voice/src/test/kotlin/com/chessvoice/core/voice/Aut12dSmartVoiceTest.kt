@@ -136,42 +136,53 @@ class Aut12dSmartVoiceTest {
             )
         )
 
-        // SMART_CONFIRM: pregunta con baja confianza o margen estrecho, pasa con confianza alta
-        assertTrue(
-            SpanishChessVoiceParser.shouldAskConfirmationForVoiceMove(
-                VoiceConfirmationMode.SMART_CONFIRM,
-                e4Outcome,
-                listOf(AsrHypothesis("e cuatro", 0.68f))
-            )
-        )
+        // SMART_CONFIRM (predeterminado): ejecuta directo cuando la masa agregada de variantes de la MISMA jugada es sólida
+        val nf3Outcome = SpanishChessVoiceParser.parse(initial, "caballo efe tres")
         assertFalse(
             SpanishChessVoiceParser.shouldAskConfirmationForVoiceMove(
-                VoiceConfirmationMode.SMART_CONFIRM,
-                e4Outcome,
-                listOf(AsrHypothesis("caballo efe tres", 0.95f), AsrHypothesis("caballo ce tres", 0.04f))
+                mode = VoiceConfirmationMode.SMART_CONFIRM,
+                outcome = nf3Outcome,
+                hypotheses = listOf(
+                    AsrHypothesis("caballo efe tres", 0.46f),
+                    AsrHypothesis("caballo a efe tres", 0.36f),
+                    AsrHypothesis("caballo ce tres", 0.08f)
+                ),
+                board = initial
+            )
+        )
+        // SMART_CONFIRM: pregunta cuando la confianza real es baja o el rival está cerca
+        assertTrue(
+            SpanishChessVoiceParser.shouldAskConfirmationForVoiceMove(
+                mode = VoiceConfirmationMode.SMART_CONFIRM,
+                outcome = e4Outcome,
+                hypotheses = listOf(AsrHypothesis("e cuatro", 0.50f)),
+                board = initial
             )
         )
 
-        // DIRECT_MODE: pregunta ante baja confianza o margen estrecho ("Ante cualquier duda deberá solicitar confirmación")
+        // DIRECT_MODE: ejecuta jugadas claras; ante incertidumbre real pide repetir (shouldAskConfirmation = true)
         assertTrue(
             SpanishChessVoiceParser.shouldAskConfirmationForVoiceMove(
-                VoiceConfirmationMode.DIRECT_MODE,
-                e4Outcome,
-                listOf(AsrHypothesis("e cuatro", 0.65f))
+                mode = VoiceConfirmationMode.DIRECT_MODE,
+                outcome = e4Outcome,
+                hypotheses = listOf(AsrHypothesis("e cuatro", 0.48f)),
+                board = initial
             )
         )
         assertTrue(
             SpanishChessVoiceParser.shouldAskConfirmationForVoiceMove(
-                VoiceConfirmationMode.DIRECT_MODE,
-                e4Outcome,
-                listOf(AsrHypothesis("ce tres", 0.55f), AsrHypothesis("hache tres", 0.45f))
+                mode = VoiceConfirmationMode.DIRECT_MODE,
+                outcome = e4Outcome,
+                hypotheses = listOf(AsrHypothesis("ce tres", 0.52f), AsrHypothesis("hache tres", 0.44f)),
+                board = initial
             )
         )
         assertFalse(
             SpanishChessVoiceParser.shouldAskConfirmationForVoiceMove(
-                VoiceConfirmationMode.DIRECT_MODE,
-                e4Outcome,
-                listOf(AsrHypothesis("enroque corto", 0.93f))
+                mode = VoiceConfirmationMode.DIRECT_MODE,
+                outcome = e4Outcome,
+                hypotheses = listOf(AsrHypothesis("e cuatro", 0.85f)),
+                board = initial
             )
         )
     }
