@@ -2,10 +2,14 @@ package com.chessvoice.app
 
 import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import com.chessvoice.app.core.voice.VoiceMatchForegroundService
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -40,20 +44,63 @@ import com.chessvoice.core.data.AppThemeMode
 class MainActivity : ComponentActivity() {
 
     private lateinit var controller: ChessVoiceController
+    private var pendingEnableBackgroundContinuity: Boolean = false
 
     private val micPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         controller.onMicPermissionResult()
         if (granted) {
-            controller.onMicButtonPressed()
+            if (pendingEnableBackgroundContinuity) {
+                pendingEnableBackgroundContinuity = false
+                requestNotifOrEnableBackgroundContinuity()
+            } else {
+                controller.onMicButtonPressed()
+            }
+        } else {
+            pendingEnableBackgroundContinuity = false
         }
+    }
+
+    private val notificationsPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        if (pendingEnableBackgroundContinuity) {
+            pendingEnableBackgroundContinuity = false
+            controller.setBackgroundVoiceContinuity(true)
+        }
+    }
+
+    private fun requestNotifOrEnableBackgroundContinuity() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingEnableBackgroundContinuity = true
+            notificationsPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            controller.setBackgroundVoiceContinuity(true)
+        }
+    }
+
+    private fun handleBackgroundContinuityToggle(enabled: Boolean) {
+        if (!enabled) {
+            pendingEnableBackgroundContinuity = false
+            controller.setBackgroundVoiceContinuity(false)
+            return
+        }
+        if (!controller.voiceBridge.hasRecordAudioPermission()) {
+            pendingEnableBackgroundContinuity = true
+            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            return
+        }
+        requestNotifOrEnableBackgroundContinuity()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        controller = ChessVoiceController(applicationContext)
+        controller = (application as ChessVoiceApplication).controller
+        handleReturnFromNotificationIntent(intent)
 
         setContent {
             val preferences by controller.preferences.collectAsState()
@@ -196,7 +243,8 @@ class MainActivity : ComponentActivity() {
                                     preferences = preferences,
                                     onBack = { controller.navigateTo(AppScreen.MENU) },
                                     onOpenPhysicalMode = { controller.navigateTo(AppScreen.PHYSICAL_BOARD) },
-                                    onOpenNewSetup = { controller.openMatchSetup(physicalBoardMode = false) },
+                                    onRestartSameConfig = { controller.restartCurrentGameWithSameConfig() },
+                                    onOpenNewSetup = { controller.openEditNewGameSetup() },
                                     onSquareClick = { controller.onGameSquareClicked(it) },
                                     onMoveDrag = { from, to -> controller.onGameMoveDragged(from, to) },
                                     onPromotionSelected = { controller.onGamePromotionSelected(it) },
@@ -230,12 +278,21 @@ class MainActivity : ComponentActivity() {
                                     preferences = preferences,
                                     onBack = { controller.navigateTo(AppScreen.MENU) },
                                     onSwitchToDigitalBoard = { controller.navigateTo(AppScreen.GAME) },
+                                    onRestartSameConfig = { controller.restartCurrentGameWithSameConfig() },
+                                    onOpenNewSetup = { controller.openEditNewGameSetup() },
+                                    onToggleShowPosition = { controller.toggleShowPositionOverlay() },
+                                    onToggleBackgroundContinuity = { handleBackgroundContinuityToggle(it) },
+                                    isBatteryUnrestricted = controller.isIgnoringBatteryOptimizations(),
+                                    oemBatteryGuidance = controller.batteryOemGuidance(),
+                                    onOpenBatterySettings = {
+                                        runCatching { startActivity(controller.buildBatterySettingsIntent()) }
+                                    },
                                     onMicClick = handleMicClick,
                                     onToggleContinuousVoice = handleToggleContinuous,
                                     onRepeatLastMove = { controller.repeatLastSpokenMove() },
                                     onUndo = { controller.undoLastMoveInGame() },
                                     onHint = { controller.requestGameHint() },
-                                    onPauseVoice = { controller.pauseVoiceExplicitly() },
+                                    onPauseOrResume = { controller.toggleGamePause() },
                                     onSquareClick = { controller.onGameSquareClicked(it) },
                                     onMoveDrag = { from, to -> controller.onGameMoveDragged(from, to) },
                                     onPromotionSelected = { controller.onGamePromotionSelected(it) },
@@ -252,7 +309,17 @@ class MainActivity : ComponentActivity() {
                                     gameState = gameState,
                                     clockStateFlow = controller.clockState,
                                     voiceState = voiceState,
+                                    preferences = preferences,
                                     onBack = { controller.navigateTo(AppScreen.MENU) },
+                                    onRestartSameConfig = { controller.restartCurrentGameWithSameConfig() },
+                                    onOpenNewSetup = { controller.openEditNewGameSetup() },
+                                    onToggleShowPosition = { controller.toggleShowPositionOverlay() },
+                                    onToggleBackgroundContinuity = { handleBackgroundContinuityToggle(it) },
+                                    isBatteryUnrestricted = controller.isIgnoringBatteryOptimizations(),
+                                    oemBatteryGuidance = controller.batteryOemGuidance(),
+                                    onOpenBatterySettings = {
+                                        runCatching { startActivity(controller.buildBatterySettingsIntent()) }
+                                    },
                                     onMicClick = handleMicClick,
                                     onToggleContinuousVoice = handleToggleContinuous,
                                     onRepeatLastMove = { controller.repeatLastSpokenMove() },
@@ -401,6 +468,21 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleReturnFromNotificationIntent(intent)
+    }
+
+    private fun handleReturnFromNotificationIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(VoiceMatchForegroundService.EXTRA_RETURN_TO_ACTIVE_MATCH, false) == true &&
+            ::controller.isInitialized &&
+            controller.gameState.value.hasActiveGame
+        ) {
+            controller.resumeActiveGame()
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         controller.onResumeApp()
@@ -426,6 +508,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        controller.destroy()
+        // El controlador vive a nivel de Application para soportar continuidad con pantalla apagada
+        // y reapertura sin pérdida de partida. Si el servicio no está activo, onStopApp() ya liberó recursos.
+        if (isFinishing && ::controller.isInitialized && !controller.isBackgroundContinuityRunning()) {
+            controller.onStopApp()
+        }
     }
 }

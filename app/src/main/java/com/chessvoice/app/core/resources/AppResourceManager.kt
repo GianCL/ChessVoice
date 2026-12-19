@@ -57,6 +57,9 @@ class AppResourceManager(
     private var lastHeavyUsed: ManagedSubsystemId? = null
 
     @Volatile
+    private var backgroundVoiceContinuityActive: Boolean = false
+
+    @Volatile
     private var telemetry = ResourceManagerTelemetry()
 
     private var idleReaperJob: Job? = null
@@ -203,7 +206,21 @@ class AppResourceManager(
         }
     }
 
+    fun setBackgroundVoiceContinuityActive(active: Boolean) {
+        backgroundVoiceContinuityActive = active
+        if (active) {
+            cancelVoskIdleReaper()
+        }
+    }
+
+    fun isBackgroundVoiceContinuityActive(): Boolean = backgroundVoiceContinuityActive
+
     fun onAppPaused() {
+        if (backgroundVoiceContinuityActive) {
+            // En Tablero físico / A ciegas con continuidad autorizada, permitir completar el turno rival
+            // sin cancelar la búsqueda en curso ni cerrar Vosk; el motor se liberará en turno humano.
+            return
+        }
         for (ctrl in controllers.values) {
             if (ctrl.id.isHeavyCompute) {
                 runCatching { ctrl.cancelActiveWork() }
@@ -218,6 +235,17 @@ class AppResourceManager(
         cancelIdleReaper()
         cancelVoskIdleReaper()
         healthMonitor.setForeground(false)
+        if (backgroundVoiceContinuityActive) {
+            // Mantener Vosk activo para comandos/jugadas por voz con pantalla apagada,
+            // pero liberar inmediatamente cualquier motor pesado ocioso (NUNCA mantenerlo corriendo en turno humano).
+            for (ctrl in controllers.values) {
+                if (ctrl.id.isHeavyCompute && stateMap[ctrl.id] == ResourceLifecycleState.READY_IDLE) {
+                    releaseSubsystemNow(ctrl.id, isIdleRelease = true)
+                }
+            }
+            publishSnapshot()
+            return
+        }
         releaseAllHeavySubsystems(isBackground = true)
         controllers[ManagedSubsystemId.OPENING_SQLITE]?.let { sql ->
             runCatching { sql.releaseResources() }

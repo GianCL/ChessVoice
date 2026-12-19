@@ -12,24 +12,25 @@ enum class VoiceInputMode {
 }
 
 /**
- * Modos configurables de confirmación hablada de jugadas por voz (AUT-CHESSVOICE-12D Sección 5):
- * - ALWAYS_CONFIRM: Reina pregunta antes de ejecutar cada jugada dictada por voz (predeterminado en perfeccionamiento).
- * - SMART_CONFIRM: Reina pregunta solo cuando exista ambigüedad, baja confianza o confusión fonética.
- * - DIRECT_MODE: ejecuta al instante jugadas legales e inequívocas de alta confianza; ante cualquier duda pregunta.
+ * Modos configurables de confirmación hablada de jugadas por voz (AUT-CHESSVOICE-12F):
+ * - DIRECT_MODE (predeterminado): ejecuta inmediatamente jugadas legales reconocidas con confianza;
+ *   ante ambigüedad o duda pide «Repite» sin preguntas de Sí/No.
+ * - SMART_CONFIRM (secundario): ejecuta directo jugadas claras; pide confirmación Sí/No solo ante dudas.
+ * - ALWAYS_CONFIRM (secundario): pregunta antes de ejecutar cada jugada dictada por voz.
  * Los movimientos manuales por toque o arrastre NUNCA piden confirmación hablada.
  */
 enum class VoiceConfirmationMode(val displayName: String, val summary: String) {
-    ALWAYS_CONFIRM(
-        "Siempre confirmar",
-        "Reina confirma cada jugada por voz antes de mover (recomendado)."
+    DIRECT_MODE(
+        "Modo directo",
+        "Predeterminado: ejecuta al instante jugadas legales claras; ante duda pide «Repite» sin Sí/No."
     ),
     SMART_CONFIRM(
         "Confirmación inteligente",
-        "Confirma cuando hay ambigüedad, incertidumbre o confusión fonética."
+        "Ejecuta directo jugadas seguras; pide confirmación Sí/No solo ante incertidumbre o ambigüedad."
     ),
-    DIRECT_MODE(
-        "Modo directo",
-        "Ejecuta al instante jugadas inequívocas de alta confianza; pregunta ante dudas."
+    ALWAYS_CONFIRM(
+        "Siempre confirmar",
+        "Pregunta antes de ejecutar cada jugada por voz."
     )
 }
 

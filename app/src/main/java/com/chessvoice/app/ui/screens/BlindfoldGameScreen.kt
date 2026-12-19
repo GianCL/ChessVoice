@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lightbulb
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -42,6 +44,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,11 +60,16 @@ import androidx.compose.ui.unit.sp
 import com.chessvoice.app.core.voice.VoiceBridgeState
 import com.chessvoice.app.ui.ClockUiState
 import com.chessvoice.app.ui.GameUiState
+import com.chessvoice.app.ui.components.BackgroundContinuityCard
+import com.chessvoice.app.ui.components.ChessBoardView
+import com.chessvoice.app.ui.components.NewGameProtectionDialog
 import com.chessvoice.app.ui.components.OpponentPortrait
 import com.chessvoice.app.ui.components.VoiceDisplayPhase
 import com.chessvoice.app.ui.components.resolveVoiceDisplayPhase
 import com.chessvoice.app.ui.theme.ChessVoiceColors
+import com.chessvoice.app.ui.theme.toBoardPalette
 import com.chessvoice.core.chess.Move
+import com.chessvoice.core.data.AppPreferences
 import com.chessvoice.core.voice.ChessMoveSpeechFormatter
 import com.chessvoice.core.voice.VoiceInputMode
 import kotlinx.coroutines.flow.StateFlow
@@ -75,7 +85,15 @@ fun BlindfoldGameScreen(
     gameState: GameUiState,
     clockStateFlow: StateFlow<ClockUiState>,
     voiceState: VoiceBridgeState,
+    preferences: AppPreferences,
     onBack: () -> Unit,
+    onRestartSameConfig: () -> Unit,
+    onOpenNewSetup: () -> Unit,
+    onToggleShowPosition: () -> Unit,
+    onToggleBackgroundContinuity: (Boolean) -> Unit,
+    isBatteryUnrestricted: Boolean,
+    oemBatteryGuidance: String,
+    onOpenBatterySettings: () -> Unit,
     onMicClick: () -> Unit,
     onToggleContinuousVoice: () -> Unit,
     onRepeatLastMove: () -> Unit,
@@ -86,6 +104,7 @@ fun BlindfoldGameScreen(
     onCancelPending: () -> Unit,
     onResolveAmbiguous: (Move) -> Unit
 ) {
+    var showNewGameDialog by remember { mutableStateOf(false) }
     val phase = resolveVoiceDisplayPhase(
         pipelineState = voiceState.pipelineState,
         engineThinking = gameState.engineThinking
@@ -143,7 +162,9 @@ fun BlindfoldGameScreen(
                     clockStateFlow = clockStateFlow,
                     userColor = gameState.userColor
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+            }
+            IconButton(onClick = { showNewGameDialog = true }) {
+                Icon(Icons.Default.AddCircleOutline, contentDescription = "Nueva partida", tint = ChessVoiceColors.AccentEmerald)
             }
         }
 
@@ -339,10 +360,66 @@ fun BlindfoldGameScreen(
                 )
             }
 
-            // Acciones rápidas de voz
+            // Consulta opcional «Ver posición» / «Ocultar posición» (oculta por defecto, solo lectura)
+            Surface(
+                color = ChessVoiceColors.Surface,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(12.dp))
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = onToggleShowPosition)
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = if (gameState.showPositionOverlay) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                            contentDescription = null,
+                            tint = ChessVoiceColors.AccentGold,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = if (gameState.showPositionOverlay) "Ocultar posición" else "Ver posición",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = ChessVoiceColors.TextPrimary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = if (gameState.showPositionOverlay) "Solo lectura" else "Oculto por defecto",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                    }
+                    if (gameState.showPositionOverlay) {
+                        ChessBoardView(
+                            board = gameState.board,
+                            palette = preferences.boardTheme.toBoardPalette(),
+                            pieceSet = preferences.pieceSet,
+                            flipped = gameState.flipped,
+                            selectedSquare = null,
+                            legalTargets = emptySet(),
+                            lastMove = gameState.lastMove,
+                            showCoordinates = preferences.showCoordinates,
+                            showLegalHints = false,
+                            enabled = false,
+                            edgeToEdge = false,
+                            onSquareClick = {},
+                            modifier = Modifier.padding(8.dp)
+                        )
+                    }
+                }
+            }
+
+            // Acciones rápidas de voz (adaptadas a pantallas pequeñas)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 val compactPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp)
                 OutlinedButton(
@@ -351,9 +428,9 @@ fun BlindfoldGameScreen(
                     shape = RoundedCornerShape(10.dp),
                     contentPadding = compactPadding
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Repetir", fontSize = 12.sp, maxLines = 1, softWrap = false)
+                    Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Spacer(modifier = Modifier.width(3.dp))
+                    Text("Repetir", fontSize = 11.sp, maxLines = 1, softWrap = false)
                 }
                 OutlinedButton(
                     onClick = onUndo,
@@ -361,9 +438,9 @@ fun BlindfoldGameScreen(
                     shape = RoundedCornerShape(10.dp),
                     contentPadding = compactPadding
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Retroceder", fontSize = 12.sp, maxLines = 1, softWrap = false)
+                    Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Spacer(modifier = Modifier.width(3.dp))
+                    Text("Retrocede", fontSize = 11.sp, maxLines = 1, softWrap = false)
                 }
                 OutlinedButton(
                     onClick = onPauseOrResume,
@@ -374,42 +451,74 @@ fun BlindfoldGameScreen(
                     Icon(
                         if (gameState.isGamePaused) Icons.Default.PlayArrow else Icons.Default.Pause,
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(15.dp)
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(if (gameState.isGamePaused) "Seguir" else "Pausa", fontSize = 12.sp, maxLines = 1, softWrap = false)
+                    Spacer(modifier = Modifier.width(3.dp))
+                    Text(if (gameState.isGamePaused) "Seguir" else "Pausa", fontSize = 11.sp, maxLines = 1, softWrap = false)
                 }
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                val compactPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp)
                 OutlinedButton(
                     onClick = onToggleContinuousVoice,
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp)
+                    modifier = Modifier.weight(1.2f),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = compactPadding
                 ) {
-                    Text(if (isContinuous) "Escucha continua: SÍ" else "Modo manual (pulsar)", fontSize = 12.sp)
+                    Text(if (isContinuous) "Continua: SÍ" else "Modo manual", fontSize = 11.sp, maxLines = 1, softWrap = false)
                 }
                 OutlinedButton(
                     onClick = onHint,
-                    modifier = Modifier.weight(0.6f),
-                    shape = RoundedCornerShape(10.dp)
+                    modifier = Modifier.weight(0.8f),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = compactPadding
                 ) {
-                    Icon(Icons.Default.Lightbulb, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Pista", fontSize = 12.sp)
+                    Icon(Icons.Default.Lightbulb, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Spacer(modifier = Modifier.width(3.dp))
+                    Text("Pista", fontSize = 11.sp, maxLines = 1, softWrap = false)
+                }
+                OutlinedButton(
+                    onClick = { showNewGameDialog = true },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = compactPadding
+                ) {
+                    Icon(Icons.Default.AddCircleOutline, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Spacer(modifier = Modifier.width(3.dp))
+                    Text("Nueva", fontSize = 11.sp, maxLines = 1, softWrap = false)
                 }
             }
 
+            // Continuidad opcional con pantalla apagada / minimizada
+            BackgroundContinuityCard(
+                enabled = gameState.backgroundContinuityActive,
+                gameOver = gameState.isGameOver,
+                isBatteryUnrestricted = isBatteryUnrestricted,
+                oemBatteryGuidance = oemBatteryGuidance,
+                onToggle = onToggleBackgroundContinuity,
+                onOpenBatterySettings = onOpenBatterySettings
+            )
+
             Text(
-                text = "Comandos disponibles: «Retrocede», «Corrige», «Repite la última jugada», «Pausa», «Continúa», «¿De quién es el turno?», «¿En qué jugada estamos?», «¿Cuánto tiempo me queda?», «Nueva partida», «Abandonar partida».",
+                text = "Comandos: «Retrocede», «Atrás», «Repite la jugada», «Ver posición», «Ocultar posición», «Pausa», «Continúa», «Nueva partida», «Abandonar partida».",
                 style = MaterialTheme.typography.labelSmall,
                 color = ChessVoiceColors.TextSecondary,
                 textAlign = TextAlign.Center
             )
         }
+    }
+
+    if (showNewGameDialog) {
+        NewGameProtectionDialog(
+            gameState = gameState,
+            onDismiss = { showNewGameDialog = false },
+            onRestartSameConfig = onRestartSameConfig,
+            onChangeSetup = onOpenNewSetup
+        )
     }
 }
 

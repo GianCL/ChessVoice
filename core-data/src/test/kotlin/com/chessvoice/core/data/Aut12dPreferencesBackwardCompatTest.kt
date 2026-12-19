@@ -2,6 +2,7 @@ package com.chessvoice.core.data
 
 import com.chessvoice.core.voice.VoiceConfirmationMode
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -9,47 +10,51 @@ import java.io.File
 class Aut12dPreferencesBackwardCompatTest {
 
     @Test
-    fun `legacy json without aut12d fields loads with smart confirm default`() {
-        val tempFile = File.createTempFile("prefs_legacy_12c", ".json")
+    fun `legacy json migrates cleanly to direct mode default while preserving user overrides in v5`() {
+        val tempFile = File.createTempFile("prefs_legacy_12f", ".json")
         tempFile.deleteOnExit()
         try {
+            // 1) Instalación nueva o JSON heredado sin campos nuevos -> Modo directo predeterminado
             tempFile.writeText(
                 """{"themeMode":"DARK","ttsEnabled":true,"digitalBoardVoiceAnnouncements":false}""",
                 Charsets.UTF_8
             )
             val store = FileAppPreferencesStore(tempFile)
             val loaded = store.load()
-            assertEquals(VoiceConfirmationMode.SMART_CONFIRM, loaded.voiceConfirmationMode)
+            assertEquals(5, loaded.schemaVersion)
+            assertEquals(VoiceConfirmationMode.DIRECT_MODE, loaded.voiceConfirmationMode)
+            assertEquals(280L, loaded.echoGuardMs)
+            assertFalse(loaded.digitalBoardVoiceAnnouncements)
             assertTrue(loaded.boardSoundsEnabled)
             assertEquals(0.85f, loaded.soundEffectsVolume, 0.001f)
             assertTrue(loaded.hapticFeedbackEnabled)
 
-            // Migración única desde AUT-12D (schemaVersion=3 con ALWAYS_CONFIRM) -> SMART_CONFIRM
+            // 2) Migración única desde AUT-12D (v3 ALWAYS_CONFIRM) y AUT-12E (v4 SMART_CONFIRM) -> DIRECT_MODE
             tempFile.writeText(
-                """{"schemaVersion":3,"voiceConfirmationMode":"ALWAYS_CONFIRM"}""",
+                """{"schemaVersion":4,"voiceConfirmationMode":"SMART_CONFIRM"}""",
                 Charsets.UTF_8
             )
             val migrated = store.load()
-            assertEquals(4, migrated.schemaVersion)
-            assertEquals(VoiceConfirmationMode.SMART_CONFIRM, migrated.voiceConfirmationMode)
+            assertEquals(5, migrated.schemaVersion)
+            assertEquals(VoiceConfirmationMode.DIRECT_MODE, migrated.voiceConfirmationMode)
 
-            // Si el usuario elige explícitamente ALWAYS_CONFIRM o DIRECT_MODE en v4, se preserva intacto
-            val explicitAlways = migrated.copy(voiceConfirmationMode = VoiceConfirmationMode.ALWAYS_CONFIRM)
-            store.save(explicitAlways)
-            assertEquals(VoiceConfirmationMode.ALWAYS_CONFIRM, store.load().voiceConfirmationMode)
+            // 3) Si el usuario elige explícitamente una opción secundaria en v5, se conserva intacta
+            store.save(migrated.copy(voiceConfirmationMode = VoiceConfirmationMode.SMART_CONFIRM))
+            assertEquals(VoiceConfirmationMode.SMART_CONFIRM, store.load().voiceConfirmationMode)
 
-            val explicitDirect = migrated.copy(
-                voiceConfirmationMode = VoiceConfirmationMode.DIRECT_MODE,
-                boardSoundsEnabled = false,
-                soundEffectsVolume = 0.5f,
-                hapticFeedbackEnabled = false
+            store.save(
+                migrated.copy(
+                    voiceConfirmationMode = VoiceConfirmationMode.ALWAYS_CONFIRM,
+                    boardSoundsEnabled = false,
+                    soundEffectsVolume = 0.5f,
+                    hapticFeedbackEnabled = false
+                )
             )
-            store.save(explicitDirect)
             val reloaded = store.load()
-            assertEquals(VoiceConfirmationMode.DIRECT_MODE, reloaded.voiceConfirmationMode)
-            assertEquals(false, reloaded.boardSoundsEnabled)
+            assertEquals(VoiceConfirmationMode.ALWAYS_CONFIRM, reloaded.voiceConfirmationMode)
+            assertFalse(reloaded.boardSoundsEnabled)
             assertEquals(0.5f, reloaded.soundEffectsVolume, 0.001f)
-            assertEquals(false, reloaded.hapticFeedbackEnabled)
+            assertFalse(reloaded.hapticFeedbackEnabled)
         } finally {
             tempFile.delete()
         }

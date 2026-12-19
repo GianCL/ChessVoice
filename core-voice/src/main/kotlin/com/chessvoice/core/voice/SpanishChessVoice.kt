@@ -27,6 +27,8 @@ enum class VoiceCommand {
     CONFIRM_YES,
     CONFIRM_NO,
     HINT,
+    SHOW_POSITION,
+    HIDE_POSITION,
     SHOW_BOARD_STATUS
 }
 
@@ -133,7 +135,8 @@ object SpanishChessGrammar {
                 "no alfil be cinco", "no dama hache cinco", "quise decir",
                 // Comandos naturales completos
                 "nueva partida", "empezar nueva partida", "reiniciar partida",
-                "retrocede", "retrocede la jugada", "retroceder", "retroceder jugada",
+                "retrocede", "retrocede la jugada", "retroceder", "retroceder jugada", "retroceder la jugada",
+                "atrás", "volver atrás",
                 "deshacer", "deshacer jugada", "deshacer la jugada",
                 "adelanta", "adelantar", "adelanta la jugada", "rehacer", "rehacer jugada", "siguiente jugada",
                 "corrige", "corregir", "corregir jugada", "me equivoqué",
@@ -145,6 +148,8 @@ object SpanishChessGrammar {
                 "en qué jugada estamos", "qué jugada estamos", "qué jugada es", "número de jugada",
                 "cuánto tiempo me queda", "cuánto tiempo queda", "tiempo",
                 "abandonar", "abandonar partida", "me rindo",
+                "ver posición", "mostrar posición", "ver tablero", "mostrar tablero",
+                "ocultar posición", "esconder posición", "ocultar tablero", "esconder tablero",
                 "pista", "dame una pista", "estado", "tablero",
                 // Confirmaciones explícitas de Reina
                 "sí", "si", "confirmo", "confirmar", "correcto", "afirmativo", "exacto", "así es",
@@ -304,7 +309,7 @@ object SpanishChessGrammar {
             phrases.add("captura al paso")
         }
 
-        // Comandos de control completos (AUT-CHESSVOICE-12 / AUT-12D)
+        // Comandos de control completos (AUT-CHESSVOICE-12 / AUT-12D / AUT-12F)
         phrases.addAll(
             listOf(
                 "nueva partida",
@@ -312,6 +317,9 @@ object SpanishChessGrammar {
                 "retrocede la jugada",
                 "retroceder",
                 "retroceder jugada",
+                "retroceder la jugada",
+                "atrás",
+                "volver atrás",
                 "deshacer",
                 "deshacer jugada",
                 "deshacer la jugada",
@@ -354,6 +362,14 @@ object SpanishChessGrammar {
                 "abandonar",
                 "abandonar partida",
                 "me rindo",
+                "ver posición",
+                "mostrar posición",
+                "ver tablero",
+                "mostrar tablero",
+                "ocultar posición",
+                "esconder posición",
+                "ocultar tablero",
+                "esconder tablero",
                 "pista",
                 "dame una pista",
                 "estado",
@@ -1386,6 +1402,18 @@ object SpanishChessVoiceParser {
             norm == "rendirse" || norm.contains("salir de la partida") ->
             VoiceCommand.RESIGN_REQUEST
 
+        // 11. Ver / Ocultar posición (Tablero físico y A ciegas - AUT-CHESSVOICE-12F)
+        norm == "ver posicion" || norm == "mostrar posicion" ||
+            norm == "ver tablero" || norm == "mostrar tablero" ||
+            norm.contains("ver la posicion") || norm.contains("mostrar la posicion") ||
+            norm.contains("ver el tablero") || norm.contains("mostrar el tablero") ->
+            VoiceCommand.SHOW_POSITION
+        norm == "ocultar posicion" || norm == "esconder posicion" ||
+            norm == "ocultar tablero" || norm == "esconder tablero" ||
+            norm.contains("ocultar la posicion") || norm.contains("esconder la posicion") ||
+            norm.contains("ocultar el tablero") || norm.contains("esconder el tablero") ->
+            VoiceCommand.HIDE_POSITION
+
         // Extras útiles
         norm == "pista" || norm == "dame una pista" || norm == "ayuda" ->
             VoiceCommand.HINT
@@ -1588,10 +1616,10 @@ object ChessMoveSpeechFormatter {
     private fun formatStatusSuffix(statusAfter: GameStatus): String = when (statusAfter) {
         is GameStatus.Checkmate -> ", jaque mate"
         is GameStatus.Ongoing -> if (statusAfter.inCheck) ", jaque" else ""
-        GameStatus.Stalemate -> ", tablas por ahogado"
-        GameStatus.DrawFiftyMoveRule -> ", tablas por cincuenta jugadas"
-        GameStatus.DrawThreefoldRepetition -> ", tablas por repetición"
-        GameStatus.DrawInsufficientMaterial -> ", tablas por material insuficiente"
+        GameStatus.Stalemate,
+        GameStatus.DrawFiftyMoveRule,
+        GameStatus.DrawThreefoldRepetition,
+        GameStatus.DrawInsufficientMaterial -> ", tablas"
     }
 
     fun formatAmbiguityQuestion(board: ChessBoard, candidates: List<Move>): String {

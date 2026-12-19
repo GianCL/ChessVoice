@@ -48,7 +48,7 @@ data class CustomPerformanceLimits(
 
 @Serializable
 data class AppPreferences(
-    val schemaVersion: Int = 4,
+    val schemaVersion: Int = 5,
     val themeMode: AppThemeMode = AppThemeMode.DARK,
     val boardTheme: BoardThemeId = BoardThemeId.TOURNAMENT_GREEN,
     val pieceSet: PieceSetId = PieceSetId.CBURNETT,
@@ -56,11 +56,10 @@ data class AppPreferences(
     val showLegalMoveHints: Boolean = true,
     val defaultVoiceInputMode: VoiceInputMode = VoiceInputMode.MANUAL_PUSH_TO_TALK,
     /**
-     * AUT-CHESSVOICE-12E: Confirmación inteligente como modo predeterminado.
-     * Ejecuta y anuncia directamente jugadas reconocidas con seguridad; solo pide confirmación
-     * ante incertidumbre, ambigüedad o riesgo fonético real.
+     * AUT-CHESSVOICE-12F: Modo directo como opción predeterminada.
+     * Ejecuta inmediatamente jugadas legales claras; ante ambigüedad real pide únicamente «Repite».
      */
-    val voiceConfirmationMode: VoiceConfirmationMode = VoiceConfirmationMode.SMART_CONFIRM,
+    val voiceConfirmationMode: VoiceConfirmationMode = VoiceConfirmationMode.DIRECT_MODE,
     val ttsEnabled: Boolean = true,
     /**
      * AUT-CHESSVOICE-12B Sección 4: en modalidad Tablero Digital, el anuncio hablado
@@ -79,7 +78,7 @@ data class AppPreferences(
     val ttsPitch: Float = 1.0f,
     val ttsVoiceName: String? = null,
     val verboseMoveAnnouncement: Boolean = false,
-    val echoGuardMs: Long = 380L,
+    val echoGuardMs: Long = 280L,
     val defaultThinkingTimeMs: Long = 550L,
     val performanceMode: PerformanceMode = PerformanceMode.SMART_AUTO,
     val customPerformanceLimits: CustomPerformanceLimits = CustomPerformanceLimits(),
@@ -103,11 +102,13 @@ class FileAppPreferencesStore(
         if (!file.exists() || !file.isFile) return AppPreferences()
         return runCatching {
             val loaded = json.decodeFromString<AppPreferences>(file.readText(Charsets.UTF_8))
-            // Migración única de AUT-12D (schemaVersion < 4) -> SMART_CONFIRM por defecto
-            if (loaded.schemaVersion < 4 && loaded.voiceConfirmationMode == VoiceConfirmationMode.ALWAYS_CONFIRM) {
-                loaded.copy(schemaVersion = 4, voiceConfirmationMode = VoiceConfirmationMode.SMART_CONFIRM)
-            } else if (loaded.schemaVersion < 4) {
-                loaded.copy(schemaVersion = 4)
+            // Migración única hacia AUT-12F (schemaVersion < 5) -> Modo directo por defecto + eco rápido 280 ms
+            if (loaded.schemaVersion < 5) {
+                loaded.copy(
+                    schemaVersion = 5,
+                    voiceConfirmationMode = VoiceConfirmationMode.DIRECT_MODE,
+                    echoGuardMs = 280L
+                )
             } else {
                 loaded
             }

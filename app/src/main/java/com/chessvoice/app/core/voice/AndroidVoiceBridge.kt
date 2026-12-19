@@ -97,7 +97,7 @@ class AndroidVoiceBridge(
     private val voiceIoDispatcher = Dispatchers.IO.limitedParallelism(1)
     private val json = Json { ignoreUnknownKeys = true }
 
-    private val coordinator = HalfDuplexVoiceCoordinator(echoGuardMs = 420L)
+    private val coordinator = HalfDuplexVoiceCoordinator(echoGuardMs = 280L)
     private val hasBundledVoskAsset: Boolean = runCatching {
         appContext.assets.open("vosk-model-small-es/uuid").close()
         true
@@ -140,6 +140,8 @@ class AndroidVoiceBridge(
     private var voskInitJob: Job? = null
     private var lastFinalText: String = ""
     private var lastFinalTimestampMs: Long = 0L
+    private var lastSpokenText: String = ""
+    private var lastSpokenTimestampMs: Long = 0L
     private var consecutiveFallbackErrors: Int = 0
     private val listenGeneration = AtomicLong(0L)
     @Volatile private var isDestroyed = false
@@ -442,18 +444,27 @@ class AndroidVoiceBridge(
         forceEvenIfDisabled: Boolean = false,
         queueAdd: Boolean = false
     ) {
-        if (text.isBlank()) return
+        val trimmed = text.trim()
+        if (trimmed.isBlank()) return
         if (!ttsEnabled && !forceEvenIfDisabled) return
         ensureTtsReadyIfNeeded()
         if (!synthesizer.isReady) return
 
+        // Evitar anuncios duplicados consecutivos (< 800 ms) salvo petición explícita ("Repite la jugada")
+        val nowMs = SystemClock.elapsedRealtime()
+        if (!forceEvenIfDisabled && trimmed.equals(lastSpokenText, ignoreCase = true) && (nowMs - lastSpokenTimestampMs) < 800L) {
+            return
+        }
+        lastSpokenText = trimmed
+        lastSpokenTimestampMs = nowMs
+
         stopListeningInternal()
         echoGuardJob?.cancel()
-        coordinator.onTtsSpeechStarted(spokenText = text, queuedAdditional = queueAdd)
+        coordinator.onTtsSpeechStarted(spokenText = trimmed, queuedAdditional = queueAdd)
         _state.value = _state.value.copy(pipelineState = coordinator.state)
 
         val accepted = synthesizer.speak(
-            text = text,
+            text = trimmed,
             flushQueue = !queueAdd,
             onUtteranceStarted = {
                 if (isDestroyed) return@speak
@@ -498,7 +509,7 @@ class AndroidVoiceBridge(
             }
             echoGuardJob?.cancel()
             echoGuardJob = scope.launch {
-                val delayMs = coordinator.remainingEchoGuardDelayMs().coerceAtLeast(150L)
+                val delayMs = coordinator.remainingEchoGuardDelayMs().coerceAtLeast(120L)
                 delay(delayMs)
                 if (isDestroyed) return@launch
                 coordinator.onEchoGuardTimerElapsed()
@@ -796,7 +807,12 @@ class AndroidVoiceBridge(
                 return@post
             }
             val now = System.currentTimeMillis()
-            if (topText.equals(lastFinalText, ignoreCase = true) && (now - lastFinalTimestampMs) < 1400L) {
+            val isUndoOrRepeat = topText.equals("retrocede", ignoreCase = true) ||
+                topText.equals("atrás", ignoreCase = true) ||
+                topText.equals("deshacer", ignoreCase = true) ||
+                topText.equals("repite", ignoreCase = true)
+            val dedupWindowMs = if (isUndoOrRepeat) 450L else 900L
+            if (topText.equals(lastFinalText, ignoreCase = true) && (now - lastFinalTimestampMs) < dedupWindowMs) {
                 return@post
             }
             lastFinalText = topText

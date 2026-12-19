@@ -16,7 +16,9 @@ import com.chessvoice.app.core.updater.ReleaseUpdateInfo
 import com.chessvoice.app.core.updater.UpdateCheckResult
 import com.chessvoice.app.core.updater.UpdateInstallResult
 import com.chessvoice.app.core.voice.AndroidVoiceBridge
+import com.chessvoice.app.core.voice.BatteryOptimizationHelper
 import com.chessvoice.app.core.voice.VoiceBridgeState
+import com.chessvoice.app.core.voice.VoiceMatchForegroundService
 import com.chessvoice.core.chess.ChessBoard
 import com.chessvoice.core.chess.ChessGame
 import com.chessvoice.core.chess.Color
@@ -243,10 +245,15 @@ data class GameUiState(
     val sessionChessErrors: Int = 0,
     val sessionRecognitionErrors: Int = 0,
     val learnedCorrectionsCount: Int = 0,
-    val canRedo: Boolean = false
+    val canRedo: Boolean = false,
+    val showPositionOverlay: Boolean = false,
+    val backgroundContinuityActive: Boolean = false
 ) {
     val isGameOver: Boolean
         get() = status.isGameOver || timeoutWinner != null
+
+    val hasMovesInProgress: Boolean
+        get() = hasActiveGame && !isGameOver && moveHistorySan.isNotEmpty()
 
     val isUserTurn: Boolean
         get() = !isGameOver && !isGamePaused && !engineThinking && board.sideToMove == userColor
@@ -493,12 +500,16 @@ class ChessVoiceController(
             hintJob?.cancel()
             hintJob = null
             invalidatePendingConfirmation()
+            stopBackgroundVoiceContinuity()
             if (_gameState.value.engineThinking) {
                 engineJob?.cancel()
                 engineJob = null
                 engineGateway.stopSearch()
                 _gameState.value = _gameState.value.copy(engineThinking = false)
             }
+        } else if (target == AppScreen.GAME) {
+            // Tablero digital conserva su comportamiento original y nunca mantiene el servicio de micrófono en segundo plano
+            stopBackgroundVoiceContinuity()
         }
         if (target != AppScreen.TACTICS) {
             tacticsReplyJob?.cancel()
@@ -653,6 +664,11 @@ class ChessVoiceController(
 
         val newId = "game_${UUID.randomUUID().toString().take(8)}"
         val modality = config.selectedModality
+        if (modality == TrainingModality.DIGITAL_BOARD) {
+            stopBackgroundVoiceContinuity()
+        }
+        val keepBgContinuity = _gameState.value.backgroundContinuityActive &&
+            (modality == TrainingModality.PHYSICAL_BOARD_VOICE || modality == TrainingModality.BLINDFOLD_VOICE)
 
         _setupConfig.value = config
         val startClock = ClockUiState(initialMs, initialMs)
@@ -687,6 +703,8 @@ class ChessVoiceController(
             sessionChessErrors = 0,
             sessionRecognitionErrors = 0,
             learnedCorrectionsCount = pronunciationLearner.allEntries().size,
+            showPositionOverlay = false,
+            backgroundContinuityActive = keepBgContinuity,
             feedbackBanner = when {
                 modality == TrainingModality.BLINDFOLD_VOICE && resolvedColor == Color.WHITE ->
                     "Modo a ciegas activo. Juegas con blancas. Dicta tu primera jugada."
@@ -696,6 +714,9 @@ class ChessVoiceController(
                     "Juegas con negras. ${personality.personaName} realiza la primera jugada…"
             }
         )
+        if (keepBgContinuity) {
+            VoiceMatchForegroundService.update(appContext)
+        }
 
         persistActiveSession()
         val destScreen = when (modality) {
@@ -727,12 +748,7 @@ class ChessVoiceController(
         if (resolvedColor == Color.BLACK) {
             triggerEngineMove()
         } else if (shouldSpeakMovesInModality(modality)) {
-            val modeIntro = when (modality) {
-                TrainingModality.BLINDFOLD_VOICE -> "Partida a ciegas contra ${personality.personaName}. Juegas con blancas."
-                TrainingModality.PHYSICAL_BOARD_VOICE -> "Partida en tablero físico contra ${personality.personaName}. Juegas con blancas."
-                else -> "Nueva partida contra ${personality.personaName}. Juegas con blancas."
-            }
-            voiceBridge.speak(modeIntro)
+            voiceBridge.speak("Listo.")
         }
     }
 
@@ -1069,7 +1085,7 @@ class ChessVoiceController(
         val willSpeak = _preferences.value.ttsEnabled
         syncVoiceContextForCurrentScreen(willSpeakImmediately = willSpeak)
         if (willSpeak) {
-            voiceBridge.speak("De acuerdo, repite tu jugada.", forceEvenIfDisabled = true)
+            voiceBridge.speak("Repite.", forceEvenIfDisabled = true)
         }
     }
 
@@ -1097,6 +1113,7 @@ class ChessVoiceController(
                 stopClock()
                 engineJob?.cancel()
                 engineGateway.stopSearch()
+                stopBackgroundVoiceContinuity()
                 resourceManager.onGameEnded()
                 soundManager.playGameOver(MatchOutcome.LOSS)
                 recordCompletedMatchIfNeeded(MatchOutcome.LOSS)
@@ -1110,13 +1127,13 @@ class ChessVoiceController(
                     isFeedbackError = false
                 )
                 persistActiveSession()
-                syncVoiceContextForCurrentScreen()
-                voiceBridge.speak("Partida abandonada. Cuando quieras podemos empezar una nueva.")
+                syncVoiceContextForCurrentScreen(willSpeakImmediately = true)
+                voiceBridge.speak("Partida abandonada.")
             }
             PendingVoiceConfirmation.NewGameConfirmation -> {
                 pendingConfirmation = null
                 _gameState.value = _gameState.value.copy(pendingConfirmationPrompt = null)
-                startNewGame(_setupConfig.value)
+                restartCurrentGameWithSameConfig()
             }
             null -> Unit
         }
@@ -1139,23 +1156,37 @@ class ChessVoiceController(
         val willSpeak = _preferences.value.ttsEnabled
         syncVoiceContextForCurrentScreen(willSpeakImmediately = willSpeak)
         if (willSpeak) {
-            voiceBridge.speak("Cancelado. Es tu turno.", forceEvenIfDisabled = true)
+            voiceBridge.speak("Listo.", forceEvenIfDisabled = true)
         }
     }
 
     fun undoLastMoveInGame(fromVoiceCorrect: Boolean = false) {
         engineJob?.cancel()
+        engineJob = null
         hintJob?.cancel()
+        hintJob = null
         engineGateway.stopSearch()
         pendingConfirmation = null
+        lastUserMoveSpokenByVoice = false
+        voiceBridge.clearDuplicateGuard()
         val st = _gameState.value
-        if (!activeGame.canUndo()) {
-            val msg = "No hay jugadas para deshacer."
-            _gameState.value = st.copy(feedbackBanner = msg, isFeedbackError = false)
-            if (fromVoiceCorrect) voiceBridge.speak(msg)
+
+        // Si el usuario juega negras y solo existe la primera jugada de las blancas, no retroceder el turno del rival
+        val canUndoUserMove = activeGame.canUndo() && !(st.userColor == Color.BLACK && activeGame.history.size == 1)
+        if (!canUndoUserMove) {
+            val msg = "No hay jugadas para retroceder."
+            _gameState.value = st.copy(engineThinking = false, feedbackBanner = msg, isFeedbackError = false)
+            if (fromVoiceCorrect || shouldSpeakMovesInModality(st.modality)) {
+                syncVoiceContextForCurrentScreen(willSpeakImmediately = true)
+                voiceBridge.speak("Sin jugadas.")
+            } else {
+                syncVoiceContextForCurrentScreen()
+            }
             return
         }
 
+        // Si el rival ya respondió (es turno del usuario), deshacer respuesta rival + jugada del usuario;
+        // si el rival aún estaba pensando (turno rival), deshacer solo la última jugada del usuario.
         activeGame.undo()?.let { redoStack.addFirst(it.move) }
         if (activeGame.sideToMove != st.userColor && activeGame.canUndo()) {
             activeGame.undo()?.let { redoStack.addFirst(it.move) }
@@ -1171,9 +1202,9 @@ class ChessVoiceController(
         val (lastMachText, lastMachSan) = reconstructLastMachineMove(activeGame, st.userColor)
         val moveNum = (retainedPly / 2) + 1
         val banner = if (fromVoiceCorrect) {
-            "Jugada corregida (jugada $moveNum). Dicta tu jugada correcta."
+            "Jugada corregida (jugada $moveNum). Dicta tu jugada."
         } else {
-            "Jugada retrocedida (tablero, historial y reloj restaurados)."
+            "Jugada retrocedida (jugada $moveNum)."
         }
         val refreshed = st.copy(
             board = activeGame.currentBoard.copy(),
@@ -1200,15 +1231,11 @@ class ChessVoiceController(
         )
         _gameState.value = refreshed
         persistActiveSession()
+        notifyBackgroundServiceIfRunning()
         val willSpeak = shouldSpeakMovesInModality(st.modality) || fromVoiceCorrect
         syncVoiceContextForCurrentScreen(willSpeakImmediately = willSpeak)
         if (!refreshed.isGamePaused) startClockIfNeeded()
-        val spoken = if (fromVoiceCorrect) {
-            "Jugada anterior cancelada. Jugada $moveNum. Di tu nueva jugada."
-        } else {
-            "Jugada retrocedida. Es tu turno en la jugada $moveNum."
-        }
-        if (willSpeak) voiceBridge.speak(spoken)
+        if (willSpeak) voiceBridge.speak("Listo.")
     }
 
     fun redoLastUndoneMoveInGame() {
@@ -1259,7 +1286,7 @@ class ChessVoiceController(
         persistActiveSession()
         val willSpeak = shouldSpeakMovesInModality(st.modality)
         syncVoiceContextForCurrentScreen(willSpeakImmediately = willSpeak)
-        if (willSpeak) voiceBridge.speak("Jugada adelantada. Jugada $moveNum.")
+        if (willSpeak) voiceBridge.speak("Listo.")
     }
 
     fun pauseGameByVoice() {
@@ -1268,27 +1295,246 @@ class ChessVoiceController(
         voiceBridge.stopListening()
         _gameState.value = _gameState.value.copy(
             isGamePaused = true,
-            feedbackBanner = "Partida y escucha en pausa. Di «Continúa» o pulsa el micrófono para reanudar.",
+            feedbackBanner = "Partida en pausa. Di «Continúa» para seguir.",
             isFeedbackError = false
         )
-        voiceBridge.speak("Partida en pausa.")
+        notifyBackgroundServiceIfRunning()
+        voiceBridge.speak("Pausa.")
     }
 
     fun resumeGameByVoice() {
         val st = _gameState.value
         if (!st.isGamePaused) {
-            val turnMsg = if (st.isUserTurn) "La partida sigue activa. Es tu turno." else "La partida sigue activa."
-            voiceBridge.speak(turnMsg)
+            voiceBridge.speak("Listo.")
             return
         }
         _gameState.value = st.copy(
             isGamePaused = false,
-            feedbackBanner = "Partida reanudada. Es tu turno.",
+            feedbackBanner = "Partida reanudada.",
             isFeedbackError = false
         )
-        syncVoiceContextForCurrentScreen()
+        syncVoiceContextForCurrentScreen(willSpeakImmediately = true)
         startClockIfNeeded()
-        voiceBridge.speak("Partida reanudada. Es tu turno.")
+        notifyBackgroundServiceIfRunning()
+        voiceBridge.speak("Listo.")
+    }
+
+    // === NUEVA PARTIDA Y VER / OCULTAR POSICIÓN (AUT-CHESSVOICE-12F) ===
+
+    fun buildConfigFromCurrentGame(): NewGameConfig {
+        val st = _gameState.value
+        val prevSetup = _setupConfig.value
+        val resolvedColorChoice = if (prevSetup.colorChoice == ColorChoice.RANDOM) {
+            ColorChoice.RANDOM
+        } else if (st.userColor == Color.WHITE) {
+            ColorChoice.WHITE
+        } else {
+            ColorChoice.BLACK
+        }
+        return NewGameConfig(
+            personalityId = st.personality.id,
+            colorChoice = resolvedColorChoice,
+            thinkingTimeMs = st.thinkingTimeMs,
+            timeControlEnabled = st.timeControlEnabled,
+            initialMinutes = st.clockConfig.initialMinutes,
+            incrementSeconds = st.clockConfig.incrementSeconds,
+            continuousVoiceEnabled = voiceBridge.state.value.inputMode == VoiceInputMode.AUTO_ON_USER_TURN,
+            physicalBoardMode = st.modality == TrainingModality.PHYSICAL_BOARD_VOICE,
+            blindfoldMode = st.modality == TrainingModality.BLINDFOLD_VOICE
+        )
+    }
+
+    fun restartCurrentGameWithSameConfig() {
+        startNewGame(buildConfigFromCurrentGame())
+    }
+
+    fun openEditNewGameSetup() {
+        _setupConfig.value = buildConfigFromCurrentGame()
+        navigateTo(AppScreen.MATCH_SETUP)
+    }
+
+    /**
+     * Muestra u oculta el tablero de referencia en Tablero físico y Partida a ciegas
+     * SIN reiniciar el motor, alterar relojes, perder la partida ni interrumpir la voz.
+     */
+    fun toggleShowPositionOverlay() {
+        val st = _gameState.value
+        _gameState.value = st.copy(showPositionOverlay = !st.showPositionOverlay)
+    }
+
+    fun setShowPositionOverlay(visible: Boolean) {
+        val st = _gameState.value
+        if (st.showPositionOverlay != visible) {
+            _gameState.value = st.copy(showPositionOverlay = visible)
+        }
+    }
+
+    // === CONTINUIDAD CON PANTALLA APAGADA / SEGUNDO PLANO (SOLO TABLERO FÍSICO Y A CIEGAS) ===
+
+    fun isBackgroundEligibleMatch(): Boolean {
+        val st = _gameState.value
+        val eligibleModality = st.modality == TrainingModality.PHYSICAL_BOARD_VOICE ||
+            st.modality == TrainingModality.BLINDFOLD_VOICE
+        val eligibleScreen = _screen.value == AppScreen.PHYSICAL_BOARD ||
+            _screen.value == AppScreen.BLINDFOLD
+        return eligibleModality && eligibleScreen && st.hasActiveGame && !st.isGameOver
+    }
+
+    fun canStartBackgroundVoiceContinuity(): Boolean =
+        isBackgroundEligibleMatch() && voiceBridge.hasRecordAudioPermission()
+
+    fun isBackgroundContinuityRunning(): Boolean =
+        _gameState.value.backgroundContinuityActive && isBackgroundEligibleMatch()
+
+    fun setBackgroundVoiceContinuity(enabled: Boolean) {
+        if (!enabled) {
+            stopBackgroundVoiceContinuity()
+            _gameState.value = _gameState.value.copy(
+                feedbackBanner = "Continuidad con pantalla apagada desactivada.",
+                isFeedbackError = false
+            )
+            return
+        }
+        if (!isBackgroundEligibleMatch()) {
+            _gameState.value = _gameState.value.copy(
+                feedbackBanner = "Disponible únicamente durante una partida activa en Tablero físico o A ciegas.",
+                isFeedbackError = true
+            )
+            return
+        }
+        if (!voiceBridge.hasRecordAudioPermission()) {
+            _gameState.value = _gameState.value.copy(
+                feedbackBanner = "Concede permiso de micrófono para activar continuidad con pantalla apagada.",
+                isFeedbackError = true
+            )
+            return
+        }
+        resourceManager.setBackgroundVoiceContinuityActive(true)
+        _gameState.value = _gameState.value.copy(
+            backgroundContinuityActive = true,
+            feedbackBanner = "Continuidad en segundo plano activa. Puedes apagar la pantalla.",
+            isFeedbackError = false
+        )
+        voiceBridge.ensureVoskReadyIfNeeded()
+        voiceBridge.ensureTtsReadyIfNeeded()
+        soundManager.ensurePreloadedAsync()
+        val started = VoiceMatchForegroundService.start(appContext)
+        if (!started) {
+            onBackgroundServiceRejected()
+        }
+    }
+
+    fun stopBackgroundVoiceContinuity() {
+        resourceManager.setBackgroundVoiceContinuityActive(false)
+        if (_gameState.value.backgroundContinuityActive) {
+            _gameState.value = _gameState.value.copy(backgroundContinuityActive = false)
+        }
+        VoiceMatchForegroundService.stop(appContext)
+    }
+
+    fun onBackgroundServiceRejected() {
+        resourceManager.setBackgroundVoiceContinuityActive(false)
+        _gameState.value = _gameState.value.copy(
+            backgroundContinuityActive = false,
+            feedbackBanner = "Android no permitió iniciar el servicio de voz en segundo plano.",
+            isFeedbackError = true
+        )
+    }
+
+    fun togglePauseFromBackgroundNotification() {
+        if (_gameState.value.isGamePaused) {
+            resumeGameByVoice()
+        } else {
+            pauseGameByVoice()
+        }
+    }
+
+    fun endMatchFromBackgroundNotification() {
+        settleClock()
+        stopClock()
+        engineJob?.cancel()
+        engineJob = null
+        hintJob?.cancel()
+        hintJob = null
+        engineGateway.stopSearch()
+        voiceBridge.stopListening()
+        if (_gameState.value.hasActiveGame) {
+            if (activeGame.history.isNotEmpty()) {
+                saveCurrentGameToLibrary()
+            } else {
+                persistActiveSession()
+            }
+        }
+        _gameState.value = _gameState.value.copy(
+            isGamePaused = true,
+            engineThinking = false,
+            backgroundContinuityActive = false,
+            feedbackBanner = "Partida guardada y servicio de voz finalizado.",
+            isFeedbackError = false
+        )
+        resourceManager.setBackgroundVoiceContinuityActive(false)
+        resourceManager.releaseAllHeavySubsystems(isBackground = true)
+        VoiceMatchForegroundService.stop(appContext)
+        flushPendingPersistenceSync()
+    }
+
+    fun onAudioFocusInterrupted(interrupted: Boolean) {
+        val st = _gameState.value
+        if (st.isGameOver) return
+        if (interrupted) {
+            settleClock()
+            stopClock()
+            voiceBridge.stopListening()
+            _gameState.value = st.copy(
+                isGamePaused = true,
+                feedbackBanner = "Pausado por llamada o interrupción de audio.",
+                isFeedbackError = false
+            )
+        } else if (st.isGamePaused && isBackgroundContinuityRunning()) {
+            _gameState.value = st.copy(
+                isGamePaused = false,
+                feedbackBanner = "Audio recuperado. Continuamos.",
+                isFeedbackError = false
+            )
+            syncVoiceContextForCurrentScreen()
+            startClockIfNeeded()
+        }
+    }
+
+    fun onAppTaskRemovedFromRecents() {
+        flushPhysicalBoardDurationIfLeaving(null)
+        stopClock()
+        engineJob?.cancel()
+        engineJob = null
+        hintJob?.cancel()
+        hintJob = null
+        analysisJob?.cancel()
+        analysisJob = null
+        tacticsReplyJob?.cancel()
+        tacticsReplyJob = null
+        engineGateway.stopSearch()
+        voiceBridge.stopListening()
+        _gameState.value = _gameState.value.copy(
+            engineThinking = false,
+            backgroundContinuityActive = false
+        )
+        resourceManager.setBackgroundVoiceContinuityActive(false)
+        resourceManager.onAppBackgrounded()
+        flushPendingPersistenceSync()
+    }
+
+    fun isIgnoringBatteryOptimizations(): Boolean =
+        BatteryOptimizationHelper.isIgnoringBatteryOptimizations(appContext)
+
+    fun buildBatterySettingsIntent(): Intent =
+        BatteryOptimizationHelper.buildBatterySettingsIntent(appContext)
+
+    fun batteryOemGuidance(): String = BatteryOptimizationHelper.buildOemGuidance()
+
+    private fun notifyBackgroundServiceIfRunning() {
+        if (isBackgroundContinuityRunning()) {
+            VoiceMatchForegroundService.update(appContext)
+        }
     }
 
     fun toggleBoardFlip() {
@@ -1308,7 +1554,7 @@ class ChessVoiceController(
                 } else if (st.lastSpokenAnnouncement.isNotBlank()) {
                     st.lastSpokenAnnouncement
                 } else {
-                    "La máquina aún no ha realizado ninguna jugada."
+                    "Sin jugadas."
                 }
             }
         }
@@ -1668,7 +1914,7 @@ class ChessVoiceController(
 
     fun testVoiceSynthesis() {
         voiceBridge.speak(
-            "Reyes del Ajedrez con tecnología Chess Voice listo. Caballo efe tres.",
+            "Caballo efe tres. Listo.",
             forceEvenIfDisabled = true
         )
     }
@@ -1984,6 +2230,13 @@ class ChessVoiceController(
     }
 
     fun onPauseApp() {
+        if (isBackgroundContinuityRunning()) {
+            // Continuidad autorizada (Tablero físico / A ciegas): mantener voz, reloj y turno rival activos
+            resourceManager.onAppPaused()
+            flushPendingPersistenceSync()
+            notifyBackgroundServiceIfRunning()
+            return
+        }
         flushPhysicalBoardDurationIfLeaving(null)
         stopClock()
         engineJob?.cancel()
@@ -1998,6 +2251,13 @@ class ChessVoiceController(
     }
 
     fun onStopApp() {
+        if (isBackgroundContinuityRunning()) {
+            // Continuidad autorizada: liberar motores ociosos pero mantener Vosk/TTS/reloj/turno rival
+            resourceManager.onAppBackgrounded()
+            flushPendingPersistenceSync()
+            notifyBackgroundServiceIfRunning()
+            return
+        }
         flushPhysicalBoardDurationIfLeaving(null)
         stopClock()
         engineJob?.cancel()
@@ -2017,6 +2277,7 @@ class ChessVoiceController(
     }
 
     fun destroy() {
+        stopBackgroundVoiceContinuity()
         flushPhysicalBoardDurationIfLeaving(null)
         engineJob?.cancel()
         hintJob?.cancel()
@@ -2238,27 +2499,22 @@ class ChessVoiceController(
                     VoiceCommand.RESUME_GAME -> resumeGameByVoice()
                     VoiceCommand.QUERY_TURN -> {
                         val msg = when {
-                            st.isGameOver -> "La partida ya terminó."
-                            st.isGamePaused -> "La partida está en pausa."
-                            st.isUserTurn -> "Es tu turno con ${if (st.userColor == Color.WHITE) "blancas" else "negras"}."
-                            else -> "Es el turno de ${st.personality.personaName}."
+                            st.isGameOver -> "Fin de partida."
+                            st.isGamePaused -> "Pausa."
+                            st.isUserTurn -> "Tu turno."
+                            else -> "Turno rival."
                         }
                         _gameState.value = st.copy(feedbackBanner = msg, isFeedbackError = false)
                         voiceBridge.speak(msg)
                     }
                     VoiceCommand.QUERY_MOVE_NUMBER -> {
-                        val lastSan = activeGame.history.lastOrNull()?.san
-                        val msg = if (lastSan != null) {
-                            "Estamos en la jugada $moveNumber. Última jugada registrada: $lastSan."
-                        } else {
-                            "Estamos en la jugada 1, inicio de la partida."
-                        }
+                        val msg = "Jugada $moveNumber."
                         _gameState.value = st.copy(feedbackBanner = msg, isFeedbackError = false)
                         voiceBridge.speak(msg)
                     }
                     VoiceCommand.QUERY_REMAINING_TIME -> {
                         val msg = if (!st.timeControlEnabled) {
-                            "Esta partida no tiene reloj activado."
+                            "Sin reloj."
                         } else {
                             val clk = _clockState.value
                             val myMs = if (st.userColor == Color.WHITE) clk.whiteRemainingMs else clk.blackRemainingMs
@@ -2266,26 +2522,46 @@ class ChessVoiceController(
                             val mins = totalSec / 60L
                             val secs = totalSec % 60L
                             when {
-                                mins > 0 && secs > 0 -> "Te quedan $mins minutos y $secs segundos."
-                                mins > 0 -> "Te quedan $mins minutos."
-                                else -> "Te quedan $secs segundos."
+                                mins > 0 && secs > 0 -> "$mins minutos y $secs segundos."
+                                mins > 0 -> "$mins minutos."
+                                else -> "$secs segundos."
                             }
                         }
                         _gameState.value = st.copy(feedbackBanner = msg, isFeedbackError = false)
                         voiceBridge.speak(msg)
                     }
+                    VoiceCommand.SHOW_POSITION -> {
+                        if (_screen.value == AppScreen.PHYSICAL_BOARD || _screen.value == AppScreen.BLINDFOLD) {
+                            setShowPositionOverlay(true)
+                            _gameState.value = _gameState.value.copy(
+                                feedbackBanner = "Posición visible.",
+                                isFeedbackError = false
+                            )
+                            if (shouldSpeakMovesInModality(st.modality)) voiceBridge.speak("Listo.")
+                        }
+                    }
+                    VoiceCommand.HIDE_POSITION -> {
+                        if (_screen.value == AppScreen.PHYSICAL_BOARD || _screen.value == AppScreen.BLINDFOLD) {
+                            setShowPositionOverlay(false)
+                            _gameState.value = _gameState.value.copy(
+                                feedbackBanner = "Posición oculta.",
+                                isFeedbackError = false
+                            )
+                            if (shouldSpeakMovesInModality(st.modality)) voiceBridge.speak("Listo.")
+                        }
+                    }
                     VoiceCommand.SHOW_BOARD_STATUS -> {
                         val turn = if (activeGame.sideToMove == Color.WHITE) "blancas" else "negras"
-                        val msg = "Jugada $moveNumber. Turno de $turn. Medias jugadas: ${activeGame.history.size}."
+                        val msg = "Jugada $moveNumber, $turn."
                         _gameState.value = st.copy(feedbackBanner = msg, isFeedbackError = false)
                         voiceBridge.speak(msg)
                     }
                     VoiceCommand.NEW_GAME -> {
                         if (activeGame.history.isEmpty() || st.isGameOver) {
-                            startNewGame(_setupConfig.value)
+                            restartCurrentGameWithSameConfig()
                         } else {
                             pendingConfirmation = PendingVoiceConfirmation.NewGameConfirmation
-                            val prompt = "¿Deseas iniciar una nueva partida? Di sí para confirmar o no para continuar."
+                            val prompt = "¿Iniciar nueva partida? Di sí o no."
                             _gameState.value = st.copy(
                                 pendingConfirmationPrompt = prompt,
                                 feedbackBanner = prompt,
@@ -2317,17 +2593,16 @@ class ChessVoiceController(
                 if (!st.isUserTurn) return
                 recordVoiceStat(true)
                 if (_preferences.value.voiceConfirmationMode == com.chessvoice.core.voice.VoiceConfirmationMode.DIRECT_MODE) {
-                    // Modo directo (Sección 1): sin diálogos sí/no; pedir repetir sin modificar el tablero
+                    // Modo directo (AUT-12F): sin Sí/No; pedir únicamente «Repite» sin modificar el tablero
                     lastHeardBeforeUndoOrCorrection = outcome.spokenInput
-                    val repeatMsg = "No estoy segura de la jugada. Repite por favor."
                     _gameState.value = st.copy(
                         pendingConfirmationPrompt = null,
                         ambiguousCandidates = emptyList(),
-                        feedbackBanner = repeatMsg,
+                        feedbackBanner = "Ambigüedad detectada. Repite la jugada.",
                         isFeedbackError = true
                     )
                     if (shouldSpeakMovesInModality(st.modality) || _preferences.value.ttsEnabled) {
-                        voiceBridge.speak(repeatMsg, forceEvenIfDisabled = true)
+                        voiceBridge.speak("Repite.", forceEvenIfDisabled = true)
                     }
                 } else {
                     requestMoveConfirmationFromReina(
@@ -2352,16 +2627,17 @@ class ChessVoiceController(
                             board = activeGame.currentBoard
                         )
                         if (needsGuard && mode == com.chessvoice.core.voice.VoiceConfirmationMode.DIRECT_MODE) {
-                            // En modo directo, si existe incertidumbre, solicitar repetición sin sí/no y sin mover
+                            // En modo directo, si existe incertidumbre real, pedir únicamente «Repite» sin mover
                             lastHeardBeforeUndoOrCorrection = rawText
-                            val repeatMsg = "No estoy segura de haberte entendido. Repite la jugada por favor."
                             _gameState.value = st.copy(
                                 pendingConfirmationPrompt = null,
                                 ambiguousCandidates = emptyList(),
-                                feedbackBanner = repeatMsg,
+                                feedbackBanner = "Incertidumbre de reconocimiento. Repite.",
                                 isFeedbackError = true
                             )
-                            voiceBridge.speak(repeatMsg, forceEvenIfDisabled = true)
+                            if (_preferences.value.ttsEnabled) {
+                                voiceBridge.speak("Repite.", forceEvenIfDisabled = true)
+                            }
                         } else if (needsGuard) {
                             val question = ChessMoveSpeechFormatter.formatConfirmationQuestion(activeGame.currentBoard, res.move)
                             requestMoveConfirmationFromReina(
@@ -2389,15 +2665,16 @@ class ChessVoiceController(
                             res.candidates
                         )
                         if (_preferences.value.voiceConfirmationMode == com.chessvoice.core.voice.VoiceConfirmationMode.DIRECT_MODE) {
-                            // En modo directo: sin confirmación sí/no; pedir repetir aclarando origen
-                            val repeatMsg = "Jugada ambigua. Repite indicando la casilla de origen."
+                            // En modo directo: sin Sí/No; pedir únicamente «Repite» sin tocar el tablero
                             _gameState.value = st.copy(
                                 pendingConfirmationPrompt = null,
                                 ambiguousCandidates = res.candidates,
-                                feedbackBanner = repeatMsg,
+                                feedbackBanner = "Jugada ambigua. Repite indicando origen.",
                                 isFeedbackError = true
                             )
-                            voiceBridge.speak(repeatMsg, forceEvenIfDisabled = true)
+                            if (_preferences.value.ttsEnabled) {
+                                voiceBridge.speak("Repite.", forceEvenIfDisabled = true)
+                            }
                         } else {
                             requestMoveConfirmationFromReina(
                                 spokenRaw = rawText,
@@ -2414,17 +2691,16 @@ class ChessVoiceController(
                 }
             }
             VoiceUtteranceOutcome.Unrecognized -> {
-                // Error de reconocimiento — registrado por separado de los errores de ajedrez!
+                // Error de reconocimiento — registrado por separado de los errores de ajedrez
                 recordVoiceStat(recognized = false, errorCategory = VoiceErrorCategory.RECOGNITION_ERROR)
                 lastHeardBeforeUndoOrCorrection = rawText
-                val msg = "No reconocí «$rawText». Repite la jugada, por ejemplo «Caballo efe tres»."
                 _gameState.value = st.copy(
                     sessionRecognitionErrors = st.sessionRecognitionErrors + 1,
-                    feedbackBanner = msg,
+                    feedbackBanner = "No reconocido: «$rawText». Repite.",
                     isFeedbackError = true
                 )
                 if (st.modality == TrainingModality.BLINDFOLD_VOICE || st.modality == TrainingModality.PHYSICAL_BOARD_VOICE) {
-                    voiceBridge.speak("No entendí la orden. Repite tu jugada por favor.")
+                    voiceBridge.speak("Repite.")
                 }
             }
         }
@@ -2541,27 +2817,22 @@ class ChessVoiceController(
         val st = _gameState.value
         recordVoiceStat(recognized = false, errorCategory = VoiceErrorCategory.CHESS_ERROR)
         soundManager.playIllegalMove()
-        val baseExplanation = illegalExplanation
-            ?: "Jugada $moveNumber: «$rawText» no es posible en esta posición. Di una nueva jugada."
-        val offerUndoInBlindfold = st.modality == TrainingModality.BLINDFOLD_VOICE && activeGame.canUndo()
-        val fullMsg = if (offerUndoInBlindfold) {
-            "$baseExplanation ¿Deseas retroceder la jugada? Di sí para retroceder o dicta una nueva jugada."
+        val bannerMsg = illegalExplanation
+            ?: "Jugada $moveNumber: «$rawText» es ilegal."
+        val spokenShort = if (st.modality == TrainingModality.BLINDFOLD_VOICE) {
+            "Jugada ilegal, jugada $moveNumber."
         } else {
-            baseExplanation
-        }
-        if (offerUndoInBlindfold) {
-            pendingConfirmation = PendingVoiceConfirmation.UndoAfterErrorConfirmation
-            voiceBridge.updateConfirmationOnlyContext(active = true, willSpeakImmediately = true, allowMoveCorrection = true)
+            "Jugada ilegal."
         }
         _gameState.value = st.copy(
             sessionChessErrors = st.sessionChessErrors + 1,
-            pendingConfirmationPrompt = if (offerUndoInBlindfold) fullMsg else null,
+            pendingConfirmationPrompt = null,
             ambiguousCandidates = emptyList(),
-            feedbackBanner = fullMsg,
+            feedbackBanner = bannerMsg,
             isFeedbackError = true
         )
-        if (st.modality != TrainingModality.DIGITAL_BOARD || _preferences.value.digitalBoardVoiceAnnouncements) {
-            voiceBridge.speak(fullMsg)
+        if (shouldSpeakMovesInModality(st.modality)) {
+            voiceBridge.speak(spokenShort)
         }
     }
 
@@ -2684,6 +2955,7 @@ class ChessVoiceController(
 
         if (statusAfter.isGameOver) {
             stopClock()
+            stopBackgroundVoiceContinuity()
             resourceManager.onGameEnded()
             val outcome = when (statusAfter) {
                 is GameStatus.Checkmate -> if (statusAfter.winner == st.userColor) MatchOutcome.WIN else MatchOutcome.LOSS
@@ -2691,12 +2963,12 @@ class ChessVoiceController(
             }
             soundManager.playGameOver(outcome)
             recordCompletedMatchIfNeeded(outcome)
-            val fullOver = "$userConfirmationSpoken ${buildGameOverAnnouncement(statusAfter, st.userColor)}"
             if (speakAllowed) {
-                voiceBridge.speak(fullOver)
+                voiceBridge.speak(userConfirmationSpoken)
             }
         } else {
             soundManager.playForAppliedMove(boardBefore, played.move, statusAfter)
+            notifyBackgroundServiceIfRunning()
             if (shouldAnnounceUserMove) {
                 voiceBridge.speak(userConfirmationSpoken, queueAdd = false)
             }
@@ -2806,6 +3078,7 @@ class ChessVoiceController(
 
             if (statusAfter.isGameOver) {
                 stopClock()
+                stopBackgroundVoiceContinuity()
                 resourceManager.onGameEnded()
                 val outcome = when (statusAfter) {
                     is GameStatus.Checkmate -> if (statusAfter.winner == cur.userColor) MatchOutcome.WIN else MatchOutcome.LOSS
@@ -2814,11 +3087,12 @@ class ChessVoiceController(
                 soundManager.playGameOver(outcome)
                 recordCompletedMatchIfNeeded(outcome)
                 if (willSpeakReply) {
-                    voiceBridge.speak("$spokenMove ${buildGameOverAnnouncement(statusAfter, cur.userColor)}", queueAdd = queueAfterUser)
+                    voiceBridge.speak(spokenMove, queueAdd = queueAfterUser)
                 }
             } else {
                 soundManager.playForAppliedMove(boardBefore, played.move, statusAfter)
                 resourceManager.onUserTurnStarted()
+                notifyBackgroundServiceIfRunning()
                 if (willSpeakReply) {
                     voiceBridge.speak(spokenMove, queueAdd = queueAfterUser)
                 }
@@ -3103,6 +3377,7 @@ class ChessVoiceController(
             timeoutWinner = winner, engineThinking = false, feedbackBanner = message
         )
         recordCompletedMatchIfNeeded(if (st.userColor == winner) MatchOutcome.WIN else MatchOutcome.LOSS)
+        stopBackgroundVoiceContinuity()
         resourceManager.onGameEnded()
         voiceBridge.speak(message)
         persistActiveSession()
@@ -3169,15 +3444,11 @@ class ChessVoiceController(
     }
 
     private fun buildGameOverAnnouncement(status: GameStatus, userColor: Color): String = when (status) {
-        is GameStatus.Checkmate -> if (status.winner == userColor) {
-            "¡Jaque mate! Has ganado la partida."
-        } else {
-            "Jaque mate. Gana la máquina."
-        }
-        GameStatus.Stalemate -> "Tablas por rey ahogado."
-        GameStatus.DrawFiftyMoveRule -> "Tablas por regla de cincuenta jugadas."
-        GameStatus.DrawThreefoldRepetition -> "Tablas por triple repetición."
-        GameStatus.DrawInsufficientMaterial -> "Tablas por material insuficiente."
+        is GameStatus.Checkmate -> if (status.winner == userColor) "Jaque mate. Ganas." else "Jaque mate."
+        GameStatus.Stalemate,
+        GameStatus.DrawFiftyMoveRule,
+        GameStatus.DrawThreefoldRepetition,
+        GameStatus.DrawInsufficientMaterial -> "Tablas."
         is GameStatus.Ongoing -> ""
     }
 }

@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.FlipCameraAndroid
 import androidx.compose.material.icons.filled.GraphicEq
@@ -62,6 +63,7 @@ import com.chessvoice.app.core.voice.VoiceBridgeState
 import com.chessvoice.app.ui.ClockUiState
 import com.chessvoice.app.ui.GameUiState
 import com.chessvoice.app.ui.components.ChessBoardView
+import com.chessvoice.app.ui.components.NewGameProtectionDialog
 import com.chessvoice.app.ui.components.OpponentPortrait
 import com.chessvoice.app.ui.components.Voice4StatePillRow
 import com.chessvoice.app.ui.components.VoiceDisplayPhase
@@ -91,6 +93,7 @@ fun GameScreen(
     preferences: AppPreferences,
     onBack: () -> Unit,
     onOpenPhysicalMode: () -> Unit,
+    onRestartSameConfig: () -> Unit,
     onOpenNewSetup: () -> Unit,
     onSquareClick: (Square) -> Unit,
     onMoveDrag: (Square, Square) -> Unit,
@@ -112,6 +115,7 @@ fun GameScreen(
     val boardPalette = remember(preferences.boardTheme) { preferences.boardTheme.toBoardPalette() }
     val movePairs = remember(gameState.moveHistorySan) { gameState.moveHistorySan.chunked(2) }
     var showHistoryDialog by remember { mutableStateOf(false) }
+    var showNewGameDialog by remember { mutableStateOf(false) }
 
     val voicePhase = resolveVoiceDisplayPhase(
         pipelineState = voiceState.pipelineState,
@@ -154,6 +158,9 @@ fun GameScreen(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
+            IconButton(onClick = { showNewGameDialog = true }, modifier = Modifier.size(38.dp)) {
+                Icon(Icons.Default.AddCircleOutline, contentDescription = "Nueva partida", tint = ChessVoiceColors.AccentBlue, modifier = Modifier.size(20.dp))
+            }
             IconButton(onClick = onOpenPhysicalMode, modifier = Modifier.size(38.dp)) {
                 Icon(Icons.Default.GraphicEq, contentDescription = "Modo tablero físico", tint = ChessVoiceColors.AccentEmerald, modifier = Modifier.size(20.dp))
             }
@@ -432,7 +439,7 @@ fun GameScreen(
 
             if (gameState.isGameOver) {
                 Button(
-                    onClick = onOpenNewSetup,
+                    onClick = { showNewGameDialog = true },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 10.dp)
@@ -466,6 +473,15 @@ fun GameScreen(
                 GameToolbarAction(Icons.Default.Lightbulb, "Pista", onHint, tint = ChessVoiceColors.AccentGold)
             }
         }
+    }
+
+    if (showNewGameDialog) {
+        NewGameProtectionDialog(
+            gameState = gameState,
+            onDismiss = { showNewGameDialog = false },
+            onRestartSameConfig = onRestartSameConfig,
+            onChangeSetup = onOpenNewSetup
+        )
     }
 
     if (showHistoryDialog) {

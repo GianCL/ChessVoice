@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.GridOn
@@ -29,6 +30,9 @@ import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -57,7 +61,9 @@ import androidx.compose.ui.unit.sp
 import com.chessvoice.app.core.voice.VoiceBridgeState
 import com.chessvoice.app.ui.ClockUiState
 import com.chessvoice.app.ui.GameUiState
+import com.chessvoice.app.ui.components.BackgroundContinuityCard
 import com.chessvoice.app.ui.components.ChessBoardView
+import com.chessvoice.app.ui.components.NewGameProtectionDialog
 import com.chessvoice.app.ui.components.OpponentPortrait
 import com.chessvoice.app.ui.components.VoiceDisplayPhase
 import com.chessvoice.app.ui.components.resolveVoiceDisplayPhase
@@ -83,12 +89,19 @@ fun PhysicalBoardScreen(
     preferences: AppPreferences,
     onBack: () -> Unit,
     onSwitchToDigitalBoard: () -> Unit,
+    onRestartSameConfig: () -> Unit,
+    onOpenNewSetup: () -> Unit,
+    onToggleShowPosition: () -> Unit,
+    onToggleBackgroundContinuity: (Boolean) -> Unit,
+    isBatteryUnrestricted: Boolean,
+    oemBatteryGuidance: String,
+    onOpenBatterySettings: () -> Unit,
     onMicClick: () -> Unit,
     onToggleContinuousVoice: () -> Unit,
     onRepeatLastMove: () -> Unit,
     onUndo: () -> Unit,
     onHint: () -> Unit,
-    onPauseVoice: () -> Unit,
+    onPauseOrResume: () -> Unit,
     onSquareClick: (Square) -> Unit,
     onMoveDrag: (Square, Square) -> Unit,
     onPromotionSelected: (PieceType) -> Unit,
@@ -96,7 +109,8 @@ fun PhysicalBoardScreen(
     onConfirmPending: () -> Unit = {},
     onCancelPending: () -> Unit = {}
 ) {
-    var showVerifyBoard by remember { mutableStateOf(false) }
+    val showVerifyBoard = gameState.showPositionOverlay
+    var showNewGameDialog by remember { mutableStateOf(false) }
 
     val phase = resolveVoiceDisplayPhase(
         pipelineState = voiceState.pipelineState,
@@ -139,6 +153,9 @@ fun PhysicalBoardScreen(
                     style = MaterialTheme.typography.labelSmall,
                     color = ChessVoiceColors.TextSecondary
                 )
+            }
+            IconButton(onClick = { showNewGameDialog = true }) {
+                Icon(Icons.Default.AddCircleOutline, contentDescription = "Nueva partida", tint = ChessVoiceColors.AccentEmerald)
             }
             IconButton(onClick = onSwitchToDigitalBoard) {
                 Icon(Icons.Default.GridOn, contentDescription = "Ver tablero digital", tint = ChessVoiceColors.AccentBlue)
@@ -333,7 +350,7 @@ fun PhysicalBoardScreen(
                 }
             }
 
-            // Tablero de comprobación plegable
+            // Botón y tarjeta desplegable «Ver posición» / «Ocultar posición» (oculta por defecto)
             Surface(
                 color = ChessVoiceColors.Surface,
                 shape = RoundedCornerShape(12.dp),
@@ -343,14 +360,25 @@ fun PhysicalBoardScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { showVerifyBoard = !showVerifyBoard }
+                            .clickable(onClick = onToggleShowPosition)
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Icon(
+                            imageVector = if (showVerifyBoard) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                            contentDescription = null,
+                            tint = ChessVoiceColors.AccentBlue,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Ver tablero de comprobación", style = MaterialTheme.typography.titleMedium, color = ChessVoiceColors.TextPrimary)
                             Text(
-                                text = gameState.moveHistorySan.takeLast(6).joinToString(" ").ifBlank { "Posición inicial" },
+                                text = if (showVerifyBoard) "Ocultar posición" else "Ver posición",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = ChessVoiceColors.TextPrimary
+                            )
+                            Text(
+                                text = gameState.moveHistorySan.takeLast(6).joinToString(" ").ifBlank { "Posición inicial · Di «Ver posición»" },
                                 style = MaterialTheme.typography.labelSmall,
                                 fontFamily = FontFamily.Monospace,
                                 color = ChessVoiceColors.TextSecondary,
@@ -388,18 +416,44 @@ fun PhysicalBoardScreen(
                 }
             }
 
-            // Acciones rápidas
+            // Acciones rápidas adaptadas a pantallas pequeñas (Retroceder, Pausa/Seguir, Pista, Nueva partida)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                PhysicalActionTile(Icons.AutoMirrored.Filled.Undo, "Deshacer", ChessVoiceColors.TextPrimary, onUndo, Modifier.weight(1f))
+                PhysicalActionTile(Icons.AutoMirrored.Filled.Undo, "Retrocede", ChessVoiceColors.TextPrimary, onUndo, Modifier.weight(1f))
+                PhysicalActionTile(
+                    icon = if (gameState.isGamePaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                    label = if (gameState.isGamePaused) "Seguir" else "Pausa",
+                    tint = if (gameState.isGamePaused) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary,
+                    onClick = onPauseOrResume,
+                    modifier = Modifier.weight(1f)
+                )
                 PhysicalActionTile(Icons.Default.Lightbulb, "Pista", ChessVoiceColors.AccentGold, onHint, Modifier.weight(1f))
-                PhysicalActionTile(Icons.Default.Pause, "Pausar voz", ChessVoiceColors.TextSecondary, onPauseVoice, Modifier.weight(1f))
+                PhysicalActionTile(Icons.Default.AddCircleOutline, "Nueva", ChessVoiceColors.AccentEmerald, { showNewGameDialog = true }, Modifier.weight(1f))
             }
+
+            // Continuidad opcional con pantalla apagada / minimizada
+            BackgroundContinuityCard(
+                enabled = gameState.backgroundContinuityActive,
+                gameOver = gameState.isGameOver,
+                isBatteryUnrestricted = isBatteryUnrestricted,
+                oemBatteryGuidance = oemBatteryGuidance,
+                onToggle = onToggleBackgroundContinuity,
+                onOpenBatterySettings = onOpenBatterySettings
+            )
 
             Spacer(modifier = Modifier.height(12.dp))
         }
+    }
+
+    if (showNewGameDialog) {
+        NewGameProtectionDialog(
+            gameState = gameState,
+            onDismiss = { showNewGameDialog = false },
+            onRestartSameConfig = onRestartSameConfig,
+            onChangeSetup = onOpenNewSetup
+        )
     }
 }
 

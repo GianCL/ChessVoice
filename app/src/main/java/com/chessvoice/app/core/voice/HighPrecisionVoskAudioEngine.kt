@@ -179,8 +179,8 @@ class HighPrecisionVoskAudioEngine(
         var lastPartialSent = ""
         var partialWordCount = 0
         var partialIsShortConfirmOrCmd = false
-        val fastHangoverMs = 360L
-        val normalHangoverMs = 520L
+        val fastHangoverMs = 290L
+        val normalHangoverMs = 430L
 
         try {
             // Reiniciar estado interno del Recognizer reutilizado (< 1 ms) sin recompilar el FST
@@ -414,7 +414,7 @@ class HighPrecisionVoskAudioEngine(
         private val SHORT_COMPLETE_UTTERANCES = setOf(
             "sí", "si", "correcto", "confirmo", "exacto",
             "cancela", "cancelar", "repite", "repetir",
-            "pausa", "continúa", "retrocede", "adelanta", "corrige"
+            "pausa", "continúa", "retrocede", "atrás", "deshacer", "adelanta", "corrige"
         )
     }
 
