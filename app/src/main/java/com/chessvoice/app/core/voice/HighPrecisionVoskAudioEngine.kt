@@ -55,7 +55,7 @@ class HighPrecisionVoskAudioEngine(
     private val onPartial: (String) -> Unit,
     private val onFinal: (rawJson: String, decodeLatencyMs: Long) -> Unit,
     private val onDiagnostics: (AudioPipelineDiagnostics) -> Unit = {},
-    private val onRuntimeHealth: (frames: Long, lastRmsDb: Float, readErrors: Long, frameEpochMs: Long) -> Unit = { _, _, _, _ -> },
+    private val onRuntimeHealth: (frames: Long, lastRmsDb: Float, readErrors: Long, frameEpochMs: Long, digitalSilence: Boolean) -> Unit = { _, _, _, _, _ -> },
     private val onError: (Throwable) -> Unit
 ) {
     private val running = AtomicBoolean(false)
@@ -73,6 +73,8 @@ class HighPrecisionVoskAudioEngine(
     @Volatile var lastFrameElapsedMs: Long = 0L
         private set
     @Volatile var lastRmsDb: Float = -60f
+        private set
+    @Volatile var digitalSilenceDetected: Boolean = false
         private set
 
     fun isCapturing(): Boolean = running.get()
@@ -176,14 +178,14 @@ class HighPrecisionVoskAudioEngine(
         val pcmFrame = ShortArray(frameShorts)
         val byteFrame = ByteArray(frameShorts * 2)
 
-        // Pre-roll circular de 9 tramas (~288 ms) para preservar consonantes iniciales suaves («hache», «efe», «sí»)
-        val preRollSlots = 9
+        // Pre-roll circular de 10 tramas (~320 ms) para preservar vocales iniciales suaves («e», «a», «hache», «efe»)
+        val preRollSlots = 10
         val preRoll = Array(preRollSlots) { ByteArray(frameShorts * 2) }
         val preRollLengths = IntArray(preRollSlots)
         var preRollHead = 0
         var preRollCount = 0
 
-        // Arranque adaptativo de ruido ambiente (3 tramas = 96 ms) + VAD con histéresis (AUT-12D Sección 9)
+        // Arranque adaptativo de ruido ambiente (3 tramas = 96 ms) + VAD con histéresis (AUT-12H)
         var bootstrapFrames = 0
         var bootstrapDbSum = 0f
         var noiseFloorDb = -54f
@@ -194,6 +196,7 @@ class HighPrecisionVoskAudioEngine(
         var droppedReads = 0
         var consecutiveReadErrors = 0
         var consecutiveZeroReads = 0
+        var consecutiveAllZeroFrames = 0
         var clippingFrames = 0
         var lastDecodeLatencyMs = 0L
         var lastDiagEmitMs = 0L
@@ -202,7 +205,7 @@ class HighPrecisionVoskAudioEngine(
         var partialWordCount = 0
         var partialIsShortConfirmOrCmd = false
         val fastHangoverMs = 290L
-        val normalHangoverMs = 430L
+        val normalHangoverMs = 460L
 
         try {
             // Reiniciar estado interno del Recognizer reutilizado (< 1 ms) sin recompilar el FST
@@ -258,14 +261,25 @@ class HighPrecisionVoskAudioEngine(
                 }
 
                 var sumSq = 0.0
+                var maxAbs = 0
                 var clipped = false
                 for (i in 0 until read) {
                     val s = pcmFrame[i].toInt()
+                    val absS = if (s < 0) -s else s
+                    if (absS > maxAbs) maxAbs = absS
                     if (s >= 32_700 || s <= -32_700) clipped = true
                     sumSq += s.toDouble() * s.toDouble()
                     byteFrame[i * 2] = (s and 0xFF).toByte()
                     byteFrame[i * 2 + 1] = ((s shr 8) and 0xFF).toByte()
                 }
+                if (maxAbs <= 1) {
+                    consecutiveAllZeroFrames++
+                } else {
+                    consecutiveAllZeroFrames = 0
+                }
+                // AUT-12H: Distinguir recibir tramas PCM de recibir audio real.
+                // Si Android/MIUI/HAL silencia el micrófono, AudioRecord entrega ceros digitales continuos.
+                digitalSilenceDetected = consecutiveAllZeroFrames >= 90
                 if (clipped) clippingFrames++
                 val rms = sqrt(sumSq / read.toDouble()).coerceAtLeast(1.0)
                 val rmsDb = (20.0 * log10(rms / 32768.0)).toFloat().coerceIn(-80f, 0f)
@@ -276,7 +290,7 @@ class HighPrecisionVoskAudioEngine(
                 // Reportar salud ligera (~0.5 Hz, sin recomponer pantallas de partida)
                 if (nowMs - lastHealthEmitMs >= 2_000L || totalFramesReceived == 1L) {
                     lastHealthEmitMs = nowMs
-                    onRuntimeHealth(totalFramesReceived, rmsDb, totalReadErrors, System.currentTimeMillis())
+                    onRuntimeHealth(totalFramesReceived, rmsDb, totalReadErrors, System.currentTimeMillis(), digitalSilenceDetected)
                 }
 
                 // Calibrar ruido base inicial durante las primeras 3 tramas (~96 ms) sin disparar falsos positivos
@@ -291,10 +305,10 @@ class HighPrecisionVoskAudioEngine(
                     continue
                 }
 
-                // VAD con histéresis: umbral más firme al iniciar (+7.5 dB) y más permisivo al sostener (+4.0 dB)
-                // para evitar falsos disparos por ruido de fondo y no cortar consonantes finales suaves.
-                val onsetThresholdDb = (noiseFloorDb + 7.5f).coerceIn(-48f, -26f)
-                val sustainThresholdDb = (noiseFloorDb + 4.0f).coerceIn(-52f, -30f)
+                // VAD con histéresis ajustado para no recortar vocales cortas aisladas («e tres», «e cuatro»)
+                // manteniendo protección frente al ruido ambiente continuo.
+                val onsetThresholdDb = (noiseFloorDb + 6.0f).coerceIn(-50f, -28f)
+                val sustainThresholdDb = (noiseFloorDb + 3.5f).coerceIn(-54f, -32f)
                 val frameHasSpeech = if (speechActive) rmsDb >= sustainThresholdDb else rmsDb >= onsetThresholdDb
 
                 if (frameHasSpeech) {

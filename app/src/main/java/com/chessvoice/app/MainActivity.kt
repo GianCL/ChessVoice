@@ -413,6 +413,8 @@ class MainActivity : ComponentActivity() {
                                 val updaterState by controller.updaterState.collectAsState()
                                 val learnedEntries by controller.learnedEntries.collectAsState()
                                 val recurringConfusions by controller.recurringConfusions.collectAsState()
+                                val permissionStatus by controller.permissionStatus.collectAsState()
+                                val runtimeDiagnostics by controller.voiceRuntimeDiagnostics.collectAsState()
                                 SettingsScreen(
                                     preferences = preferences,
                                     voiceState = voiceState,
@@ -426,6 +428,21 @@ class MainActivity : ComponentActivity() {
                                     learnedPronunciationsCount = learnedEntries.size,
                                     learnedEntries = learnedEntries,
                                     recurringConfusions = recurringConfusions,
+                                    permissionStatus = permissionStatus,
+                                    runtimeDiagnostics = runtimeDiagnostics,
+                                    onRequestMicPermission = {
+                                        if (!controller.voiceBridge.hasRecordAudioPermission()) {
+                                            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                        }
+                                        controller.refreshVoicePermissionStatus()
+                                    },
+                                    onOpenNotificationSettings = {
+                                        runCatching { startActivity(controller.buildAppNotificationSettingsIntent()) }
+                                    },
+                                    onOpenBatterySettings = {
+                                        runCatching { startActivity(controller.buildBatterySettingsIntent()) }
+                                    },
+                                    onRefreshPermissions = { controller.refreshVoicePermissionStatus() },
                                     onDeleteLearnedPronunciation = { controller.deleteLearnedPronunciation(it) },
                                     onClearLearnedPronunciations = { controller.clearLearnedPronunciations() },
                                     onOpenVoiceCalibration = { controller.openVoiceCalibration() },

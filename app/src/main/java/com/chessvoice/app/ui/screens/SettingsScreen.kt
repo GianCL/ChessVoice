@@ -57,6 +57,7 @@ import com.chessvoice.app.core.engine.EngineRuntimeDiagnostics
 import com.chessvoice.app.core.resources.ResourceManagerSnapshot
 import com.chessvoice.app.core.updater.OfficialUpdateChannel
 import com.chessvoice.app.core.voice.VoiceBridgeState
+import com.chessvoice.app.core.voice.VoicePermissionStatus
 import com.chessvoice.app.ui.AppScreen
 import com.chessvoice.app.ui.UpdaterUiState
 import com.chessvoice.app.ui.components.ChessVoiceBottomNavBar
@@ -73,6 +74,7 @@ import com.chessvoice.core.voice.LearnedPronunciationEntry
 import com.chessvoice.core.voice.RecurringConfusionSummary
 import com.chessvoice.core.voice.VoiceConfirmationMode
 import com.chessvoice.core.voice.VoiceInputMode
+import com.chessvoice.core.voice.VoiceRuntimeDiagnostics
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -90,6 +92,12 @@ fun SettingsScreen(
     learnedPronunciationsCount: Int = 0,
     learnedEntries: List<LearnedPronunciationEntry> = emptyList(),
     recurringConfusions: List<RecurringConfusionSummary> = emptyList(),
+    permissionStatus: VoicePermissionStatus = VoicePermissionStatus(),
+    runtimeDiagnostics: VoiceRuntimeDiagnostics = VoiceRuntimeDiagnostics(),
+    onRequestMicPermission: () -> Unit = {},
+    onOpenNotificationSettings: () -> Unit = {},
+    onOpenBatterySettings: () -> Unit = {},
+    onRefreshPermissions: () -> Unit = {},
     onDeleteLearnedPronunciation: (String) -> Unit = {},
     onClearLearnedPronunciations: () -> Unit = {},
     onOpenVoiceCalibration: () -> Unit = {},
@@ -481,12 +489,19 @@ fun SettingsScreen(
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = "«${entry.heardNormalized}» → «${entry.canonicalPhrase}» (${entry.confusionCategory} · ×${entry.confirmations})",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = ChessVoiceColors.TextPrimary,
-                                        modifier = Modifier.weight(1f)
-                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "«${entry.heardNormalized}» → «${entry.canonicalPhrase}»",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = ChessVoiceColors.TextPrimary
+                                        )
+                                        val statusTag = if (entry.provisional) "Provisional" else "Confirmada"
+                                        Text(
+                                            text = "$statusTag · ${entry.confusionCategory} · ×${entry.confirmations}",
+                                            fontSize = 10.sp,
+                                            color = if (entry.provisional) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentEmerald
+                                        )
+                                    }
                                     IconButton(
                                         onClick = { onDeleteLearnedPronunciation(entry.heardNormalized) },
                                         modifier = Modifier.size(28.dp)
@@ -502,6 +517,83 @@ fun SettingsScreen(
                             }
                         }
                     }
+                }
+            }
+
+            // === 2A. DIAGNÓSTICO DE VOZ Y PERMISOS (UNIVERSAL, OFFLINE) ===
+            SettingsSectionCard(title = "Diagnóstico de voz y permisos") {
+                PermissionDiagnosticRow(
+                    label = "Micrófono",
+                    ok = permissionStatus.micPermissionGranted && !permissionStatus.systemMicMuted,
+                    statusText = when {
+                        !permissionStatus.micPermissionGranted -> "Pendiente"
+                        permissionStatus.systemMicMuted -> "Silenciado por OS"
+                        else -> "Concedido"
+                    },
+                    actionLabel = if (!permissionStatus.micPermissionGranted) "Autorizar" else null,
+                    onAction = onRequestMicPermission
+                )
+                if (permissionStatus.notificationsRequired) {
+                    PermissionDiagnosticRow(
+                        label = "Notificaciones (pantalla apagada)",
+                        ok = permissionStatus.notificationsGranted,
+                        statusText = if (permissionStatus.notificationsGranted) "Activas" else "Desactivadas",
+                        actionLabel = if (!permissionStatus.notificationsGranted) "Abrir" else null,
+                        onAction = onOpenNotificationSettings
+                    )
+                }
+                PermissionDiagnosticRow(
+                    label = "Batería en segundo plano",
+                    ok = permissionStatus.batteryUnrestricted,
+                    statusText = if (permissionStatus.batteryUnrestricted) "Sin restricciones" else "Restringida",
+                    actionLabel = if (!permissionStatus.batteryUnrestricted) "Ajustar" else null,
+                    onAction = onOpenBatterySettings
+                )
+                if (!permissionStatus.batteryUnrestricted && permissionStatus.oemGuidance.isNotBlank()) {
+                    Text(
+                        text = permissionStatus.oemGuidance,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ChessVoiceColors.AccentGold
+                    )
+                }
+                Surface(
+                    color = ChessVoiceColors.SurfaceElevated,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = "Señal: ${runtimeDiagnostics.signalHealthLabel} · PCM: ${runtimeDiagnostics.pcmFramesReceived} · RMS: ${runtimeDiagnostics.lastRmsDb.toInt()} dB",
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.sp,
+                            color = if (runtimeDiagnostics.digitalSilenceDetected || runtimeDiagnostics.clientSilencedByOs) {
+                                ChessVoiceColors.AccentGold
+                            } else {
+                                ChessVoiceColors.AccentEmerald
+                            }
+                        )
+                        Text(
+                            text = "Err: ${runtimeDiagnostics.audioReadErrors} · Rec: ${runtimeDiagnostics.recoveryAttempts} · TTSw: ${runtimeDiagnostics.ttsWatchdogRecoveries} · Vosk: ${if (voiceState.asrStatus.name.contains("VOSK")) "Listo" else "Bajo demanda"}",
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.sp,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                        Text(
+                            text = "Sin grabaciones almacenadas ni envío a servidores.",
+                            fontSize = 9.sp,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                    }
+                }
+                OutlinedButton(
+                    onClick = onRefreshPermissions,
+                    modifier = Modifier.fillMaxWidth().height(38.dp),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text("Actualizar estado de permisos", fontSize = 12.sp)
                 }
             }
 
@@ -849,6 +941,38 @@ private fun ThemeModeOption(
             Icon(icon, contentDescription = null, tint = if (selected) ChessVoiceColors.AccentGold else ChessVoiceColors.TextSecondary, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(6.dp))
             Text(label, style = MaterialTheme.typography.labelMedium, color = if (selected) ChessVoiceColors.AccentGold else ChessVoiceColors.TextPrimary)
+        }
+    }
+}
+
+@Composable
+private fun PermissionDiagnosticRow(
+    label: String,
+    ok: Boolean,
+    statusText: String,
+    actionLabel: String? = null,
+    onAction: () -> Unit = {}
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodySmall, color = ChessVoiceColors.TextPrimary)
+            Text(
+                text = statusText,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (ok) ChessVoiceColors.AccentEmerald else ChessVoiceColors.AccentGold
+            )
+        }
+        if (actionLabel != null) {
+            OutlinedButton(
+                onClick = onAction,
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Text(actionLabel, fontSize = 11.sp)
+            }
         }
     }
 }

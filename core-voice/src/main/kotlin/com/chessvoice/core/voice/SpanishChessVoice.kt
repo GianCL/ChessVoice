@@ -80,7 +80,7 @@ object SpanishChessGrammar {
         1 to listOf("be", "ve", "be larga", "ve corta"),
         2 to listOf("ce", "se", "ese"),
         3 to listOf("de"),
-        4 to listOf("e"),
+        4 to listOf("e", "eh"),
         5 to listOf("efe"),
         6 to listOf("ge", "je", "jota"),
         7 to listOf("hache", "ache", "a che")
@@ -117,11 +117,19 @@ object SpanishChessGrammar {
                 "corona", "coronar", "coronación", "promociona", "promocionar",
                 "enroque", "enrocar", "enroque corto", "enroque largo", "enrocar corto", "enrocar largo",
                 "enroque pequeño", "enroque grande", "al paso", "captura al paso",
-                // Expresiones naturales pieza-por-pieza y orden invertido (AUT-12G)
-                "peón por peón", "peón come peón", "peón captura peón",
+                // Expresiones naturales pieza-por-pieza, elípticas y orden invertido (AUT-12G / AUT-12H)
+                "peón por peón", "peón come peón", "peón captura peón", "peón por", "por peón",
+                "por torre", "por caballo", "por alfil", "por dama",
+                "por de cinco", "por e cuatro", "por ce cuatro", "por efe siete",
                 "caballo por peón", "caballo come peón", "alfil captura caballo", "alfil por caballo",
                 "dama por torre", "dama captura torre", "torre por torre", "torre por peón",
                 "come la torre con el alfil", "come el peón con el caballo", "peón por peón en de cinco",
+                "con el alfil", "con la dama", "con el caballo", "con la torre",
+                "corto", "largo", "el caballo de ge", "el caballo de be", "el caballo de ce", "el caballo de efe",
+                // Frases cortas de vocal inicial reforzadas (AUT-12H)
+                "e uno", "e dos", "e tres", "e cuatro", "e cinco", "e seis", "e siete", "e ocho",
+                "eh uno", "eh dos", "eh tres", "eh cuatro", "eh cinco", "eh seis", "eh siete", "eh ocho",
+                "peón e tres",
                 // Frases naturales frecuentes SIN preposición "a" (AUT-CHESSVOICE-12D Sección 2)
                 "peón e cuatro", "peón de cuatro", "peón de cinco", "peón e cinco",
                 "peón hache tres", "peón hache cuatro", "peón ce tres", "peón ce cuatro",
@@ -848,17 +856,21 @@ object SpanishChessVoiceParser {
 
         val (resolvedMass, bestRivalMass) = computeMoveConfidenceMass(board, resolvedMove, hypotheses)
         val gap = resolvedMass - bestRivalMass
+        val topNorm = normalizeText(hypotheses.firstOrNull()?.text.orEmpty())
+        // Protección anti-falsa-activación (AUT-12H): expresiones elípticas muy cortas
+        // ("corto", "largo", "por torre") fuera de un diálogo de desambiguación exigen evidencia acústica más alta.
+        val isSingleWordAmbientRisk = topNorm in setOf("corto", "largo")
 
         return when (mode) {
             VoiceConfirmationMode.ALWAYS_CONFIRM -> true
             VoiceConfirmationMode.SMART_CONFIRM -> {
-                // Confirmación inteligente: ejecuta directo cuando hay seguridad suficiente;
-                // pregunta únicamente si la confianza agregada es baja o existe un rival cercano.
+                if (isSingleWordAmbientRisk) return resolvedMass < 0.72f || gap < 0.20f
                 resolvedMass < 0.58f || gap < 0.18f
             }
             VoiceConfirmationMode.DIRECT_MODE -> {
-                // Modo directo: ejecuta directo jugadas claras; si hay incertidumbre real,
-                // el controlador pide repetir la jugada (sin diálogo sí/no).
+                if (isSingleWordAmbientRisk) return resolvedMass < 0.72f || gap < 0.20f
+                // Conserva el umbral de seguridad estricto (0.55f / gap 0.15f); la mejora de
+                // "e tres"/"e cuatro"/"peón por peón" proviene de VAD, gramática y agregación N-best.
                 resolvedMass < 0.55f || gap < 0.15f
             }
         }
@@ -918,6 +930,9 @@ object SpanishChessVoiceParser {
         // 1. Comandos de control naturales (AUT-CHESSVOICE-12 Sección 5)
         detectVoiceCommand(norm)?.let { return VoiceUtteranceOutcome.Command(it) }
 
+        // En `parseSingle` NO aceptamos "corto"/"largo" descontextualizados si el usuario dijo otra frase
+        // que contenga "corto"/"largo" — únicamente la palabra aislada (gestionada por NaturalChessIntentResolver).
+        // Mantenemos el comportamiento de enroque explícito abajo.
         // 2. Enroques (todas las variantes habituales en español)
         if (norm.contains("enroque corto") ||
             norm.contains("enrocar corto") ||

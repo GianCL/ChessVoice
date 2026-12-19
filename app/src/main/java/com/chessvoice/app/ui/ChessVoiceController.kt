@@ -19,6 +19,8 @@ import com.chessvoice.app.core.voice.AndroidVoiceBridge
 import com.chessvoice.app.core.voice.BatteryOptimizationHelper
 import com.chessvoice.app.core.voice.VoiceBridgeState
 import com.chessvoice.app.core.voice.VoiceMatchForegroundService
+import com.chessvoice.app.core.voice.VoicePermissionAssistant
+import com.chessvoice.app.core.voice.VoicePermissionStatus
 import com.chessvoice.core.chess.ChessBoard
 import com.chessvoice.core.chess.ChessGame
 import com.chessvoice.core.chess.Color
@@ -354,6 +356,7 @@ class ChessVoiceController(
     private val redoStack = ArrayDeque<Move>()
     private var pendingConfirmation: PendingVoiceConfirmation? = null
     private var lastHeardBeforeUndoOrCorrection: String? = null
+    private var lastRetryContext: Triple<String, String, Long>? = null // (heardRaw, gameId, timestampMs)
     private var lastUserMoveSpokenByVoice: Boolean = false
     private fun lastSourceName(): String =
         engineByPly.maxByOrNull { it.key }?.value?.let(::sourceDisplayName) ?: engineGateway.engineDisplayName
@@ -425,6 +428,19 @@ class ChessVoiceController(
     val voiceState: StateFlow<VoiceBridgeState> = voiceBridge.state
     val audioDiagnostics: StateFlow<AudioPipelineDiagnostics> = voiceBridge.audioDiagnostics
     val voiceRuntimeDiagnostics: StateFlow<com.chessvoice.core.voice.VoiceRuntimeDiagnostics> = voiceBridge.runtimeDiagnostics
+
+    private val _permissionStatus = MutableStateFlow(VoicePermissionAssistant.checkStatus(appContext))
+    val permissionStatus: StateFlow<VoicePermissionStatus> = _permissionStatus.asStateFlow()
+
+    fun refreshVoicePermissionStatus() {
+        _permissionStatus.value = VoicePermissionAssistant.checkStatus(appContext)
+    }
+
+    fun buildAppNotificationSettingsIntent(): Intent =
+        VoicePermissionAssistant.buildAppNotificationSettingsIntent(appContext)
+
+    fun buildAppDetailsSettingsIntent(): Intent =
+        VoicePermissionAssistant.buildAppDetailsSettingsIntent(appContext)
 
     private fun refreshLearnedProfileFlows() {
         val entries = pronunciationLearner.allEntries()
@@ -1188,10 +1204,20 @@ class ChessVoiceController(
 
         // Si el rival ya respondió (es turno del usuario), deshacer respuesta rival + jugada del usuario;
         // si el rival aún estaba pensando (turno rival), deshacer solo la última jugada del usuario.
+        val undonePlies = mutableListOf<Int>()
+        undonePlies.add(activeGame.history.size)
         activeGame.undo()?.let { redoStack.addFirst(it.move) }
         if (activeGame.sideToMove != st.userColor && activeGame.canUndo()) {
+            undonePlies.add(activeGame.history.size)
             activeGame.undo()?.let { redoStack.addFirst(it.move) }
         }
+        // AUT-12H: Invalidar cualquier asociación PROVISIONAL asociada a las jugadas deshechas
+        // (sin tratar un retroceso táctico voluntario como fallo de reconocimiento!).
+        val discardedProv = pronunciationLearner.discardProvisionalForUndonePlies(st.gameId, undonePlies)
+        if (discardedProv > 0) {
+            refreshLearnedProfileFlows()
+        }
+        lastRetryContext = null
 
         val retainedPly = activeGame.history.size
         engineByPly = engineByPly.filterKeys { it <= retainedPly }
@@ -2029,6 +2055,7 @@ class ChessVoiceController(
     fun buildUnknownSourcesIntent(): Intent = updater.buildUnknownSourcesSettingsIntent()
 
     fun onResumeApp() {
+        refreshVoicePermissionStatus()
         resourceManager.onAppForegrounded()
         val curScreen = _screen.value
         if (curScreen == AppScreen.GAME || curScreen == AppScreen.PHYSICAL_BOARD || curScreen == AppScreen.BLINDFOLD) {
@@ -2595,18 +2622,14 @@ class ChessVoiceController(
                         voiceBridge.speak(msg)
                     }
                     VoiceCommand.NEW_GAME -> {
-                        if (activeGame.history.isEmpty() || st.isGameOver) {
+                        // AUT-12H Sección 7: Por voz, "Nueva partida" claro inicia directamente con la
+                        // configuración vigente sin diálogo de confirmación verbal. Los botones manuales
+                        // conservan NewGameProtectionDialog.
+                        val topConf = hypotheses.firstOrNull()?.confidence ?: 1.0f
+                        if (topConf >= 0.62f || activeGame.history.isEmpty() || st.isGameOver) {
                             restartCurrentGameWithSameConfig()
-                        } else {
-                            pendingConfirmation = PendingVoiceConfirmation.NewGameConfirmation
-                            val prompt = "¿Iniciar nueva partida? Di sí o no."
-                            _gameState.value = st.copy(
-                                pendingConfirmationPrompt = prompt,
-                                feedbackBanner = prompt,
-                                isFeedbackError = false
-                            )
-                            voiceBridge.updateConfirmationOnlyContext(active = true, willSpeakImmediately = true, allowMoveCorrection = false)
-                            voiceBridge.speak(prompt, forceEvenIfDisabled = true)
+                        } else if (_preferences.value.ttsEnabled) {
+                            voiceBridge.speak("Repite.", forceEvenIfDisabled = true)
                         }
                     }
                     VoiceCommand.RESIGN_REQUEST -> {
@@ -2667,6 +2690,7 @@ class ChessVoiceController(
                         if (needsGuard && mode == com.chessvoice.core.voice.VoiceConfirmationMode.DIRECT_MODE) {
                             // En modo directo, si existe incertidumbre real, pedir únicamente «Repite» sin mover
                             lastHeardBeforeUndoOrCorrection = rawText
+                            lastRetryContext = Triple(rawText, st.gameId, System.currentTimeMillis())
                             _gameState.value = st.copy(
                                 pendingConfirmationPrompt = null,
                                 ambiguousCandidates = emptyList(),
@@ -2686,12 +2710,36 @@ class ChessVoiceController(
                                 loopCount = 0
                             )
                         } else {
-                            lastHeardBeforeUndoOrCorrection?.let { prevHeard ->
+                            // AUT-12H Sección 6: Aprendizaje PROVISIONAL local tras un "Repite" resuelto.
+                            // Solo se consolida como confirmado con evidencia independiente (>= 2 veces),
+                            // y se invalida automáticamente si el usuario ejecuta "Retrocede".
+                            val retryCtx = lastRetryContext
+                            val withinRetryWindow = retryCtx != null &&
+                                retryCtx.second == st.gameId &&
+                                (System.currentTimeMillis() - retryCtx.third) <= 20_000L
+                            if (withinRetryWindow && retryCtx != null) {
                                 val canonical = ChessMoveSpeechFormatter.formatNaturalMovePhrase(activeGame.currentBoard, res.move)
-                                pronunciationLearner.recordConfirmedCorrection(prevHeard, canonical)
+                                val plyAfterMove = activeGame.history.size + 1
+                                pronunciationLearner.recordProvisionalAssociation(
+                                    heardRaw = retryCtx.first,
+                                    canonicalChessPhrase = canonical,
+                                    gameId = st.gameId,
+                                    ply = plyAfterMove
+                                )
                                 refreshLearnedProfileFlows()
-                                lastHeardBeforeUndoOrCorrection = null
+                                lastRetryContext = null
+                            } else if (lastHeardBeforeUndoOrCorrection != null) {
+                                val canonical = ChessMoveSpeechFormatter.formatNaturalMovePhrase(activeGame.currentBoard, res.move)
+                                val plyAfterMove = activeGame.history.size + 1
+                                pronunciationLearner.recordProvisionalAssociation(
+                                    heardRaw = lastHeardBeforeUndoOrCorrection!!,
+                                    canonicalChessPhrase = canonical,
+                                    gameId = st.gameId,
+                                    ply = plyAfterMove
+                                )
+                                refreshLearnedProfileFlows()
                             }
+                            lastHeardBeforeUndoOrCorrection = null
                             pendingConfirmation = null
                             applyUserMoveInGame(res.move, spokenByVoice = true, confirmedByVoiceDialog = false)
                         }
@@ -2733,6 +2781,7 @@ class ChessVoiceController(
                 // Error de reconocimiento — registrado por separado de los errores de ajedrez
                 recordVoiceStat(recognized = false, errorCategory = VoiceErrorCategory.RECOGNITION_ERROR)
                 lastHeardBeforeUndoOrCorrection = rawText
+                lastRetryContext = Triple(rawText, st.gameId, System.currentTimeMillis())
                 _gameState.value = st.copy(
                     sessionRecognitionErrors = st.sessionRecognitionErrors + 1,
                     feedbackBanner = "No reconocido: «$rawText». Repite.",
@@ -2773,14 +2822,34 @@ class ChessVoiceController(
             if (promoHits.size == 1) return promoHits.first()
         }
 
-        // 3) Columna de origen ("e", "ce", "la e", "de la e")
-        val fileToken = norm.removePrefix("de la ").removePrefix("la ").removePrefix("de ").trim()
+        // 2b) Pieza atacante ("con el alfil", "con la dama", "con el caballo", "con la torre")
+        val conPieceMatch = Regex("^(?:con\\s+)?(?:el|la|mi)?\\s*(peon|caballo|alfil|torre|dama|reina|rey)$").matchEntire(norm)
+        if (conPieceMatch != null && norm.startsWith("con ")) {
+            val attacker = when (conPieceMatch.groupValues[1]) {
+                "peon" -> PieceType.PAWN
+                "caballo" -> PieceType.KNIGHT
+                "alfil" -> PieceType.BISHOP
+                "torre" -> PieceType.ROOK
+                "dama", "reina" -> PieceType.QUEEN
+                "rey" -> PieceType.KING
+                else -> null
+            }
+            if (attacker != null) {
+                val byAttacker = candidates.filter { board.pieceAt(it.from)?.type == attacker }
+                if (byAttacker.size == 1) return byAttacker.first()
+            }
+        }
+
+        // 3) Columna de origen ("e", "ce", "la e", "de la e", "el caballo de ge", "caballo de ge")
+        val pieceOriginMatch = Regex("^(?:el|la)?\\s*(?:peon|caballo|alfil|torre|dama|reina|rey)?\\s*(?:de\\s+(?:la\\s+)?)?(a|b|be|ve|c|ce|se|d|de|e|eh|f|efe|g|ge|h|hache|ache)$").matchEntire(norm)
+        val fileToken = pieceOriginMatch?.groupValues?.get(1)
+            ?: norm.removePrefix("de la ").removePrefix("la ").removePrefix("de ").trim()
         val fileIdx = when (fileToken) {
             "a" -> 0
             "b", "be", "ve" -> 1
             "c", "ce", "se" -> 2
             "d", "de" -> 3
-            "e" -> 4
+            "e", "eh" -> 4
             "f", "efe" -> 5
             "g", "ge" -> 6
             "h", "hache", "ache" -> 7
@@ -2791,12 +2860,12 @@ class ChessVoiceController(
             if (byFrom.size == 1) return byFrom.first()
         }
 
-        // 4) Casilla de destino ("de cinco", "e cinco")
+        // 4) Casilla de destino ("de cinco", "e cinco", "en de cinco", "por de cinco")
         val byDest = candidates.filter { cand ->
             val destSpoken = SpanishChessVoiceParser.normalizeText(
                 com.chessvoice.core.voice.SpanishChessGrammar.squarePhrase(cand.to)
             )
-            val normClean = norm.removePrefix("en ").removePrefix("a ").trim()
+            val normClean = norm.removePrefix("por ").removePrefix("en ").removePrefix("a ").trim()
             normClean == destSpoken || normClean == cand.to.algebraic
         }
         if (byDest.size == 1) return byDest.first()

@@ -86,6 +86,8 @@ data class VoiceRuntimeDiagnostics(
     val wakeLockHeld: Boolean = false,
     val audioRecordingActive: Boolean = false,
     val clientSilencedByOs: Boolean = false,
+    val digitalSilenceDetected: Boolean = false,
+    val signalHealthLabel: String = "En espera",
     val screenStateLabel: String = "Encendida",
     val audioFocusLabel: String = "Libre",
     val pcmFramesReceived: Long = 0L,

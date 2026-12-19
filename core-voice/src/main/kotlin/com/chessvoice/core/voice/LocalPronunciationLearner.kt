@@ -9,7 +9,10 @@ data class LearnedPronunciationEntry(
     val canonicalPhrase: String,
     val confirmations: Int = 1,
     val lastUpdatedEpochMs: Long = 0L,
-    val confusionCategory: String = "frase"
+    val confusionCategory: String = "frase",
+    val provisional: Boolean = false,
+    val lastAssociatedGameId: String? = null,
+    val lastAssociatedPly: Int? = null
 )
 
 data class RecurringConfusionSummary(
@@ -36,10 +39,99 @@ class LocalPronunciationLearner(
     private val minConfirmationsToAutoApply: Int = 1
 ) {
     private val entries = LinkedHashMap<String, LearnedPronunciationEntry>()
+    private val confirmedMinEvidence = 2
 
     init {
         load()
     }
+
+    /**
+     * Registra una asociación PROVISIONAL tras un "Repite" resuelto exitosamente durante la partida
+     * (AUT-CHESSVOICE-12H Sección 6).
+     * - No auto-aplica asociaciones provisionales sobre jugadas legales hasta acumular evidencia
+     *   independiente (`confirmations >= 2`).
+     * - Guarda `gameId` y `ply` para poder invalidarla limpiamente si el usuario dice "Retrocede".
+     */
+    @Synchronized
+    fun recordProvisionalAssociation(
+        heardRaw: String,
+        canonicalChessPhrase: String,
+        gameId: String,
+        ply: Int,
+        nowMs: Long = System.currentTimeMillis()
+    ): LearnedPronunciationEntry? {
+        val heard = normalizeKey(heardRaw)
+        val canonical = normalizeKey(canonicalChessPhrase)
+        if (heard.isBlank() || canonical.isBlank() || heard == canonical) return null
+        val category = classifyConfusionCategory(heard, canonical)
+        val prev = entries[heard]
+        val next = if (prev != null && prev.canonicalPhrase == canonical) {
+            val nextCount = prev.confirmations + 1
+            prev.copy(
+                confirmations = nextCount,
+                lastUpdatedEpochMs = nowMs,
+                confusionCategory = category,
+                provisional = prev.provisional && nextCount < confirmedMinEvidence,
+                lastAssociatedGameId = gameId,
+                lastAssociatedPly = ply
+            )
+        } else if (prev != null && !prev.provisional) {
+            // No sobrescribir una preferencia ya confirmada con una sola muestra provisional distinta
+            return prev
+        } else {
+            LearnedPronunciationEntry(
+                heardNormalized = heard,
+                canonicalPhrase = canonical,
+                confirmations = 1,
+                lastUpdatedEpochMs = nowMs,
+                confusionCategory = category,
+                provisional = true,
+                lastAssociatedGameId = gameId,
+                lastAssociatedPly = ply
+            )
+        }
+        entries[heard] = next
+        save()
+        return next
+    }
+
+    /**
+     * Invalida únicamente las asociaciones PROVISIONALES asociadas a las jugadas deshechas
+     * cuando el usuario ejecuta "Retrocede". No afecta preferencias confirmadas ni marca un
+     * retroceso táctico voluntario como error de reconocimiento.
+     */
+    @Synchronized
+    fun discardProvisionalForUndonePlies(gameId: String, undonePlies: Collection<Int>): Int {
+        if (undonePlies.isEmpty()) return 0
+        val plySet = undonePlies.toSet()
+        val toRemove = entries.values.filter {
+            it.provisional && it.lastAssociatedGameId == gameId && it.lastAssociatedPly in plySet
+        }.map { it.heardNormalized }
+        toRemove.forEach { entries.remove(it) }
+        if (toRemove.isNotEmpty()) save()
+        return toRemove.size
+    }
+
+    /**
+     * Descarta una asociación provisional si se detecta que fue incorrecta.
+     */
+    @Synchronized
+    fun discardProvisionalForHeard(heardRaw: String): Boolean {
+        val key = normalizeKey(heardRaw)
+        val existing = entries[key] ?: return false
+        if (!existing.provisional) return false
+        entries.remove(key)
+        save()
+        return true
+    }
+
+    @Synchronized
+    fun confirmedEntries(): List<LearnedPronunciationEntry> =
+        entries.values.filter { !it.provisional }.sortedByDescending { it.lastUpdatedEpochMs }
+
+    @Synchronized
+    fun provisionalEntries(): List<LearnedPronunciationEntry> =
+        entries.values.filter { it.provisional }.sortedByDescending { it.lastUpdatedEpochMs }
 
     @Synchronized
     fun recordConfirmedCorrection(
@@ -82,9 +174,9 @@ class LocalPronunciationLearner(
         val cand = normalizeKey(candidateText)
         if (heard.isBlank() || cand.isBlank()) return 0f
 
-        // 1) Coincidencia directa con una corrección confirmada exacta
+        // 1) Coincidencia directa con una corrección confirmada exacta (solo entradas NO provisionales)
         val exact = entries[heard]
-        if (exact != null && exact.confirmations >= minConfirmationsToAutoApply &&
+        if (exact != null && !exact.provisional && exact.confirmations >= minConfirmationsToAutoApply &&
             (cand == exact.canonicalPhrase || cand.endsWith(" ${exact.canonicalPhrase}") || exact.canonicalPhrase.endsWith(" $cand"))
         ) {
             return (0.14f + 0.03f * (exact.confirmations - 1)).coerceAtMost(0.24f)
@@ -97,7 +189,7 @@ class LocalPronunciationLearner(
 
         var bestTokenBoost = 0f
         for (e in entries.values) {
-            if (e.confirmations < minConfirmationsToAutoApply) continue
+            if (e.provisional || e.confirmations < minConfirmationsToAutoApply) continue
             val (hTok, cTok) = extractDifferingTokenPair(e.heardNormalized, e.canonicalPhrase) ?: continue
             if (hTok in heardTokens && cTok in candTokens && hTok !in candTokens) {
                 val boost = (0.08f + 0.02f * (e.confirmations - 1)).coerceAtMost(0.16f)
@@ -117,16 +209,16 @@ class LocalPronunciationLearner(
         val norm = normalizeKey(rawText)
         if (norm.isBlank()) return null
 
-        // 1) Coincidencia exacta de frase completa
+        // 1) Coincidencia exacta de frase completa (solo preferencias confirmadas)
         entries[norm]?.let { e ->
-            if (e.confirmations >= minConfirmationsToAutoApply) return e.canonicalPhrase
+            if (!e.provisional && e.confirmations >= minConfirmationsToAutoApply) return e.canonicalPhrase
         }
 
         // 2) Coincidencia de subfrase aprendida (p. ej. "a ce tres" dentro de "torre a ce tres")
         var rewritten = norm
         var changed = false
         for (e in entries.values) {
-            if (e.confirmations < minConfirmationsToAutoApply) continue
+            if (e.provisional || e.confirmations < minConfirmationsToAutoApply) continue
             val pattern = Regex("(^|\\s)${Regex.escape(e.heardNormalized)}(\\s|$)")
             if (pattern.containsMatchIn(rewritten)) {
                 rewritten = pattern.replace(rewritten) { m ->
@@ -220,8 +312,11 @@ class LocalPronunciationLearner(
                     val ts = parts.getOrNull(3)?.toLongOrNull() ?: 0L
                     val cat = parts.getOrNull(4)?.takeIf { it.isNotBlank() }
                         ?: classifyConfusionCategory(heard, canonical)
+                    val prov = parts.getOrNull(5)?.toBooleanStrictOrNull() ?: false
+                    val gid = parts.getOrNull(6)?.takeIf { it.isNotBlank() }
+                    val ply = parts.getOrNull(7)?.toIntOrNull()
                     if (heard.isNotBlank() && canonical.isNotBlank()) {
-                        entries[heard] = LearnedPronunciationEntry(heard, canonical, count.coerceAtLeast(1), ts, cat)
+                        entries[heard] = LearnedPronunciationEntry(heard, canonical, count.coerceAtLeast(1), ts, cat, prov, gid, ply)
                     }
                 }
             }
@@ -234,9 +329,11 @@ class LocalPronunciationLearner(
         runCatching {
             file.parentFile?.mkdirs()
             val sb = StringBuilder()
-            sb.appendLine("# ChessVoice local pronunciation preferences v2 (100% offline, private, no audio stored)")
+            sb.appendLine("# ChessVoice local pronunciation preferences v3 (100% offline, private, no audio stored)")
             for (e in entries.values) {
-                sb.appendLine("${e.heardNormalized}\t${e.canonicalPhrase}\t${e.confirmations}\t${e.lastUpdatedEpochMs}\t${e.confusionCategory}")
+                sb.appendLine(
+                    "${e.heardNormalized}\t${e.canonicalPhrase}\t${e.confirmations}\t${e.lastUpdatedEpochMs}\t${e.confusionCategory}\t${e.provisional}\t${e.lastAssociatedGameId.orEmpty()}\t${e.lastAssociatedPly?.toString().orEmpty()}"
+                )
             }
             val tmp = File(file.parentFile, "${file.name}.tmp")
             tmp.writeText(sb.toString(), Charsets.UTF_8)

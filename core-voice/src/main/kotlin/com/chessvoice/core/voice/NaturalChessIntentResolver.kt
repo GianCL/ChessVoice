@@ -74,13 +74,13 @@ object NaturalChessIntentResolver {
 
     /**
      * Intenta resolver:
-     * 1. Enroque genérico ("enroque", "enrocar") contra enroques legales.
+     * 1. Enroque genérico ("enroque", "enrocar") y formas cortas ("corto", "largo") contra enroques legales.
      * 2. Capturas en orden invertido ("come la torre con el alfil", "con el alfil come la torre").
      * 3. Notación algebraica abreviada hablada ("e por de cinco", "e equis de cinco", "exd5",
      *    "be por ce cuatro", "hache por ge cinco", "e por de ocho dama", "e por de").
-     * 4. Expresiones naturales pieza-por-pieza ("peón por peón", "peón come peón",
+     * 4. Expresiones naturales pieza-por-pieza y capturas elípticas ("peón por peón",
      *    "caballo por peón", "alfil captura caballo", "dama por torre",
-     *    "peón por peón en de cinco").
+     *    "por de cinco", "por torre", "por peón").
      *
      * Devuelve `null` si la frase no corresponde a ninguno de estos patrones para que el
      * parser general (`SpanishChessVoiceParser`) continúe normalmente.
@@ -95,7 +95,7 @@ object NaturalChessIntentResolver {
         val rawTokens = tokenizeCompactAlgebraic(normMerged)
         if (rawTokens.isEmpty()) return null
 
-        // 1) Enroque genérico ("enroque", "enrocar", "hacer enroque") sin "corto" ni "largo"
+        // 1) Enroque genérico ("enroque", "enrocar") y expresiones elípticas ("corto", "largo")
         tryResolveBareCastling(board, rawTokens, moveNumber)?.let { return it }
 
         // Detectar presencia de verbo de captura
@@ -121,6 +121,10 @@ object NaturalChessIntentResolver {
         //     "peón por peón en de cinco", "caballo be por peón", "alfil captura en ce cuatro")
         tryResolvePieceOrVictimCapture(board, rawTokens, moveNumber)?.let { return it }
 
+        // 6) Capturas elípticas contextuales SIN pieza atacante ni columna de origen
+        //    ("por de cinco", "equis de cinco", "come en ce cuatro", "captura en de cinco")
+        tryResolveEllipticalTargetCapture(board, rawTokens, moveNumber)?.let { return it }
+
         return null
     }
 
@@ -130,17 +134,61 @@ object NaturalChessIntentResolver {
         moveNumber: Int
     ): VoiceUtteranceOutcome? {
         val stripped = tokens.filterNot { it in NOISE_WORDS }
-        if (stripped.size != 1 || stripped[0] !in setOf("enroque", "enrocar")) return null
-
-        val castleMoves = board.legalMoves().filter { it.isCastleKingSide || it.isCastleQueenSide }
-        return when (castleMoves.size) {
-            1 -> VoiceUtteranceOutcome.MoveAttempt(MoveResolution.Resolved(castleMoves.first()))
-            2 -> VoiceUtteranceOutcome.MoveAttempt(MoveResolution.Ambiguous(castleMoves))
-            else -> VoiceUtteranceOutcome.MoveAttempt(
-                MoveResolution.Invalid,
-                "Jugada $moveNumber: el enroque no es legal en esta posición."
-            )
+        if (stripped.size != 1) return null
+        return when (stripped[0]) {
+            "enroque", "enrocar" -> {
+                val castleMoves = board.legalMoves().filter { it.isCastleKingSide || it.isCastleQueenSide }
+                when (castleMoves.size) {
+                    1 -> VoiceUtteranceOutcome.MoveAttempt(MoveResolution.Resolved(castleMoves.first()))
+                    2 -> VoiceUtteranceOutcome.MoveAttempt(MoveResolution.Ambiguous(castleMoves))
+                    else -> VoiceUtteranceOutcome.MoveAttempt(
+                        MoveResolution.Invalid,
+                        "Jugada $moveNumber: el enroque no es legal en esta posición."
+                    )
+                }
+            }
+            "corto" -> {
+                val m = board.legalMoves().firstOrNull { it.isCastleKingSide }
+                if (m != null) VoiceUtteranceOutcome.MoveAttempt(MoveResolution.Resolved(m))
+                else null
+            }
+            "largo" -> {
+                val m = board.legalMoves().firstOrNull { it.isCastleQueenSide }
+                if (m != null) VoiceUtteranceOutcome.MoveAttempt(MoveResolution.Resolved(m))
+                else null
+            }
+            else -> null
         }
+    }
+
+    private fun tryResolveEllipticalTargetCapture(
+        board: ChessBoard,
+        tokens: List<String>,
+        moveNumber: Int
+    ): VoiceUtteranceOutcome? {
+        val trimmed = tokens.dropWhile { it in setOf("mueve", "mover", "juega", "jugar") }
+        val firstVerb = trimmed.indexOfFirst { it in CAPTURE_VERBS }
+        if (firstVerb != 0) return null
+        val afterRaw = trimmed.subList(1, trimmed.size)
+        val (promo, afterNoPromo) = stripTrailingPromotion(afterRaw)
+        val (vicPieces, dstSquares, dstFiles, dstRanks, _) = parseSemanticChunk(afterNoPromo)
+        val destSquare = dstSquares.firstOrNull()
+        val victimType = vicPieces.firstOrNull()
+        if (destSquare == null && victimType == null) return null
+
+        return filterCapturesAndBuildOutcome(
+            board = board,
+            moveNumber = moveNumber,
+            attackerType = null,
+            victimType = victimType,
+            originSquare = null,
+            originFile = null,
+            originRank = null,
+            destSquare = destSquare,
+            destFile = destSquare?.file ?: dstFiles.firstOrNull(),
+            destRank = destSquare?.rank ?: dstRanks.firstOrNull(),
+            promotion = promo
+        )
     }
 
     private fun tryResolvePhoneticCaptureConfusion(

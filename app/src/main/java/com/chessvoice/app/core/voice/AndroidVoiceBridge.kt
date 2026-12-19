@@ -248,7 +248,9 @@ class AndroidVoiceBridge(
         }
 
         val engine = voskAudioEngine
-        val healthy = engine != null && engine.isCapturingHealthy(staleThresholdMs = 3_800L)
+        val healthy = engine != null &&
+            engine.isCapturingHealthy(staleThresholdMs = 3_800L) &&
+            !engine.digitalSilenceDetected
         if (healthy && !_runtimeDiagnostics.value.clientSilencedByOs) {
             updateRuntimeDiagnostics {
                 it.copy(
@@ -933,12 +935,20 @@ class AndroidVoiceBridge(
                         }
                     }
                 },
-                onRuntimeHealth = { frames, lastRmsDb, readErrors, frameEpochMs ->
+                onRuntimeHealth = { frames, lastRmsDb, readErrors, frameEpochMs, digitalSilence ->
                     if (!isDestroyed && gen == listenGeneration.get()) {
-                        if (frames > 0L) consecutiveAudioRecoveryAttempts = 0
-                        updateRuntimeDiagnostics {
-                            it.copy(
+                        if (frames > 0L && !digitalSilence) consecutiveAudioRecoveryAttempts = 0
+                        updateRuntimeDiagnostics { cur ->
+                            val sigLabel = when {
+                                cur.clientSilencedByOs -> "Silenciado por OS"
+                                digitalSilence -> "Silencio digital (OS/HAL)"
+                                frames > 0L -> "Audio real"
+                                else -> "Sin tramas"
+                            }
+                            cur.copy(
                                 audioRecordingActive = true,
+                                digitalSilenceDetected = digitalSilence,
+                                signalHealthLabel = sigLabel,
                                 pcmFramesReceived = frames,
                                 lastRmsDb = lastRmsDb,
                                 audioReadErrors = readErrors,

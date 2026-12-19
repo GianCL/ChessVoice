@@ -259,11 +259,14 @@ fun BackgroundContinuityCard(
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             val line1 = "FG:${if (diag.serviceForegroundActive) "ON" else "OFF"} · WL:${if (diag.wakeLockHeld) "ON" else "OFF"} · Mic:${if (diag.audioRecordingActive) "ON" else "OFF"} · SilencOS:${if (diag.clientSilencedByOs) "SÍ" else "NO"}"
-                            val line2 = "PCM:${diag.pcmFramesReceived} · RMS:${diag.lastRmsDb.toInt()}dB · Err:${diag.audioReadErrors} · Rec:${diag.recoveryAttempts} · TTSw:${diag.ttsWatchdogRecoveries}"
-                            val line3 = "Pant:${diag.screenStateLabel} · Foco:${diag.audioFocusLabel} · Mot:${diag.lastRestartReason}"
+                            val line2 = "Señal:${diag.signalHealthLabel} · PCM:${diag.pcmFramesReceived} · RMS:${diag.lastRmsDb.toInt()}dB"
+                            val line3 = "Err:${diag.audioReadErrors} · Rec:${diag.recoveryAttempts} · TTSw:${diag.ttsWatchdogRecoveries} · Pant:${diag.screenStateLabel}"
+                            val line4 = "Foco:${diag.audioFocusLabel} · Mot:${diag.lastRestartReason}"
+                            val signalColor = if (diag.digitalSilenceDetected || diag.clientSilencedByOs) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentEmerald
                             Text(line1, fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = ChessVoiceColors.TextPrimary)
-                            Text(line2, fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = ChessVoiceColors.AccentEmerald)
+                            Text(line2, fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = signalColor)
                             Text(line3, fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = ChessVoiceColors.TextSecondary)
+                            Text(line4, fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = ChessVoiceColors.TextSecondary)
                             if (diag.lastErrorSummary.isNotBlank()) {
                                 Text(diag.lastErrorSummary, fontSize = 10.sp, color = ChessVoiceColors.AccentGold)
                             }
