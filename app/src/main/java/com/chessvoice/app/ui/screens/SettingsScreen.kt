@@ -468,7 +468,12 @@ fun SettingsScreen(
                             color = statusColor
                         )
                         Text(
-                            text = "Límites activos: ${budget.maxThreads} hilo(s) · Hash ${budget.maxHashMb} MiB · Espera ${budget.stockfishIdleTimeoutMs / 1000L} s",
+                            text = "Perfil adaptativo: ${budget.hardwareTier.displayName} (${health.totalRamMb / 1024} GB RAM · ${health.cpuCores} núcleos · ${if (health.is64BitAbi) "64-bit" else "32-bit"})",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                        Text(
+                            text = "Límites activos: ${budget.maxThreads} hilo(s) · Hash ${budget.maxHashMb} MiB · Motor ${budget.stockfishIdleTimeoutMs / 1000L} s · Voz ${budget.voskIdleTimeoutMs / 1000L} s",
                             style = MaterialTheme.typography.labelSmall,
                             fontFamily = FontFamily.Monospace,
                             color = ChessVoiceColors.TextSecondary
@@ -476,6 +481,13 @@ fun SettingsScreen(
                         budget.throttleReason?.let { reason ->
                             Text(
                                 text = "Protección activa: $reason",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ChessVoiceColors.AccentGold
+                            )
+                        }
+                        budget.userAdvisoryBanner?.let { advisory ->
+                            Text(
+                                text = advisory,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = ChessVoiceColors.AccentGold
                             )

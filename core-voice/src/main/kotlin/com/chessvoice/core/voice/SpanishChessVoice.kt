@@ -80,6 +80,70 @@ object SpanishChessGrammar {
     }
 
     /**
+     * Gramática universal compacta y ESTÁTICA de ajedrez en español para ejecución en vivo (AUT-12C):
+     * - Incluye las 64 casillas con variantes fonéticas LatAm, sondas de confusión (`a ce`, `ese`, `jota`),
+     *   piezas, acciones, los 10 comandos, confirmaciones y `[unk]`.
+     * - Al no cambiar en cada jugada, Vosk compila el FST UNA SOLA VEZ por sesión y reutiliza
+     *   el `Recognizer` mediante `reset()` (< 1 ms) en lugar de recompilar 8–20 KB de FST en cada turno.
+     * - Mantiene intacto el rechazo de jugadas ilegales y 0 sustituciones silenciosas.
+     */
+    private val cachedCompactRuntimeGrammarJson: String by lazy {
+        val phrases = LinkedHashSet<String>()
+        phrases.addAll(
+            listOf(
+                "peón", "caballo", "alfil", "torre", "dama", "reina", "rey",
+                "a", "de", "en", "por", "captura", "come", "toma", "mueve", "mover", "el", "la",
+                "corona", "coronar", "coronación", "promociona", "promocionar",
+                "enroque corto", "enroque largo", "enrocar corto", "enrocar largo",
+                "enroque pequeño", "enroque grande", "al paso", "captura al paso",
+                "hache", "ache", "a che", "ce", "se", "ese", "be", "ve", "be larga", "ve corta",
+                "de", "e", "efe", "ge", "je", "jota",
+                "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho",
+                // Comandos naturales completos
+                "nueva partida", "empezar nueva partida", "reiniciar partida",
+                "retrocede", "retrocede la jugada", "retroceder", "retroceder jugada",
+                "deshacer", "deshacer jugada", "deshacer la jugada",
+                "corrige", "corregir", "corregir jugada", "me equivoqué",
+                "repite", "repetir", "repetir jugada", "repite la jugada",
+                "repite la última jugada", "repite tu jugada", "última jugada",
+                "pausa", "pausar", "pausar partida",
+                "continúa", "continuar", "reanuda", "reanudar", "sigue",
+                "de quién es el turno", "a quién le toca", "quién juega", "turno",
+                "en qué jugada estamos", "qué jugada es", "número de jugada",
+                "cuánto tiempo me queda", "cuánto tiempo queda", "tiempo",
+                "abandonar", "abandonar partida", "me rindo",
+                "pista", "dame una pista", "estado", "tablero",
+                // Confirmaciones explícitas
+                "sí", "si", "confirmo", "confirmar", "correcto", "afirmativo",
+                "no", "cancelar", "cancela", "negativo", "la primera", "la segunda"
+            )
+        )
+        // Todas las 64 casillas con variantes fonéticas latinoamericanas
+        for (file in 0..7) {
+            for (rank in 0..7) {
+                val sq = Square.of(file, rank)
+                for (sqVar in squareVariants(sq)) {
+                    phrases.add(sqVar)
+                }
+            }
+        }
+        // Sondas explícitas para confusiones fonéticas críticas ("hache" vs "a ce", "ese", "jota")
+        for (rankWord in RANK_WORDS) {
+            phrases.add("a ce $rankWord")
+            phrases.add("ace $rankWord")
+            phrases.add("ese $rankWord")
+            phrases.add("jota $rankWord")
+        }
+        phrases.add("[unk]")
+        val escaped = phrases.joinToString(separator = ",") { p ->
+            "\"${p.replace("\"", "")}\""
+        }
+        "[$escaped]"
+    }
+
+    fun buildCompactRuntimeChessGrammarJson(): String = cachedCompactRuntimeGrammarJson
+
+    /**
      * Gramática compacta para respuestas de confirmación ("sí", "no", "cancelar", etc.).
      */
     fun buildConfirmationGrammarJson(): String {

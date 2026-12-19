@@ -349,13 +349,13 @@ class ChessVoiceController(
     )
     val setupConfig: StateFlow<NewGameConfig> = _setupConfig.asStateFlow()
 
-    private val _savedGames = MutableStateFlow(savedGamesStore.listAll())
+    private val _savedGames = MutableStateFlow<List<SavedGameRecord>>(emptyList())
     val savedGames: StateFlow<List<SavedGameRecord>> = _savedGames.asStateFlow()
 
-    private val _stats = MutableStateFlow(statsStore.load())
+    private val _stats = MutableStateFlow(UserTrainingStats())
     val stats: StateFlow<UserTrainingStats> = _stats.asStateFlow()
 
-    private val _gameState = MutableStateFlow(GameUiState())
+    private val _gameState = MutableStateFlow(GameUiState(engineDisplayName = engineGateway.currentDiagnostics().engineIdName))
     val gameState: StateFlow<GameUiState> = _gameState.asStateFlow()
 
     private val _clockState = MutableStateFlow(ClockUiState())
@@ -380,6 +380,7 @@ class ChessVoiceController(
     val calibrationState: StateFlow<VoiceCalibrationUiState> = _calibrationState.asStateFlow()
 
     val voiceState: StateFlow<VoiceBridgeState> = voiceBridge.state
+    val audioDiagnostics: StateFlow<com.chessvoice.core.voice.AudioPipelineDiagnostics> = voiceBridge.audioDiagnostics
 
     /**
      * Regla oficial AUT-CHESSVOICE-12B Sección 4:
@@ -399,19 +400,41 @@ class ChessVoiceController(
 
     init {
         applyPreferencesToVoice(_preferences.value)
-        restoreActiveSessionIfPresent()
-        initTacticsState()
-        verifyStockfishAtStartup()
-        maybeAutoCheckUpdates()
+        // AUT-CHESSVOICE-12C (low-end first): arranque frío instantáneo en hilo principal (< 16 ms).
+        // NO arrancar Stockfish 19, Rodent IV, SHA-256 NNUE ni Vosk al abrir Inicio.
+        // Cargar discos locales y sensores térmicos/batería de forma asíncrona en Dispatchers.IO.
+        hydrateLocalStateAsync()
+        scheduleDeferredAutoUpdateCheck()
     }
 
-    private fun verifyStockfishAtStartup() {
+    private fun hydrateLocalStateAsync() {
         scope.launch {
-            // Diferir ligeramente la verificación UCI para no competir con el primer frame de Compose
-            delay(350L)
-            val diag = engineGateway.warmUpAndVerify()
-            _engineDiagnostics.value = diag
-            _gameState.value = _gameState.value.copy(engineDisplayName = lastSourceName())
+            val loaded = withContext(Dispatchers.IO) {
+                val games = runCatching { savedGamesStore.listAll() }.getOrDefault(emptyList())
+                val stats = runCatching { statsStore.load() }.getOrDefault(UserTrainingStats())
+                val activeSnap = runCatching { activeSessionStore.load() }.getOrNull()
+                val tacticsProg = runCatching { tacticsProgressStore.load() }.getOrDefault(TacticsProgress())
+                runCatching { healthMonitor.refresh() }
+                QuadLoaded(games, stats, activeSnap, tacticsProg)
+            }
+            _savedGames.value = loaded.games
+            _stats.value = loaded.stats
+            loaded.activeSnap?.let { restoreActiveSessionFromSnapshot(it) }
+            initTacticsStateFromProgress(loaded.tacticsProg)
+        }
+    }
+
+    private data class QuadLoaded(
+        val games: List<SavedGameRecord>,
+        val stats: UserTrainingStats,
+        val activeSnap: ActiveSessionSnapshot?,
+        val tacticsProg: TacticsProgress
+    )
+
+    private fun scheduleDeferredAutoUpdateCheck() {
+        scope.launch {
+            delay(4_500L)
+            maybeAutoCheckUpdates()
         }
     }
 
@@ -439,14 +462,29 @@ class ChessVoiceController(
         }
 
         _screen.value = target
+        val voiceScreenActive = target == AppScreen.GAME ||
+            target == AppScreen.PHYSICAL_BOARD ||
+            target == AppScreen.BLINDFOLD ||
+            target == AppScreen.TACTICS ||
+            target == AppScreen.COORDINATES ||
+            target == AppScreen.VOICE_CALIBRATION
         resourceManager.onScreenChanged(
             engineScreenActive = !leavingEngineScreen,
-            physicalBoardActive = target == AppScreen.PHYSICAL_BOARD || target == AppScreen.BLINDFOLD
+            physicalBoardActive = target == AppScreen.PHYSICAL_BOARD || target == AppScreen.BLINDFOLD,
+            voiceScreenActive = voiceScreenActive
         )
 
         when (target) {
             AppScreen.GAME, AppScreen.PHYSICAL_BOARD, AppScreen.BLINDFOLD -> {
-                voiceBridge.ensureVoskReadyIfNeeded()
+                val needsVoiceNow = target == AppScreen.PHYSICAL_BOARD ||
+                    target == AppScreen.BLINDFOLD ||
+                    voiceBridge.state.value.inputMode == VoiceInputMode.AUTO_ON_USER_TURN
+                if (needsVoiceNow) {
+                    voiceBridge.ensureVoskReadyIfNeeded()
+                }
+                if (shouldSpeakMovesInModality(_gameState.value.modality)) {
+                    voiceBridge.ensureTtsReadyIfNeeded()
+                }
                 if (target == AppScreen.PHYSICAL_BOARD || target == AppScreen.BLINDFOLD) {
                     physicalModeEnteredAtMs = System.currentTimeMillis()
                 }
@@ -464,13 +502,24 @@ class ChessVoiceController(
             }
             AppScreen.TACTICS -> {
                 stopClock()
-                voiceBridge.ensureVoskReadyIfNeeded()
+                if (_preferences.value.ttsEnabled) voiceBridge.ensureTtsReadyIfNeeded()
+                if (voiceBridge.state.value.inputMode == VoiceInputMode.AUTO_ON_USER_TURN) {
+                    voiceBridge.ensureVoskReadyIfNeeded()
+                }
                 syncVoiceContextForCurrentScreen()
             }
             AppScreen.COORDINATES -> {
                 stopClock()
-                voiceBridge.ensureVoskReadyIfNeeded()
+                if (_preferences.value.ttsEnabled) voiceBridge.ensureTtsReadyIfNeeded()
+                if (voiceBridge.state.value.inputMode == VoiceInputMode.AUTO_ON_USER_TURN) {
+                    voiceBridge.ensureVoskReadyIfNeeded()
+                }
                 syncVoiceContextForCurrentScreen()
+            }
+            AppScreen.SETTINGS -> {
+                stopClock()
+                voiceBridge.stopListening()
+                voiceBridge.ensureTtsReadyIfNeeded()
             }
             AppScreen.HISTORY -> {
                 stopClock()
@@ -607,7 +656,21 @@ class ChessVoiceController(
             physicalModeEnteredAtMs = System.currentTimeMillis()
         }
         _screen.value = destScreen
-        syncVoiceContextForCurrentScreen()
+        val willSpeakIntro = resolvedColor == Color.WHITE && shouldSpeakMovesInModality(modality)
+        if (destScreen == AppScreen.PHYSICAL_BOARD || destScreen == AppScreen.BLINDFOLD ||
+            voiceMode == VoiceInputMode.AUTO_ON_USER_TURN
+        ) {
+            voiceBridge.ensureVoskReadyIfNeeded()
+        }
+        if (shouldSpeakMovesInModality(modality)) {
+            voiceBridge.ensureTtsReadyIfNeeded()
+        }
+        resourceManager.onScreenChanged(
+            engineScreenActive = true,
+            physicalBoardActive = destScreen == AppScreen.PHYSICAL_BOARD || destScreen == AppScreen.BLINDFOLD,
+            voiceScreenActive = true
+        )
+        syncVoiceContextForCurrentScreen(willSpeakImmediately = willSpeakIntro)
         startClockIfNeeded()
 
         if (resolvedColor == Color.BLACK) {
@@ -1509,7 +1572,12 @@ class ChessVoiceController(
         resourceManager.onAppForegrounded()
         val curScreen = _screen.value
         if (curScreen == AppScreen.GAME || curScreen == AppScreen.PHYSICAL_BOARD || curScreen == AppScreen.BLINDFOLD) {
-            voiceBridge.ensureVoskReadyIfNeeded()
+            val needsVoice = curScreen == AppScreen.PHYSICAL_BOARD ||
+                curScreen == AppScreen.BLINDFOLD ||
+                voiceBridge.state.value.inputMode == VoiceInputMode.AUTO_ON_USER_TURN
+            if (needsVoice) {
+                voiceBridge.ensureVoskReadyIfNeeded()
+            }
             syncVoiceContextForCurrentScreen()
             if (!_gameState.value.isGamePaused) {
                 startClockIfNeeded()
@@ -1521,7 +1589,9 @@ class ChessVoiceController(
                 }
             }
         } else if (curScreen == AppScreen.TACTICS || curScreen == AppScreen.COORDINATES) {
-            voiceBridge.ensureVoskReadyIfNeeded()
+            if (voiceBridge.state.value.inputMode == VoiceInputMode.AUTO_ON_USER_TURN) {
+                voiceBridge.ensureVoskReadyIfNeeded()
+            }
             syncVoiceContextForCurrentScreen()
         }
     }
@@ -2244,7 +2314,8 @@ class ChessVoiceController(
             )
 
             persistActiveSession()
-            syncVoiceContextForCurrentScreen()
+            val willSpeakReply = shouldSpeakMovesInModality(cur.modality)
+            syncVoiceContextForCurrentScreen(willSpeakImmediately = willSpeakReply)
 
             if (statusAfter.isGameOver) {
                 stopClock()
@@ -2254,12 +2325,12 @@ class ChessVoiceController(
                     else -> MatchOutcome.DRAW
                 }
                 recordCompletedMatchIfNeeded(outcome)
-                if (shouldSpeakMovesInModality(cur.modality)) {
+                if (willSpeakReply) {
                     voiceBridge.speak("$spokenMove ${buildGameOverAnnouncement(statusAfter, cur.userColor)}", queueAdd = queueAfterUser)
                 }
             } else {
                 resourceManager.onUserTurnStarted()
-                if (shouldSpeakMovesInModality(cur.modality)) {
+                if (willSpeakReply) {
                     voiceBridge.speak(spokenMove, queueAdd = queueAfterUser)
                 }
             }
@@ -2370,8 +2441,7 @@ class ChessVoiceController(
         }
     }
 
-    private fun initTacticsState() {
-        val progress = tacticsProgressStore.load()
+    private fun initTacticsStateFromProgress(progress: TacticsProgress) {
         _tacticsState.value = _tacticsState.value.copy(progress = progress)
         val firstUnsolved = BuiltInTacticsPack.puzzles.indexOfFirst { it.id !in progress.solvedPuzzleIds }
             .takeIf { it >= 0 } ?: 0
@@ -2411,8 +2481,7 @@ class ChessVoiceController(
         syncVoiceContextForCurrentScreen()
     }
 
-    private fun restoreActiveSessionIfPresent() {
-        val snap = activeSessionStore.load() ?: return
+    private fun restoreActiveSessionFromSnapshot(snap: ActiveSessionSnapshot) {
         val restored = snap.restoreGame().getOrNull() ?: return
         activeGame = restored
         engineByPly = snap.engineByPly
@@ -2485,25 +2554,28 @@ class ChessVoiceController(
         )
     }
 
-    private fun syncVoiceContextForCurrentScreen() {
+    private fun syncVoiceContextForCurrentScreen(willSpeakImmediately: Boolean = false) {
         when (_screen.value) {
             AppScreen.GAME, AppScreen.PHYSICAL_BOARD, AppScreen.BLINDFOLD -> {
                 voiceBridge.updatePositionContext(
                     board = activeGame.currentBoard,
                     isUserTurn = _gameState.value.isUserTurn,
-                    includeConfirmationPhrases = pendingConfirmation != null
+                    includeConfirmationPhrases = pendingConfirmation != null,
+                    willSpeakImmediately = willSpeakImmediately
                 )
             }
             AppScreen.TACTICS -> {
                 voiceBridge.updatePositionContext(
                     board = tacticsGame.currentBoard,
-                    isUserTurn = !_tacticsState.value.solvedCurrent
+                    isUserTurn = !_tacticsState.value.solvedCurrent,
+                    willSpeakImmediately = willSpeakImmediately
                 )
             }
             AppScreen.COORDINATES -> {
                 voiceBridge.updatePositionContext(
                     board = ChessBoard.initial(),
-                    isUserTurn = true
+                    isUserTurn = true,
+                    willSpeakImmediately = willSpeakImmediately
                 )
             }
             else -> voiceBridge.stopListening()

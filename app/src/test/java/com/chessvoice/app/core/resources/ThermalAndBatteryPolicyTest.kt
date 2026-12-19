@@ -226,4 +226,71 @@ class ThermalAndBatteryPolicyTest {
         assertEquals(ThermalLevel.CRITICAL, snapCritical.effectiveThermalLevel)
         assertEquals(ThermalLevel.LIGHT, snapLight.effectiveThermalLevel)
     }
+
+    @Test
+    fun lowEndFirstHardwareProfilesScaleCleanlyAcross3Gb4Gb6Gb8GbWithoutAlteringDifficulty() {
+        val custom = CustomPerformanceLimits()
+        // Perfil 1: Gama baja 3 GB RAM / 32-64 bit (referencia tipo Samsung Galaxy A12 3 GB)
+        val low3Gb = DeviceHealthSnapshot(
+            totalRamMb = 3072L, availableRamMb = 1100L, cpuCores = 8, isLowRamDevice = false, is64BitAbi = true
+        )
+        val low32Bit = DeviceHealthSnapshot(
+            totalRamMb = 3072L, availableRamMb = 900L, cpuCores = 4, isLowRamDevice = true, is64BitAbi = false
+        )
+        // Perfil 2: Gama media 4 GB y 6 GB (referencia tipo Redmi Note 10 Pro 6 GB)
+        val mid4Gb = DeviceHealthSnapshot(
+            totalRamMb = 4096L, availableRamMb = 1800L, cpuCores = 8, is64BitAbi = true
+        )
+        val mid6Gb = DeviceHealthSnapshot(
+            totalRamMb = 6144L, availableRamMb = 3000L, cpuCores = 8, is64BitAbi = true
+        )
+        // Perfil 3: Gama alta 8 GB
+        val high8Gb = DeviceHealthSnapshot(
+            totalRamMb = 8192L, availableRamMb = 4500L, cpuCores = 8, is64BitAbi = true
+        )
+
+        val b3 = ThermalAndBatteryPolicy.computeBudget(PerformanceMode.SMART_AUTO, custom, low3Gb)
+        val b32 = ThermalAndBatteryPolicy.computeBudget(PerformanceMode.SMART_AUTO, custom, low32Bit)
+        val b4 = ThermalAndBatteryPolicy.computeBudget(PerformanceMode.SMART_AUTO, custom, mid4Gb)
+        val b6 = ThermalAndBatteryPolicy.computeBudget(PerformanceMode.SMART_AUTO, custom, mid6Gb)
+        val b8 = ThermalAndBatteryPolicy.computeBudget(PerformanceMode.SMART_AUTO, custom, high8Gb)
+
+        assertEquals(DeviceHardwareTier.LOW_END, b3.hardwareTier)
+        assertEquals(DeviceHardwareTier.LOW_END, b32.hardwareTier)
+        assertEquals(DeviceHardwareTier.MID_RANGE, b4.hardwareTier)
+        assertEquals(DeviceHardwareTier.MID_RANGE, b6.hardwareTier)
+        assertEquals(DeviceHardwareTier.HIGH_END, b8.hardwareTier)
+
+        // Low-end first: 3 GB usa 1 hilo, Hash <= 12 MiB, tiempos de espera más cortos y animaciones reducidas
+        assertEquals(1, b3.maxThreads)
+        assertTrue(b3.maxHashMb <= 12)
+        assertTrue(b32.maxHashMb <= 8)
+        assertTrue(b3.reduceUiAnimations)
+        assertTrue(b3.voskIdleTimeoutMs <= b6.voskIdleTimeoutMs)
+        assertTrue(b6.voskIdleTimeoutMs <= b8.voskIdleTimeoutMs)
+        assertTrue(b3.stockfishIdleTimeoutMs < b6.stockfishIdleTimeoutMs)
+        assertTrue(b6.stockfishIdleTimeoutMs < b8.stockfishIdleTimeoutMs)
+
+        // En segundo plano, 3 GB libera Vosk inmediatamente (0 ms)
+        val b3Bg = ThermalAndBatteryPolicy.computeBudget(
+            PerformanceMode.SMART_AUTO, custom, low3Gb.copy(isInForeground = false)
+        )
+        assertEquals(0L, b3Bg.voskIdleTimeoutMs)
+        assertEquals(0L, b3Bg.stockfishIdleTimeoutMs)
+
+        // Calor severo emite aviso claro al usuario sin modificar dificultad ni nodos del perfil
+        val bHot = ThermalAndBatteryPolicy.computeBudget(
+            PerformanceMode.SMART_AUTO, custom, low3Gb.copy(thermalLevel = ThermalLevel.SEVERE)
+        )
+        assertNotNull(bHot.userAdvisoryBanner)
+        assertFalse(bHot.allowIntensiveAnalysis)
+        val original = EngineSearchConfig(
+            nodesLimit = 12_000L, moveTimeMs = 600L, targetElo = 1500, enginePreference = RODENT_ID,
+            uciOptions = mapOf("OwnAttack" to "150")
+        )
+        val applied = ThermalAndBatteryPolicy.applyBudgetToConfig(original, bHot)
+        assertEquals(1500, applied.targetElo)
+        assertEquals(12_000L, applied.nodesLimit)
+        assertEquals(original.uciOptions, applied.uciOptions)
+    }
 }

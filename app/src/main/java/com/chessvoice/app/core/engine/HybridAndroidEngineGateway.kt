@@ -104,12 +104,17 @@ class HybridAndroidEngineGateway(
 
     fun currentDiagnostics(): EngineRuntimeDiagnostics {
         val sf = stockfish.currentDiagnostics()
-        val sfName = lastKnownStockfishName ?: sf.engineIdName
-        val rName = lastKnownRodentName ?: rodent.detectedName()
+        val sfAvailable = stockfishVerifiedByUci || sf.isStockfishActive || sf.binaryFound
+        val rodentAvailable = rodentVerifiedByUci || rodent.isUsingRodent || rodent.isBinaryAvailable
+        val sfName = lastKnownStockfishName ?: if (sf.binaryFound) "Stockfish 19 NNUE" else sf.engineIdName
+        val rName = lastKnownRodentName ?: rodent.detectedName() ?: if (rodent.isBinaryAvailable) "Rodent IV 0.33" else null
         val combinedName = when {
             stockfishVerifiedByUci && rodentVerifiedByUci -> "$sfName + ${rName ?: "Rodent IV 0.33"}"
+            sfAvailable && rodentAvailable -> "Stockfish 19 + Rodent IV (bajo demanda)"
             stockfishVerifiedByUci -> sfName
+            sfAvailable -> "$sfName (bajo demanda)"
             rodentVerifiedByUci -> rName ?: "Rodent IV 0.33"
+            rodentAvailable -> "${rName ?: "Rodent IV 0.33"} (bajo demanda)"
             else -> sf.engineIdName
         }
         return sf.copy(
@@ -117,7 +122,7 @@ class HybridAndroidEngineGateway(
             verifiedByUciHandshake = stockfishVerifiedByUci || rodentVerifiedByUci || sf.verifiedByUciHandshake,
             engineIdName = combinedName,
             isRodentActive = rodentVerifiedByUci || rodent.isUsingRodent,
-            rodentIdName = rName ?: if (rodent.isBinaryAvailable) "Rodent IV 0.33" else null
+            rodentIdName = rName
         )
     }
 

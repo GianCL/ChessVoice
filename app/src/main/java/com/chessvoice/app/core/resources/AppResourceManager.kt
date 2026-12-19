@@ -60,6 +60,7 @@ class AppResourceManager(
     private var telemetry = ResourceManagerTelemetry()
 
     private var idleReaperJob: Job? = null
+    private var voskIdleReaperJob: Job? = null
     private val stateLock = Any()
 
     private val _snapshot = MutableStateFlow(buildSnapshot())
@@ -174,7 +175,11 @@ class AppResourceManager(
         }
     }
 
-    fun onScreenChanged(engineScreenActive: Boolean, physicalBoardActive: Boolean) {
+    fun onScreenChanged(
+        engineScreenActive: Boolean,
+        physicalBoardActive: Boolean,
+        voiceScreenActive: Boolean = engineScreenActive || physicalBoardActive
+    ) {
         healthMonitor.setPhysicalBoardMode(physicalBoardActive)
         if (!engineScreenActive) {
             // Al abandonar pantallas de partida/análisis, cancelar cálculos y liberar tras breve gracia (5 s)
@@ -186,6 +191,14 @@ class AppResourceManager(
             val heavy = activeHeavy
             if (heavy != null && stateMap[heavy] != ResourceLifecycleState.OFF) {
                 scheduleIdleRelease(heavy, overrideTimeoutMs = 5_000L)
+            }
+        }
+        if (voiceScreenActive) {
+            cancelVoskIdleReaper()
+        } else {
+            val voskState = stateMap[ManagedSubsystemId.VOSK_ASR] ?: ResourceLifecycleState.OFF
+            if (voskState != ResourceLifecycleState.OFF && voskState != ResourceLifecycleState.SUSPENDED) {
+                scheduleVoskIdleRelease(currentBudget().voskIdleTimeoutMs)
             }
         }
     }
@@ -203,15 +216,29 @@ class AppResourceManager(
 
     fun onAppBackgrounded() {
         cancelIdleReaper()
+        cancelVoskIdleReaper()
         healthMonitor.setForeground(false)
         releaseAllHeavySubsystems(isBackground = true)
         controllers[ManagedSubsystemId.OPENING_SQLITE]?.let { sql ->
             runCatching { sql.releaseResources() }
             reportState(ManagedSubsystemId.OPENING_SQLITE, ResourceLifecycleState.SUSPENDED)
         }
+        val voskTimeout = currentBudget().voskIdleTimeoutMs
+        val voskState = stateMap[ManagedSubsystemId.VOSK_ASR] ?: ResourceLifecycleState.OFF
+        if (voskState != ResourceLifecycleState.OFF && voskState != ResourceLifecycleState.SUSPENDED) {
+            if (voskTimeout <= 0L) {
+                controllers[ManagedSubsystemId.VOSK_ASR]?.let { vosk ->
+                    runCatching { vosk.releaseResources() }
+                    reportState(ManagedSubsystemId.VOSK_ASR, ResourceLifecycleState.SUSPENDED)
+                }
+            } else {
+                scheduleVoskIdleRelease(voskTimeout)
+            }
+        }
     }
 
     fun onAppForegrounded() {
+        cancelVoskIdleReaper()
         healthMonitor.setForeground(true)
         publishSnapshot()
     }
@@ -301,6 +328,7 @@ class AppResourceManager(
 
     fun close() {
         cancelIdleReaper()
+        cancelVoskIdleReaper()
         healthMonitor.close()
         scope.cancel()
     }
@@ -348,6 +376,32 @@ class AppResourceManager(
     private fun cancelIdleReaper() {
         idleReaperJob?.cancel()
         idleReaperJob = null
+    }
+
+    private fun scheduleVoskIdleRelease(timeoutMs: Long) {
+        cancelVoskIdleReaper()
+        if (timeoutMs <= 0L) {
+            controllers[ManagedSubsystemId.VOSK_ASR]?.let { vosk ->
+                runCatching { vosk.releaseResources() }
+                reportState(ManagedSubsystemId.VOSK_ASR, ResourceLifecycleState.SUSPENDED)
+            }
+            return
+        }
+        voskIdleReaperJob = scope.launch {
+            delay(timeoutMs)
+            val st = stateMap[ManagedSubsystemId.VOSK_ASR] ?: ResourceLifecycleState.OFF
+            if (st == ResourceLifecycleState.READY_IDLE) {
+                controllers[ManagedSubsystemId.VOSK_ASR]?.let { vosk ->
+                    runCatching { vosk.releaseResources() }
+                    reportState(ManagedSubsystemId.VOSK_ASR, ResourceLifecycleState.SUSPENDED)
+                }
+            }
+        }
+    }
+
+    private fun cancelVoskIdleReaper() {
+        voskIdleReaperJob?.cancel()
+        voskIdleReaperJob = null
     }
 
     private fun buildSnapshot(): ResourceManagerSnapshot {

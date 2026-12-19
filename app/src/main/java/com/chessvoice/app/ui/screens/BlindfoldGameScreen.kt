@@ -86,7 +86,6 @@ fun BlindfoldGameScreen(
     onCancelPending: () -> Unit,
     onResolveAmbiguous: (Move) -> Unit
 ) {
-    val clockState by clockStateFlow.collectAsState()
     val phase = resolveVoiceDisplayPhase(
         pipelineState = voiceState.pipelineState,
         engineThinking = gameState.engineThinking
@@ -95,6 +94,7 @@ fun BlindfoldGameScreen(
     val moveNumber = (gameState.moveHistorySan.size / 2) + 1
     val phaseAccent = when {
         gameState.isGamePaused -> ChessVoiceColors.AccentGold
+        phase == VoiceDisplayPhase.PREPARING -> ChessVoiceColors.AccentGold
         phase == VoiceDisplayPhase.LISTENING -> ChessVoiceColors.AccentEmerald
         phase == VoiceDisplayPhase.THINKING -> ChessVoiceColors.AccentGold
         phase == VoiceDisplayPhase.SPEAKING -> ChessVoiceColors.AccentCyan
@@ -139,25 +139,10 @@ fun BlindfoldGameScreen(
                 )
             }
             if (gameState.timeControlEnabled) {
-                val myMs = if (gameState.userColor == com.chessvoice.core.chess.Color.WHITE) {
-                    clockState.whiteRemainingMs
-                } else {
-                    clockState.blackRemainingMs
-                }
-                val sec = (myMs / 1000L).coerceAtLeast(0L)
-                Surface(
-                    color = ChessVoiceColors.SurfaceElevated,
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text(
-                        text = "%02d:%02d".format(sec / 60L, sec % 60L),
-                        color = ChessVoiceColors.TextPrimary,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                    )
-                }
+                IsolatedBlindfoldClockBadge(
+                    clockStateFlow = clockStateFlow,
+                    userColor = gameState.userColor
+                )
                 Spacer(modifier = Modifier.width(8.dp))
             }
         }
@@ -316,6 +301,7 @@ fun BlindfoldGameScreen(
                     Text(
                         text = when {
                             gameState.isGamePaused -> "En pausa"
+                            phase == VoiceDisplayPhase.PREPARING -> "Preparando…"
                             phase == VoiceDisplayPhase.LISTENING -> "Escuchando"
                             phase == VoiceDisplayPhase.THINKING -> "Pensando"
                             phase == VoiceDisplayPhase.SPEAKING -> "Hablando"
@@ -458,5 +444,32 @@ private fun BlindfoldStatPill(
                 overflow = TextOverflow.Ellipsis
             )
         }
+    }
+}
+
+@Composable
+private fun IsolatedBlindfoldClockBadge(
+    clockStateFlow: StateFlow<ClockUiState>,
+    userColor: com.chessvoice.core.chess.Color
+) {
+    val clockState by clockStateFlow.collectAsState()
+    val myMs = if (userColor == com.chessvoice.core.chess.Color.WHITE) {
+        clockState.whiteRemainingMs
+    } else {
+        clockState.blackRemainingMs
+    }
+    val sec = (myMs / 1000L).coerceAtLeast(0L)
+    Surface(
+        color = ChessVoiceColors.SurfaceElevated,
+        shape = RoundedCornerShape(8.dp)
+    ) {
+        Text(
+            text = "%02d:%02d".format(sec / 60L, sec % 60L),
+            color = ChessVoiceColors.TextPrimary,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+        )
     }
 }

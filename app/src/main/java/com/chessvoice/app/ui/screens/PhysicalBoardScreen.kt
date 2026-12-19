@@ -104,6 +104,7 @@ fun PhysicalBoardScreen(
     )
     val isContinuous = voiceState.inputMode == VoiceInputMode.AUTO_ON_USER_TURN
     val phaseAccent = when (phase) {
+        VoiceDisplayPhase.PREPARING -> ChessVoiceColors.AccentGold
         VoiceDisplayPhase.LISTENING -> ChessVoiceColors.AccentEmerald
         VoiceDisplayPhase.THINKING -> ChessVoiceColors.AccentGold
         VoiceDisplayPhase.SPEAKING -> ChessVoiceColors.AccentCyan

@@ -166,5 +166,16 @@ class Aut12VoiceArchitectureTest {
         assertEquals(10, VoiceCalibrationPrompts.items.size)
         assertTrue(VoiceCalibrationPrompts.items.any { it.expectedUciOrCommand == "h2h3" })
         assertTrue(VoiceCalibrationPrompts.items.any { it.expectedUciOrCommand == "c2c3" })
+
+        // AUT-CHESSVOICE-12C: gramática estática compacta reutilizable (caché 0 allocaciones)
+        val compact1 = SpanishChessGrammar.buildCompactRuntimeChessGrammarJson()
+        val compact2 = SpanishChessGrammar.buildCompactRuntimeChessGrammarJson()
+        assertTrue("Compact runtime grammar must be cached", compact1 === compact2)
+        assertTrue("Compact grammar must be smaller than per-board grammar", compact1.length < grammar.length)
+        assertTrue(compact1.contains("\"hache tres\""))
+        assertTrue(compact1.contains("\"a ce tres\""))
+        assertTrue(compact1.contains("\"e cinco\""))
+        assertTrue(compact1.contains("\"retrocede la jugada\""))
+        assertTrue(compact1.contains("\"[unk]\""))
     }
 }

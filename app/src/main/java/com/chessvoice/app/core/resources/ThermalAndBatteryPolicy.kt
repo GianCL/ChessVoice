@@ -22,14 +22,16 @@ object ThermalAndBatteryPolicy {
         health: DeviceHealthSnapshot
     ): EffectiveEngineBudget {
         val safeCores = health.cpuCores.coerceAtLeast(1)
+        val tier = health.hardwareTier
         val ramCapHashMb = when {
-            health.totalRamMb <= 2048L || health.memoryPressure >= MemoryPressureLevel.LOW -> 8
-            health.totalRamMb <= 3500L || health.memoryPressure == MemoryPressureLevel.MODERATE -> 16
+            health.isLowRamDevice || health.totalRamMb <= 2048L || health.memoryPressure >= MemoryPressureLevel.LOW -> 8
+            health.totalRamMb <= 3584L || health.memoryPressure == MemoryPressureLevel.MODERATE -> 12
+            health.totalRamMb <= 4608L -> 16
             health.totalRamMb <= 5500L -> 32
             else -> 48
         }
 
-        // 1) Presupuesto base según el modo seleccionado
+        // 1) Presupuesto base adaptativo low-end first (3 GB -> 4/6 GB -> 8+ GB, sin restricciones por marca)
         var threads: Int
         var hashMb: Int
         var moveTimeMs: Long
@@ -37,32 +39,63 @@ object ThermalAndBatteryPolicy {
         var depthCap: Int? = null
         var sfIdleMs: Long
         var rodentIdleMs: Long
+        var voskIdleMs: Long
+        var reduceUiAnimations = tier == DeviceHardwareTier.LOW_END
 
         when (mode) {
             PerformanceMode.BATTERY_SAVER -> {
                 threads = 1
                 hashMb = minOf(16, ramCapHashMb)
                 moveTimeMs = 450L
-                analysisTimeMs = 250L
-                sfIdleMs = 25_000L
-                rodentIdleMs = 20_000L
+                analysisTimeMs = 220L
+                sfIdleMs = 20_000L
+                rodentIdleMs = 15_000L
+                voskIdleMs = 30_000L
+                reduceUiAnimations = true
             }
             PerformanceMode.SMART_AUTO -> {
-                threads = if (safeCores >= 6 && !health.isPowerSaveMode) 2 else 1
-                hashMb = minOf(24, ramCapHashMb)
-                moveTimeMs = 900L
-                analysisTimeMs = 350L
-                sfIdleMs = 90_000L
-                rodentIdleMs = 45_000L
+                when (tier) {
+                    DeviceHardwareTier.LOW_END -> {
+                        // Referencia low-end first (3 GB RAM / 32-64 bit, p. ej. Galaxy A12): mínimo calor y RAM
+                        threads = 1
+                        hashMb = minOf(12, ramCapHashMb)
+                        moveTimeMs = 700L
+                        analysisTimeMs = 250L
+                        sfIdleMs = 30_000L
+                        rodentIdleMs = 20_000L
+                        voskIdleMs = 45_000L
+                    }
+                    DeviceHardwareTier.MID_RANGE -> {
+                        // Gama media (4–6 GB RAM, p. ej. Redmi Note 10 Pro)
+                        threads = if (safeCores >= 6 && !health.isPowerSaveMode) 2 else 1
+                        hashMb = minOf(24, ramCapHashMb)
+                        moveTimeMs = 900L
+                        analysisTimeMs = 350L
+                        sfIdleMs = 60_000L
+                        rodentIdleMs = 35_000L
+                        voskIdleMs = 90_000L
+                    }
+                    DeviceHardwareTier.HIGH_END -> {
+                        // Gama alta (8+ GB RAM)
+                        threads = if (safeCores >= 6 && !health.isPowerSaveMode) 2 else 1
+                        hashMb = minOf(32, ramCapHashMb)
+                        moveTimeMs = 1000L
+                        analysisTimeMs = 450L
+                        sfIdleMs = 90_000L
+                        rodentIdleMs = 45_000L
+                        voskIdleMs = 120_000L
+                    }
+                }
             }
             PerformanceMode.HIGH_PERFORMANCE -> {
                 // Conservador: nunca satura todos los núcleos para proteger temperatura y UI
-                threads = (safeCores / 2).coerceIn(1, 3)
-                hashMb = minOf(48, ramCapHashMb)
-                moveTimeMs = 2200L
-                analysisTimeMs = 650L
-                sfIdleMs = 150_000L
-                rodentIdleMs = 75_000L
+                threads = if (tier == DeviceHardwareTier.LOW_END) 1 else (safeCores / 2).coerceIn(1, 3)
+                hashMb = minOf(if (tier == DeviceHardwareTier.LOW_END) 16 else 48, ramCapHashMb)
+                moveTimeMs = if (tier == DeviceHardwareTier.LOW_END) 1200L else 2200L
+                analysisTimeMs = if (tier == DeviceHardwareTier.LOW_END) 400L else 650L
+                sfIdleMs = if (tier == DeviceHardwareTier.LOW_END) 60_000L else 150_000L
+                rodentIdleMs = if (tier == DeviceHardwareTier.LOW_END) 35_000L else 75_000L
+                voskIdleMs = if (tier == DeviceHardwareTier.LOW_END) 60_000L else 150_000L
             }
             PerformanceMode.CUSTOM -> {
                 threads = custom.maxThreads.coerceIn(1, minOf(4, safeCores))
@@ -72,22 +105,26 @@ object ThermalAndBatteryPolicy {
                 depthCap = custom.maxDepthCap?.coerceIn(4, 20)
                 sfIdleMs = custom.idleTimeoutSeconds.coerceIn(15, 300) * 1000L
                 rodentIdleMs = (sfIdleMs / 2L).coerceIn(15_000L, 120_000L)
+                voskIdleMs = sfIdleMs.coerceIn(30_000L, 180_000L)
             }
         }
 
         val reasons = mutableListOf<String>()
         var throttleActive = false
         var allowAnalysis = true
+        var advisory: String? = null
 
         // 2) Batería en modo ahorro del sistema o batería baja sin cargar
         val lowBatteryUnplugged = !health.isCharging && (health.batteryPercent != null && health.batteryPercent <= 18)
         if (health.isPowerSaveMode || lowBatteryUnplugged) {
             threads = 1
-            hashMb = minOf(hashMb, 16)
+            hashMb = minOf(hashMb, 12)
             moveTimeMs = minOf(moveTimeMs, 500L)
             analysisTimeMs = minOf(analysisTimeMs, 220L)
-            sfIdleMs = minOf(sfIdleMs, 25_000L)
-            rodentIdleMs = minOf(rodentIdleMs, 20_000L)
+            sfIdleMs = minOf(sfIdleMs, 20_000L)
+            rodentIdleMs = minOf(rodentIdleMs, 15_000L)
+            voskIdleMs = minOf(voskIdleMs, 30_000L)
+            reduceUiAnimations = true
             throttleActive = true
             reasons += if (health.isPowerSaveMode) "Ahorro de batería del sistema" else "Batería baja (${health.batteryPercent}%)"
         }
@@ -104,8 +141,11 @@ object ThermalAndBatteryPolicy {
                 allowAnalysis = false
                 sfIdleMs = 0L // Liberación inmediata tras jugada
                 rodentIdleMs = 0L
+                voskIdleMs = 15_000L
+                reduceUiAnimations = true
                 throttleActive = true
                 reasons += "Temperatura crítica (análisis suspendido)"
+                advisory = "Dispositivo muy caliente: se pausó el análisis y se liberan motores tras cada jugada (dificultad intacta)."
             }
             effThermal >= ThermalLevel.SEVERE.severity -> {
                 threads = 1
@@ -116,16 +156,20 @@ object ThermalAndBatteryPolicy {
                 allowAnalysis = false
                 sfIdleMs = 5_000L
                 rodentIdleMs = 5_000L
+                voskIdleMs = 20_000L
+                reduceUiAnimations = true
                 throttleActive = true
                 reasons += "Temperatura alta (análisis intensivo suspendido)"
+                advisory = "Temperatura elevada: análisis pausado temporalmente para enfriar el dispositivo."
             }
             effThermal >= ThermalLevel.MODERATE.severity -> {
                 threads = 1
                 hashMb = minOf(hashMb, 16)
                 moveTimeMs = minOf(moveTimeMs, 450L)
                 analysisTimeMs = minOf(analysisTimeMs, 220L)
-                sfIdleMs = minOf(sfIdleMs, 30_000L)
+                sfIdleMs = minOf(sfIdleMs, 25_000L)
                 rodentIdleMs = minOf(rodentIdleMs, 20_000L)
+                voskIdleMs = minOf(voskIdleMs, 45_000L)
                 throttleActive = true
                 reasons += "Temperatura moderada (carga reducida)"
             }
@@ -144,20 +188,28 @@ object ThermalAndBatteryPolicy {
                 allowAnalysis = false
                 sfIdleMs = 0L
                 rodentIdleMs = 0L
+                voskIdleMs = 0L
+                reduceUiAnimations = true
                 throttleActive = true
                 reasons += "Memoria crítica"
+                if (advisory == null) {
+                    advisory = "Memoria disponible muy baja: usando modo ligero bajo demanda (sin cambiar dificultad)."
+                }
             }
             MemoryPressureLevel.LOW -> {
                 hashMb = minOf(hashMb, 12)
                 sfIdleMs = minOf(sfIdleMs, 10_000L)
                 rodentIdleMs = minOf(rodentIdleMs, 10_000L)
+                voskIdleMs = minOf(voskIdleMs, 20_000L)
+                reduceUiAnimations = true
                 throttleActive = true
                 reasons += "Memoria baja"
             }
             MemoryPressureLevel.MODERATE -> {
-                hashMb = minOf(hashMb, 16)
-                sfIdleMs = minOf(sfIdleMs, 35_000L)
-                rodentIdleMs = minOf(rodentIdleMs, 25_000L)
+                hashMb = minOf(hashMb, 12)
+                sfIdleMs = minOf(sfIdleMs, 30_000L)
+                rodentIdleMs = minOf(rodentIdleMs, 20_000L)
+                voskIdleMs = minOf(voskIdleMs, 45_000L)
             }
             MemoryPressureLevel.NORMAL -> Unit
         }
@@ -166,6 +218,7 @@ object ThermalAndBatteryPolicy {
         if (!health.isInForeground) {
             sfIdleMs = 0L
             rodentIdleMs = 0L
+            voskIdleMs = if (tier == DeviceHardwareTier.LOW_END) 0L else 15_000L
             allowAnalysis = false
         }
 
@@ -179,7 +232,12 @@ object ThermalAndBatteryPolicy {
             stockfishIdleTimeoutMs = sfIdleMs.coerceAtLeast(0L),
             rodentIdleTimeoutMs = rodentIdleMs.coerceAtLeast(0L),
             thermalThrottleActive = throttleActive,
-            throttleReason = reasons.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+            throttleReason = reasons.takeIf { it.isNotEmpty() }?.joinToString(" · "),
+            voskIdleTimeoutMs = voskIdleMs.coerceAtLeast(0L),
+            useLightweightAudioPipeline = true,
+            reduceUiAnimations = reduceUiAnimations,
+            hardwareTier = tier,
+            userAdvisoryBanner = advisory
         )
     }
 

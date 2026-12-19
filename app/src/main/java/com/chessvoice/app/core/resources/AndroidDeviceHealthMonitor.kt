@@ -58,7 +58,15 @@ class AndroidDeviceHealthMonitor(
     private var thermalListener: Any? = null
     private var onHealthChangedCallback: ((DeviceHealthSnapshot) -> Unit)? = null
 
-    private val _snapshot = MutableStateFlow(readCurrentHealthInternal())
+    private val isLowRamDeviceCached: Boolean by lazy {
+        runCatching { activityManager?.isLowRamDevice == true }.getOrDefault(false)
+    }
+
+    private val is64BitAbiCached: Boolean by lazy {
+        Build.SUPPORTED_64_BIT_ABIS.isNotEmpty()
+    }
+
+    private val _snapshot = MutableStateFlow(readFastStartupHealthInternal())
     val snapshot: StateFlow<DeviceHealthSnapshot> = _snapshot.asStateFlow()
 
     init {
@@ -143,6 +151,39 @@ class AndroidDeviceHealthMonitor(
         }
     }
 
+    /**
+     * Lectura ultraligera para el hilo principal en arranque en frío (< 1 ms):
+     * evita Binder IPCs lentos (`getThermalHeadroom`, `registerReceiver(BATTERY_CHANGED)`) antes del 1.er frame.
+     */
+    private fun readFastStartupHealthInternal(): DeviceHealthSnapshot {
+        val memInfo = ActivityManager.MemoryInfo()
+        runCatching { activityManager?.getMemoryInfo(memInfo) }
+        val totalRamMb = (memInfo.totalMem / (1024L * 1024L)).takeIf { it > 0L } ?: 4096L
+        val availRamMb = (memInfo.availMem / (1024L * 1024L)).takeIf { it > 0L } ?: 2048L
+        val systemMemPressure = when {
+            memInfo.lowMemory || availRamMb < 220L -> MemoryPressureLevel.CRITICAL
+            availRamMb < 450L -> MemoryPressureLevel.LOW
+            availRamMb < 850L -> MemoryPressureLevel.MODERATE
+            else -> MemoryPressureLevel.NORMAL
+        }
+        return DeviceHealthSnapshot(
+            thermalLevel = ThermalLevel.NONE,
+            thermalHeadroom = null,
+            oemThermalThresholds = emptyMap(),
+            isPowerSaveMode = false,
+            batteryPercent = null,
+            isCharging = false,
+            memoryPressure = systemMemPressure,
+            availableRamMb = availRamMb,
+            totalRamMb = totalRamMb,
+            cpuCores = Runtime.getRuntime().availableProcessors().coerceAtLeast(1),
+            isLowRamDevice = isLowRamDeviceCached,
+            is64BitAbi = is64BitAbiCached,
+            isInForeground = isInForeground,
+            isPhysicalBoardMode = isPhysicalBoardMode
+        )
+    }
+
     private fun readCurrentHealthInternal(): DeviceHealthSnapshot {
         val thermal = simulatedThermalOverride ?: readThermalLevel()
         val headroom = if (simulatedThermalOverride != null) null else readThermalHeadroomThrottled()
@@ -177,6 +218,8 @@ class AndroidDeviceHealthMonitor(
             availableRamMb = availRamMb,
             totalRamMb = totalRamMb,
             cpuCores = Runtime.getRuntime().availableProcessors().coerceAtLeast(1),
+            isLowRamDevice = isLowRamDeviceCached,
+            is64BitAbi = is64BitAbiCached,
             isInForeground = isInForeground,
             isPhysicalBoardMode = isPhysicalBoardMode
         )

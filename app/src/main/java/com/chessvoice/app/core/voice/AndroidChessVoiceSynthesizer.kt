@@ -22,6 +22,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class AndroidSystemTtsSynthesizer(
     context: Context,
+    eagerInit: Boolean = false,
     private val onReadyStateChanged: (ready: Boolean, offlineAvailable: Boolean, voices: List<String>) -> Unit = { _, _, _ -> }
 ) : ChessVoiceSynthesizer {
 
@@ -44,6 +45,8 @@ class AndroidSystemTtsSynthesizer(
     private val appContext = context.applicationContext
     private val mainHandler = Handler(Looper.getMainLooper())
     private var tts: TextToSpeech? = null
+    @Volatile
+    private var initStarted = false
 
     private var speechRate: Float = 1.0f
     private var pitch: Float = 1.0f
@@ -54,6 +57,15 @@ class AndroidSystemTtsSynthesizer(
     private val callbacks = ConcurrentHashMap<String, Pair<() -> Unit, () -> Unit>>()
 
     init {
+        if (eagerInit) {
+            ensureInitialized()
+        }
+    }
+
+    @Synchronized
+    fun ensureInitialized() {
+        if (isShutdown || initStarted) return
+        initStarted = true
         tts = TextToSpeech(appContext) { status ->
             if (isShutdown) return@TextToSpeech
             if (status == TextToSpeech.SUCCESS) {
@@ -141,7 +153,11 @@ class AndroidSystemTtsSynthesizer(
         onUtteranceStarted: () -> Unit,
         onUtteranceFinished: () -> Unit
     ): Boolean {
-        if (isShutdown || !isReady || text.isBlank()) return false
+        if (isShutdown || text.isBlank()) return false
+        if (!initStarted) {
+            ensureInitialized()
+        }
+        if (!isReady) return false
         val engine = tts ?: return false
         if (flushQueue) {
             callbacks.clear()

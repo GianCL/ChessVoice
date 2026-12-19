@@ -353,6 +353,7 @@ fun LichessStatTile(
  * Escuchando / Pensando / Hablando / Desactivado.
  */
 enum class VoiceDisplayPhase(val label: String) {
+    PREPARING("Preparando mic…"),
     LISTENING("Escuchando"),
     THINKING("Pensando"),
     SPEAKING("Hablando"),
@@ -363,6 +364,7 @@ fun resolveVoiceDisplayPhase(
     pipelineState: VoicePipelineState,
     engineThinking: Boolean
 ): VoiceDisplayPhase = when {
+    pipelineState == VoicePipelineState.PREPARING_MIC -> VoiceDisplayPhase.PREPARING
     pipelineState == VoicePipelineState.LISTENING_USER -> VoiceDisplayPhase.LISTENING
     pipelineState == VoicePipelineState.SPEAKING_TTS ||
         pipelineState == VoicePipelineState.ECHO_GUARD_COOLDOWN -> VoiceDisplayPhase.SPEAKING
@@ -377,6 +379,7 @@ fun Voice4StatePillRow(
     modifier: Modifier = Modifier
 ) {
     val activeColor = when (phase) {
+        VoiceDisplayPhase.PREPARING -> ChessVoiceColors.AccentGold
         VoiceDisplayPhase.LISTENING -> ChessVoiceColors.AccentEmerald
         VoiceDisplayPhase.THINKING -> ChessVoiceColors.AccentGold
         VoiceDisplayPhase.SPEAKING -> ChessVoiceColors.AccentCyan

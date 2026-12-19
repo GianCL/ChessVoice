@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.speech.RecognitionListener as AndroidRecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -26,6 +27,7 @@ import com.chessvoice.core.voice.VoiceInputMode
 import com.chessvoice.core.voice.VoicePipelineState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -44,18 +46,20 @@ import org.vosk.Model
 import org.vosk.Recognizer
 import java.io.File
 import java.io.FileOutputStream
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.exp
 
 enum class AsrBackendStatus(val displayLabel: String) {
+    STANDBY_OFFLINE("Chess Voice ES · Bajo demanda"),
     INITIALIZING("Preparando voz sin conexión…"),
-    VOSK_OFFLINE("Vosk sin conexión (gramática dinámica ES)"),
-    ANDROID_FALLBACK("Reconocimiento del sistema (respaldo)"),
+    VOSK_OFFLINE("Vosk sin conexión (gramática ES optimizada)"),
+    ANDROID_FALLBACK("Reconocimiento local del sistema (respaldo)"),
     UNAVAILABLE("Voz no disponible (usa el tablero táctil)")
 }
 
 data class VoiceBridgeState(
-    val asrStatus: AsrBackendStatus = AsrBackendStatus.INITIALIZING,
-    val statusDetail: String = "Cargando modelo de voz offline en español…",
+    val asrStatus: AsrBackendStatus = AsrBackendStatus.STANDBY_OFFLINE,
+    val statusDetail: String = "Voz sin conexión lista bajo demanda (0 MB en reposo).",
     val pipelineState: VoicePipelineState = VoicePipelineState.IDLE,
     val inputMode: VoiceInputMode = VoiceInputMode.MANUAL_PUSH_TO_TALK,
     val partialTranscript: String = "",
@@ -65,18 +69,19 @@ data class VoiceBridgeState(
     val ttsBackendLabel: String = "TTS local Android · Reina lista",
     val availableSpanishVoices: List<String> = emptyList(),
     val micPermissionGranted: Boolean = false,
-    val selfEchoBlockedCount: Int = 0,
-    val audioDiagnostics: AudioPipelineDiagnostics = AudioPipelineDiagnostics()
+    val selfEchoBlockedCount: Int = 0
 )
 
 /**
- * Puente avanzado de voz en español para Android (AUT-CHESSVOICE-12):
- * - Prioriza Vosk 100 % offline con gramática legal dinámica por posición y `setMaxAlternatives(5)` N-best.
- * - Respaldo automático con Android SpeechRecognizer (N-best + prioridad offline).
- * - Síntesis desacoplada mediante [ReinaReadyVoiceSynthesizer] (Android TTS activo con prioridad es-419,
- *   listo para Supertonic 3 / Sarah «Reina» opcional, con cola `QUEUE_ADD` para confirmación dual).
- * - Doble protección anti-autoeco: máquina de estados Half-Duplex (`450 ms` cooldown) + filtro textual
- *   acústico (`isAcousticSelfEcho`) para evitar que el micrófono interprete la propia voz de la app.
+ * Puente de voz offline optimizado para baja latencia, bajo calor y gama baja primero (AUT-CHESSVOICE-12C):
+ * - Carga 100 % BAJO DEMANDA: no carga Vosk ni vincula TTS al abrir la pantalla de Inicio (0 MB / 0 % CPU).
+ * - Compila el FST compacto universal de 64 casillas UNA SOLA VEZ por sesión y reutiliza el `Recognizer`
+ *   con `reset()` (< 1 ms) fuera del hilo principal (`voiceIoDispatcher`), evitando bloqueos de UI.
+ * - Aísla `audioDiagnostics` en su propio `StateFlow` (y solo lo emite en la pantalla de calibración),
+ *   eliminando por completo las recomposiciones de Compose a 7 Hz durante las partidas.
+ * - Expone `VoicePipelineState.PREPARING_MIC` hasta que `AudioRecord.startRecording()` está realmente activo,
+ *   para que el usuario sepa exactamente cuándo empezar a hablar.
+ * - Mantiene rechazo estricto de jugadas ilegales, 0 sustituciones silenciosas y protección Half-Duplex anti-eco.
  */
 class AndroidVoiceBridge(
     context: Context,
@@ -88,37 +93,61 @@ class AndroidVoiceBridge(
     private val appContext = context.applicationContext
     private val mainHandler = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val voiceIoDispatcher = Dispatchers.IO.limitedParallelism(1)
     private val json = Json { ignoreUnknownKeys = true }
 
-    private val coordinator = HalfDuplexVoiceCoordinator(echoGuardMs = 450L)
+    private val coordinator = HalfDuplexVoiceCoordinator(echoGuardMs = 420L)
+    private val hasBundledVoskAsset: Boolean = runCatching {
+        appContext.assets.open("vosk-model-small-es/uuid").close()
+        true
+    }.getOrDefault(false)
 
     private val _state = MutableStateFlow(
         VoiceBridgeState(
+            asrStatus = if (hasBundledVoskAsset) AsrBackendStatus.STANDBY_OFFLINE else AsrBackendStatus.INITIALIZING,
+            statusDetail = if (hasBundledVoskAsset) {
+                "Voz offline lista bajo demanda (se carga solo al usar voz)."
+            } else {
+                "Verificando reconocimiento de voz del dispositivo…"
+            },
             micPermissionGranted = hasRecordAudioPermission()
         )
     )
     val state: StateFlow<VoiceBridgeState> = _state.asStateFlow()
 
-    private var voskModel: Model? = null
-    private var voskAudioEngine: HighPrecisionVoskAudioEngine? = null
+    /**
+     * Telemetría acústica aislada del estado principal de voz para evitar recomposiciones globales.
+     * Solo se actualiza cuando la pantalla de calibración/diagnóstico está activa.
+     */
+    private val _audioDiagnostics = MutableStateFlow(AudioPipelineDiagnostics())
+    val audioDiagnostics: StateFlow<AudioPipelineDiagnostics> = _audioDiagnostics.asStateFlow()
+
+    @Volatile private var voskModel: Model? = null
+    @Volatile private var cachedChessRecognizer: Recognizer? = null
+    @Volatile private var cachedConfirmRecognizer: Recognizer? = null
+    @Volatile private var voskAudioEngine: HighPrecisionVoskAudioEngine? = null
     private var androidRecognizer: SpeechRecognizer? = null
     private var calibrationHypothesisCallback: ((List<AsrHypothesis>, Long) -> Unit)? = null
 
+    private val androidTts: AndroidSystemTtsSynthesizer
     val synthesizer: ReinaReadyVoiceSynthesizer
 
-    private var currentGrammarJson: String? = null
+    private var useConfirmationOnlyGrammar: Boolean = false
     private var currentUserTurnActive: Boolean = false
     private var ttsEnabled: Boolean = true
     private var echoGuardJob: Job? = null
     private var voskInitJob: Job? = null
     private var lastFinalText: String = ""
     private var lastFinalTimestampMs: Long = 0L
-    private var isDestroyed = false
+    private var consecutiveFallbackErrors: Int = 0
+    private val listenGeneration = AtomicLong(0L)
+    @Volatile private var isDestroyed = false
 
     init {
         resourceManager?.registerSubsystem(this)
         coordinator.setInputMode(VoiceInputMode.MANUAL_PUSH_TO_TALK)
-        val androidTts = AndroidSystemTtsSynthesizer(appContext) { ready, offline, voices ->
+        androidTts = AndroidSystemTtsSynthesizer(appContext, eagerInit = false) { ready, offline, voices ->
             if (isDestroyed) return@AndroidSystemTtsSynthesizer
             if (ready) {
                 resourceManager?.reportState(ManagedSubsystemId.ANDROID_TTS, ResourceLifecycleState.READY_IDLE)
@@ -131,7 +160,8 @@ class AndroidVoiceBridge(
             )
         }
         synthesizer = ReinaReadyVoiceSynthesizer(fallbackSynthesizer = androidTts)
-        initVoskOfflineAsync(initialDelayMs = 1200L)
+        // AUT-CHESSVOICE-12C: NO cargar Vosk ni vincular TTS al abrir Inicio. Carga estrictamente bajo demanda.
+        resourceManager?.reportState(ManagedSubsystemId.VOSK_ASR, ResourceLifecycleState.OFF)
     }
 
     override fun cancelActiveWork() {
@@ -140,6 +170,12 @@ class AndroidVoiceBridge(
 
     override fun releaseResources() {
         releaseModelUnderMemoryPressure()
+    }
+
+    /** Inicializa el sintetizador TTS de forma diferida solo cuando se entra a Ajustes o a una modalidad con voz. */
+    fun ensureTtsReadyIfNeeded() {
+        if (isDestroyed) return
+        androidTts.ensureInitialized()
     }
 
     fun ensureVoskReadyIfNeeded() {
@@ -152,16 +188,28 @@ class AndroidVoiceBridge(
     }
 
     fun releaseModelUnderMemoryPressure() {
-        mainHandler.post {
-            if (isDestroyed) return@post
-            stopListeningInternal()
-            voskInitJob?.cancel()
-            voskInitJob = null
+        if (isDestroyed) return
+        listenGeneration.incrementAndGet()
+        voskInitJob?.cancel()
+        voskInitJob = null
+        scope.launch(voiceIoDispatcher) {
+            stopAudioEngineOnWorker()
+            closeCachedRecognizersOnWorker()
             val m = voskModel
             voskModel = null
             if (m != null) {
                 runCatching { m.close() }
                 resourceManager?.reportState(ManagedSubsystemId.VOSK_ASR, ResourceLifecycleState.SUSPENDED)
+            }
+            mainHandler.post {
+                if (isDestroyed) return@post
+                runCatching { androidRecognizer?.cancel() }
+                _state.value = _state.value.copy(
+                    asrStatus = if (hasBundledVoskAsset) AsrBackendStatus.STANDBY_OFFLINE else _state.value.asrStatus,
+                    statusDetail = "Modelo de voz en espera (se reactiva automáticamente al usar el micrófono).",
+                    pipelineState = VoicePipelineState.IDLE,
+                    partialTranscript = ""
+                )
             }
         }
     }
@@ -204,47 +252,69 @@ class AndroidVoiceBridge(
         if (mode == VoiceInputMode.MANUAL_PUSH_TO_TALK) {
             stopListeningInternal()
         } else {
+            ensureVoskReadyIfNeeded()
             syncListeningWithCoordinator()
         }
     }
 
+    /**
+     * Actualiza el estado de turno sin recompilar ni reiniciar el FST de Vosk entre jugadas.
+     * Si `willSpeakImmediately = true`, evita arrancar `AudioRecord` durante 1 ms justo antes de `speak()`.
+     */
     fun updatePositionContext(
-        board: ChessBoard,
+        @Suppress("UNUSED_PARAMETER") board: ChessBoard,
         isUserTurn: Boolean,
-        includeConfirmationPhrases: Boolean = false
+        @Suppress("UNUSED_PARAMETER") includeConfirmationPhrases: Boolean = false,
+        willSpeakImmediately: Boolean = false
     ) {
         currentUserTurnActive = isUserTurn
-        currentGrammarJson = SpanishChessGrammar.buildVoskGrammarJson(
-            board = board,
-            includeConfirmationPhrases = includeConfirmationPhrases
-        )
+        val grammarChanged = useConfirmationOnlyGrammar
+        useConfirmationOnlyGrammar = false
         coordinator.updateTurnState(isUserTurn)
-        _state.value = _state.value.copy(pipelineState = coordinator.state)
 
         if (!isUserTurn) {
+            _state.value = _state.value.copy(pipelineState = coordinator.state, partialTranscript = "")
             stopListeningInternal()
+        } else if (willSpeakImmediately) {
+            // El TTS está a punto de hablar: no encender el micrófono para apagarlo inmediatamente después
+            _state.value = _state.value.copy(pipelineState = VoicePipelineState.IDLE, partialTranscript = "")
         } else if (coordinator.inputMode == VoiceInputMode.AUTO_ON_USER_TURN) {
-            restartVoskIfActiveOrSync()
+            ensureVoskReadyIfNeeded()
+            if (grammarChanged || voskAudioEngine == null) {
+                syncListeningWithCoordinator()
+            } else {
+                // El Recognizer universal sigue escuchando sin recompilar ni reiniciar AudioRecord!
+                _state.value = _state.value.copy(pipelineState = coordinator.state)
+            }
+        } else {
+            _state.value = _state.value.copy(pipelineState = coordinator.state)
         }
     }
 
-    fun updateConfirmationOnlyContext(active: Boolean) {
+    fun updateConfirmationOnlyContext(active: Boolean, willSpeakImmediately: Boolean = false) {
         if (!active) return
         currentUserTurnActive = true
-        currentGrammarJson = SpanishChessGrammar.buildConfirmationGrammarJson()
+        val changed = !useConfirmationOnlyGrammar
+        useConfirmationOnlyGrammar = true
         coordinator.updateTurnState(true)
-        _state.value = _state.value.copy(pipelineState = coordinator.state)
+        if (willSpeakImmediately) {
+            _state.value = _state.value.copy(pipelineState = VoicePipelineState.IDLE)
+            return
+        }
         if (coordinator.inputMode == VoiceInputMode.AUTO_ON_USER_TURN) {
-            restartVoskIfActiveOrSync()
+            ensureVoskReadyIfNeeded()
+            if (changed || voskAudioEngine == null) {
+                restartVoskIfActiveOrSync()
+            }
+        } else {
+            _state.value = _state.value.copy(pipelineState = coordinator.state)
         }
     }
 
     /**
-     * Activa escucha dedicada para una muestra corta de calibración voluntaria (AUT-12B).
-     * Devuelve las hipótesis N-best reales y la latencia de decodificación en ms.
+     * Activa escucha dedicada para una muestra corta de calibración voluntaria con telemetría en vivo.
      */
     fun startCalibrationSampleListen(onSampleResult: (List<AsrHypothesis>, Long) -> Unit): Boolean {
-        ensureVoskReadyIfNeeded()
         refreshPermissionState()
         if (!_state.value.micPermissionGranted) return false
         if (_state.value.asrStatus == AsrBackendStatus.UNAVAILABLE) return false
@@ -253,14 +323,18 @@ class AndroidVoiceBridge(
         echoGuardJob?.cancel()
         calibrationHypothesisCallback = onSampleResult
         currentUserTurnActive = true
-        currentGrammarJson = SpanishChessGrammar.buildCalibrationGrammarJson()
+        useConfirmationOnlyGrammar = false
         coordinator.onManualInterruptTts(shortEchoGuardMs = 0L)
         coordinator.onManualListenRequested()
         _state.value = _state.value.copy(
-            pipelineState = VoicePipelineState.LISTENING_USER,
+            pipelineState = VoicePipelineState.PREPARING_MIC,
             partialTranscript = ""
         )
-        startListeningInternal()
+        if (voskModel == null) {
+            ensureVoskReadyIfNeeded()
+        } else {
+            startListeningInternal()
+        }
         return true
     }
 
@@ -270,7 +344,6 @@ class AndroidVoiceBridge(
     }
 
     fun toggleManualListen(): Boolean {
-        ensureVoskReadyIfNeeded()
         refreshPermissionState()
         if (!_state.value.micPermissionGranted) {
             _state.value = _state.value.copy(
@@ -285,7 +358,8 @@ class AndroidVoiceBridge(
             return false
         }
 
-        if (coordinator.state == VoicePipelineState.LISTENING_USER &&
+        if ((coordinator.state == VoicePipelineState.LISTENING_USER ||
+                _state.value.pipelineState == VoicePipelineState.PREPARING_MIC) &&
             coordinator.inputMode == VoiceInputMode.MANUAL_PUSH_TO_TALK
         ) {
             coordinator.onManualListenStopped()
@@ -302,28 +376,36 @@ class AndroidVoiceBridge(
             if (coordinator.state == VoicePipelineState.SPEAKING_TTS) {
                 synthesizer.stop()
                 echoGuardJob?.cancel()
-                coordinator.onManualInterruptTts(shortEchoGuardMs = 200L)
+                coordinator.onManualInterruptTts(shortEchoGuardMs = 180L)
                 _state.value = _state.value.copy(
-                    pipelineState = coordinator.state,
+                    pipelineState = VoicePipelineState.PREPARING_MIC,
                     partialTranscript = ""
                 )
                 echoGuardJob = scope.launch {
-                    delay(210L)
+                    delay(190L)
                     if (isDestroyed) return@launch
                     if (coordinator.onManualListenRequested()) {
-                        _state.value = _state.value.copy(pipelineState = coordinator.state)
-                        startListeningInternal()
+                        if (voskModel == null && hasBundledVoskAsset) {
+                            ensureVoskReadyIfNeeded()
+                        } else {
+                            startListeningInternal()
+                        }
                     }
                 }
                 return true
             }
             return false
         }
+
         _state.value = _state.value.copy(
-            pipelineState = coordinator.state,
+            pipelineState = VoicePipelineState.PREPARING_MIC,
             partialTranscript = ""
         )
-        startListeningInternal()
+        if (voskModel == null && hasBundledVoskAsset) {
+            ensureVoskReadyIfNeeded()
+        } else {
+            startListeningInternal()
+        }
         return true
     }
 
@@ -336,11 +418,6 @@ class AndroidVoiceBridge(
         )
     }
 
-    /**
-     * Emite una locución suspendiendo el micrófono durante toda su duración más cooldown anti-eco.
-     * Si `queueAdd = true`, encadena la frase tras la anterior sin cortarla (p. ej. confirmación
-     * de jugada del usuario seguida inmediatamente por la respuesta del rival).
-     */
     fun speak(
         text: String,
         forceEvenIfDisabled: Boolean = false,
@@ -348,6 +425,7 @@ class AndroidVoiceBridge(
     ) {
         if (text.isBlank()) return
         if (!ttsEnabled && !forceEvenIfDisabled) return
+        ensureTtsReadyIfNeeded()
         if (!synthesizer.isReady) return
 
         stopListeningInternal()
@@ -374,8 +452,15 @@ class AndroidVoiceBridge(
 
     fun destroy() {
         isDestroyed = true
+        listenGeneration.incrementAndGet()
         echoGuardJob?.cancel()
-        stopListeningInternal()
+        voskInitJob?.cancel()
+        runCatching { voskAudioEngine?.stop(waitJoinMs = 180L) }
+        voskAudioEngine = null
+        runCatching { cachedChessRecognizer?.close() }
+        cachedChessRecognizer = null
+        runCatching { cachedConfirmRecognizer?.close() }
+        cachedConfirmRecognizer = null
         runCatching { androidRecognizer?.destroy() }
         androidRecognizer = null
         runCatching { voskModel?.close() }
@@ -390,7 +475,6 @@ class AndroidVoiceBridge(
             coordinator.onTtsSpeechFinished()
             _state.value = _state.value.copy(pipelineState = coordinator.state)
             if (coordinator.state == VoicePipelineState.SPEAKING_TTS) {
-                // Todavía quedan frases encadenadas en la cola TTS (confirmación dual)
                 return@post
             }
             echoGuardJob?.cancel()
@@ -410,41 +494,62 @@ class AndroidVoiceBridge(
         voskInitJob = scope.launch {
             if (initialDelayMs > 0L) delay(initialDelayMs)
             if (isDestroyed) return@launch
+            _state.value = _state.value.copy(
+                asrStatus = AsrBackendStatus.INITIALIZING,
+                statusDetail = "Cargando modelo de voz offline en español…"
+            )
             resourceManager?.reportState(ManagedSubsystemId.VOSK_ASR, ResourceLifecycleState.LOADING)
-            val loadedModel = withContext(Dispatchers.IO) {
+            val loadedModel = withContext(voiceIoDispatcher) {
                 runCatching {
                     val targetDir = ensureVoskModelExtracted()
-                    Model(targetDir.absolutePath)
+                    val m = Model(targetDir.absolutePath)
+                    // Precompilar el FST universal compacto UNA SOLA VEZ aquí en segundo plano (0 ms al pulsar mic)
+                    val rec = Recognizer(m, 16000.0f, SpanishChessGrammar.buildCompactRuntimeChessGrammarJson())
+                    runCatching { rec.setMaxAlternatives(5) }
+                    cachedChessRecognizer = rec
+                    m
                 }.getOrNull()
             }
             if (isDestroyed) {
-                runCatching { loadedModel?.close() }
+                withContext(voiceIoDispatcher) {
+                    closeCachedRecognizersOnWorker()
+                    runCatching { loadedModel?.close() }
+                }
                 return@launch
             }
             if (loadedModel != null) {
                 voskModel = loadedModel
+                consecutiveFallbackErrors = 0
                 resourceManager?.reportState(ManagedSubsystemId.VOSK_ASR, ResourceLifecycleState.READY_IDLE)
                 _state.value = _state.value.copy(
                     asrStatus = AsrBackendStatus.VOSK_OFFLINE,
-                    statusDetail = "Reconocimiento de voz 100 % sin conexión listo (gramática dinámica + N-best)."
+                    statusDetail = "Voz 100 % sin conexión lista (FST compacto reutilizable + N-best)."
                 )
                 syncListeningWithCoordinator()
-            } else if (SpeechRecognizer.isRecognitionAvailable(appContext)) {
+            } else if (isOfflineAndroidSpeechAvailable()) {
                 resourceManager?.reportState(ManagedSubsystemId.VOSK_ASR, ResourceLifecycleState.READY_IDLE)
                 _state.value = _state.value.copy(
                     asrStatus = AsrBackendStatus.ANDROID_FALLBACK,
-                    statusDetail = "Modelo offline no cargado; usando reconocimiento del sistema con prioridad sin conexión."
+                    statusDetail = "Usando reconocimiento local del sistema (respaldo sin conexión)."
                 )
                 syncListeningWithCoordinator()
             } else {
                 resourceManager?.reportState(ManagedSubsystemId.VOSK_ASR, ResourceLifecycleState.OFF)
                 _state.value = _state.value.copy(
                     asrStatus = AsrBackendStatus.UNAVAILABLE,
-                    statusDetail = "Reconocimiento sin conexión no disponible en este dispositivo. Usa el tablero táctil."
+                    statusDetail = "Reconocimiento sin conexión no disponible. Usa el tablero táctil.",
+                    pipelineState = VoicePipelineState.IDLE
                 )
             }
         }
     }
+
+    private fun isOfflineAndroidSpeechAvailable(): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            SpeechRecognizer.isOnDeviceRecognitionAvailable(appContext)
+        } else {
+            SpeechRecognizer.isRecognitionAvailable(appContext)
+        }
 
     private fun ensureVoskModelExtracted(): File {
         val assetRoot = "vosk-model-small-es"
@@ -480,7 +585,6 @@ class AndroidVoiceBridge(
         if (coordinator.state == VoicePipelineState.LISTENING_USER &&
             _state.value.asrStatus == AsrBackendStatus.VOSK_OFFLINE
         ) {
-            stopListeningInternal()
             startListeningInternal()
         } else {
             syncListeningWithCoordinator()
@@ -500,50 +604,102 @@ class AndroidVoiceBridge(
     private fun startListeningInternal() {
         if (isDestroyed || !_state.value.micPermissionGranted) return
         when (_state.value.asrStatus) {
-            AsrBackendStatus.VOSK_OFFLINE -> startVoskListening()
+            AsrBackendStatus.VOSK_OFFLINE -> startVoskListeningAsync()
+            AsrBackendStatus.STANDBY_OFFLINE, AsrBackendStatus.INITIALIZING -> {
+                _state.value = _state.value.copy(pipelineState = VoicePipelineState.PREPARING_MIC)
+                ensureVoskReadyIfNeeded()
+            }
             AsrBackendStatus.ANDROID_FALLBACK -> startAndroidFallbackListening()
-            else -> Unit
+            AsrBackendStatus.UNAVAILABLE -> Unit
         }
     }
 
-    private fun startVoskListening() {
-        val model = voskModel ?: return
-        stopListeningInternal()
-        runCatching {
-            val grammar = currentGrammarJson
-            val recognizer = if (!grammar.isNullOrBlank()) {
-                Recognizer(model, 16000.0f, grammar)
-            } else {
-                Recognizer(model, 16000.0f)
+    private fun startVoskListeningAsync() {
+        val model = voskModel ?: run {
+            ensureVoskReadyIfNeeded()
+            return
+        }
+        val gen = listenGeneration.incrementAndGet()
+        val requestTs = SystemClock.elapsedRealtime()
+        val confirmOnly = useConfirmationOnlyGrammar
+        val wantDiagnostics = calibrationHypothesisCallback != null
+        val budget = resourceManager?.currentBudget()
+        val audioProfile = if (budget?.useLightweightAudioPipeline != false) {
+            AudioCaptureProfile.LIGHTWEIGHT
+        } else {
+            AudioCaptureProfile.NOISE_SUPPRESSED
+        }
+
+        _state.value = _state.value.copy(
+            pipelineState = VoicePipelineState.PREPARING_MIC,
+            partialTranscript = ""
+        )
+
+        // Todo el ciclo de Recognizer + AudioRecord corre serializado en voiceIoDispatcher (0 ms bloqueo en UI)
+        scope.launch(voiceIoDispatcher) {
+            if (isDestroyed || gen != listenGeneration.get()) return@launch
+            stopAudioEngineOnWorker()
+            if (isDestroyed || gen != listenGeneration.get()) return@launch
+
+            val recognizerResult = runCatching {
+                getOrCreateRecognizerOnWorker(model, confirmOnly)
             }
-            // AUT-CHESSVOICE-12B: lista N-best de 5 alternativas + captura dedicada con AEC/NS/AGC + VAD + pre-roll
-            runCatching { recognizer.setMaxAlternatives(5) }
+            val recognizer = recognizerResult.getOrNull()
+            if (recognizer == null || isDestroyed || gen != listenGeneration.get()) {
+                val err = recognizerResult.exceptionOrNull()
+                if (err != null && !isDestroyed && gen == listenGeneration.get()) {
+                    mainHandler.post {
+                        _state.value = _state.value.copy(
+                            statusDetail = "No se pudo preparar el micrófono offline: ${err.message}",
+                            pipelineState = VoicePipelineState.IDLE
+                        )
+                    }
+                }
+                return@launch
+            }
 
             val engine = HighPrecisionVoskAudioEngine(
                 recognizer = recognizer,
+                profile = audioProfile,
+                emitDiagnostics = wantDiagnostics,
+                onAudioReady = { startLatencyMs ->
+                    mainHandler.post {
+                        if (!isDestroyed && gen == listenGeneration.get()) {
+                            if (wantDiagnostics) {
+                                _audioDiagnostics.value = _audioDiagnostics.value.copy(
+                                    audioStartLatencyMs = startLatencyMs,
+                                    profileLabel = audioProfile.label
+                                )
+                            }
+                            _state.value = _state.value.copy(pipelineState = VoicePipelineState.LISTENING_USER)
+                        }
+                    }
+                },
                 onPartial = { hypothesis ->
                     val partial = extractJsonField(hypothesis, "partial")
                     if (partial.isNotBlank() && partial != "[unk]") {
                         mainHandler.post {
-                            if (!isDestroyed && (calibrationHypothesisCallback != null || coordinator.shouldAcceptAsrHypothesis())) {
+                            if (!isDestroyed && gen == listenGeneration.get() &&
+                                (calibrationHypothesisCallback != null || coordinator.shouldAcceptAsrHypothesis())
+                            ) {
                                 _state.value = _state.value.copy(partialTranscript = partial)
                             }
                         }
                     }
                 },
                 onFinal = { rawJson, decodeLatencyMs ->
-                    handleFinalHypotheses(parseVoskHypotheses(rawJson), decodeLatencyMs)
+                    if (gen == listenGeneration.get()) {
+                        handleFinalHypotheses(parseVoskHypotheses(rawJson), decodeLatencyMs)
+                    }
                 },
                 onDiagnostics = { diag ->
-                    mainHandler.post {
-                        if (!isDestroyed) {
-                            _state.value = _state.value.copy(audioDiagnostics = diag)
-                        }
+                    if (wantDiagnostics && !isDestroyed && gen == listenGeneration.get()) {
+                        _audioDiagnostics.value = diag
                     }
                 },
                 onError = { exception ->
                     mainHandler.post {
-                        if (isDestroyed) return@post
+                        if (isDestroyed || gen != listenGeneration.get()) return@post
                         _state.value = _state.value.copy(
                             statusDetail = "Error de micrófono: ${exception.message ?: "reintenta"}",
                             partialTranscript = ""
@@ -558,13 +714,36 @@ class AndroidVoiceBridge(
                 }
             )
             voskAudioEngine = engine
-            engine.start()
-        }.onFailure { err ->
-            _state.value = _state.value.copy(
-                statusDetail = "No se pudo iniciar el micrófono offline: ${err.message}"
-            )
-            stopListeningInternal()
+            engine.start(requestStartedAtMs = requestTs)
         }
+    }
+
+    private fun getOrCreateRecognizerOnWorker(model: Model, confirmOnly: Boolean): Recognizer {
+        if (confirmOnly) {
+            cachedConfirmRecognizer?.let { return it }
+            return Recognizer(model, 16000.0f, SpanishChessGrammar.buildConfirmationGrammarJson()).apply {
+                runCatching { setMaxAlternatives(3) }
+                cachedConfirmRecognizer = this
+            }
+        }
+        cachedChessRecognizer?.let { return it }
+        return Recognizer(model, 16000.0f, SpanishChessGrammar.buildCompactRuntimeChessGrammarJson()).apply {
+            runCatching { setMaxAlternatives(5) }
+            cachedChessRecognizer = this
+        }
+    }
+
+    private fun stopAudioEngineOnWorker() {
+        val current = voskAudioEngine
+        voskAudioEngine = null
+        runCatching { current?.stop(waitJoinMs = 220L) }
+    }
+
+    private fun closeCachedRecognizersOnWorker() {
+        runCatching { cachedChessRecognizer?.close() }
+        cachedChessRecognizer = null
+        runCatching { cachedConfirmRecognizer?.close() }
+        cachedConfirmRecognizer = null
     }
 
     private fun handleFinalHypotheses(hypotheses: List<AsrHypothesis>, decodeLatencyMs: Long = 0L) {
@@ -589,7 +768,6 @@ class AndroidVoiceBridge(
             }
 
             if (!coordinator.shouldAcceptAsrHypothesis()) return@post
-            // Segunda barrera anti-autoeco: descartar si coincide con la voz recién emitida por la app
             if (coordinator.isAcousticSelfEcho(topText)) {
                 _state.value = _state.value.copy(
                     partialTranscript = "",
@@ -598,7 +776,7 @@ class AndroidVoiceBridge(
                 return@post
             }
             val now = System.currentTimeMillis()
-            if (topText.equals(lastFinalText, ignoreCase = true) && (now - lastFinalTimestampMs) < 1500L) {
+            if (topText.equals(lastFinalText, ignoreCase = true) && (now - lastFinalTimestampMs) < 1400L) {
                 return@post
             }
             lastFinalText = topText
@@ -617,12 +795,11 @@ class AndroidVoiceBridge(
     }
 
     private fun startAndroidFallbackListening() {
+        val gen = listenGeneration.incrementAndGet()
         mainHandler.post {
-            if (isDestroyed) return@post
+            if (isDestroyed || gen != listenGeneration.get()) return@post
             stopListeningInternal()
             runCatching {
-                // AUT-CHESSVOICE-12B: en Android 12+ (API 31+) usar explícitamente el reconocedor local
-                // createOnDeviceSpeechRecognizer si el dispositivo dispone de soporte offline real.
                 val sr = androidRecognizer ?: run {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                         SpeechRecognizer.isOnDeviceRecognitionAvailable(appContext)
@@ -633,7 +810,9 @@ class AndroidVoiceBridge(
                     }
                 }.also { androidRecognizer = it }
                 sr.setRecognitionListener(object : AndroidRecognitionListener {
-                    override fun onReadyForSpeech(params: Bundle?) = Unit
+                    override fun onReadyForSpeech(params: Bundle?) {
+                        _state.value = _state.value.copy(pipelineState = VoicePipelineState.LISTENING_USER)
+                    }
                     override fun onBeginningOfSpeech() = Unit
                     override fun onRmsChanged(rmsdB: Float) = Unit
                     override fun onBufferReceived(buffer: ByteArray?) = Unit
@@ -649,6 +828,7 @@ class AndroidVoiceBridge(
                     }
 
                     override fun onResults(results: Bundle?) {
+                        consecutiveFallbackErrors = 0
                         val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
                         val scores = results?.getFloatArray(SpeechRecognizer.CONFIDENCE_SCORES)
                         val hyps = list.mapIndexedNotNull { idx, raw ->
@@ -675,7 +855,7 @@ class AndroidVoiceBridge(
                             coordinator.state == VoicePipelineState.LISTENING_USER
                         ) {
                             scope.launch {
-                                delay(300L)
+                                delay(350L)
                                 syncListeningWithCoordinator()
                             }
                         }
@@ -683,12 +863,21 @@ class AndroidVoiceBridge(
 
                     override fun onError(error: Int) {
                         _state.value = _state.value.copy(partialTranscript = "")
-                        if (coordinator.inputMode == VoiceInputMode.MANUAL_PUSH_TO_TALK) {
+                        consecutiveFallbackErrors++
+                        // Evitar bucles infinitos de reintento que calientan el dispositivo
+                        if (coordinator.inputMode == VoiceInputMode.MANUAL_PUSH_TO_TALK || consecutiveFallbackErrors >= 2) {
                             coordinator.onManualListenStopped()
-                            _state.value = _state.value.copy(pipelineState = coordinator.state)
+                            _state.value = _state.value.copy(
+                                pipelineState = coordinator.state,
+                                statusDetail = if (consecutiveFallbackErrors >= 2) {
+                                    "Reconocimiento del sistema pausado tras errores repetidos. Pulsa el micrófono para reintentar."
+                                } else {
+                                    _state.value.statusDetail
+                                }
+                            )
                         } else if (coordinator.state == VoicePipelineState.LISTENING_USER) {
                             scope.launch {
-                                delay(600L)
+                                delay(800L)
                                 syncListeningWithCoordinator()
                             }
                         }
@@ -707,21 +896,19 @@ class AndroidVoiceBridge(
     }
 
     private fun stopListeningInternal() {
-        runCatching {
-            voskAudioEngine?.stop()
+        listenGeneration.incrementAndGet()
+        if (voskAudioEngine != null) {
+            scope.launch(voiceIoDispatcher) {
+                stopAudioEngineOnWorker()
+            }
         }
-        voskAudioEngine = null
-        mainHandler.post {
-            runCatching { androidRecognizer?.cancel() }
+        if (androidRecognizer != null) {
+            mainHandler.post {
+                runCatching { androidRecognizer?.cancel() }
+            }
         }
     }
 
-    /**
-     * Extrae hipótesis N-best de Vosk (`alternatives: [{confidence, text}]`) o fallback a `text`.
-     * Usa normalización Softmax sobre las puntuaciones de log-verosimilitud para que empates reales
-     * (p. ej. "hache tres" vs "ce tres") mantengan probabilidades cercanas y disparen confirmación
-     * en vez de quedar ocultos por escalado min-max artificial (AUT-CHESSVOICE-12B).
-     */
     internal fun parseVoskHypotheses(raw: String?): List<AsrHypothesis> {
         if (raw.isNullOrBlank()) return emptyList()
         return runCatching {
@@ -739,7 +926,6 @@ class AndroidVoiceBridge(
                 if (allUnitProb) {
                     return@runCatching parsed.map { (t, c) -> AsrHypothesis(t, c) }
                 }
-                // Softmax calibrado (temperatura T = 8.0 en escala log-likelihood de Kaldi/Vosk)
                 val maxScore = parsed.maxOf { it.second }.toDouble()
                 val temperature = 8.0
                 val weights = parsed.map { (_, sc) -> exp(((sc.toDouble() - maxScore) / temperature).coerceIn(-20.0, 0.0)) }

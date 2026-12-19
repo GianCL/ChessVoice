@@ -137,25 +137,31 @@ fun MainMenuScreen(
                     }
                 }
 
-                // 2. Indicadores discretos reales de motor y voz offline
+                // 2. Indicadores discretos reales de motor y voz offline (sin cargar procesos al abrir Inicio)
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    val engineAvailable = engineDiagnostics.isStockfishActive ||
+                        engineDiagnostics.isRodentActive ||
+                        engineDiagnostics.binaryFound
                     val engineChipLabel = when {
                         engineDiagnostics.isStockfishActive && engineDiagnostics.isRodentActive -> "Stockfish 19 + Rodent IV"
+                        engineDiagnostics.binaryFound && engineDiagnostics.rodentIdName != null -> "Stockfish 19 + Rodent IV"
                         engineDiagnostics.isStockfishActive -> "Stockfish 19 NNUE"
                         else -> engineDiagnostics.engineIdName
                     }
                     CompactStatusChip(
                         label = engineChipLabel,
-                        dotColor = if (engineDiagnostics.isStockfishActive || engineDiagnostics.isRodentActive) ChessVoiceColors.AccentEmerald else ChessVoiceColors.AccentGold
+                        dotColor = if (engineAvailable) ChessVoiceColors.AccentEmerald else ChessVoiceColors.AccentGold
                     )
-                    val asrReady = voiceState.asrStatus == AsrBackendStatus.VOSK_OFFLINE
+                    val asrReady = voiceState.asrStatus == AsrBackendStatus.VOSK_OFFLINE ||
+                        voiceState.asrStatus == AsrBackendStatus.STANDBY_OFFLINE
                     val asrLoading = voiceState.asrStatus == AsrBackendStatus.INITIALIZING
                     CompactStatusChip(
                         label = when {
-                            asrReady -> "Chess Voice ES · Offline"
+                            voiceState.asrStatus == AsrBackendStatus.VOSK_OFFLINE -> "Chess Voice ES · Activo"
+                            voiceState.asrStatus == AsrBackendStatus.STANDBY_OFFLINE -> "Chess Voice ES · Offline"
                             asrLoading -> "Cargando Chess Voice…"
                             else -> "Chess Voice manual"
                         },

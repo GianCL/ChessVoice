@@ -362,13 +362,15 @@ fun GameScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val micBg = when (voicePhase) {
+                    VoiceDisplayPhase.PREPARING -> ChessVoiceColors.AccentGold
                     VoiceDisplayPhase.LISTENING -> ChessVoiceColors.AccentEmerald
                     VoiceDisplayPhase.THINKING -> ChessVoiceColors.AccentGold
                     VoiceDisplayPhase.SPEAKING -> ChessVoiceColors.AccentCyan
                     VoiceDisplayPhase.DISABLED -> ChessVoiceColors.AccentBlue
                 }
                 val micLabel = when (voicePhase) {
-                    VoiceDisplayPhase.LISTENING -> "Escuchando… (toca para parar)"
+                    VoiceDisplayPhase.PREPARING -> "Preparando micrófono…"
+                    VoiceDisplayPhase.LISTENING -> "Escuchando · Habla ahora"
                     VoiceDisplayPhase.THINKING -> "Pensando…"
                     VoiceDisplayPhase.SPEAKING -> "Hablando…"
                     VoiceDisplayPhase.DISABLED -> "Hablar jugada"

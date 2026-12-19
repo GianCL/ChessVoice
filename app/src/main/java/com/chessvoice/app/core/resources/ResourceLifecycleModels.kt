@@ -55,6 +55,17 @@ enum class MemoryPressureLevel(val severity: Int, val displayName: String) {
     CRITICAL(3, "Crítica")
 }
 
+/**
+ * Clasificación universal de capacidad de hardware (sin restricciones por marca ni fabricante).
+ * Filosofía low-end first: optimizado primero para dispositivos de 3 GB RAM / 32-64 bits
+ * (referencia: Samsung Galaxy A12 3 GB) escalando automáticamente hacia 4, 6 y 8+ GB.
+ */
+enum class DeviceHardwareTier(val displayName: String) {
+    LOW_END("Gama económica / memoria ajustada (<= 3.5 GB o <= 4 núcleos)"),
+    MID_RANGE("Gama media (4–6 GB RAM)"),
+    HIGH_END("Gama alta (8+ GB RAM)")
+}
+
 data class DeviceHealthSnapshot(
     val thermalLevel: ThermalLevel = ThermalLevel.NONE,
     val thermalHeadroom: Float? = null,
@@ -66,9 +77,18 @@ data class DeviceHealthSnapshot(
     val availableRamMb: Long = 2048L,
     val totalRamMb: Long = 4096L,
     val cpuCores: Int = 4,
+    val isLowRamDevice: Boolean = false,
+    val is64BitAbi: Boolean = true,
     val isInForeground: Boolean = true,
     val isPhysicalBoardMode: Boolean = false
 ) {
+    val hardwareTier: DeviceHardwareTier
+        get() = when {
+            isLowRamDevice || totalRamMb <= 3584L || cpuCores <= 4 || !is64BitAbi -> DeviceHardwareTier.LOW_END
+            totalRamMb <= 6656L -> DeviceHardwareTier.MID_RANGE
+            else -> DeviceHardwareTier.HIGH_END
+        }
+
     val effectiveThermalSeverity: Int
         get() {
             // Según la documentación oficial Android ADPF (API 35+ PowerManager.getThermalHeadroomThresholds()):
@@ -104,7 +124,12 @@ data class EffectiveEngineBudget(
     val stockfishIdleTimeoutMs: Long,
     val rodentIdleTimeoutMs: Long,
     val thermalThrottleActive: Boolean,
-    val throttleReason: String? = null
+    val throttleReason: String? = null,
+    val voskIdleTimeoutMs: Long = 60_000L,
+    val useLightweightAudioPipeline: Boolean = true,
+    val reduceUiAnimations: Boolean = false,
+    val hardwareTier: DeviceHardwareTier = DeviceHardwareTier.MID_RANGE,
+    val userAdvisoryBanner: String? = null
 )
 
 data class ResourceManagerTelemetry(

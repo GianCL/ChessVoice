@@ -32,6 +32,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -43,18 +45,21 @@ import androidx.compose.ui.unit.sp
 import com.chessvoice.app.core.voice.VoiceBridgeState
 import com.chessvoice.app.ui.VoiceCalibrationUiState
 import com.chessvoice.app.ui.theme.ChessVoiceColors
+import com.chessvoice.core.voice.AudioPipelineDiagnostics
+import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.roundToInt
 
 /**
- * Pantalla voluntaria de calibración y diagnóstico con micrófono físico real (AUT-CHESSVOICE-12B):
+ * Pantalla voluntaria de calibración y diagnóstico con micrófono físico real (AUT-CHESSVOICE-12C):
  * - Permite evaluar 10 frases cortas de ajedrez en español latinoamericano (hache vs ce, efe vs de, etc.).
- * - Muestra telemetría acústica real (RMS dB, piso de ruido, AEC/NS/AGC hardware, muestras perdidas y latencia ms).
+ * - Telemetría acústica aislada en su propio composable (sin recomponer el resto de la pantalla ni las partidas).
  * - Guarda correcciones de pronunciación localmente (100 % privado y sin internet).
  */
 @Composable
 fun VoiceCalibrationScreen(
     calibrationState: VoiceCalibrationUiState,
     voiceState: VoiceBridgeState,
+    audioDiagnosticsFlow: StateFlow<AudioPipelineDiagnostics>,
     onBack: () -> Unit,
     onStartCapture: () -> Unit,
     onStopCapture: () -> Unit,
@@ -62,7 +67,6 @@ fun VoiceCalibrationScreen(
     onSkip: () -> Unit,
     onReset: () -> Unit
 ) {
-    val diag = voiceState.audioDiagnostics
     val progress = (calibrationState.currentIndex.toFloat() / calibrationState.items.size.coerceAtLeast(1)).coerceIn(0f, 1f)
 
     Column(
@@ -104,30 +108,8 @@ fun VoiceCalibrationScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Telemetría acústica real del dispositivo
-            Surface(
-                color = ChessVoiceColors.Surface,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(12.dp))
-            ) {
-                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Diagnóstico acústico en vivo (16 kHz PCM)", style = MaterialTheme.typography.labelMedium, color = ChessVoiceColors.AccentBlue)
-                    Text(
-                        text = "Nivel: ${diag.rmsDb.roundToInt()} dB · Ruido base: ${diag.noiseFloorDb.roundToInt()} dB · Voz: ${if (diag.speechActive) "ACTIVA" else "silencio"}",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontFamily = FontFamily.Monospace,
-                        color = ChessVoiceColors.TextPrimary
-                    )
-                    Text(
-                        text = "Hardware: AEC=${yn(diag.aecActive)} · NS=${yn(diag.nsActive)} · AGC=${yn(diag.agcActive)} · Pérdidas=${diag.droppedReads} · Latencia=${diag.lastDecodeLatencyMs} ms",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontFamily = FontFamily.Monospace,
-                        color = ChessVoiceColors.TextSecondary
-                    )
-                }
-            }
+            // Telemetría acústica real aislada (solo recompone esta tarjeta cuando está abierta la calibración)
+            IsolatedAcousticDiagnosticsCard(audioDiagnosticsFlow = audioDiagnosticsFlow)
 
             val current = calibrationState.currentItem
             if (current != null) {
@@ -295,6 +277,46 @@ fun VoiceCalibrationScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun IsolatedAcousticDiagnosticsCard(
+    audioDiagnosticsFlow: StateFlow<AudioPipelineDiagnostics>
+) {
+    val diag by audioDiagnosticsFlow.collectAsState()
+    Surface(
+        color = ChessVoiceColors.Surface,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(12.dp))
+    ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = "Diagnóstico acústico en vivo (16 kHz · Perfil ${diag.profileLabel})",
+                style = MaterialTheme.typography.labelMedium,
+                color = ChessVoiceColors.AccentBlue
+            )
+            Text(
+                text = "Nivel: ${diag.rmsDb.roundToInt()} dB · Ruido base: ${diag.noiseFloorDb.roundToInt()} dB · Voz: ${if (diag.speechActive) "ACTIVA" else "silencio"}",
+                style = MaterialTheme.typography.labelSmall,
+                fontFamily = FontFamily.Monospace,
+                color = ChessVoiceColors.TextPrimary
+            )
+            Text(
+                text = "Arranque mic: ${diag.audioStartLatencyMs} ms · Decodificación: ${diag.lastDecodeLatencyMs} ms · Pérdidas: ${diag.droppedReads}",
+                style = MaterialTheme.typography.labelSmall,
+                fontFamily = FontFamily.Monospace,
+                color = ChessVoiceColors.TextSecondary
+            )
+            Text(
+                text = "Efectos: AEC=${yn(diag.aecActive)} · NS=${yn(diag.nsActive)} · AGC=${yn(diag.agcActive)}",
+                style = MaterialTheme.typography.labelSmall,
+                fontFamily = FontFamily.Monospace,
+                color = ChessVoiceColors.TextSecondary
+            )
         }
     }
 }

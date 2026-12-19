@@ -13,6 +13,7 @@ enum class VoiceInputMode {
 
 enum class VoicePipelineState {
     IDLE,
+    PREPARING_MIC,
     SPEAKING_TTS,
     ECHO_GUARD_COOLDOWN,
     LISTENING_USER
@@ -41,14 +42,16 @@ data class AsrHypothesis(
 data class AudioPipelineDiagnostics(
     val sampleRateHz: Int = 16_000,
     val rmsDb: Float = -60f,
-    val noiseFloorDb: Float = -55f,
+    val noiseFloorDb: Float = -56f,
     val speechActive: Boolean = false,
     val aecActive: Boolean = false,
     val nsActive: Boolean = false,
     val agcActive: Boolean = false,
     val droppedReads: Int = 0,
     val clippingFrames: Int = 0,
-    val lastDecodeLatencyMs: Long = 0L
+    val lastDecodeLatencyMs: Long = 0L,
+    val audioStartLatencyMs: Long = 0L,
+    val profileLabel: String = "Ligero"
 )
 
 sealed interface VoiceMoveParseResult {

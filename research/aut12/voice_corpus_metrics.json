@@ -15,9 +15,9 @@
   "unnecessary_confirmations_on_clear_orders": 0,
   "noise_cases_total": 8,
   "false_activations_on_noise": 0,
-  "parse_latency_p50_ms": 0.319,
-  "parse_latency_p95_ms": 1.896,
+  "parse_latency_p50_ms": 0.300,
+  "parse_latency_p95_ms": 0.872,
   "grammar_build_unique_positions": 66,
-  "grammar_build_p50_ms": 0.668,
-  "grammar_build_p95_ms": 1.472
+  "grammar_build_p50_ms": 0.674,
+  "grammar_build_p95_ms": 1.181
 }
