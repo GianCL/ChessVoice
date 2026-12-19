@@ -203,7 +203,7 @@ class MainActivity : ComponentActivity() {
                                     onDismissPromotion = { controller.dismissGamePromotion() },
                                     onResolveAmbiguous = { controller.resolveAmbiguousMove(it) },
                                     onConfirmPending = { controller.confirmPendingVoiceAction() },
-                                    onCancelPending = { controller.cancelPendingVoiceAction() },
+                                    onCancelPending = { controller.requestVoiceCorrectionFromButton() },
                                     onMicClick = handleMicClick,
                                     onToggleContinuousVoice = handleToggleContinuous,
                                     onRepeatLastMove = { controller.repeatLastSpokenMove() },
@@ -260,7 +260,7 @@ class MainActivity : ComponentActivity() {
                                     onHint = { controller.requestGameHint() },
                                     onPauseOrResume = { controller.toggleGamePause() },
                                     onConfirmPending = { controller.confirmPendingVoiceAction() },
-                                    onCancelPending = { controller.cancelPendingVoiceAction() },
+                                    onCancelPending = { controller.requestVoiceCorrectionFromButton() },
                                     onResolveAmbiguous = { controller.resolveAmbiguousMove(it) }
                                 )
                             }
@@ -342,6 +342,8 @@ class MainActivity : ComponentActivity() {
                                 val engineDiagnostics by controller.engineDiagnostics.collectAsState()
                                 val resourceSnapshot by controller.resourceSnapshot.collectAsState()
                                 val updaterState by controller.updaterState.collectAsState()
+                                val learnedEntries by controller.learnedEntries.collectAsState()
+                                val recurringConfusions by controller.recurringConfusions.collectAsState()
                                 SettingsScreen(
                                     preferences = preferences,
                                     voiceState = voiceState,
@@ -351,7 +353,11 @@ class MainActivity : ComponentActivity() {
                                     onBack = { controller.navigateTo(AppScreen.MORE) },
                                     onUpdatePreferences = { controller.updatePreferences(it) },
                                     onTestVoice = { controller.testVoiceSynthesis() },
-                                    learnedPronunciationsCount = controller.learnedPronunciationsCount(),
+                                    onTestBoardSound = { controller.testBoardSound() },
+                                    learnedPronunciationsCount = learnedEntries.size,
+                                    learnedEntries = learnedEntries,
+                                    recurringConfusions = recurringConfusions,
+                                    onDeleteLearnedPronunciation = { controller.deleteLearnedPronunciation(it) },
                                     onClearLearnedPronunciations = { controller.clearLearnedPronunciations() },
                                     onOpenVoiceCalibration = { controller.openVoiceCalibration() },
                                     onCheckUpdates = { controller.checkUpdatesManually() },
@@ -366,11 +372,15 @@ class MainActivity : ComponentActivity() {
                             AppScreen.VOICE_CALIBRATION -> {
                                 val calibrationState by controller.calibrationState.collectAsState()
                                 val voiceState by controller.voiceState.collectAsState()
+                                val recurringConfusions by controller.recurringConfusions.collectAsState()
                                 VoiceCalibrationScreen(
                                     calibrationState = calibrationState,
                                     voiceState = voiceState,
                                     audioDiagnosticsFlow = controller.audioDiagnostics,
+                                    recurringConfusions = recurringConfusions,
                                     onBack = { controller.closeVoiceCalibration() },
+                                    onSelectMode = { controller.selectCalibrationMode(it) },
+                                    onPracticeErrors = { controller.practiceCalibrationErrors() },
                                     onStartCapture = {
                                         if (controller.voiceBridge.hasRecordAudioPermission()) {
                                             controller.startCalibrationSampleCapture()

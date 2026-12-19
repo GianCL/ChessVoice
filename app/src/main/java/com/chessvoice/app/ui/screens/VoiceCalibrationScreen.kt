@@ -2,6 +2,7 @@ package com.chessvoice.app.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -43,24 +45,30 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chessvoice.app.core.voice.VoiceBridgeState
+import com.chessvoice.app.ui.VoiceCalibrationMode
 import com.chessvoice.app.ui.VoiceCalibrationUiState
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.core.voice.AudioPipelineDiagnostics
+import com.chessvoice.core.voice.RecurringConfusionSummary
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.roundToInt
 
 /**
- * Pantalla voluntaria de calibración y diagnóstico con micrófono físico real (AUT-CHESSVOICE-12C):
- * - Permite evaluar 10 frases cortas de ajedrez en español latinoamericano (hache vs ce, efe vs de, etc.).
- * - Telemetría acústica aislada en su propio composable (sin recomponer el resto de la pantalla ni las partidas).
- * - Guarda correcciones de pronunciación localmente (100 % privado y sin internet).
+ * Pantalla de calibración inteligente y verificación separada de voz (AUT-CHESSVOICE-12D Sección 8):
+ * - 4 modos claros: Rápida (10), Avanzada (24), Practicar errores y Verificación separada (10 held-out).
+ * - Distingue estrictamente exactas al 1.er intento vs confirmadas vs falladas.
+ * - Muestra recomendaciones dinámicas de captura y confusiones recurrentes reales.
+ * - La telemetría acústica está aislada en su propio composable (0 impacto en partidas).
  */
 @Composable
 fun VoiceCalibrationScreen(
     calibrationState: VoiceCalibrationUiState,
     voiceState: VoiceBridgeState,
     audioDiagnosticsFlow: StateFlow<AudioPipelineDiagnostics>,
+    recurringConfusions: List<RecurringConfusionSummary> = emptyList(),
     onBack: () -> Unit,
+    onSelectMode: (VoiceCalibrationMode) -> Unit = {},
+    onPracticeErrors: () -> Unit = {},
     onStartCapture: () -> Unit,
     onStopCapture: () -> Unit,
     onSaveCorrection: () -> Unit,
@@ -84,11 +92,28 @@ fun VoiceCalibrationScreen(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = ChessVoiceColors.TextPrimary)
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text("Calibración y diagnóstico de voz", style = MaterialTheme.typography.titleLarge, color = ChessVoiceColors.TextPrimary)
-                Text("Voluntaria · 100 % offline · Micrófono físico", style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.TextSecondary)
+                Text("Calibración inteligente de voz", style = MaterialTheme.typography.titleLarge, color = ChessVoiceColors.TextPrimary)
+                Text("100 % offline · Micrófono físico · Sin grabaciones", style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.TextSecondary)
             }
             IconButton(onClick = onReset) {
                 Icon(Icons.Default.Refresh, contentDescription = "Reiniciar", tint = ChessVoiceColors.TextSecondary)
+            }
+        }
+
+        // Selector de modos de calibración y verificación separada
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            for (mode in VoiceCalibrationMode.entries) {
+                FilterChip(
+                    selected = calibrationState.mode == mode,
+                    onClick = { onSelectMode(mode) },
+                    label = { Text(mode.label, fontSize = 11.sp) }
+                )
             }
         }
 
@@ -96,8 +121,8 @@ fun VoiceCalibrationScreen(
             progress = { progress },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            color = ChessVoiceColors.AccentEmerald,
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            color = if (calibrationState.isVerificationMode) ChessVoiceColors.AccentBlue else ChessVoiceColors.AccentEmerald,
             trackColor = ChessVoiceColors.Surface
         )
 
@@ -108,8 +133,23 @@ fun VoiceCalibrationScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Telemetría acústica real aislada (solo recompone esta tarjeta cuando está abierta la calibración)
+            // Telemetría acústica real aislada + recomendaciones dinámicas de captura
             IsolatedAcousticDiagnosticsCard(audioDiagnosticsFlow = audioDiagnosticsFlow)
+
+            if (calibrationState.isVerificationMode) {
+                Surface(
+                    color = ChessVoiceColors.SurfaceElevated,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Modo Verificación separada (held-out): mide tu tasa real al 1.er intento sin escribir en tu perfil aprendido.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ChessVoiceColors.AccentBlue,
+                        modifier = Modifier.padding(10.dp)
+                    )
+                }
+            }
 
             val current = calibrationState.currentItem
             if (current != null) {
@@ -176,7 +216,11 @@ fun VoiceCalibrationScreen(
                         }
 
                         val lastForCurrent = calibrationState.results.lastOrNull { it.item.id == current.id }
-                        if (lastForCurrent != null && !lastForCurrent.matchedFirstTry && lastForCurrent.heardText.isNotBlank()) {
+                        if (!calibrationState.isVerificationMode &&
+                            lastForCurrent != null &&
+                            !lastForCurrent.matchedFirstTry &&
+                            lastForCurrent.heardText.isNotBlank()
+                        ) {
                             Button(
                                 onClick = onSaveCorrection,
                                 modifier = Modifier.fillMaxWidth(),
@@ -185,7 +229,7 @@ fun VoiceCalibrationScreen(
                             ) {
                                 Icon(Icons.Default.Save, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Aprender «${lastForCurrent.heardText}» → «${current.promptPhrase}»", color = Color.White, fontSize = 12.sp)
+                                Text("Guardar preferencia: «${lastForCurrent.heardText}» → «${current.promptPhrase}»", color = Color.White, fontSize = 12.sp)
                             }
                         }
 
@@ -199,10 +243,12 @@ fun VoiceCalibrationScreen(
                     }
                 }
             } else {
-                // Resumen final con métricas reales del micrófono físico
+                // Resumen final con métricas estrictamente separadas
                 val total = calibrationState.results.size
-                val hits = calibrationState.firstTryHits
-                val pct = if (total > 0) (hits * 100) / total else 0
+                val exactHits = calibrationState.firstTryHits
+                val confirmHits = calibrationState.confirmedOrAmbiguousHits
+                val fails = calibrationState.failedAttempts
+                val pct = if (total > 0) (exactHits * 100) / total else 0
                 Surface(
                     color = ChessVoiceColors.AccentEmeraldSoft,
                     shape = RoundedCornerShape(16.dp),
@@ -214,14 +260,44 @@ fun VoiceCalibrationScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(Icons.Default.CheckCircle, contentDescription = null, tint = ChessVoiceColors.AccentEmerald, modifier = Modifier.size(40.dp))
-                        Text("Diagnóstico con micrófono completado", style = MaterialTheme.typography.titleMedium, color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.Bold)
                         Text(
-                            text = "Aciertos al 1.er intento: $hits / $total ($pct %) · Latencia media: ${calibrationState.avgLatencyMs} ms",
-                            style = MaterialTheme.typography.bodyMedium,
+                            text = if (calibrationState.isVerificationMode) "Verificación separada completada" else "Sesión completada (${calibrationState.mode.label})",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = ChessVoiceColors.TextPrimary,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Exactas 1.er intento: $exactHits/$total ($pct %) · Confirmación: $confirmHits · Fallos: $fails",
+                            style = MaterialTheme.typography.bodySmall,
                             fontFamily = FontFamily.Monospace,
                             color = ChessVoiceColors.AccentEmerald,
                             textAlign = TextAlign.Center
                         )
+                        Text(
+                            text = "Latencia media de decodificación: ${calibrationState.avgLatencyMs} ms",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                        if (calibrationState.failedItemsHistory.isNotEmpty() && calibrationState.mode != VoiceCalibrationMode.PRACTICE_ERRORS) {
+                            Button(
+                                onClick = onPracticeErrors,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentBlue)
+                            ) {
+                                Text("Practicar solo los ${calibrationState.failedItemsHistory.size} errores", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
+                        }
+                        if (!calibrationState.isVerificationMode) {
+                            OutlinedButton(
+                                onClick = { onSelectMode(VoiceCalibrationMode.VERIFICATION_HELD_OUT) },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text("Ejecutar verificación separada (10 frases)", fontSize = 12.sp)
+                            }
+                        }
                         Button(
                             onClick = onBack,
                             modifier = Modifier.fillMaxWidth(),
@@ -234,7 +310,26 @@ fun VoiceCalibrationScreen(
                 }
             }
 
-            // Historial de muestras capturadas
+            if (recurringConfusions.isNotEmpty()) {
+                Surface(
+                    color = ChessVoiceColors.Surface,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Confusiones recurrentes en tu perfil", style = MaterialTheme.typography.titleSmall, color = ChessVoiceColors.AccentGold)
+                        for (c in recurringConfusions.take(5)) {
+                            Text(
+                                text = "• «${c.heardToken}» → «${c.intendedToken}» (${c.category}, ×${c.count})",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ChessVoiceColors.TextSecondary
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Historial de muestras capturadas en esta sesión
             if (calibrationState.results.isNotEmpty()) {
                 Surface(
                     color = ChessVoiceColors.Surface,
@@ -245,14 +340,16 @@ fun VoiceCalibrationScreen(
                         Text("Resultados reales de esta sesión", style = MaterialTheme.typography.titleSmall, color = ChessVoiceColors.TextPrimary)
                         for (r in calibrationState.results) {
                             val badge = when {
-                                r.matchedFirstTry -> "OK"
-                                r.savedToLearner -> "APRENDIDO"
-                                else -> "REVISAR"
+                                r.matchedFirstTry -> "EXACTA"
+                                r.savedToLearner -> "GUARDADA"
+                                r.neededConfirmation -> "CONFIRMAR"
+                                else -> "FALLÓ"
                             }
                             val badgeColor = when {
                                 r.matchedFirstTry -> ChessVoiceColors.AccentEmerald
                                 r.savedToLearner -> ChessVoiceColors.AccentBlue
-                                else -> ChessVoiceColors.AccentGold
+                                r.neededConfirmation -> ChessVoiceColors.AccentGold
+                                else -> ChessVoiceColors.ErrorCoral
                             }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -286,6 +383,14 @@ private fun IsolatedAcousticDiagnosticsCard(
     audioDiagnosticsFlow: StateFlow<AudioPipelineDiagnostics>
 ) {
     val diag by audioDiagnosticsFlow.collectAsState()
+    val recommendation = when {
+        diag.clippingFrames > 2 -> "Recorte detectado: aleja el celular unos 15–20 cm y habla sin gritar."
+        diag.noiseFloorDb > -40f -> "Ruido ambiente alto (${diag.noiseFloorDb.roundToInt()} dB): acércate al micrófono o busca un entorno más silencioso."
+        diag.droppedReads > 0 -> "Se perdieron ${diag.droppedReads} lecturas de audio: cierra aplicaciones pesadas en segundo plano."
+        diag.audioStartLatencyMs > 300L -> "Arranque de micrófono lento (${diag.audioStartLatencyMs} ms): espera el indicador VERDE antes de hablar."
+        else -> "Captura estable y limpia. Habla de forma natural (p. ej. «Caballo efe tres»)."
+    }
+
     Surface(
         color = ChessVoiceColors.Surface,
         shape = RoundedCornerShape(12.dp),
@@ -306,19 +411,16 @@ private fun IsolatedAcousticDiagnosticsCard(
                 color = ChessVoiceColors.TextPrimary
             )
             Text(
-                text = "Arranque mic: ${diag.audioStartLatencyMs} ms · Decodificación: ${diag.lastDecodeLatencyMs} ms · Pérdidas: ${diag.droppedReads}",
+                text = "Arranque mic: ${diag.audioStartLatencyMs} ms · Decodificación: ${diag.lastDecodeLatencyMs} ms · Pérdidas: ${diag.droppedReads} · Clip: ${diag.clippingFrames}",
                 style = MaterialTheme.typography.labelSmall,
                 fontFamily = FontFamily.Monospace,
                 color = ChessVoiceColors.TextSecondary
             )
             Text(
-                text = "Efectos: AEC=${yn(diag.aecActive)} · NS=${yn(diag.nsActive)} · AGC=${yn(diag.agcActive)}",
+                text = "Consejo: $recommendation",
                 style = MaterialTheme.typography.labelSmall,
-                fontFamily = FontFamily.Monospace,
-                color = ChessVoiceColors.TextSecondary
+                color = ChessVoiceColors.AccentEmerald
             )
         }
     }
 }
-
-private fun yn(flag: Boolean): String = if (flag) "SÍ" else "no"

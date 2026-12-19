@@ -291,11 +291,30 @@ class AndroidVoiceBridge(
         }
     }
 
-    fun updateConfirmationOnlyContext(active: Boolean, willSpeakImmediately: Boolean = false) {
+    /**
+     * Notifica al coordinador Half-Duplex que se acaba de reproducir un efecto sonoro breve del tablero
+     * para descartar frames del micrófono durante ese lapso sin reiniciar Vosk ni AudioRecord.
+     */
+    fun notifyBoardSoundPlayed(durationMs: Long) {
+        coordinator.onSoundEffectPlayed(durationMs)
+    }
+
+    /** Reinicia el filtro anti-duplicados entre turnos (útil tras confirmar o ejecutar una jugada). */
+    fun clearDuplicateGuard() {
+        lastFinalText = ""
+        lastFinalTimestampMs = 0L
+    }
+
+    fun updateConfirmationOnlyContext(
+        active: Boolean,
+        willSpeakImmediately: Boolean = false,
+        allowMoveCorrection: Boolean = false
+    ) {
         if (!active) return
         currentUserTurnActive = true
-        val changed = !useConfirmationOnlyGrammar
-        useConfirmationOnlyGrammar = true
+        val desiredConfirmOnly = !allowMoveCorrection
+        val changed = useConfirmationOnlyGrammar != desiredConfirmOnly
+        useConfirmationOnlyGrammar = desiredConfirmOnly
         coordinator.updateTurnState(true)
         if (willSpeakImmediately) {
             _state.value = _state.value.copy(pipelineState = VoicePipelineState.IDLE)
@@ -662,6 +681,7 @@ class AndroidVoiceBridge(
                 recognizer = recognizer,
                 profile = audioProfile,
                 emitDiagnostics = wantDiagnostics,
+                isSoundEffectGuardActive = { coordinator.isSoundEffectGuardActive() },
                 onAudioReady = { startLatencyMs ->
                     mainHandler.post {
                         if (!isDestroyed && gen == listenGeneration.get()) {

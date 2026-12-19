@@ -270,7 +270,7 @@ fun BlindfoldGameScreen(
                             ) {
                                 Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Cancelar (No)", fontSize = 12.sp)
+                                Text("Corregir (No)", fontSize = 12.sp)
                             }
                         }
                     }

@@ -192,12 +192,12 @@ class VoiceBenchmarkCorpusTest {
         val board1 = ChessBoard.initial()
         val nf3 = board1.legalMoves().first { it.toUci() == "g1f3" }
         val userConfirm = ChessMoveSpeechFormatter.formatUserMoveConfirmation(board1, nf3, GameStatus.Ongoing(false))
-        assertEquals("Has jugado caballo a efe tres.", userConfirm)
+        assertEquals("Caballo efe tres.", userConfirm)
 
         val board2 = ChessBoard.fromFen("rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 1 1").getOrThrow()
         val nc6 = board2.legalMoves().first { it.toUci() == "b8c6" }
         val rivalReply = ChessMoveSpeechFormatter.formatOpponentReplyAnnouncement(board2, nc6, GameStatus.Ongoing(false))
-        assertEquals("Mi respuesta es caballo a ce seis.", rivalReply)
+        assertEquals("Caballo ce seis.", rivalReply)
 
         // Half-duplex con dos locuciones encadenadas (QUEUE_ADD) + detección de eco acústico
         var now = 10_000L
@@ -223,8 +223,8 @@ class VoiceBenchmarkCorpusTest {
         now = 12_500L
         coord.onEchoGuardTimerElapsed()
         assertTrue(coord.shouldAcceptAsrHypothesis())
-        assertTrue(coord.isAcousticSelfEcho("mi respuesta es caballo a ce seis"))
-        assertFalse(coord.isAcousticSelfEcho("peón a de cuatro"))
+        assertTrue(coord.isAcousticSelfEcho("caballo ce seis"))
+        assertFalse(coord.isAcousticSelfEcho("peón de cuatro"))
         assertEquals(1, coord.selfEchoBlockedCount)
     }
 

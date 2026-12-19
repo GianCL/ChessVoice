@@ -94,7 +94,7 @@ class CoreVoiceTest {
     fun `speech formatter produces natural spanish announcements`() {
         val board = ChessBoard.initial()
         val e4 = board.legalMoves().first { it.toUci() == "e2e4" }
-        assertEquals("Peón a e cuatro", ChessMoveSpeechFormatter.formatSpokenMove(board, e4, GameStatus.Ongoing(false)))
+        assertEquals("Peón e cuatro", ChessMoveSpeechFormatter.formatSpokenMove(board, e4, GameStatus.Ongoing(false)))
 
         val mateBoard = ChessBoard.fromFen("6k1/5ppp/8/8/8/8/5Q2/4K2R w - - 0 1").getOrThrow()
         val qf7 = mateBoard.legalMoves().first { it.toUci() == "f2f7" }
@@ -112,7 +112,7 @@ class CoreVoiceTest {
             statusAfter = GameStatus.Ongoing(false),
             verboseFullAnnouncement = true
         )
-        assertEquals("Peón blanco de e dos a e cuatro", fullVerbose)
+        assertEquals("Peón blanco de e dos e cuatro", fullVerbose)
 
         // Promotion with "promocionar a dama" and illegal moves rejected
         val promoBoard2 = ChessBoard.fromFen("7k/4P3/8/8/8/8/8/4K3 w - - 0 1").getOrThrow()

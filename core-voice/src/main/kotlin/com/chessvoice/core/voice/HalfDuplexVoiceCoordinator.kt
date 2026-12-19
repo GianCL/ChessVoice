@@ -22,6 +22,7 @@ class HalfDuplexVoiceCoordinator(
         private set
 
     private var cooldownUntilMs: Long = 0L
+    private var soundEffectMuteUntilMs: Long = 0L
     private var isUserTurnActive: Boolean = false
     private var activeTtsUtterances: Int = 0
     private var lastSpokenNormalizedTokens: Set<String> = emptySet()
@@ -94,10 +95,25 @@ class HalfDuplexVoiceCoordinator(
         }
     }
 
+    /**
+     * Ventana breve y adaptativa de silencio sobre el micrófono al reproducir un efecto de sonido
+     * del tablero (SoundPool), sin reiniciar Vosk ni provocar pausas largas (AUT-12D Sección 12).
+     */
+    fun onSoundEffectPlayed(effectDurationMs: Long = 140L) {
+        val guardMs = (effectDurationMs + 70L).coerceIn(120L, 280L)
+        val until = nowMsProvider() + guardMs
+        if (until > soundEffectMuteUntilMs) {
+            soundEffectMuteUntilMs = until
+        }
+    }
+
+    fun isSoundEffectGuardActive(): Boolean = nowMsProvider() < soundEffectMuteUntilMs
+
     fun shouldAcceptAsrHypothesis(): Boolean {
         val now = nowMsProvider()
         if (state == VoicePipelineState.SPEAKING_TTS || activeTtsUtterances > 0) return false
         if (now < cooldownUntilMs) return false
+        if (now < soundEffectMuteUntilMs) return false
         if (state == VoicePipelineState.ECHO_GUARD_COOLDOWN) {
             refreshListeningState()
         }

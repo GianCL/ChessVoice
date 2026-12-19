@@ -1,5 +1,6 @@
 package com.chessvoice.core.data
 
+import com.chessvoice.core.voice.VoiceConfirmationMode
 import com.chessvoice.core.voice.VoiceInputMode
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -54,6 +55,10 @@ data class AppPreferences(
     val showCoordinates: Boolean = true,
     val showLegalMoveHints: Boolean = true,
     val defaultVoiceInputMode: VoiceInputMode = VoiceInputMode.MANUAL_PUSH_TO_TALK,
+    /**
+     * AUT-CHESSVOICE-12D Sección 5: modo de confirmación hablada de Reina (ALWAYS_CONFIRM por defecto).
+     */
+    val voiceConfirmationMode: VoiceConfirmationMode = VoiceConfirmationMode.ALWAYS_CONFIRM,
     val ttsEnabled: Boolean = true,
     /**
      * AUT-CHESSVOICE-12B Sección 4: en modalidad Tablero Digital, el anuncio hablado
@@ -61,6 +66,13 @@ data class AppPreferences(
      * Tablero físico y Partida a ciegas mantienen anuncios hablados activos por defecto.
      */
     val digitalBoardVoiceAnnouncements: Boolean = false,
+    /**
+     * AUT-CHESSVOICE-12D Sección 11: configuración independiente de sonidos del tablero,
+     * volumen de efectos y vibración háptica.
+     */
+    val boardSoundsEnabled: Boolean = true,
+    val soundEffectsVolume: Float = 0.85f,
+    val hapticFeedbackEnabled: Boolean = true,
     val ttsSpeechRate: Float = 1.0f,
     val ttsPitch: Float = 1.0f,
     val ttsVoiceName: String? = null,

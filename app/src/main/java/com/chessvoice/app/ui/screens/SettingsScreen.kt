@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.LightMode
@@ -68,6 +69,9 @@ import com.chessvoice.core.data.AppThemeMode
 import com.chessvoice.core.data.BoardThemeId
 import com.chessvoice.core.data.PerformanceMode
 import com.chessvoice.core.data.PieceSetId
+import com.chessvoice.core.voice.LearnedPronunciationEntry
+import com.chessvoice.core.voice.RecurringConfusionSummary
+import com.chessvoice.core.voice.VoiceConfirmationMode
 import com.chessvoice.core.voice.VoiceInputMode
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -82,7 +86,11 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onUpdatePreferences: ((AppPreferences) -> AppPreferences) -> Unit,
     onTestVoice: () -> Unit,
+    onTestBoardSound: () -> Unit = {},
     learnedPronunciationsCount: Int = 0,
+    learnedEntries: List<LearnedPronunciationEntry> = emptyList(),
+    recurringConfusions: List<RecurringConfusionSummary> = emptyList(),
+    onDeleteLearnedPronunciation: (String) -> Unit = {},
     onClearLearnedPronunciations: () -> Unit = {},
     onOpenVoiceCalibration: () -> Unit = {},
     onCheckUpdates: () -> Unit,
@@ -326,6 +334,35 @@ fun SettingsScreen(
                     }
                 )
 
+                // === MODOS DE CONFIRMACIÓN HABLADA DE REINA (AUT-12D Sección 5) ===
+                Text("Confirmación de jugadas por voz (Reina)", style = MaterialTheme.typography.labelMedium)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    for (mode in VoiceConfirmationMode.entries) {
+                        FilterChip(
+                            selected = preferences.voiceConfirmationMode == mode,
+                            onClick = { onUpdatePreferences { it.copy(voiceConfirmationMode = mode) } },
+                            label = { Text(mode.displayName, fontSize = 11.sp) }
+                        )
+                    }
+                }
+                Text(
+                    text = when (preferences.voiceConfirmationMode) {
+                        VoiceConfirmationMode.ALWAYS_CONFIRM ->
+                            "Reina pregunta antes de ejecutar cada jugada por voz (p. ej. «¿Caballo efe tres?»). Recomendado para máxima seguridad."
+                        VoiceConfirmationMode.SMART_CONFIRM ->
+                            "Pregunta cuando hay incertidumbre fonética o ambigüedad; ejecuta directo si la certeza es alta."
+                        VoiceConfirmationMode.DIRECT_MODE ->
+                            "Ejecuta jugadas legales e inequívocas de alta confianza; ante cualquier duda sigue pidiendo confirmación."
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChessVoiceColors.TextSecondary
+                )
+
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Velocidad de pronunciación", style = MaterialTheme.typography.labelMedium)
                     Text(String.format(Locale.US, "%.2fx", preferences.ttsSpeechRate), fontFamily = FontFamily.Monospace, color = ChessVoiceColors.AccentEmerald)
@@ -383,19 +420,19 @@ fun SettingsScreen(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentBlue)
                 ) {
-                    Text("Calibrar y diagnosticar mi voz (10 frases)", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text("Calibración inteligente y verificación de voz", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 }
 
-                // Aprendizaje local privado de pronunciación (100 % offline)
+                // Perfil local privado de preferencias de voz (editable, eliminable, 100 % offline)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Aprendizaje local de tu voz", style = MaterialTheme.typography.labelMedium, color = ChessVoiceColors.TextPrimary)
+                        Text("Perfil local de preferencias de voz", style = MaterialTheme.typography.labelMedium, color = ChessVoiceColors.TextPrimary)
                         Text(
-                            text = "$learnedPronunciationsCount correcciones privadas guardadas en este dispositivo.",
+                            text = "$learnedPronunciationsCount preferencias confirmadas · Ajusta prioridades N-best localmente (sin grabaciones ni reentrenamiento neuronal).",
                             style = MaterialTheme.typography.labelSmall,
                             color = ChessVoiceColors.TextSecondary
                         )
@@ -405,9 +442,100 @@ fun SettingsScreen(
                             onClick = onClearLearnedPronunciations,
                             shape = RoundedCornerShape(8.dp)
                         ) {
-                            Text("Limpiar", fontSize = 11.sp)
+                            Text("Reiniciar", fontSize = 11.sp)
                         }
                     }
+                }
+
+                if (recurringConfusions.isNotEmpty()) {
+                    Text("Confusiones recurrentes detectadas:", style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.AccentGold)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        for (c in recurringConfusions.take(5)) {
+                            Surface(
+                                color = ChessVoiceColors.SurfaceElevated,
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    text = "«${c.heardToken}» → «${c.intendedToken}» (×${c.count})",
+                                    fontSize = 10.sp,
+                                    color = ChessVoiceColors.TextPrimary,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (learnedEntries.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        for (entry in learnedEntries.take(8)) {
+                            Surface(
+                                color = ChessVoiceColors.SurfaceElevated,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "«${entry.heardNormalized}» → «${entry.canonicalPhrase}» (${entry.confusionCategory} · ×${entry.confirmations})",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = ChessVoiceColors.TextPrimary,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    IconButton(
+                                        onClick = { onDeleteLearnedPronunciation(entry.heardNormalized) },
+                                        modifier = Modifier.size(28.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Close,
+                                            contentDescription = "Eliminar preferencia",
+                                            tint = ChessVoiceColors.TextSecondary,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // === 2B. SONIDOS DEL TABLERO Y VIBRACIÓN (INDEPENDIENTE DE LA VOZ) ===
+            SettingsSectionCard(title = "Sonidos del tablero y vibración") {
+                SettingSwitchRow(
+                    title = "Sonidos de piezas y eventos del tablero",
+                    checked = preferences.boardSoundsEnabled,
+                    onCheckedChange = { on -> onUpdatePreferences { it.copy(boardSoundsEnabled = on) } }
+                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Volumen de efectos del tablero", style = MaterialTheme.typography.labelMedium)
+                    Text("${(preferences.soundEffectsVolume * 100).roundToInt()} %", fontFamily = FontFamily.Monospace, color = ChessVoiceColors.AccentEmerald)
+                }
+                Slider(
+                    value = preferences.soundEffectsVolume,
+                    onValueChange = { v -> onUpdatePreferences { it.copy(soundEffectsVolume = v) } },
+                    valueRange = 0f..1f,
+                    enabled = preferences.boardSoundsEnabled
+                )
+                SettingSwitchRow(
+                    title = "Vibración suave al jugar o capturar",
+                    checked = preferences.hapticFeedbackEnabled,
+                    onCheckedChange = { on -> onUpdatePreferences { it.copy(hapticFeedbackEnabled = on) } }
+                )
+                OutlinedButton(
+                    onClick = onTestBoardSound,
+                    modifier = Modifier.fillMaxWidth().height(42.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    enabled = preferences.boardSoundsEnabled
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = ChessVoiceColors.AccentEmerald, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Probar sonido de jugada", fontSize = 12.sp)
                 }
             }
 

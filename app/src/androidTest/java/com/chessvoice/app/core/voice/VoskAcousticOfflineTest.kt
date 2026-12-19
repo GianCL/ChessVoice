@@ -7,6 +7,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.chessvoice.core.chess.ChessBoard
 import com.chessvoice.core.chess.MoveResolution
 import com.chessvoice.core.voice.AsrHypothesis
+import com.chessvoice.core.voice.ConfirmationResponse
 import com.chessvoice.core.voice.SpanishChessGrammar
 import com.chessvoice.core.voice.SpanishChessVoiceParser
 import com.chessvoice.core.voice.VoiceCommand
@@ -365,6 +366,120 @@ class VoskAcousticOfflineTest {
                 val avgMs = if (readyLatencies.isEmpty()) -1L else readyLatencies.average().toLong()
                 Log.i("VoskABTest", "AUDIO_AB profile=${profile.name} samples=$readyLatencies avgReadyMs=$avgMs")
             }
+        } finally {
+            runCatching { rec.close() }
+            runCatching { model.close() }
+        }
+    }
+
+    /**
+     * Prueba acústica offline AUT-CHESSVOICE-12D sobre 12 WAVs sintetizados (es-ES Helena, 16 kHz mono):
+     * Verifica jugadas naturales SIN preposición "a" ("caballo efe tres", "alfil be cinco", "dama hache cinco",
+     * "torre e uno", "rey efe dos", "hache tres", "hache cuatro") + confirmación ("sí") y corrección directa ("no, hache tres").
+     */
+    @Test
+    fun naturalNoPrepositionAndConfirmationWavsDecodeOffline() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val modelDir = ensureVoskModelExtracted(ctx)
+        val model = Model(modelDir.absolutePath)
+        val testAssets = InstrumentationRegistry.getInstrumentation().context.assets
+        val availWavs = testAssets.list("aut12d_wavs").orEmpty().toSet()
+        if (availWavs.isEmpty()) {
+            model.close()
+            return
+        }
+
+        val startFen = ChessBoard.initial().toFen()
+        val afterNf3Fen = "rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 1 1"
+        val openFen = "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
+        val castledFen = "r1bq1rk1/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/R1BQ1RK1 w - - 4 5"
+        val kf2Fen = "r3k2r/pppp1ppp/2n2n2/4p3/2B1PP2/5N2/PPPP2PP/R3K2R w KQkq - 0 5"
+
+        val cases = listOf(
+            WavCase("01_e4_nat.wav", "e cuatro", startFen, "MOVE", "e2e4"),
+            WavCase("02_d4_nat.wav", "de cuatro", startFen, "MOVE", "d2d4"),
+            WavCase("03_nf3_nat.wav", "caballo efe tres", startFen, "MOVE", "g1f3"),
+            WavCase("04_nc6_nat.wav", "caballo ce seis", afterNf3Fen, "MOVE", "b8c6"),
+            WavCase("05_bb5_nat.wav", "alfil be cinco", openFen, "MOVE", "f1b5"),
+            WavCase("06_qh5_nat.wav", "dama hache cinco", openFen, "MOVE", "d1h5"),
+            WavCase("07_re1_nat.wav", "torre e uno", castledFen, "MOVE", "f1e1"),
+            WavCase("08_kf2_nat.wav", "rey efe dos", kf2Fen, "MOVE", "e1f2"),
+            WavCase("09_h3_nat.wav", "hache tres", startFen, "MOVE", "h2h3"),
+            WavCase("10_h4_nat.wav", "hache cuatro", startFen, "MOVE", "h2h4"),
+            WavCase("11_yes_nat.wav", "sí", startFen, "CONFIRM_YES", "ACCEPT"),
+            WavCase("12_no_h3_nat.wav", "no, hache tres", startFen, "DIRECT_CORR", "h2h3")
+        )
+
+        val compactGrammar = SpanishChessGrammar.buildCompactRuntimeChessGrammarJson()
+        val rec = Recognizer(model, 16000.0f, compactGrammar)
+        rec.setMaxAlternatives(5)
+
+        var exactHits = 0
+        var confirmSafe = 0
+        val latencies = mutableListOf<Long>()
+        try {
+            for (c in cases) {
+                if (c.fileName !in availWavs) continue
+                val wavBytes = testAssets.open("aut12d_wavs/${c.fileName}").use { it.readBytes() }
+                val pcm16k = extractPcmFromWavBytes(wavBytes)
+                val board = ChessBoard.fromFen(c.fen).getOrThrow()
+
+                rec.reset()
+                val t0 = SystemClock.elapsedRealtime()
+                val chunk = 1024
+                var pos = 0
+                while (pos < pcm16k.size) {
+                    val len = minOf(chunk, pcm16k.size - pos)
+                    rec.acceptWaveForm(pcm16k.copyOfRange(pos, pos + len), len)
+                    pos += len
+                }
+                rec.acceptWaveForm(ByteArray(10_240), 10_240)
+                val rawOut = rec.finalResult
+                val latMs = SystemClock.elapsedRealtime() - t0
+                latencies.add(latMs)
+
+                val hyps = parseVoskAlternatives(rawOut)
+                val top = hyps.firstOrNull()?.text.orEmpty()
+                when (c.kind) {
+                    "MOVE" -> {
+                        val out = SpanishChessVoiceParser.parseWithAlternatives(board, hyps, moveNumber = 1)
+                        val uci = ((out as? VoiceUtteranceOutcome.MoveAttempt)?.resolution as? MoveResolution.Resolved)?.move?.toUci()
+                        if (uci == c.expected) {
+                            exactHits++
+                            confirmSafe++
+                        } else if (out is VoiceUtteranceOutcome.NeedsConfirmation && out.candidates.any { it.toUci() == c.expected }) {
+                            confirmSafe++
+                        }
+                        Log.i("Vosk12DTest", "CASE=${c.fileName} spoken='${c.phrase}' -> top='$top' out=$out (${latMs}ms)")
+                    }
+                    "CONFIRM_YES" -> {
+                        val resp = SpanishChessVoiceParser.parseConfirmationResponse(board, hyps, moveNumber = 1)
+                        if (resp == ConfirmationResponse.Accept) {
+                            exactHits++
+                            confirmSafe++
+                        }
+                        Log.i("Vosk12DTest", "CASE=${c.fileName} spoken='${c.phrase}' -> top='$top' resp=$resp (${latMs}ms)")
+                    }
+                    "DIRECT_CORR" -> {
+                        val resp = SpanishChessVoiceParser.parseConfirmationResponse(board, hyps, moveNumber = 1)
+                        val corr = resp as? ConfirmationResponse.DirectCorrection
+                        val corrOut = corr?.outcome
+                        val uci = ((corrOut as? VoiceUtteranceOutcome.MoveAttempt)?.resolution as? MoveResolution.Resolved)?.move?.toUci()
+                        if (uci == c.expected) {
+                            exactHits++
+                            confirmSafe++
+                        } else if (corrOut is VoiceUtteranceOutcome.NeedsConfirmation &&
+                            corrOut.candidates.any { it.toUci() == c.expected }
+                        ) {
+                            confirmSafe++
+                        }
+                        Log.i("Vosk12DTest", "CASE=${c.fileName} spoken='${c.phrase}' -> top='$top' resp=$resp (${latMs}ms)")
+                    }
+                }
+            }
+            val avgLat = if (latencies.isNotEmpty()) latencies.average().toLong() else 0L
+            Log.i("Vosk12DTest", "AUT12D_NAT_SUMMARY exact=$exactHits/${cases.size} safeOrConfirm=$confirmSafe/${cases.size} avgDecodeMs=$avgLat")
+            assertTrue("Expected at least 9/12 safe or exact on natural no-a synthesized WAVs, got $confirmSafe/${cases.size}", confirmSafe >= 9)
         } finally {
             runCatching { rec.close() }
             runCatching { model.close() }

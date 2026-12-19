@@ -248,7 +248,7 @@ fun PhysicalBoardScreen(
                                 shape = RoundedCornerShape(8.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("Cancelar (No)", fontSize = 12.sp)
+                                Text("Corregir (No)", fontSize = 12.sp)
                             }
                         }
                     }

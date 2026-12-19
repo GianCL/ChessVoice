@@ -15,6 +15,7 @@ import kotlin.math.abs
 enum class VoiceCommand {
     NEW_GAME,
     UNDO_MOVE,
+    REDO_MOVE,
     CORRECT_MOVE,
     REPEAT_LAST_MOVE,
     PAUSE_GAME,
@@ -27,6 +28,24 @@ enum class VoiceCommand {
     CONFIRM_NO,
     HINT,
     SHOW_BOARD_STATUS
+}
+
+/**
+ * Respuesta especializada durante el estado de confirmación hablada de Reina (AUT-CHESSVOICE-12D).
+ * Distingue aceptación, rechazo simple, cancelación, repetición de pregunta y corrección directa
+ * en una sola frase (p. ej. "No, hache tres").
+ */
+sealed interface ConfirmationResponse {
+    data object Accept : ConfirmationResponse
+    data object RejectOnly : ConfirmationResponse
+    data object Cancel : ConfirmationResponse
+    data object RepeatQuestion : ConfirmationResponse
+    data class SelectCandidateIndex(val index: Int) : ConfirmationResponse
+    data class DirectCorrection(
+        val correctedText: String,
+        val outcome: VoiceUtteranceOutcome
+    ) : ConfirmationResponse
+    data object Unrecognized : ConfirmationResponse
 }
 
 sealed interface VoiceUtteranceOutcome {
@@ -92,29 +111,43 @@ object SpanishChessGrammar {
         phrases.addAll(
             listOf(
                 "peón", "caballo", "alfil", "torre", "dama", "reina", "rey",
-                "a", "de", "en", "por", "captura", "come", "toma", "mueve", "mover", "el", "la",
+                "a", "en", "por", "captura", "come", "toma", "mueve", "mover", "el", "la",
                 "corona", "coronar", "coronación", "promociona", "promocionar",
                 "enroque corto", "enroque largo", "enrocar corto", "enrocar largo",
                 "enroque pequeño", "enroque grande", "al paso", "captura al paso",
-                "hache", "ache", "a che", "ce", "se", "ese", "be", "ve", "be larga", "ve corta",
-                "de", "e", "efe", "ge", "je", "jota",
-                "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho",
+                // Frases naturales frecuentes SIN preposición "a" (AUT-CHESSVOICE-12D Sección 2)
+                "peón e cuatro", "peón de cuatro", "peón de cinco", "peón e cinco",
+                "peón hache tres", "peón hache cuatro", "peón ce tres", "peón ce cuatro",
+                "peón efe cuatro", "peón be tres", "peón ge tres", "peón a cuatro",
+                "peón a e cuatro", "peón a de cuatro", "peón a ce cuatro", "peón a hache tres",
+                "caballo efe tres", "caballo a efe tres", "caballo ce seis", "caballo ce tres", "caballo efe seis",
+                "caballo de dos", "caballo de siete", "caballo e dos", "caballo e siete",
+                "alfil be cinco", "alfil ce cuatro", "alfil e dos", "alfil e siete",
+                "alfil efe cuatro", "alfil ge cinco", "alfil por ce cuatro", "alfil captura en ce cuatro", "alfil por efe siete",
+                "dama hache cinco", "dama e dos", "dama de dos", "dama efe tres", "dama por de cinco",
+                "torre e uno", "torre de uno", "torre e ocho", "torre ce uno", "torre efe uno",
+                "rey efe dos", "rey ge uno", "rey e dos", "rey efe uno", "rey hache uno",
+                // Correcciones directas frecuentes en confirmación ("No, hache tres")
+                "no hache tres", "no ce tres", "no hache cuatro", "no ce cuatro",
+                "no e cuatro", "no de cuatro", "no caballo efe tres", "no caballo ce seis",
+                "no alfil be cinco", "no dama hache cinco", "quise decir",
                 // Comandos naturales completos
                 "nueva partida", "empezar nueva partida", "reiniciar partida",
                 "retrocede", "retrocede la jugada", "retroceder", "retroceder jugada",
                 "deshacer", "deshacer jugada", "deshacer la jugada",
+                "adelanta", "adelantar", "adelanta la jugada", "rehacer", "rehacer jugada", "siguiente jugada",
                 "corrige", "corregir", "corregir jugada", "me equivoqué",
                 "repite", "repetir", "repetir jugada", "repite la jugada",
                 "repite la última jugada", "repite tu jugada", "última jugada",
                 "pausa", "pausar", "pausar partida",
                 "continúa", "continuar", "reanuda", "reanudar", "sigue",
                 "de quién es el turno", "a quién le toca", "quién juega", "turno",
-                "en qué jugada estamos", "qué jugada es", "número de jugada",
+                "en qué jugada estamos", "qué jugada estamos", "qué jugada es", "número de jugada",
                 "cuánto tiempo me queda", "cuánto tiempo queda", "tiempo",
                 "abandonar", "abandonar partida", "me rindo",
                 "pista", "dame una pista", "estado", "tablero",
-                // Confirmaciones explícitas
-                "sí", "si", "confirmo", "confirmar", "correcto", "afirmativo",
+                // Confirmaciones explícitas de Reina
+                "sí", "si", "confirmo", "confirmar", "correcto", "afirmativo", "exacto", "así es",
                 "no", "cancelar", "cancela", "negativo", "la primera", "la segunda"
             )
         )
@@ -127,10 +160,9 @@ object SpanishChessGrammar {
                 }
             }
         }
-        // Sondas explícitas para confusiones fonéticas críticas ("hache" vs "a ce", "ese", "jota")
+        // Sondas explícitas para confusiones fonéticas críticas ("a ce" sin fusionar, "ese", "jota")
         for (rankWord in RANK_WORDS) {
             phrases.add("a ce $rankWord")
-            phrases.add("ace $rankWord")
             phrases.add("ese $rankWord")
             phrases.add("jota $rankWord")
         }
@@ -148,8 +180,9 @@ object SpanishChessGrammar {
      */
     fun buildConfirmationGrammarJson(): String {
         val phrases = listOf(
-            "sí", "si", "confirmo", "confirmar", "correcto", "afirmativo", "claro", "la primera", "la segunda",
-            "no", "cancelar", "cancela", "negativo", "anular", "corrige", "repetir", "[unk]"
+            "sí", "si", "confirmo", "confirmar", "correcto", "afirmativo", "claro", "exacto", "así es",
+            "la primera", "la segunda",
+            "no", "cancelar", "cancela", "negativo", "anular", "corrige", "corregir", "repite", "repetir", "[unk]"
         )
         return phrases.joinToString(prefix = "[", postfix = "]") { "\"$it\"" }
     }
@@ -271,7 +304,7 @@ object SpanishChessGrammar {
             phrases.add("captura al paso")
         }
 
-        // Comandos de control completos (AUT-CHESSVOICE-12)
+        // Comandos de control completos (AUT-CHESSVOICE-12 / AUT-12D)
         phrases.addAll(
             listOf(
                 "nueva partida",
@@ -282,6 +315,12 @@ object SpanishChessGrammar {
                 "deshacer",
                 "deshacer jugada",
                 "deshacer la jugada",
+                "adelanta",
+                "adelantar",
+                "adelanta la jugada",
+                "rehacer",
+                "rehacer jugada",
+                "siguiente jugada",
                 "corrige",
                 "corregir",
                 "corregir jugada",
@@ -306,6 +345,7 @@ object SpanishChessGrammar {
                 "quién juega",
                 "turno",
                 "en qué jugada estamos",
+                "qué jugada estamos",
                 "qué jugada es",
                 "número de jugada",
                 "cuánto tiempo me queda",
@@ -323,11 +363,11 @@ object SpanishChessGrammar {
 
         if (includeConfirmationPhrases) {
             phrases.addAll(
-                listOf("sí", "si", "confirmo", "confirmar", "correcto", "no", "cancelar", "cancela", "la primera", "la segunda")
+                listOf("sí", "si", "confirmo", "confirmar", "correcto", "exacto", "no", "cancelar", "cancela", "la primera", "la segunda")
             )
         }
 
-        // AUT-CHESSVOICE-12B: Vocabulario completo de las 64 casillas + variantes fonéticas LatAm
+        // AUT-CHESSVOICE-12B/12D: Vocabulario completo de las 64 casillas + variantes fonéticas LatAm
         // y sondas de confusión ("a ce uno..ocho", "ese uno..ocho", "jota uno..ocho") + piezas.
         // Evita que Vosk fuerce una jugada ilegal o "hache tres" hacia otra jugada legal distinta!
         phrases.addAll(
@@ -351,7 +391,6 @@ object SpanishChessGrammar {
         // Sondas explícitas para detectar "a ce <fila>" sin confundirlo silenciosamente con "c<fila>"
         for (rankWord in RANK_WORDS) {
             phrases.add("a ce $rankWord")
-            phrases.add("ace $rankWord")
             phrases.add("ese $rankWord")
             phrases.add("jota $rankWord")
         }
@@ -379,29 +418,85 @@ object SpanishChessGrammar {
 }
 
 /**
- * Muestras cortas y voluntarias para personalizar y diagnosticar el reconocimiento de voz
- * en el celular físico del usuario (AUT-CHESSVOICE-12B Sección 3 y 6).
+ * Muestras cortas y voluntarias para calibración inteligente y verificación separada (AUT-CHESSVOICE-12D Sección 8).
+ * - `quickItems` (10): calibración rápida natural sin "a" obligatorio (alias `items`).
+ * - `advancedItems` (24): cobertura de columnas a–h, filas 1–8, todas las piezas, capturas, enroques, sí/no y comandos.
+ * - `heldOutVerificationItems` (10): frases de verificación estrictamente separadas que NUNCA escriben en el perfil aprendido.
  */
 data class VoiceCalibrationItem(
     val id: String,
     val promptPhrase: String,
     val canonicalTarget: String,
     val focusArea: String,
-    val expectedUciOrCommand: String
+    val expectedUciOrCommand: String,
+    val testFen: String = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 )
 
 object VoiceCalibrationPrompts {
-    val items: List<VoiceCalibrationItem> = listOf(
-        VoiceCalibrationItem("cal_h3", "Hache tres", "peón a hache tres", "Confusión hache vs ce", "h2h3"),
-        VoiceCalibrationItem("cal_c3", "Ce tres", "peón a ce tres", "Confusión ce vs hache/ese", "c2c3"),
-        VoiceCalibrationItem("cal_f3", "Caballo a efe tres", "caballo a efe tres", "Pieza + columna efe", "g1f3"),
-        VoiceCalibrationItem("cal_d4", "Peón a de cuatro", "peón a de cuatro", "Columna de vs efe/e", "d2d4"),
-        VoiceCalibrationItem("cal_e4", "E cuatro", "peón a e cuatro", "Casilla directa corta", "e2e4"),
-        VoiceCalibrationItem("cal_b3", "Be tres", "peón a be tres", "Pronunciación be / ve", "b2b3"),
-        VoiceCalibrationItem("cal_g3", "Ge tres", "peón a ge tres", "Confusión ge vs jota", "g2g3"),
-        VoiceCalibrationItem("cal_a4", "A cuatro", "peón a a cuatro", "Vocal inicial a", "a2a4"),
-        VoiceCalibrationItem("cal_undo", "Retrocede la jugada", "retrocede la jugada", "Comando de retroceso", "UNDO_MOVE"),
-        VoiceCalibrationItem("cal_repeat", "Repite la última jugada", "repite la última jugada", "Comando de repetición", "REPEAT_LAST_MOVE")
+    private const val INITIAL_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+    private const val MIDGAME_FEN = "r3k2r/ppp2ppp/2n1bn2/1B1pp3/4P3/2N2N2/PPP2PPP/R1BQK2R w KQkq - 0 7"
+    private const val QUEEN_KING_FEN = "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
+    private const val QUEEN_ROOK_FEN = "r3k2r/pppp1ppp/2n2n2/4p3/2B1PP2/5N2/PPPP2PP/R3K2R w KQkq - 0 5"
+    private const val CASTLED_ROOK_FEN = "r1bq1rk1/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/R1BQ1RK1 w - - 4 5"
+
+    val quickItems: List<VoiceCalibrationItem> = listOf(
+        VoiceCalibrationItem("cal_h3", "Hache tres", "hache tres", "Confusión hache vs ce", "h2h3", INITIAL_FEN),
+        VoiceCalibrationItem("cal_c3", "Ce tres", "ce tres", "Confusión ce vs hache/ese", "c2c3", INITIAL_FEN),
+        VoiceCalibrationItem("cal_f3", "Caballo efe tres", "caballo efe tres", "Pieza + columna efe (sin 'a')", "g1f3", INITIAL_FEN),
+        VoiceCalibrationItem("cal_d4", "De cuatro", "de cuatro", "Columna de vs efe/e", "d2d4", INITIAL_FEN),
+        VoiceCalibrationItem("cal_e4", "E cuatro", "e cuatro", "Casilla directa corta", "e2e4", INITIAL_FEN),
+        VoiceCalibrationItem("cal_b3", "Be tres", "be tres", "Pronunciación be / ve", "b2b3", INITIAL_FEN),
+        VoiceCalibrationItem("cal_g3", "Ge tres", "ge tres", "Confusión ge vs jota", "g2g3", INITIAL_FEN),
+        VoiceCalibrationItem("cal_a4", "A cuatro", "a cuatro", "Vocal inicial a", "a2a4", INITIAL_FEN),
+        VoiceCalibrationItem("cal_yes", "Sí", "sí", "Confirmación hablada Reina", "CONFIRM_YES", INITIAL_FEN),
+        VoiceCalibrationItem("cal_undo", "Retrocede", "retrocede", "Comando de retroceso", "UNDO_MOVE", INITIAL_FEN)
+    )
+
+    /** Alias retrocompatible para la calibración rápida de 10 muestras. */
+    val items: List<VoiceCalibrationItem> get() = quickItems
+
+    val advancedItems: List<VoiceCalibrationItem> = listOf(
+        VoiceCalibrationItem("adv_e4", "E cuatro", "e cuatro", "Columna e + fila 4", "e2e4", INITIAL_FEN),
+        VoiceCalibrationItem("adv_d4", "De cuatro", "de cuatro", "Columna de + fila 4", "d2d4", INITIAL_FEN),
+        VoiceCalibrationItem("adv_h3", "Hache tres", "hache tres", "Confusión hache vs ce", "h2h3", INITIAL_FEN),
+        VoiceCalibrationItem("adv_h4", "Hache cuatro", "hache cuatro", "Hache + fila 4", "h2h4", INITIAL_FEN),
+        VoiceCalibrationItem("adv_c3", "Ce tres", "ce tres", "Columna ce vs hache/ese", "c2c3", INITIAL_FEN),
+        VoiceCalibrationItem("adv_a4", "A cuatro", "a cuatro", "Columna a + fila 4", "a2a4", INITIAL_FEN),
+        VoiceCalibrationItem("adv_b3", "Be tres", "be tres", "Columna be/ve + fila 3", "b2b3", INITIAL_FEN),
+        VoiceCalibrationItem("adv_g3", "Ge tres", "ge tres", "Columna ge vs jota", "g2g3", INITIAL_FEN),
+        VoiceCalibrationItem("adv_nf3", "Caballo efe tres", "caballo efe tres", "Caballo + efe + 3", "g1f3", INITIAL_FEN),
+        VoiceCalibrationItem("adv_nc3", "Caballo ce tres", "caballo ce tres", "Caballo + ce + 3", "b1c3", INITIAL_FEN),
+        VoiceCalibrationItem("adv_bb5", "Alfil be cinco", "alfil be cinco", "Alfil + be + 5", "f1b5", QUEEN_KING_FEN),
+        VoiceCalibrationItem("adv_qh5", "Dama hache cinco", "dama hache cinco", "Dama + hache + 5", "d1h5", QUEEN_KING_FEN),
+        VoiceCalibrationItem("adv_re1", "Torre e uno", "torre e uno", "Torre + e + 1", "f1e1", CASTLED_ROOK_FEN),
+        VoiceCalibrationItem("adv_kf2", "Rey efe dos", "rey efe dos", "Rey + efe + 2", "e1f2", QUEEN_ROOK_FEN),
+        VoiceCalibrationItem("adv_cap", "Peón por de cinco", "peón por de cinco", "Captura natural", "e4d5", MIDGAME_FEN),
+        VoiceCalibrationItem("adv_oo", "Enroque corto", "enroque corto", "Enroque flanco rey", "e1g1", QUEEN_ROOK_FEN),
+        VoiceCalibrationItem("adv_ooo", "Enroque largo", "enroque largo", "Enroque flanco dama", "e1c1", QUEEN_ROOK_FEN),
+        VoiceCalibrationItem("adv_yes", "Sí", "sí", "Confirmar jugada", "CONFIRM_YES", INITIAL_FEN),
+        VoiceCalibrationItem("adv_no", "No", "no", "Rechazar jugada", "CONFIRM_NO", INITIAL_FEN),
+        VoiceCalibrationItem("adv_undo", "Retrocede", "retrocede", "Comando retrocede", "UNDO_MOVE", INITIAL_FEN),
+        VoiceCalibrationItem("adv_redo", "Adelanta", "adelanta", "Comando adelanta", "REDO_MOVE", INITIAL_FEN),
+        VoiceCalibrationItem("adv_repeat", "Repite", "repite", "Comando repite", "REPEAT_LAST_MOVE", INITIAL_FEN),
+        VoiceCalibrationItem("adv_pause", "Pausa", "pausa", "Comando pausa", "PAUSE_GAME", INITIAL_FEN),
+        VoiceCalibrationItem("adv_move_num", "Qué jugada estamos", "qué jugada estamos", "Consulta de jugada", "QUERY_MOVE_NUMBER", INITIAL_FEN)
+    )
+
+    /**
+     * Conjunto de verificación estrictamente separado (held-out) para medir mejora real
+     * sin contaminar ni sobreajustar el perfil aprendido (AUT-CHESSVOICE-12D Sección 8).
+     */
+    val heldOutVerificationItems: List<VoiceCalibrationItem> = listOf(
+        VoiceCalibrationItem("ver_a3", "A tres", "a tres", "Verificación columna a", "a2a3", INITIAL_FEN),
+        VoiceCalibrationItem("ver_b4", "Be cuatro", "be cuatro", "Verificación columna be", "b2b4", INITIAL_FEN),
+        VoiceCalibrationItem("ver_c4", "Ce cuatro", "ce cuatro", "Verificación columna ce", "c2c4", INITIAL_FEN),
+        VoiceCalibrationItem("ver_d3", "De tres", "de tres", "Verificación columna de", "d2d3", INITIAL_FEN),
+        VoiceCalibrationItem("ver_e3", "E tres", "e tres", "Verificación columna e", "e2e3", INITIAL_FEN),
+        VoiceCalibrationItem("ver_f4", "Efe cuatro", "efe cuatro", "Verificación columna efe", "f2f4", INITIAL_FEN),
+        VoiceCalibrationItem("ver_g4", "Ge cuatro", "ge cuatro", "Verificación columna ge", "g2g4", INITIAL_FEN),
+        VoiceCalibrationItem("ver_h4", "Hache cuatro", "hache cuatro", "Verificación columna hache", "h2h4", INITIAL_FEN),
+        VoiceCalibrationItem("ver_nh3", "Caballo hache tres", "caballo hache tres", "Verificación pieza + hache", "g1h3", INITIAL_FEN),
+        VoiceCalibrationItem("ver_resume", "Continúa", "continúa", "Verificación comando continúa", "RESUME_GAME", INITIAL_FEN)
     )
 }
 
@@ -466,13 +561,16 @@ object SpanishChessVoiceParser {
     private val CAPTURE_CUES = setOf("captura", "capturar", "capturo", "come", "comer", "como", "toma", "tomar", "mata", "por")
 
     /**
-     * Entrada N-best oficial de AUT-CHESSVOICE-12:
-     * 1) Aplica el aprendizaje local privado si el usuario enseñó una corrección confirmada.
-     * 2) Evalúa la hipótesis principal y alternativas N-best con confianza.
+     * Entrada N-best oficial de AUT-CHESSVOICE-12D:
+     * 1) Reordena/evalúa alternativas N-best con el perfil local (`LocalPronunciationLearner`) SIN
+     *    imponer sustituciones globales ciegas sobre otra casilla legal válida (p. ej. si el usuario
+     *    corrigió "ce tres -> hache tres", un futuro "ce tres" legal pide confirmación segura en lugar
+     *    de sobrescribir `c3` silenciosamente).
+     * 2) Si la hipótesis #1 es ambigua/ruidosa ("a ce tres", "ese cuatro") y existe corrección confirmada,
+     *    aplica la preferencia del usuario manteniendo validación legal estricta.
      * 3) NUNCA ejecuta silenciosamente otra jugada solo porque sea legal:
      *    - Si la hipótesis #1 es una jugada explícita pero ILEGAL -> devuelve `MoveAttempt(Invalid, explicación)`!
-     *    - Si existe confusión fonética (`a ce 3` vs `hache 3`, `ese 4` vs `ce 4`, `jota 4` vs `ge 4`,
-     *      o dos jugadas legales distintas en columnas confusables con confianza cercana) -> devuelve `NeedsConfirmation`!
+     *    - Si existe confusión fonética o empate cercano entre columnas confusables -> devuelve `NeedsConfirmation`!
      */
     fun parseWithAlternatives(
         board: ChessBoard,
@@ -487,14 +585,42 @@ object SpanishChessVoiceParser {
 
         val top = cleaned.first()
 
-        // 1) Comprobar aprendizaje local confirmado por el usuario antes de evaluar confusiones
+        // 1) Evaluar hipótesis #1 primero para saber si ya representa una jugada legal válida o un comando
+        val topOutcome = parseSingle(board, top.text, moveNumber, allowPhoneticPrompts = true)
+
+        // 2) Aplicar perfil local con protección no-global (AUT-CHESSVOICE-12D Sección 7)
         val learnedRewrite = learner?.applyLearnedCorrection(top.text)
         if (learnedRewrite != null) {
-            return parseSingle(board, learnedRewrite, moveNumber, allowPhoneticPrompts = false)
+            val learnedOutcome = parseSingle(board, learnedRewrite, moveNumber, allowPhoneticPrompts = false)
+            when {
+                // Si la hipótesis #1 era ambigua/fonética/no reconocida o ilegal, aplicar la preferencia aprendida
+                topOutcome is VoiceUtteranceOutcome.NeedsConfirmation ||
+                    topOutcome is VoiceUtteranceOutcome.Unrecognized ||
+                    (topOutcome is VoiceUtteranceOutcome.MoveAttempt && topOutcome.resolution is MoveResolution.Invalid) -> {
+                    if (learnedOutcome !is VoiceUtteranceOutcome.Unrecognized) {
+                        return learnedOutcome
+                    }
+                }
+                // Si la hipótesis #1 ya era una jugada legal distinta a la aprendida (p. ej. ce tres vs hache tres),
+                // NUNCA sustituir silenciosamente: ofrecer confirmación segura con la preferencia aprendida primero.
+                topOutcome is VoiceUtteranceOutcome.MoveAttempt &&
+                    topOutcome.resolution is MoveResolution.Resolved &&
+                    learnedOutcome is VoiceUtteranceOutcome.MoveAttempt &&
+                    learnedOutcome.resolution is MoveResolution.Resolved &&
+                    topOutcome.resolution.move != learnedOutcome.resolution.move -> {
+                    val preferredMove = learnedOutcome.resolution.move
+                    val literalMove = topOutcome.resolution.move
+                    val pPref = ChessMoveSpeechFormatter.formatNaturalMovePhrase(board, preferredMove)
+                    val pLit = ChessMoveSpeechFormatter.formatNaturalMovePhrase(board, literalMove)
+                    return VoiceUtteranceOutcome.NeedsConfirmation(
+                        spokenInput = top.text,
+                        candidates = listOf(preferredMove, literalMove),
+                        confirmationPrompt = "¿${pPref.replaceFirstChar { it.uppercaseChar() }} o $pLit?",
+                        confusionTag = "learned_preference_confirm"
+                    )
+                }
+            }
         }
-
-        // 2) Evaluar hipótesis #1
-        val topOutcome = parseSingle(board, top.text, moveNumber, allowPhoneticPrompts = true)
 
         // Comandos, confirmación fonética o jugada ambigua se devuelven directamente sin sustituir
         if (topOutcome is VoiceUtteranceOutcome.Command ||
@@ -505,34 +631,34 @@ object SpanishChessVoiceParser {
 
         // REGLA ESTRICTA ANTI-SUSTITUCIÓN SILENCIOSA:
         // Si la hipótesis #1 ya se interpretó como una jugada de ajedrez concreta pero es ILEGAL
-        // (p. ej. "peón a e cinco" en jugada 1), NO saltamos a la hipótesis #2 solo porque #2 sea legal.
+        // (p. ej. "peón e cinco" en jugada 1), NO saltamos a la hipótesis #2 solo porque #2 sea legal.
         // Solo si la hipótesis #2 es una confusión fonética directa con alta confianza preguntamos confirmación.
         if (topOutcome is VoiceUtteranceOutcome.MoveAttempt && topOutcome.resolution is MoveResolution.Invalid) {
-            val altConfusable = findConfusableLegalAlternative(board, top, cleaned.drop(1), moveNumber)
+            val altConfusable = findConfusableLegalAlternative(board, top, cleaned.drop(1), moveNumber, learner)
             if (altConfusable != null) {
                 val spokenAlt = ChessMoveSpeechFormatter.formatNaturalMovePhrase(board, altConfusable)
                 return VoiceUtteranceOutcome.NeedsConfirmation(
                     spokenInput = top.text,
                     candidates = listOf(altConfusable),
-                    confirmationPrompt = "No es posible esa jugada. ¿Quisiste decir $spokenAlt?",
+                    confirmationPrompt = "Esa jugada no es posible. ¿Quisiste decir $spokenAlt?",
                     confusionTag = "nbest_illegal_vs_phonetic"
                 )
             }
             return topOutcome
         }
 
-        // Si hipótesis #1 resolvió una jugada legal, verificar si la alternativa #2 (con confianza cercana)
-        // propone OTRA jugada legal distinta sobre columnas fonéticamente confusables (efe/de/e, h/c, b/d, g/e).
+        // Si hipótesis #1 resolvió una jugada legal, verificar si una alternativa N-best cercana
+        // (incluyendo bonificación acotada del perfil aprendido) propone otra jugada legal confusable.
         if (topOutcome is VoiceUtteranceOutcome.MoveAttempt && topOutcome.resolution is MoveResolution.Resolved) {
             val topMove = topOutcome.resolution.move
-            val rivalMove = findCloseConfusableLegalMove(board, top, topMove, cleaned.drop(1), moveNumber)
+            val rivalMove = findCloseConfusableLegalMove(board, top, topMove, cleaned.drop(1), moveNumber, learner)
             if (rivalMove != null) {
                 val p1 = ChessMoveSpeechFormatter.formatNaturalMovePhrase(board, topMove)
                 val p2 = ChessMoveSpeechFormatter.formatNaturalMovePhrase(board, rivalMove)
                 return VoiceUtteranceOutcome.NeedsConfirmation(
                     spokenInput = top.text,
                     candidates = listOf(topMove, rivalMove),
-                    confirmationPrompt = "¿Quisiste decir $p1 o $p2?",
+                    confirmationPrompt = "¿${p1.replaceFirstChar { it.uppercaseChar() }} o $p2?",
                     confusionTag = "nbest_phonetic_tie"
                 )
             }
@@ -548,15 +674,14 @@ object SpanishChessVoiceParser {
                     is VoiceUtteranceOutcome.Command -> return altOut
                     is VoiceUtteranceOutcome.MoveAttempt -> {
                         if (altOut.resolution is MoveResolution.Resolved) {
-                            val phrase = ChessMoveSpeechFormatter.formatNaturalMovePhrase(board, altOut.resolution.move)
-                            // Si vino de alternativa secundaria, pedir confirmación salvo confianza muy alta
+                            val question = ChessMoveSpeechFormatter.formatConfirmationQuestion(board, altOut.resolution.move)
                             return if (alt.confidence >= 0.85f && altLearned != null) {
                                 altOut
                             } else {
                                 VoiceUtteranceOutcome.NeedsConfirmation(
                                     spokenInput = top.text,
                                     candidates = listOf(altOut.resolution.move),
-                                    confirmationPrompt = "¿Quisiste decir $phrase?",
+                                    confirmationPrompt = question,
                                     confusionTag = "nbest_fallback_confirm"
                                 )
                             }
@@ -569,6 +694,141 @@ object SpanishChessVoiceParser {
         }
 
         return topOutcome
+    }
+
+    /**
+     * Interpreta la respuesta del usuario mientras Reina espera confirmación de una jugada pendiente
+     * (AUT-CHESSVOICE-12D Secciones 4 y 6).
+     * Soporta: "Sí", "Correcto", "Confirmo", "No", "Corrige", "Cancela", "Repite",
+     * "La primera / La segunda", y correcciones directas en una sola frase como "No, hache tres".
+     */
+    fun parseConfirmationResponse(
+        board: ChessBoard,
+        hypotheses: List<AsrHypothesis>,
+        moveNumber: Int = 1,
+        learner: LocalPronunciationLearner? = null
+    ): ConfirmationResponse {
+        val cleaned = hypotheses
+            .map { it.copy(text = it.text.trim()) }
+            .filter { it.text.isNotBlank() && it.text != "[unk]" && it.text.lowercase(Locale.ROOT) != "unk" }
+        if (cleaned.isEmpty()) return ConfirmationResponse.Unrecognized
+
+        val topRaw = cleaned.first().text
+        val norm = normalizeText(topRaw)
+        if (norm.isBlank()) return ConfirmationResponse.Unrecognized
+
+        // 1) Selección explícita de opción en confirmaciones con 2 candidatos
+        if (norm == "la primera" || norm == "primera" || norm == "opcion uno") {
+            return ConfirmationResponse.SelectCandidateIndex(0)
+        }
+        if (norm == "la segunda" || norm == "segunda" || norm == "opcion dos") {
+            return ConfirmationResponse.SelectCandidateIndex(1)
+        }
+
+        // 2) Aceptación pura
+        if (norm in setOf("si", "si confirmo", "confirmo", "confirmar", "correcto", "afirmativo", "claro", "dale", "exacto", "asi es", "vale", "ok")) {
+            return ConfirmationResponse.Accept
+        }
+
+        // 3) Repetir la pregunta de Reina
+        if (norm in setOf("repite", "repetir", "repiteme", "repite la pregunta", "que dijiste")) {
+            return ConfirmationResponse.RepeatQuestion
+        }
+
+        // 4) Cancelación explícita
+        if (norm in setOf("cancela", "cancelar", "anular", "anula", "olvidalo", "no cancelar")) {
+            return ConfirmationResponse.Cancel
+        }
+
+        // 5) Rechazo puro sin corrección adjunta
+        if (norm in setOf("no", "negativo", "incorrecto", "mal", "corrige", "corregir", "me equivoque")) {
+            return ConfirmationResponse.RejectOnly
+        }
+
+        // 6) Corrección directa con prefijo ("No, hache tres", "Corrige caballo efe tres", "Quise decir de cuatro")
+        val correctionPrefixRegex = Regex(
+            "^(?:no\\s+(?:es\\s+|era\\s+|quise\\s+decir\\s+|digo\\s+|mejor\\s+)?|" +
+                "corrige\\s+|corregir\\s+|quise\\s+decir\\s+|digo\\s+|mejor\\s+|era\\s+)(.+)$"
+        )
+        val prefixMatch = correctionPrefixRegex.matchEntire(norm)
+        if (prefixMatch != null) {
+            val remainder = prefixMatch.groupValues[1].trim()
+            if (remainder.isNotBlank()) {
+                val strippedHyps = buildList {
+                    add(AsrHypothesis(remainder, cleaned.first().confidence))
+                    for (alt in cleaned.drop(1)) {
+                        val altNorm = normalizeText(alt.text)
+                        val altRem = correctionPrefixRegex.matchEntire(altNorm)?.groupValues?.get(1)?.trim() ?: alt.text
+                        if (altRem.isNotBlank()) add(AsrHypothesis(altRem, alt.confidence))
+                    }
+                }
+                val parsed = parseWithAlternatives(board, strippedHyps, moveNumber, learner)
+                return when {
+                    parsed is VoiceUtteranceOutcome.Command && parsed.command == VoiceCommand.CONFIRM_NO ->
+                        ConfirmationResponse.Cancel
+                    parsed is VoiceUtteranceOutcome.Command && parsed.command == VoiceCommand.REPEAT_LAST_MOVE ->
+                        ConfirmationResponse.RepeatQuestion
+                    parsed !is VoiceUtteranceOutcome.Unrecognized ->
+                        ConfirmationResponse.DirectCorrection(remainder, parsed)
+                    else -> ConfirmationResponse.RejectOnly
+                }
+            }
+        }
+
+        // 7) Si el usuario pronuncia directamente otra jugada o comando sin decir "no" antes
+        val directOutcome = parseWithAlternatives(board, cleaned, moveNumber, learner)
+        return when (directOutcome) {
+            is VoiceUtteranceOutcome.Command -> when (directOutcome.command) {
+                VoiceCommand.CONFIRM_YES -> ConfirmationResponse.Accept
+                VoiceCommand.CONFIRM_NO -> ConfirmationResponse.Cancel
+                VoiceCommand.CORRECT_MOVE -> ConfirmationResponse.RejectOnly
+                VoiceCommand.REPEAT_LAST_MOVE -> ConfirmationResponse.RepeatQuestion
+                else -> ConfirmationResponse.DirectCorrection(topRaw, directOutcome)
+            }
+            is VoiceUtteranceOutcome.MoveAttempt,
+            is VoiceUtteranceOutcome.NeedsConfirmation ->
+                ConfirmationResponse.DirectCorrection(topRaw, directOutcome)
+            VoiceUtteranceOutcome.Unrecognized -> ConfirmationResponse.Unrecognized
+        }
+    }
+
+    /**
+     * Determina si una jugada reconocida por voz debe pasar por confirmación hablada de Reina
+     * según el modo configurado (`ALWAYS_CONFIRM`, `SMART_CONFIRM`, `DIRECT_MODE`) y la certeza
+     * de las hipótesis N-best (AUT-CHESSVOICE-12D Sección 5).
+     */
+    fun shouldAskConfirmationForVoiceMove(
+        mode: VoiceConfirmationMode,
+        outcome: VoiceUtteranceOutcome,
+        hypotheses: List<AsrHypothesis>
+    ): Boolean {
+        if (outcome is VoiceUtteranceOutcome.NeedsConfirmation) return true
+        if (outcome !is VoiceUtteranceOutcome.MoveAttempt) return false
+        if (outcome.resolution !is MoveResolution.Resolved) return false
+
+        return when (mode) {
+            VoiceConfirmationMode.ALWAYS_CONFIRM -> true
+            VoiceConfirmationMode.SMART_CONFIRM -> {
+                val top = hypotheses.firstOrNull() ?: return true
+                val second = hypotheses.getOrNull(1)
+                val gap = if (second != null) top.confidence - second.confidence else 1.0f
+                val normTop = normalizeText(top.text)
+                val hasShortConfusableFile = Regex("\\b(ce|se|de|be|ve|ge|je|e|efe|hache|ache)\\b").containsMatchIn(normTop)
+                when {
+                    top.confidence < 0.74f -> true
+                    gap < 0.20f -> true
+                    hasShortConfusableFile && top.confidence < 0.84f -> true
+                    else -> false
+                }
+            }
+            VoiceConfirmationMode.DIRECT_MODE -> {
+                val top = hypotheses.firstOrNull() ?: return true
+                val second = hypotheses.getOrNull(1)
+                val gap = if (second != null) top.confidence - second.confidence else 1.0f
+                // Incluso en modo directo, ante cualquier duda o baja confianza se solicita confirmación
+                top.confidence < 0.72f || gap < 0.16f
+            }
+        }
     }
 
     fun parse(
@@ -949,18 +1209,26 @@ object SpanishChessVoiceParser {
         top: AsrHypothesis,
         topMove: Move,
         alternatives: List<AsrHypothesis>,
-        moveNumber: Int
+        moveNumber: Int,
+        learner: LocalPronunciationLearner? = null
     ): Move? {
-        // AUT-CHESSVOICE-12B: agregar la masa probabilística de todas las variantes N-best que
+        // AUT-CHESSVOICE-12B/12D: agregar la masa probabilística de todas las variantes N-best que
         // decodifican la MISMA jugada canónica (p. ej. "a che tres" + "hache tres" -> h2h3),
-        // evitando confirmaciones innecesarias cuando la jugada principal domina claramente.
+        // e incorporar una bonificación acotada del perfil local si el usuario confirmó esa corrección antes.
         val massByMove = LinkedHashMap<Move, Float>()
         massByMove[topMove] = top.confidence
         for (alt in alternatives.take(4)) {
+            val altNorm = normalizeText(alt.text)
+            // No contar sondas ambiguas ("a ce tres" / "a se tres") como voto inequívoco para columna C
+            // cuando la hipótesis principal ya escuchó explícitamente "hache" / "a che".
+            if (topMove.to.file == 7 && Regex("^(a\\s+(ce|se|c)|ace)\\s+").containsMatchIn(altNorm)) {
+                continue
+            }
             val out = parseSingle(board, alt.text, moveNumber, allowPhoneticPrompts = false)
             if (out is VoiceUtteranceOutcome.MoveAttempt && out.resolution is MoveResolution.Resolved) {
                 val altMove = out.resolution.move
-                massByMove[altMove] = (massByMove[altMove] ?: 0f) + alt.confidence
+                val boost = learner?.scoreBoostForCandidate(top.text, alt.text) ?: 0f
+                massByMove[altMove] = (massByMove[altMove] ?: 0f) + alt.confidence + boost
             }
         }
         val topMass = massByMove[topMove] ?: top.confidence
@@ -979,13 +1247,15 @@ object SpanishChessVoiceParser {
         board: ChessBoard,
         top: AsrHypothesis,
         alternatives: List<AsrHypothesis>,
-        moveNumber: Int
+        moveNumber: Int,
+        learner: LocalPronunciationLearner? = null
     ): Move? {
         val topNorm = normalizeText(top.text)
         // Solo ofrecer confirmación desde alternativa #2 si la diferencia de confianza es pequeña (< 0.18)
-        // y la alternativa está en una columna fonéticamente confusable
+        // o cuenta con bonificación confirmada del perfil local, y coincide la fila.
         for (alt in alternatives.take(2)) {
-            if (abs(top.confidence - alt.confidence) > 0.18f) continue
+            val boost = learner?.scoreBoostForCandidate(top.text, alt.text) ?: 0f
+            if (abs(top.confidence - (alt.confidence + boost)) > 0.18f) continue
             val out = parseSingle(board, alt.text, moveNumber, allowPhoneticPrompts = false)
             if (out is VoiceUtteranceOutcome.MoveAttempt && out.resolution is MoveResolution.Resolved) {
                 val m = out.resolution.move
@@ -1007,11 +1277,14 @@ object SpanishChessVoiceParser {
     private fun mergeMultiWordLetters(norm: String): String =
         norm.replace(Regex("\\b(a|ah)\\s+che\\b"), "hache")
             .replace(Regex("\\ba\\s+hache\\b"), "a hache")
+            .replace(Regex("\\bal\\s+fin\\b"), "alfil")
+            .replace(Regex("\\bfe\\s+(uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|[1-8])\\b"), "efe $1")
 
     private fun detectVoiceCommand(norm: String): VoiceCommand? = when {
         // Confirmaciones explícitas (sí / no)
         norm == "si" || norm == "si confirmo" || norm == "confirmo" || norm == "confirmar" || norm == "correcto" ||
-            norm == "afirmativo" || norm == "claro" || norm == "dale" || norm == "la primera" ->
+            norm == "afirmativo" || norm == "claro" || norm == "dale" || norm == "exacto" || norm == "asi es" ||
+            norm == "la primera" ->
             VoiceCommand.CONFIRM_YES
         norm == "no" || norm == "no cancelar" || norm == "cancelar" || norm == "cancela" || norm == "negativo" || norm == "anular" ->
             VoiceCommand.CONFIRM_NO
@@ -1033,6 +1306,13 @@ object SpanishChessVoiceParser {
             norm.contains("deshacer la jugada") || norm.contains("deshaz") ||
             norm == "atras" || norm == "volver atras" ->
             VoiceCommand.UNDO_MOVE
+
+        // 2b. Adelantar jugada (AUT-CHESSVOICE-12D)
+        norm == "adelanta" || norm == "adelantar" ||
+            norm.contains("adelanta la jugada") || norm.contains("adelantar jugada") ||
+            norm.contains("adelantar la jugada") || norm == "rehacer" ||
+            norm.contains("rehacer jugada") || norm == "siguiente jugada" ->
+            VoiceCommand.REDO_MOVE
 
         // 3. Corregir
         norm == "corrige" || norm == "corregir" ||
@@ -1058,8 +1338,9 @@ object SpanishChessVoiceParser {
             VoiceCommand.QUERY_TURN
 
         // 7. ¿En qué jugada estamos?
-        norm.contains("en que jugada estamos") || norm.contains("que jugada es") ||
-            norm.contains("numero de jugada") || norm.contains("cuantas jugadas") ->
+        norm.contains("en que jugada estamos") || norm.contains("que jugada estamos") ||
+            norm.contains("que jugada es") || norm.contains("numero de jugada") ||
+            norm.contains("cuantas jugadas") ->
             VoiceCommand.QUERY_MOVE_NUMBER
 
         // 8. ¿Cuánto tiempo me queda?
@@ -1162,8 +1443,8 @@ object SpanishChessVoiceParser {
 object ChessMoveSpeechFormatter {
 
     /**
-     * Frase natural en minúsculas para insertar dentro de confirmaciones habladas:
-     * p. ej. "caballo a efe tres", "alfil captura en ce cuatro", "enroque corto".
+     * Frase natural y corta en español ajedrecístico SIN preposición "a" innecesaria (AUT-12D Sección 4):
+     * p. ej. "caballo efe tres", "peón de cinco", "alfil por ce cuatro", "enroque corto".
      */
     fun formatNaturalMovePhrase(
         boardBefore: ChessBoard,
@@ -1176,9 +1457,9 @@ object ChessMoveSpeechFormatter {
             val pieceName = piece?.let { SpanishChessGrammar.pieceWord(it.type) } ?: "pieza"
             val isCapture = boardBefore.pieceAt(move.to) != null || move.isEnPassant
             val toText = SpanishChessGrammar.squarePhrase(move.to)
-            val core = if (isCapture) "$pieceName captura en $toText" else "$pieceName a $toText"
+            val core = if (isCapture) "$pieceName por $toText" else "$pieceName $toText"
             if (move.promotion != null) {
-                "$core coronando ${SpanishChessGrammar.pieceWord(move.promotion!!)}"
+                "$core corona ${SpanishChessGrammar.pieceWord(move.promotion!!)}"
             } else {
                 core
             }
@@ -1186,8 +1467,32 @@ object ChessMoveSpeechFormatter {
     }
 
     /**
-     * Confirmación hablada de la jugada del usuario (Sección 4):
-     * «Has jugado caballo a efe tres».
+     * Pregunta breve y natural de Reina antes de ejecutar la jugada (AUT-12D Secciones 4 y 6):
+     * «¿Caballo efe tres?», «¿Hache tres?», «¿Enroque corto?».
+     */
+    fun formatConfirmationQuestion(
+        boardBefore: ChessBoard,
+        move: Move
+    ): String {
+        val phrase = when {
+            move.isCastleKingSide -> "enroque corto"
+            move.isCastleQueenSide -> "enroque largo"
+            else -> {
+                val piece = boardBefore.pieceAt(move.from)
+                val isCapture = boardBefore.pieceAt(move.to) != null || move.isEnPassant
+                if (piece?.type == PieceType.PAWN && !isCapture && move.promotion == null) {
+                    SpanishChessGrammar.squarePhrase(move.to)
+                } else {
+                    formatNaturalMovePhrase(boardBefore, move)
+                }
+            }
+        }
+        return "¿${phrase.replaceFirstChar { it.uppercaseChar() }}?"
+    }
+
+    /**
+     * Confirmación breve de la jugada del usuario (sin "a" innecesaria):
+     * «Caballo efe tres.» / «Peón e cuatro.»
      */
     fun formatUserMoveConfirmation(
         boardBefore: ChessBoard,
@@ -1196,12 +1501,12 @@ object ChessMoveSpeechFormatter {
     ): String {
         val phrase = formatNaturalMovePhrase(boardBefore, move)
         val suffix = formatStatusSuffix(statusAfter)
-        return "Has jugado $phrase$suffix."
+        return "${phrase.replaceFirstChar { it.uppercaseChar() }}$suffix."
     }
 
     /**
-     * Anuncio hablado de la respuesta del rival (Sección 4):
-     * «Mi respuesta es caballo a ce seis».
+     * Anuncio hablado breve y natural de la respuesta del rival (AUT-12D Sección 4):
+     * «Peón de cinco.» / «Caballo ce seis.»
      */
     fun formatOpponentReplyAnnouncement(
         boardBefore: ChessBoard,
@@ -1210,7 +1515,7 @@ object ChessMoveSpeechFormatter {
     ): String {
         val phrase = formatNaturalMovePhrase(boardBefore, move)
         val suffix = formatStatusSuffix(statusAfter)
-        return "Mi respuesta es $phrase$suffix."
+        return "${phrase.replaceFirstChar { it.uppercaseChar() }}$suffix."
     }
 
     fun formatSpokenMove(
@@ -1237,12 +1542,12 @@ object ChessMoveSpeechFormatter {
                         "$pieceName $colorWord"
                     }
                     if (isCapture) {
-                        "$pieceWithColor de $fromText captura $toText"
+                        "$pieceWithColor de $fromText por $toText"
                     } else {
-                        "$pieceWithColor de $fromText a $toText"
+                        "$pieceWithColor de $fromText $toText"
                     }
                 } else {
-                    if (isCapture) "$pieceName por $toText" else "$pieceName a $toText"
+                    if (isCapture) "$pieceName por $toText" else "$pieceName $toText"
                 }
                 if (move.promotion != null) {
                     "$action, corona ${spanishPieceName(move.promotion!!).lowercase(Locale.ROOT)}"

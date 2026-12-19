@@ -50,6 +50,7 @@ class HighPrecisionVoskAudioEngine(
     private val recognizer: Recognizer,
     private val profile: AudioCaptureProfile = AudioCaptureProfile.LIGHTWEIGHT,
     private val emitDiagnostics: Boolean = false,
+    private val isSoundEffectGuardActive: () -> Boolean = { false },
     private val onAudioReady: (startLatencyMs: Long) -> Unit = {},
     private val onPartial: (String) -> Unit,
     private val onFinal: (rawJson: String, decodeLatencyMs: Long) -> Unit,
@@ -156,14 +157,17 @@ class HighPrecisionVoskAudioEngine(
         val pcmFrame = ShortArray(frameShorts)
         val byteFrame = ByteArray(frameShorts * 2)
 
-        // Pre-roll circular de 7 tramas (~224 ms) para preservar sílabas iniciales suaves («hache», «efe»)
-        val preRollSlots = 7
+        // Pre-roll circular de 9 tramas (~288 ms) para preservar consonantes iniciales suaves («hache», «efe», «sí»)
+        val preRollSlots = 9
         val preRoll = Array(preRollSlots) { ByteArray(frameShorts * 2) }
         val preRollLengths = IntArray(preRollSlots)
         var preRollHead = 0
         var preRollCount = 0
 
-        var noiseFloorDb = -56f
+        // Arranque adaptativo de ruido ambiente (3 tramas = 96 ms) + VAD con histéresis (AUT-12D Sección 9)
+        var bootstrapFrames = 0
+        var bootstrapDbSum = 0f
+        var noiseFloorDb = -54f
         var speechActive = false
         var speechStartedMs = 0L
         var lastSpeechMs = 0L
@@ -174,8 +178,9 @@ class HighPrecisionVoskAudioEngine(
         var lastDiagEmitMs = 0L
         var lastPartialSent = ""
         var partialWordCount = 0
-        val fastHangoverMs = 320L
-        val normalHangoverMs = 460L
+        var partialIsShortConfirmOrCmd = false
+        val fastHangoverMs = 360L
+        val normalHangoverMs = 520L
 
         try {
             // Reiniciar estado interno del Recognizer reutilizado (< 1 ms) sin recompilar el FST
@@ -196,6 +201,15 @@ class HighPrecisionVoskAudioEngine(
                 }
                 if (read == 0) continue
 
+                // Si acaba de sonar un efecto breve de SoundPool (p. ej. jugada del tablero), descartar la trama
+                // sin cerrar AudioRecord ni reiniciar Vosk (evita que un sonido de pieza dispare el VAD).
+                if (isSoundEffectGuardActive()) {
+                    if (!speechActive) {
+                        preRollCount = 0
+                    }
+                    continue
+                }
+
                 var sumSq = 0.0
                 var clipped = false
                 for (i in 0 until read) {
@@ -211,15 +225,30 @@ class HighPrecisionVoskAudioEngine(
                 val byteLen = read * 2
                 val nowMs = SystemClock.elapsedRealtime()
 
-                // Umbral adaptativo sensible (+6.5 dB sobre ruido base, rango -50..-28 dBFS)
-                val speechThresholdDb = (noiseFloorDb + 6.5f).coerceIn(-50f, -28f)
-                val frameHasSpeech = rmsDb >= speechThresholdDb
+                // Calibrar ruido base inicial durante las primeras 3 tramas (~96 ms) sin disparar falsos positivos
+                if (bootstrapFrames < 3) {
+                    bootstrapDbSum += rmsDb
+                    bootstrapFrames++
+                    noiseFloorDb = (bootstrapDbSum / bootstrapFrames).coerceIn(-68f, -34f)
+                    System.arraycopy(byteFrame, 0, preRoll[preRollHead], 0, byteLen)
+                    preRollLengths[preRollHead] = byteLen
+                    preRollHead = (preRollHead + 1) % preRollSlots
+                    if (preRollCount < preRollSlots) preRollCount++
+                    continue
+                }
+
+                // VAD con histéresis: umbral más firme al iniciar (+7.5 dB) y más permisivo al sostener (+4.0 dB)
+                // para evitar falsos disparos por ruido de fondo y no cortar consonantes finales suaves.
+                val onsetThresholdDb = (noiseFloorDb + 7.5f).coerceIn(-48f, -26f)
+                val sustainThresholdDb = (noiseFloorDb + 4.0f).coerceIn(-52f, -30f)
+                val frameHasSpeech = if (speechActive) rmsDb >= sustainThresholdDb else rmsDb >= onsetThresholdDb
 
                 if (frameHasSpeech) {
                     if (!speechActive) {
                         speechActive = true
                         speechStartedMs = nowMs
                         partialWordCount = 0
+                        partialIsShortConfirmOrCmd = false
                         lastPartialSent = ""
                         val startIdx = (preRollHead - preRollCount + preRollSlots) % preRollSlots
                         synchronized(recognizer) {
@@ -252,6 +281,7 @@ class HighPrecisionVoskAudioEngine(
                         lastDecodeLatencyMs = (SystemClock.elapsedRealtime() - t0).coerceAtLeast(1L)
                         lastPartialSent = ""
                         partialWordCount = 0
+                        partialIsShortConfirmOrCmd = false
                         onFinal(resJson, lastDecodeLatencyMs)
                         speechActive = false
                         preRollCount = 0
@@ -262,12 +292,18 @@ class HighPrecisionVoskAudioEngine(
                             val partial = synchronized(recognizer) { recognizer.partialResult }
                             if (partial != lastPartialSent) {
                                 lastPartialSent = partial
-                                partialWordCount = countPartialWords(partial)
+                                val content = extractPartialContent(partial)
+                                partialWordCount = countWords(content)
+                                partialIsShortConfirmOrCmd = content in SHORT_COMPLETE_UTTERANCES
                                 onPartial(partial)
                             }
                         }
                         val silenceElapsed = nowMs - lastSpeechMs
-                        val effectiveHangover = if (partialWordCount >= 2) fastHangoverMs else normalHangoverMs
+                        val effectiveHangover = if (partialWordCount >= 2 || partialIsShortConfirmOrCmd) {
+                            fastHangoverMs
+                        } else {
+                            normalHangoverMs
+                        }
                         val maxUtteranceExceeded = (nowMs - speechStartedMs) > 5500L
                         if (silenceElapsed >= effectiveHangover || maxUtteranceExceeded) {
                             val t0 = SystemClock.elapsedRealtime()
@@ -275,6 +311,7 @@ class HighPrecisionVoskAudioEngine(
                             lastDecodeLatencyMs = (SystemClock.elapsedRealtime() - t0).coerceAtLeast(1L)
                             lastPartialSent = ""
                             partialWordCount = 0
+                            partialIsShortConfirmOrCmd = false
                             onFinal(resJson, lastDecodeLatencyMs)
                             speechActive = false
                             preRollCount = 0
@@ -346,16 +383,19 @@ class HighPrecisionVoskAudioEngine(
         return null
     }
 
-    private fun countPartialWords(rawPartialJson: String): Int {
+    private fun extractPartialContent(rawPartialJson: String): String {
         val idx = rawPartialJson.indexOf("\"partial\"")
-        if (idx < 0) return 0
+        if (idx < 0) return ""
         val colon = rawPartialJson.indexOf(':', idx)
-        if (colon < 0) return 0
+        if (colon < 0) return ""
         val q1 = rawPartialJson.indexOf('"', colon)
-        if (q1 < 0) return 0
+        if (q1 < 0) return ""
         val q2 = rawPartialJson.indexOf('"', q1 + 1)
-        if (q2 <= q1 + 1) return 0
-        val content = rawPartialJson.substring(q1 + 1, q2).trim()
+        if (q2 <= q1 + 1) return ""
+        return rawPartialJson.substring(q1 + 1, q2).trim()
+    }
+
+    private fun countWords(content: String): Int {
         if (content.isEmpty() || content == "[unk]") return 0
         var count = 1
         var inSpace = false
@@ -368,6 +408,14 @@ class HighPrecisionVoskAudioEngine(
             }
         }
         return count
+    }
+
+    companion object {
+        private val SHORT_COMPLETE_UTTERANCES = setOf(
+            "sí", "si", "correcto", "confirmo", "exacto",
+            "cancela", "cancelar", "repite", "repetir",
+            "pausa", "continúa", "retrocede", "adelanta", "corrige"
+        )
     }
 
     private fun releaseAudioEffectsAndRecord() {

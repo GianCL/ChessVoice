@@ -316,14 +316,14 @@ fun GameScreen(
                                 shape = RoundedCornerShape(8.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("Cancelar (No)", fontSize = 12.sp)
+                                Text("Corregir (No)", fontSize = 12.sp)
                             }
                         }
                     }
                 }
             }
 
-            if (gameState.ambiguousCandidates.isNotEmpty()) {
+            if (gameState.ambiguousCandidates.size > 1) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
