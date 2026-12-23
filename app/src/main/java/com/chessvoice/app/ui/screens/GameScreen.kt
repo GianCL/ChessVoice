@@ -111,6 +111,7 @@ fun GameScreen(
     onFlipBoard: () -> Unit,
     onSaveGame: (String?) -> Unit,
     onHint: () -> Unit,
+    onAnalyzeGame: () -> Unit = {},
     onUpdateVoiceQuickSettings: (Boolean, Float) -> Unit,
     pgnProvider: () -> String
 ) {
@@ -444,16 +445,28 @@ fun GameScreen(
             }
 
             if (gameState.isGameOver) {
-                Button(
-                    onClick = { showNewGameDialog = true },
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 10.dp)
-                        .height(44.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald)
+                        .padding(horizontal = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("Nueva partida", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Button(
+                        onClick = onAnalyzeGame,
+                        modifier = Modifier.weight(1f).height(44.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentBlue)
+                    ) {
+                        Text("Analizar partida", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    }
+                    Button(
+                        onClick = { showNewGameDialog = true },
+                        modifier = Modifier.weight(1f).height(44.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald)
+                    ) {
+                        Text("Nueva partida", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    }
                 }
             }
 

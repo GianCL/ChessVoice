@@ -45,17 +45,17 @@ class Aut12pSessionReportsAndCalibrationTest {
             assertEquals(2, reloaded.sessionSummary.value.sessionsWithFailures)
             assertEquals(2, reloaded.sessionSummary.value.lastSessionId)
             assertEquals(2, reloaded.sessionSummary.value.lastSessionFailureCount)
-            assertEquals("AUT-16", reloaded.entries.value.first().buildTag)
+            assertEquals("AUT-17", reloaded.entries.value.first().buildTag)
             assertEquals(3, reloaded.startNewSession())
 
             val lastOnlyTxt = reloaded.exportTxtReport("Test", "mic=true notif=true batSinRestr=true", "ok", onlyLastSession = true)
-            assertTrue(lastOnlyTxt.contains("REPORTE DE FALLOS DE VOZ (AUT-16)"))
-            assertTrue(lastOnlyTxt.contains("--- PARTIDA 2 [AUT-16] (2 fallos) ---"))
+            assertTrue(lastOnlyTxt.contains("REPORTE DE FALLOS DE VOZ (AUT-17)"))
+            assertTrue(lastOnlyTxt.contains("--- PARTIDA 2 [AUT-17] (2 fallos) ---"))
             assertFalse("Última partida NO debe incluir Partida 1", lastOnlyTxt.contains("PARTIDA 1"))
 
             val fullTxt = reloaded.exportTxtReport("Test", "mic=true notif=true batSinRestr=true", "ok", onlyLastSession = false)
-            assertTrue(fullTxt.contains("--- PARTIDA 1 [AUT-16] (1 fallo) ---"))
-            assertTrue(fullTxt.contains("--- PARTIDA 2 [AUT-16] (2 fallos) ---"))
+            assertTrue(fullTxt.contains("--- PARTIDA 1 [AUT-17] (1 fallo) ---"))
+            assertTrue(fullTxt.contains("--- PARTIDA 2 [AUT-17] (2 fallos) ---"))
 
             // Insertar hasta partida #101 -> rotación FIFO elimina la Partida 1 y deja exactamente 100
             for (sid in 3..101) {
@@ -64,7 +64,7 @@ class Aut12pSessionReportsAndCalibrationTest {
                         kind = VoiceFailureKind.REPEAT, modality = "Tablero físico", screenState = "Encendida",
                         fen = ChessBoard.initial().toFen(), rawText = "e_$sid", normalizedText = "e_$sid",
                         nBestSummary = "\"e_$sid\"=0.30", rejectionReason = "baja confianza",
-                        gameSessionId = sid, buildTag = "AUT-16"
+                        gameSessionId = sid, buildTag = "AUT-17"
                     )
                 )
             }

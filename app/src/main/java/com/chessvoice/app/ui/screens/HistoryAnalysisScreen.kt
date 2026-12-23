@@ -1,8 +1,11 @@
 package com.chessvoice.app.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,12 +18,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.LastPage
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
@@ -45,7 +51,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,6 +70,8 @@ import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.app.ui.theme.toBoardPalette
 import com.chessvoice.core.data.AppPreferences
 import com.chessvoice.core.data.SavedGameRecord
+import com.chessvoice.core.engine.GameReviewSummary
+import com.chessvoice.core.engine.MoveClassification
 import com.chessvoice.core.personalities.BuiltInPersonalities
 import java.util.Locale
 
@@ -74,6 +86,10 @@ fun HistoryAnalysisScreen(
     onSelectForAnalysis: (SavedGameRecord) -> Unit,
     onDeleteSavedGame: (String) -> Unit,
     onStepAnalysisPly: (Int) -> Unit,
+    onStartGameReview: () -> Unit = {},
+    onCancelGameReview: () -> Unit = {},
+    onSpeakReviewSummary: () -> Unit = {},
+    onShareAnnotatedPgn: () -> Unit = {},
     onSharePgn: (String, String) -> Unit,
     onNavigateTab: (AppScreen) -> Unit
 ) {
@@ -189,7 +205,89 @@ fun HistoryAnalysisScreen(
                             }
                         }
 
+                        // === REVISIÓN INTELIGENTE ESTILO CHESS.COM (AUT-CHESSVOICE-17) ===
+                        val review = analysisState.reviewSummary
+                        val currentEntry = review?.entryForPly(analysisState.currentPly)
+
+                        if (analysisState.reviewing) {
+                            Surface(
+                                color = ChessVoiceColors.SurfaceElevated,
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "Analizando jugada ${analysisState.reviewProgressCurrent} de ${analysisState.reviewProgressTotal}…",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = ChessVoiceColors.AccentGold
+                                        )
+                                        OutlinedButton(onClick = onCancelGameReview, shape = RoundedCornerShape(8.dp)) {
+                                            Text("Cancelar", fontSize = 11.sp)
+                                        }
+                                    }
+                                    val prog = if (analysisState.reviewProgressTotal > 0) {
+                                        analysisState.reviewProgressCurrent.toFloat() / analysisState.reviewProgressTotal.toFloat()
+                                    } else 0f
+                                    LinearProgressIndicator(
+                                        progress = { prog.coerceIn(0f, 1f) },
+                                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp))
+                                    )
+                                }
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Button(
+                                    onClick = onStartGameReview,
+                                    modifier = Modifier.weight(1f).height(40.dp),
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentBlue)
+                                ) {
+                                    Icon(Icons.Default.Analytics, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(if (review != null) "Re-analizar" else "Analizar partida", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                                if (review != null) {
+                                    OutlinedButton(
+                                        onClick = onSpeakReviewSummary,
+                                        modifier = Modifier.height(40.dp),
+                                        shape = RoundedCornerShape(10.dp)
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "Escuchar resumen", tint = ChessVoiceColors.AccentEmerald, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Reina", fontSize = 12.sp)
+                                    }
+                                    OutlinedButton(
+                                        onClick = onShareAnnotatedPgn,
+                                        modifier = Modifier.height(40.dp),
+                                        shape = RoundedCornerShape(10.dp)
+                                    ) {
+                                        Icon(Icons.Default.Share, contentDescription = "PGN anotado", tint = ChessVoiceColors.AccentGold, modifier = Modifier.size(15.dp))
+                                    }
+                                }
+                            }
+                        }
+
+                        if (review != null) {
+                            ReviewSummaryCard(
+                                summary = review,
+                                currentPly = analysisState.currentPly,
+                                onSelectPly = onStepAnalysisPly
+                            )
+                        }
+
                         // Evaluación REAL de Stockfish NNUE (nunca fija ni inventada)
+                        val entryEvalCp = currentEntry?.evalAfterCpWhite
                         val evalText = when {
                             analysisState.evaluating -> "Calculando evaluación real…"
                             analysisState.evalMateWhite != null -> {
@@ -200,12 +298,18 @@ fun HistoryAnalysisScreen(
                                 val pawns = analysisState.evalCentipawnsWhite / 100.0
                                 String.format(Locale.US, "%+.2f (%s)", pawns, if (pawns >= 0) "Blancas" else "Negras")
                             }
+                            entryEvalCp != null -> {
+                                val pawns = entryEvalCp / 100.0
+                                String.format(Locale.US, "%+.2f (%s)", pawns, if (pawns >= 0) "Blancas" else "Negras")
+                            }
                             else -> "Posición finalizada"
                         }
                         val barFraction = when {
                             analysisState.evalMateWhite != null -> if (analysisState.evalMateWhite > 0) 0.96f else 0.04f
                             analysisState.evalCentipawnsWhite != null ->
                                 (0.5f + (analysisState.evalCentipawnsWhite / 1000f)).coerceIn(0.05f, 0.95f)
+                            entryEvalCp != null ->
+                                (0.5f + (entryEvalCp / 1000f)).coerceIn(0.05f, 0.95f)
                             else -> 0.5f
                         }
 
@@ -234,16 +338,62 @@ fun HistoryAnalysisScreen(
                                 )
                             }
                         }
-                        analysisState.evalBestMoveSan?.let { best ->
-                            Text(
-                                text = "Mejor sugerencia en esta posición: $best",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontFamily = FontFamily.Monospace,
-                                color = ChessVoiceColors.AccentEmerald
-                            )
+
+                        // Etiqueta de clasificación de la jugada actual + mejor alternativa sugerida
+                        if (currentEntry != null) {
+                            val badgeColor = Color(currentEntry.classification.argbHex)
+                            Surface(
+                                color = badgeColor.copy(alpha = 0.16f),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.fillMaxWidth().border(1.dp, badgeColor.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier.size(26.dp).clip(CircleShape).background(badgeColor),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(currentEntry.classification.symbol, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                                    }
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "${currentEntry.moveNumber}${if (currentEntry.isWhite) "." else "…"} ${currentEntry.san} · ${currentEntry.classification.labelEs}",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = ChessVoiceColors.TextPrimary,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        val isErrorOrMiss = currentEntry.classification in setOf(
+                                            MoveClassification.INACCURACY,
+                                            MoveClassification.MISTAKE,
+                                            MoveClassification.BLUNDER,
+                                            MoveClassification.MISS
+                                        )
+                                        if (isErrorOrMiss && !currentEntry.bestMoveSan.isNullOrBlank()) {
+                                            Text(
+                                                text = "Mejor jugada sugerida: ${currentEntry.bestMoveSan}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontFamily = FontFamily.Monospace,
+                                                color = ChessVoiceColors.AccentEmerald
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            analysisState.evalBestMoveSan?.let { best ->
+                                Text(
+                                    text = "Mejor sugerencia en esta posición: $best",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = ChessVoiceColors.AccentEmerald
+                                )
+                            }
                         }
 
-                        // Tablero real de reproducción
+                        // Tablero real de reproducción con badge vectorial sobre la casilla destino
                         ChessBoardView(
                             board = analysisState.board,
                             palette = preferences.boardTheme.toBoardPalette(),
@@ -252,6 +402,9 @@ fun HistoryAnalysisScreen(
                             selectedSquare = null,
                             legalTargets = emptySet(),
                             lastMove = analysisState.lastMove,
+                            classificationBadgeSquare = currentEntry?.to,
+                            classificationBadgeSymbol = currentEntry?.classification?.symbol,
+                            classificationBadgeColor = currentEntry?.let { Color(it.classification.argbHex) },
                             showCoordinates = preferences.showCoordinates,
                             showLegalHints = false,
                             enabled = false,
@@ -269,7 +422,7 @@ fun HistoryAnalysisScreen(
                             ReplayStepButton(Icons.AutoMirrored.Filled.LastPage, "Final", { onStepAnalysisPly(analysisState.sanMoves.size) }, Modifier.weight(1f))
                         }
 
-                        // Visor de jugadas en 2 columnas
+                        // Visor de jugadas en 2 columnas con badges de color (AUT-CHESSVOICE-17)
                         val pairs = analysisState.sanMoves.chunked(2)
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             pairs.chunked(2).forEachIndexed { rowIdx, rowPairs ->
@@ -279,9 +432,12 @@ fun HistoryAnalysisScreen(
                                 ) {
                                     rowPairs.forEachIndexed { colIdx, pair ->
                                         val moveNum = rowIdx * 2 + colIdx + 1
-                                        val targetPly = (moveNum * 2).coerceAtMost(analysisState.sanMoves.size)
-                                        val active = analysisState.currentPly in ((moveNum - 1) * 2 + 1)..(moveNum * 2)
-                                        val label = if (pair.size == 2) "$moveNum. ${pair[0]} ${pair[1]}" else "$moveNum. ${pair[0]}"
+                                        val wPly = (moveNum - 1) * 2 + 1
+                                        val bPly = moveNum * 2
+                                        val wEntry = review?.entryForPly(wPly)
+                                        val bEntry = review?.entryForPly(bPly)
+                                        val targetPly = bPly.coerceAtMost(analysisState.sanMoves.size)
+                                        val active = analysisState.currentPly in wPly..bPly
                                         Surface(
                                             color = if (active) ChessVoiceColors.AccentGoldSoft else ChessVoiceColors.SurfaceElevated,
                                             shape = RoundedCornerShape(8.dp),
@@ -294,13 +450,50 @@ fun HistoryAnalysisScreen(
                                                 )
                                                 .clickable { onStepAnalysisPly(targetPly) }
                                         ) {
-                                            Text(
-                                                text = label,
-                                                style = MaterialTheme.typography.labelMedium,
-                                                fontFamily = FontFamily.Monospace,
-                                                color = if (active) ChessVoiceColors.AccentGold else ChessVoiceColors.TextPrimary,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
-                                            )
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Text(
+                                                    text = "$moveNum.",
+                                                    fontFamily = FontFamily.Monospace,
+                                                    fontSize = 11.sp,
+                                                    color = ChessVoiceColors.TextSecondary
+                                                )
+                                                Text(
+                                                    text = pair[0],
+                                                    fontFamily = FontFamily.Monospace,
+                                                    fontSize = 11.sp,
+                                                    color = if (analysisState.currentPly == wPly) ChessVoiceColors.AccentGold else ChessVoiceColors.TextPrimary,
+                                                    modifier = Modifier.clickable { onStepAnalysisPly(wPly) }
+                                                )
+                                                if (wEntry != null) {
+                                                    Box(
+                                                        modifier = Modifier.size(15.dp).clip(CircleShape).background(Color(wEntry.classification.argbHex)),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        Text(wEntry.classification.symbol, color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
+                                                    }
+                                                }
+                                                if (pair.size == 2) {
+                                                    Text(
+                                                        text = pair[1],
+                                                        fontFamily = FontFamily.Monospace,
+                                                        fontSize = 11.sp,
+                                                        color = if (analysisState.currentPly == bPly) ChessVoiceColors.AccentGold else ChessVoiceColors.TextPrimary,
+                                                        modifier = Modifier.clickable { onStepAnalysisPly(bPly) }
+                                                    )
+                                                    if (bEntry != null) {
+                                                        Box(
+                                                            modifier = Modifier.size(15.dp).clip(CircleShape).background(Color(bEntry.classification.argbHex)),
+                                                            contentAlignment = Alignment.Center
+                                                        ) {
+                                                            Text(bEntry.classification.symbol, color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
+                                                        }
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
                                     if (rowPairs.size == 1) Spacer(modifier = Modifier.weight(1f))
@@ -427,5 +620,147 @@ private fun ReplayStepButton(
             Icon(icon, contentDescription = label, tint = ChessVoiceColors.TextPrimary, modifier = Modifier.size(18.dp))
             Text(label, fontSize = 10.sp, color = ChessVoiceColors.TextSecondary)
         }
+    }
+}
+
+@Composable
+private fun ReviewSummaryCard(
+    summary: GameReviewSummary,
+    currentPly: Int,
+    onSelectPly: (Int) -> Unit
+) {
+    Surface(
+        color = ChessVoiceColors.SurfaceElevated,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(12.dp))
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AccuracyBox("Blancas", summary.whiteAccuracy, Modifier.weight(1f))
+                AccuracyBox("Negras", summary.blackAccuracy, Modifier.weight(1f))
+            }
+
+            // Contadores compactos por símbolo
+            val displayCats = listOf(
+                MoveClassification.BRILLIANT,
+                MoveClassification.GREAT,
+                MoveClassification.BEST,
+                MoveClassification.INACCURACY,
+                MoveClassification.MISTAKE,
+                MoveClassification.BLUNDER,
+                MoveClassification.MISS
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                for (cat in displayCats) {
+                    val wc = summary.whiteCounts[cat] ?: 0
+                    val bc = summary.blackCounts[cat] ?: 0
+                    Surface(
+                        color = ChessVoiceColors.Surface,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.border(1.dp, Color(cat.argbHex).copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier.size(16.dp).clip(CircleShape).background(Color(cat.argbHex)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(cat.symbol, color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
+                            }
+                            Text("$wc/$bc", fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = ChessVoiceColors.TextPrimary)
+                        }
+                    }
+                }
+            }
+
+            // Gráfica de evaluación interactiva (tocar salta a la jugada correspondiente)
+            val points = summary.evalPointsWhiteCp
+            if (points.size >= 2) {
+                EvalChart(
+                    evalPointsCp = points,
+                    currentPly = currentPly,
+                    onSelectPly = onSelectPly
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccuracyBox(label: String, accuracy: Double, modifier: Modifier = Modifier) {
+    val color = when {
+        accuracy >= 85.0 -> ChessVoiceColors.AccentEmerald
+        accuracy >= 65.0 -> ChessVoiceColors.AccentGold
+        else -> ChessVoiceColors.ErrorCoral
+    }
+    Surface(
+        color = ChessVoiceColors.Surface,
+        shape = RoundedCornerShape(8.dp),
+        modifier = modifier.border(1.dp, color.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+    ) {
+        Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(label, fontSize = 11.sp, color = ChessVoiceColors.TextSecondary)
+                Text(String.format(Locale.US, "%.1f%%", accuracy), fontFamily = FontFamily.Monospace, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = color)
+            }
+            LinearProgressIndicator(
+                progress = { (accuracy / 100.0).toFloat().coerceIn(0f, 1f) },
+                color = color,
+                modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp))
+            )
+        }
+    }
+}
+
+@Composable
+private fun EvalChart(
+    evalPointsCp: List<Int>,
+    currentPly: Int,
+    onSelectPly: (Int) -> Unit
+) {
+    val lineColor = ChessVoiceColors.AccentGold
+    val midColor = ChessVoiceColors.Divider
+    val cursorColor = ChessVoiceColors.AccentBlue
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(64.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(ChessVoiceColors.Surface)
+            .pointerInput(evalPointsCp.size) {
+                detectTapGestures { offset ->
+                    val frac = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    val idx = (frac * (evalPointsCp.size - 1)).toInt().coerceIn(0, evalPointsCp.size - 1)
+                    onSelectPly(idx)
+                }
+            }
+    ) {
+        val midY = size.height / 2f
+        drawLine(midColor, Offset(0f, midY), Offset(size.width, midY), strokeWidth = 1.5f)
+        val stepX = size.width / (evalPointsCp.size - 1).coerceAtLeast(1)
+        val path = Path()
+        evalPointsCp.forEachIndexed { i, cp ->
+            val x = i * stepX
+            val norm = (cp.coerceIn(-800, 800) / 800f)
+            val y = midY - norm * (size.height * 0.44f)
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        drawPath(path, color = lineColor, style = Stroke(width = 3f))
+        val clampedIdx = currentPly.coerceIn(0, evalPointsCp.size - 1)
+        val cx = clampedIdx * stepX
+        val cy = midY - (evalPointsCp[clampedIdx].coerceIn(-800, 800) / 800f) * (size.height * 0.44f)
+        drawLine(cursorColor.copy(alpha = 0.7f), Offset(cx, 0f), Offset(cx, size.height), strokeWidth = 2f)
+        drawCircle(cursorColor, radius = 5.5f, center = Offset(cx, cy))
     }
 }

@@ -149,6 +149,9 @@ fun ChessBoardView(
     hintToSquare: Square? = null,
     highlightSquare: Square? = null,
     highlightSquareColor: Color? = null,
+    classificationBadgeSquare: Square? = null,
+    classificationBadgeSymbol: String? = null,
+    classificationBadgeColor: Color? = null,
     showCoordinates: Boolean = true,
     showLegalHints: Boolean = true,
     enabled: Boolean = true,
@@ -512,7 +515,36 @@ fun ChessBoardView(
                 )
             }
 
-            // 5. Selector inline de coronación estilo Lichess chessground (Dama, Caballo, Torre, Alfil)
+            // 5. Badge vectorial de clasificación sobre la casilla destino (AUT-CHESSVOICE-17)
+            if (classificationBadgeSquare != null && !classificationBadgeSymbol.isNullOrBlank() && classificationBadgeColor != null) {
+                val (bc, br) = squareToGrid(classificationBadgeSquare, flipped)
+                val badgeSizeDp = (squareSizeDp * 0.44f).coerceIn(16.dp, 24.dp)
+                val badgeSizePx = with(density) { badgeSizeDp.toPx() }
+                Box(
+                    modifier = Modifier
+                        .offset {
+                            IntOffset(
+                                ((bc + 1) * squarePx - badgeSizePx * 0.85f).roundToInt(),
+                                (br * squarePx - badgeSizePx * 0.15f).coerceAtLeast(0f).roundToInt()
+                            )
+                        }
+                        .size(badgeSizeDp)
+                        .shadow(3.dp, CircleShape)
+                        .clip(CircleShape)
+                        .background(classificationBadgeColor),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = classificationBadgeSymbol,
+                        color = Color.White,
+                        fontSize = if (classificationBadgeSymbol.length >= 2) 8.sp else 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1
+                    )
+                }
+            }
+
+            // 6. Selector inline de coronación estilo Lichess chessground (Dama, Caballo, Torre, Alfil)
             if (pendingPromotionMoves.isNotEmpty() && onPromotionSelected != null && onDismissPromotion != null) {
                 val promoTarget = pendingPromotionMoves.first().to
                 val promoColor = board.sideToMove

@@ -265,6 +265,7 @@ class MainActivity : ComponentActivity() {
                                     onFlipBoard = { controller.toggleBoardFlip() },
                                     onSaveGame = { controller.saveCurrentGameToLibrary(it) },
                                     onHint = { controller.requestGameHint() },
+                                    onAnalyzeGame = { controller.analyzeActiveFinishedGame() },
                                     onUpdateVoiceQuickSettings = { ttsOn, rate ->
                                         controller.updatePreferences {
                                             it.copy(ttsEnabled = ttsOn, ttsSpeechRate = rate)
@@ -393,6 +394,14 @@ class MainActivity : ComponentActivity() {
                                     onSelectForAnalysis = { controller.openGameForAnalysis(it) },
                                     onDeleteSavedGame = { controller.deleteSavedGame(it) },
                                     onStepAnalysisPly = { controller.stepAnalysisToPly(it) },
+                                    onStartGameReview = { controller.startFullGameReview() },
+                                    onCancelGameReview = { controller.cancelGameReview() },
+                                    onSpeakReviewSummary = { controller.speakGameReviewSummary() },
+                                    onShareAnnotatedPgn = {
+                                        controller.buildAnnotatedReviewPgn()?.let { (pgn, title) ->
+                                            startActivity(Intent.createChooser(controller.buildSharePgnIntent(pgn, title), "Exportar PGN anotado"))
+                                        }
+                                    },
                                     onSharePgn = { pgn, title ->
                                         startActivity(Intent.createChooser(controller.buildSharePgnIntent(pgn, title), "Exportar PGN"))
                                     },

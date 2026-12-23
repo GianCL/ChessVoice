@@ -88,7 +88,10 @@ import com.chessvoice.core.voice.VoiceInputMode
 import com.chessvoice.core.voice.VoiceUtteranceOutcome
 import android.os.SystemClock
 import com.chessvoice.core.engine.EngineSearchConfig
+import com.chessvoice.core.engine.GameReviewAnalyzer
+import com.chessvoice.core.engine.GameReviewSummary
 import com.chessvoice.core.engine.KOTLIN_ENGINE_ID
+import com.chessvoice.core.engine.MoveReviewEntry
 import com.chessvoice.core.engine.STOCKFISH_ID
 import com.chessvoice.core.personalities.sourceDisplayName
 import kotlinx.coroutines.CancellationException
@@ -333,7 +336,11 @@ data class AnalysisUiState(
     val evaluating: Boolean = false,
     val evalCentipawnsWhite: Int? = null,
     val evalMateWhite: Int? = null,
-    val evalBestMoveSan: String? = null
+    val evalBestMoveSan: String? = null,
+    val reviewSummary: GameReviewSummary? = null,
+    val reviewing: Boolean = false,
+    val reviewProgressCurrent: Int = 0,
+    val reviewProgressTotal: Int = 0
 )
 
 data class UpdaterUiState(
@@ -426,6 +433,7 @@ class ChessVoiceController(
     private var engineJob: Job? = null
     private var hintJob: Job? = null
     private var analysisJob: Job? = null
+    private var reviewJob: Job? = null
     private var tacticsReplyJob: Job? = null
     private var prefsSaveJob: Job? = null
     private var clockJob: Job? = null
@@ -583,6 +591,8 @@ class ChessVoiceController(
         if (target != AppScreen.HISTORY) {
             analysisJob?.cancel()
             analysisJob = null
+            reviewJob?.cancel()
+            reviewJob = null
         }
         if (!isPlayScreen) {
             hintJob?.cancel()
@@ -975,6 +985,7 @@ class ChessVoiceController(
 
     fun openGameForAnalysis(record: SavedGameRecord) {
         analysisJob?.cancel()
+        reviewJob?.cancel()
         val restored = record.snapshot.restoreGame().getOrNull() ?: return
         analysisFullGame = restored
         val sanList = restored.history.map { it.san }
@@ -987,6 +998,158 @@ class ChessVoiceController(
             lastMove = restored.history.lastOrNull()?.move
         )
         evaluateCurrentAnalysisPosition()
+    }
+
+    /**
+     * Guarda la partida finalizada (si aún no lo está), navega a Análisis y arranca la revisión completa.
+     */
+    fun analyzeActiveFinishedGame() {
+        val st = _gameState.value
+        saveCurrentGameToLibrary()
+        val rec = _savedGames.value.firstOrNull { it.id == st.gameId } ?: _savedGames.value.firstOrNull()
+        if (rec != null) {
+            openGameForAnalysis(rec)
+            navigateTo(AppScreen.HISTORY)
+            startFullGameReview()
+        } else {
+            navigateTo(AppScreen.HISTORY)
+        }
+    }
+
+    fun cancelGameReview() {
+        reviewJob?.cancel()
+        reviewJob = null
+        _analysisState.value = _analysisState.value.copy(reviewing = false)
+    }
+
+    /**
+     * Análisis completo jugada a jugada estilo Chess.com con progreso real, detección de libro
+     * (`gm2001.bin` / `rodent.bin` / `repertoires_v1.db`), MultiPV=2 para `GREAT` y precisión %.
+     */
+    fun startFullGameReview() {
+        val full = analysisFullGame ?: return
+        val rec = _analysisState.value.record ?: return
+        if (full.history.isEmpty()) return
+        analysisJob?.cancel()
+        reviewJob?.cancel()
+
+        val total = full.history.size
+        _analysisState.value = _analysisState.value.copy(
+            reviewing = true,
+            reviewProgressCurrent = 0,
+            reviewProgressTotal = total,
+            reviewSummary = null
+        )
+
+        reviewJob = scope.launch {
+            val entries = mutableListOf<MoveReviewEntry>()
+            val replay = ChessGame.newGame(full.initialFen).getOrNull() ?: return@launch
+            val profile = BuiltInPersonalities.findById(rec.snapshot.personalityId)
+            val evalCache = HashMap<Int, List<com.chessvoice.core.engine.EvaluatedLine>>()
+
+            suspend fun evalAt(ply: Int, board: ChessBoard, uciHist: List<String>): List<com.chessvoice.core.engine.EvaluatedLine> {
+                evalCache[ply]?.let { return it }
+                if (board.legalMoves().isEmpty()) return emptyList()
+                val lines = withContext(Dispatchers.Default) {
+                    runCatching {
+                        engineGateway.evaluateAnalysisPosition(
+                            fen = board.toFen(),
+                            config = EngineSearchConfig(
+                                moveTimeMs = 180L,
+                                multiPv = 2,
+                                initialFen = full.initialFen,
+                                historyUci = uciHist,
+                                enginePreference = STOCKFISH_ID
+                            )
+                        )
+                    }.getOrDefault(emptyList())
+                }
+                evalCache[ply] = lines
+                return lines
+            }
+
+            for (i in 0 until total) {
+                ensureActive()
+                _analysisState.value = _analysisState.value.copy(
+                    reviewProgressCurrent = i + 1,
+                    reviewProgressTotal = total
+                )
+                val boardBefore = replay.currentBoard.copy()
+                val move = full.history[i].move
+                val uciHistBefore = full.history.take(i).map { it.move.toUci() }
+
+                val bookMoves = if (i < 16 && full.initialFen == ChessBoard.INITIAL_FEN) {
+                    runCatching { openingRepository.findCandidates(profile, boardBefore, uciHistBefore) }.getOrDefault(emptyList())
+                } else emptyList()
+                val isBook = bookMoves.any { it.uci.equals(move.toUci(), ignoreCase = true) }
+
+                val beforeLines = if (isBook) emptyList() else evalAt(i, boardBefore, uciHistBefore)
+                val played = replay.playMove(move) ?: break
+                val boardAfter = replay.currentBoard.copy()
+                val uciHistAfter = full.history.take(i + 1).map { it.move.toUci() }
+                val afterStatus = replay.status()
+                val (afterCpWhite, afterMateWhite) = when {
+                    afterStatus is GameStatus.Checkmate -> {
+                        val whiteWon = afterStatus.winner == Color.WHITE
+                        null to (if (whiteWon) 1 else -1)
+                    }
+                    afterStatus.isGameOver -> 0 to null
+                    isBook -> null to null
+                    else -> {
+                        val afterLines = evalAt(i + 1, boardAfter, uciHistAfter)
+                        val topAfter = afterLines.firstOrNull()
+                        val signAfter = if (boardAfter.sideToMove == Color.WHITE) 1 else -1
+                        (topAfter?.centipawns?.let { it * signAfter }) to (topAfter?.mateIn?.let { it * signAfter })
+                    }
+                }
+
+                entries.add(
+                    GameReviewAnalyzer.classifyMove(
+                        boardBefore = boardBefore,
+                        playedMove = played.move,
+                        isBookMove = isBook,
+                        bestLineBefore = beforeLines.firstOrNull(),
+                        secondLineBefore = beforeLines.getOrNull(1),
+                        evalAfterCpWhite = afterCpWhite,
+                        evalAfterMateWhite = afterMateWhite
+                    )
+                )
+            }
+
+            ensureActive()
+            val summary = GameReviewAnalyzer.summarizeReview(entries)
+            _analysisState.value = _analysisState.value.copy(
+                reviewing = false,
+                reviewProgressCurrent = total,
+                reviewSummary = summary
+            )
+        }
+    }
+
+    fun speakGameReviewSummary() {
+        val summary = _analysisState.value.reviewSummary ?: return
+        val text = GameReviewAnalyzer.buildVoiceSummaryEs(summary)
+        voiceBridge.ensureTtsReadyIfNeeded()
+        voiceBridge.speak(text, forceEvenIfDisabled = true)
+    }
+
+    fun buildAnnotatedReviewPgn(): Pair<String, String>? {
+        val rec = _analysisState.value.record ?: return null
+        val summary = _analysisState.value.reviewSummary ?: return null
+        val resultTag = when {
+            rec.resultLabel.contains("1-0") -> "1-0"
+            rec.resultLabel.contains("0-1") -> "0-1"
+            rec.resultLabel.contains("1/2") -> "1/2-1/2"
+            else -> "*"
+        }
+        val pgn = GameReviewAnalyzer.exportAnnotatedPgn(
+            title = rec.title,
+            whiteName = if (rec.snapshot.userColor == Color.WHITE) "Usuario" else rec.personalityName,
+            blackName = if (rec.snapshot.userColor == Color.BLACK) "Usuario" else rec.personalityName,
+            resultTag = resultTag,
+            summary = summary
+        )
+        return pgn to "${rec.title} (anotado)"
     }
 
     fun stepAnalysisToPly(ply: Int) {
@@ -2477,7 +2640,7 @@ class ChessVoiceController(
         val scopeName = if (onlyLastSession) "Última partida" else "Historial completo"
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-16")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-17")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
@@ -2494,7 +2657,7 @@ class ChessVoiceController(
         )
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-16")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-17")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
