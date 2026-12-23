@@ -18,9 +18,18 @@ import com.chessvoice.app.core.updater.UpdateInstallResult
 import com.chessvoice.app.core.voice.AndroidVoiceBridge
 import com.chessvoice.app.core.voice.BatteryOptimizationHelper
 import com.chessvoice.app.core.voice.VoiceBridgeState
+import com.chessvoice.app.core.voice.VoiceLabBenchmarkRunner
 import com.chessvoice.app.core.voice.VoiceMatchForegroundService
 import com.chessvoice.app.core.voice.VoicePermissionAssistant
 import com.chessvoice.app.core.voice.VoicePermissionStatus
+import com.chessvoice.core.voice.AsrDecodeResult
+import com.chessvoice.core.voice.AsrEngineId
+import com.chessvoice.core.voice.AsrModelInstallState
+import com.chessvoice.core.voice.AsrPipelineOutcomeKind
+import com.chessvoice.core.voice.AsrPipelineTraceEntry
+import com.chessvoice.core.voice.GoldenAudioSuite
+import com.chessvoice.core.voice.GoldenEngineBenchmarkSummary
+import android.os.Build
 import com.chessvoice.core.chess.ChessBoard
 import com.chessvoice.core.chess.ChessGame
 import com.chessvoice.core.chess.Color
@@ -102,8 +111,34 @@ enum class AppScreen {
     HISTORY,
     STATS,
     SETTINGS,
-    VOICE_CALIBRATION
+    VOICE_CALIBRATION,
+    VOICE_LAB
 }
+
+data class VoiceLabEngineCardState(
+    val engineId: AsrEngineId,
+    val installState: AsrModelInstallState,
+    val installedMbLabel: String = "",
+    val selected: Boolean = false
+)
+
+data class VoiceLabUiState(
+    val selectedEngineId: AsrEngineId = AsrEngineId.VOSK_SMALL_ES,
+    val engines: List<VoiceLabEngineCardState> = emptyList(),
+    val downloadingEngineId: AsrEngineId? = null,
+    val downloadProgressPercent: Int = 0,
+    val downloadDetail: String = "",
+    val testingMic: Boolean = false,
+    val benchmarkRunning: Boolean = false,
+    val benchmarkProgressText: String = "",
+    val benchmarks: List<GoldenEngineBenchmarkSummary> = emptyList(),
+    val lastTestRaw: String = "",
+    val lastTestMeta: String = "",
+    val lastTestInterpretation: String = "",
+    val lastTestError: String = "",
+    val moonshineNativeVersion: String = "Sin comprobar",
+    val statusBanner: String = "Laboratorio offline experimental. Vosk permanece como referencia estable."
+)
 
 enum class VoiceCalibrationMode(val label: String, val subtitle: String) {
     QUICK("Rápida (10)", "Casillas críticas, confirmación y retroceso"),
@@ -419,6 +454,13 @@ class ChessVoiceController(
     private val _calibrationState = MutableStateFlow(VoiceCalibrationUiState())
     val calibrationState: StateFlow<VoiceCalibrationUiState> = _calibrationState.asStateFlow()
 
+    private val _voiceLabState = MutableStateFlow(VoiceLabUiState())
+    val voiceLabState: StateFlow<VoiceLabUiState> = _voiceLabState.asStateFlow()
+
+    val pipelineTraces: StateFlow<List<AsrPipelineTraceEntry>> = voiceBridge.pipelineTraces
+    private var voiceLabBenchmarkJob: Job? = null
+    private var voiceLabDownloadJob: Job? = null
+
     private val _learnedEntries = MutableStateFlow(pronunciationLearner.allEntries())
     val learnedEntries: StateFlow<List<LearnedPronunciationEntry>> = _learnedEntries.asStateFlow()
 
@@ -470,6 +512,8 @@ class ChessVoiceController(
         // AUT-CHESSVOICE-12C (low-end first): arranque frío instantáneo en hilo principal (< 16 ms).
         // NO arrancar Stockfish 19, Rodent IV, SHA-256 NNUE ni Vosk al abrir Inicio.
         // Cargar discos locales y sensores térmicos/batería de forma asíncrona en Dispatchers.IO.
+        // AUT-CHESSVOICE-12I: restaurar identificador de motor ASR seleccionado (sin precargar modelos).
+        voiceBridge.setActiveAsrEngine(AsrEngineId.fromStorageKey(_preferences.value.selectedAsrEngineKey), preload = false)
         hydrateLocalStateAsync()
         scheduleDeferredAutoUpdateCheck()
     }
@@ -2157,6 +2201,265 @@ class ChessVoiceController(
         navigateTo(AppScreen.SETTINGS)
     }
 
+    // === LABORATORIO DE VOZ EXPERIMENTAL (AUT-CHESSVOICE-12I) ===
+
+    fun openVoiceLab() {
+        voiceBridge.stopListening()
+        val nativeVer = voiceBridge.moonshineAdapter.probeNativeLibraryVersion()
+            .fold(onSuccess = { "OK (ABI v$it)" }, onFailure = { "Error: ${it.message}" })
+        _voiceLabState.value = _voiceLabState.value.copy(
+            moonshineNativeVersion = nativeVer,
+            testingMic = false
+        )
+        refreshVoiceLabEngines()
+        _screen.value = AppScreen.VOICE_LAB
+    }
+
+    fun closeVoiceLab() {
+        voiceBridge.stopCalibrationListen()
+        _voiceLabState.value = _voiceLabState.value.copy(testingMic = false)
+        navigateTo(AppScreen.SETTINGS)
+    }
+
+    fun refreshVoiceLabEngines() {
+        val selected = voiceBridge.getSelectedAsrEngine()
+        val cards = AsrEngineId.entries.map { id ->
+            val st = if (_voiceLabState.value.downloadingEngineId == id) {
+                AsrModelInstallState.DOWNLOADING
+            } else {
+                voiceBridge.getEngineInstallState(id)
+            }
+            val sizeLabel = if (id == AsrEngineId.MOONSHINE_TINY_STREAMING_ES || id == AsrEngineId.MOONSHINE_SMALL_STREAMING_ES) {
+                val bytes = voiceBridge.moonshineAdapter.installedModelBytes(id)
+                if (bytes > 0L) "%.1f MB local".format(bytes / (1024.0 * 1024.0)) else ""
+            } else ""
+            VoiceLabEngineCardState(
+                engineId = id,
+                installState = st,
+                installedMbLabel = sizeLabel,
+                selected = id == selected
+            )
+        }
+        _voiceLabState.value = _voiceLabState.value.copy(
+            selectedEngineId = selected,
+            engines = cards
+        )
+    }
+
+    fun selectLabEngine(engineId: AsrEngineId) {
+        val state = voiceBridge.getEngineInstallState(engineId)
+        if ((engineId == AsrEngineId.MOONSHINE_TINY_STREAMING_ES || engineId == AsrEngineId.MOONSHINE_SMALL_STREAMING_ES) &&
+            state != AsrModelInstallState.DOWNLOADED_READY
+        ) {
+            _voiceLabState.value = _voiceLabState.value.copy(
+                statusBanner = "Descarga primero el modelo opcional ${engineId.shortName} (MIT) para activarlo."
+            )
+            return
+        }
+        voiceBridge.setActiveAsrEngine(engineId, preload = false)
+        updatePreferences { it.copy(selectedAsrEngineKey = engineId.storageKey) }
+        refreshVoiceLabEngines()
+        _voiceLabState.value = _voiceLabState.value.copy(
+            statusBanner = "Motor activo: ${engineId.displayName}. El motor anterior será liberado de RAM."
+        )
+    }
+
+    fun downloadLabModel(engineId: AsrEngineId) {
+        if (voiceLabDownloadJob?.isActive == true) return
+        _voiceLabState.value = _voiceLabState.value.copy(
+            downloadingEngineId = engineId,
+            downloadProgressPercent = 0,
+            downloadDetail = "Conectando con fuente oficial MIT de Moonshine AI…",
+            statusBanner = "Descargando ${engineId.shortName} (opcional, 100 % offline tras instalar)…"
+        )
+        refreshVoiceLabEngines()
+        voiceLabDownloadJob = scope.launch {
+            val res = voiceBridge.moonshineAdapter.downloadModel(engineId) { pct, detail ->
+                _voiceLabState.value = _voiceLabState.value.copy(
+                    downloadProgressPercent = pct,
+                    downloadDetail = detail
+                )
+            }
+            _voiceLabState.value = _voiceLabState.value.copy(
+                downloadingEngineId = null,
+                downloadProgressPercent = if (res.isSuccess) 100 else 0,
+                downloadDetail = if (res.isSuccess) "Instalado y listo offline." else "Error: ${res.exceptionOrNull()?.message}",
+                statusBanner = if (res.isSuccess) {
+                    "${engineId.shortName} descargado. Pulsa «Usar este motor» o ejecuta la batería Golden."
+                } else {
+                    "No se pudo descargar ${engineId.shortName}: ${res.exceptionOrNull()?.message}"
+                }
+            )
+            refreshVoiceLabEngines()
+        }
+    }
+
+    fun deleteLabModel(engineId: AsrEngineId) {
+        if (voiceBridge.getSelectedAsrEngine() == engineId) {
+            selectLabEngine(AsrEngineId.VOSK_SMALL_ES)
+        }
+        voiceBridge.moonshineAdapter.deleteModel(engineId)
+        refreshVoiceLabEngines()
+        _voiceLabState.value = _voiceLabState.value.copy(
+            statusBanner = "Modelo ${engineId.shortName} eliminado del almacenamiento local."
+        )
+    }
+
+    fun testLabCommandWithMic() {
+        val activeEngine = voiceBridge.getSelectedAsrEngine()
+        val started = voiceBridge.startCalibrationSampleListen { hypotheses, latencyMs ->
+            val top = hypotheses.firstOrNull()?.text.orEmpty()
+            val hasConf = voiceBridge.lastDecodeHasNativeConfidence
+            val evalResult = evaluateLabTextResult(activeEngine, top, hypotheses, hasConf, latencyMs)
+            _voiceLabState.value = _voiceLabState.value.copy(
+                testingMic = false,
+                lastTestRaw = top,
+                lastTestMeta = evalResult.meta,
+                lastTestInterpretation = evalResult.summary,
+                lastTestError = evalResult.error,
+                statusBanner = "Prueba de comando completada (${latencyMs} ms). Ninguna partida fue modificada."
+            )
+        }
+        _voiceLabState.value = _voiceLabState.value.copy(
+            testingMic = started,
+            statusBanner = if (started) "Habla ahora (ej. «E cuatro») — probando ${activeEngine.shortName}…"
+            else "Concede permiso de micrófono o descarga el modelo para probar."
+        )
+    }
+
+    fun stopLabMicTest() {
+        voiceBridge.stopCalibrationListen()
+        _voiceLabState.value = _voiceLabState.value.copy(testingMic = false)
+    }
+
+    fun testLabPhraseText(phrase: String) {
+        val trimmed = phrase.trim()
+        if (trimmed.isBlank()) return
+        val activeEngine = voiceBridge.getSelectedAsrEngine()
+        val eval = evaluateLabTextResult(
+            engineId = activeEngine,
+            rawText = trimmed,
+            hypotheses = listOf(AsrHypothesis(trimmed, 1.0f)),
+            hasNativeConfidence = false,
+            latencyMs = 0L
+        )
+        _voiceLabState.value = _voiceLabState.value.copy(
+            lastTestRaw = trimmed,
+            lastTestMeta = "Prueba solo de parser (sin audio)",
+            lastTestInterpretation = eval.summary,
+            lastTestError = eval.error
+        )
+    }
+
+    private data class LabEvalDisplay(val meta: String, val summary: String, val error: String)
+
+    private fun evaluateLabTextResult(
+        engineId: AsrEngineId,
+        rawText: String,
+        hypotheses: List<AsrHypothesis>,
+        hasNativeConfidence: Boolean,
+        latencyMs: Long
+    ): LabEvalDisplay {
+        val board = ChessBoard.initial()
+        val norm = SpanishChessVoiceParser.normalizeText(rawText)
+        val outcome = SpanishChessVoiceParser.parseWithAlternatives(board, hypotheses, moveNumber = 1, learner = pronunciationLearner)
+        val scoreStr = if (hasNativeConfidence) {
+            hypotheses.joinToString(", ") { "\"${it.text}\"=${"%.2f".format(it.confidence)}" }
+        } else "No provista (${engineId.shortName})"
+        val (kind, summary, rej) = when (outcome) {
+            is VoiceUtteranceOutcome.MoveAttempt -> when (val r = outcome.resolution) {
+                is MoveResolution.Resolved -> Triple(AsrPipelineOutcomeKind.LAB_PREVIEW, "Jugada legal: ${r.move.toUci()}", "")
+                is MoveResolution.Ambiguous -> Triple(AsrPipelineOutcomeKind.AMBIGUOUS, "Ambigua (${r.candidates.size}): ${r.candidates.joinToString { it.toUci() }}", "Requiere desambiguación")
+                MoveResolution.Invalid -> Triple(AsrPipelineOutcomeKind.ILLEGAL, "Ilegal en posición inicial", outcome.illegalExplanation.orEmpty())
+            }
+            is VoiceUtteranceOutcome.Command -> Triple(AsrPipelineOutcomeKind.LAB_PREVIEW, "Comando: ${outcome.command.name}", "")
+            is VoiceUtteranceOutcome.NeedsConfirmation -> Triple(AsrPipelineOutcomeKind.AMBIGUOUS, outcome.confirmationPrompt, "Requiere confirmación")
+            VoiceUtteranceOutcome.Unrecognized -> Triple(AsrPipelineOutcomeKind.UNRECOGNIZED, "No reconocida", "Sin coincidencia en parser/gramática")
+        }
+        voiceBridge.traceLog.record(
+            AsrPipelineTraceEntry(
+                engineId = engineId,
+                rawText = rawText,
+                alternativesSummary = hypotheses.take(3).joinToString(" | ") { it.text },
+                hasNativeConfidence = hasNativeConfidence,
+                scoreSummary = scoreStr,
+                normalizedText = norm,
+                chessCandidates = summary,
+                outcomeKind = kind,
+                rejectionReason = rej,
+                captureState = "Laboratorio",
+                screenState = "Encendida",
+                decodeLatencyMs = latencyMs,
+                totalLatencyMs = latencyMs
+            )
+        )
+        return LabEvalDisplay(
+            meta = "${engineId.shortName} · ${latencyMs} ms · $scoreStr",
+            summary = "$summary (norm: \"$norm\")",
+            error = rej
+        )
+    }
+
+    fun runGoldenAudioBenchmark(includeAll64: Boolean = false) {
+        if (voiceLabBenchmarkJob?.isActive == true) return
+        val cases = if (includeAll64) GoldenAudioSuite.fullSuite else GoldenAudioSuite.coreEvaluationCases
+        val enginesToTest = buildList {
+            add(AsrEngineId.VOSK_SMALL_ES)
+            if (voiceBridge.moonshineAdapter.resolveLocalModelDir(AsrEngineId.MOONSHINE_TINY_STREAMING_ES) != null) {
+                add(AsrEngineId.MOONSHINE_TINY_STREAMING_ES)
+            }
+            if (voiceBridge.moonshineAdapter.resolveLocalModelDir(AsrEngineId.MOONSHINE_SMALL_STREAMING_ES) != null) {
+                add(AsrEngineId.MOONSHINE_SMALL_STREAMING_ES)
+            }
+        }
+        _voiceLabState.value = _voiceLabState.value.copy(
+            benchmarkRunning = true,
+            benchmarkProgressText = "Iniciando batería Golden (${cases.size} frases, ${enginesToTest.size} motor/es)…",
+            statusBanner = "Ejecutando comparativa reproducible con WAV sintéticos TTS ES…"
+        )
+        voiceLabBenchmarkJob = scope.launch {
+            voiceBridge.stopListening()
+            val results = VoiceLabBenchmarkRunner.runBenchmark(
+                context = appContext,
+                cases = cases,
+                engines = enginesToTest,
+                moonshineAdapter = voiceBridge.moonshineAdapter,
+                parseVoskHypotheses = { raw -> voiceBridge.parseVoskHypotheses(raw) },
+                voskModelDirProvider = { voiceBridge.ensureVoskModelExtractedForLab() },
+                onProgress = { msg ->
+                    _voiceLabState.value = _voiceLabState.value.copy(benchmarkProgressText = msg)
+                }
+            )
+            _voiceLabState.value = _voiceLabState.value.copy(
+                benchmarkRunning = false,
+                benchmarkProgressText = if (results.isEmpty()) "No se pudo sintetizar WAV TTS español en este dispositivo." else "Comparativa finalizada (${results.size} motor/es).",
+                benchmarks = results,
+                statusBanner = "Resultados listos (WAV sintéticos TTS — NO sustituye voz humana física)."
+            )
+        }
+    }
+
+    fun clearVoiceTraces() {
+        voiceBridge.traceLog.clear()
+    }
+
+    fun buildShareVoiceDiagnosticsIntent(): Intent {
+        val perm = _permissionStatus.value
+        val rt = voiceBridge.runtimeDiagnostics.value
+        val txt = voiceBridge.traceLog.exportTxtReport(
+            selectedEngine = voiceBridge.getSelectedAsrEngine(),
+            deviceSummary = "${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE}, SDK ${Build.VERSION.SDK_INT})",
+            permissionSummary = "mic=${perm.micPermissionGranted} notif=${perm.notificationsGranted} batSinRestr=${perm.batteryUnrestricted}",
+            runtimeSummary = "salud=${rt.signalHealthLabel} pcm=${rt.pcmFramesReceived} rms=${rt.lastRmsDb.toInt()}dB err=${rt.audioReadErrors} rec=${rt.recoveryAttempts}",
+            benchmarks = _voiceLabState.value.benchmarks
+        )
+        return Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-12I")
+            putExtra(Intent.EXTRA_TEXT, txt)
+        }
+    }
+
     fun startCalibrationSampleCapture() {
         val st = _calibrationState.value
         val item = st.currentItem ?: return
@@ -2525,6 +2828,34 @@ class ChessVoiceController(
             moveNumber = moveNumber,
             learner = pronunciationLearner
         )
+        val traceEngineId = voiceBridge.lastDecodeEngineId
+        val traceHasConf = voiceBridge.lastDecodeHasNativeConfidence
+        val traceDecMs = voiceBridge.lastDecodeLatencyMs
+        val traceRt = voiceBridge.runtimeDiagnostics.value
+        val traceNorm = SpanishChessVoiceParser.normalizeText(rawText)
+        val traceScore = if (traceHasConf) {
+            hypotheses.take(3).joinToString(", ") { "${"%.2f".format(it.confidence)}" }
+        } else "No provista"
+        fun logTrace(kind: AsrPipelineOutcomeKind, candidates: String = "", reason: String = "") {
+            voiceBridge.traceLog.record(
+                AsrPipelineTraceEntry(
+                    engineId = traceEngineId,
+                    rawText = rawText,
+                    alternativesSummary = hypotheses.take(3).joinToString(" | ") { it.text },
+                    hasNativeConfidence = traceHasConf,
+                    scoreSummary = traceScore,
+                    normalizedText = traceNorm,
+                    chessCandidates = candidates,
+                    outcomeKind = kind,
+                    rejectionReason = reason,
+                    captureState = traceRt.signalHealthLabel,
+                    screenState = traceRt.screenStateLabel,
+                    audioInterruptionNote = traceRt.lastRestartReason,
+                    decodeLatencyMs = traceDecMs,
+                    totalLatencyMs = traceDecMs
+                )
+            )
+        }
 
         // 1b) Respuesta corta de desambiguación en Modo directo (AUT-12G):
         //     Ej.: "¿Corto o largo?" -> "corto", "¿Dama, torre, alfil o caballo?" -> "dama",
@@ -2548,6 +2879,7 @@ class ChessVoiceController(
         when (outcome) {
             is VoiceUtteranceOutcome.Command -> {
                 recordVoiceStat(true)
+                logTrace(AsrPipelineOutcomeKind.EXECUTED, candidates = "Cmd ${outcome.command.name}")
                 when (outcome.command) {
                     VoiceCommand.REPEAT_LAST_MOVE -> repeatLastSpokenMove()
                     VoiceCommand.UNDO_MOVE -> undoLastMoveInGame(fromVoiceCorrect = false)
@@ -2653,6 +2985,11 @@ class ChessVoiceController(
             is VoiceUtteranceOutcome.NeedsConfirmation -> {
                 if (!st.isUserTurn) return
                 recordVoiceStat(true)
+                logTrace(
+                    AsrPipelineOutcomeKind.AMBIGUOUS,
+                    candidates = outcome.candidates.joinToString { it.toUci() },
+                    reason = "Requiere confirmación / desambiguación"
+                )
                 if (_preferences.value.voiceConfirmationMode == com.chessvoice.core.voice.VoiceConfirmationMode.DIRECT_MODE) {
                     // Modo directo (AUT-12F): sin Sí/No; pedir únicamente «Repite» sin modificar el tablero
                     lastHeardBeforeUndoOrCorrection = outcome.spokenInput
@@ -2681,13 +3018,24 @@ class ChessVoiceController(
                     is MoveResolution.Resolved -> {
                         recordVoiceStat(true)
                         val mode = _preferences.value.voiceConfirmationMode
-                        val needsGuard = SpanishChessVoiceParser.shouldAskConfirmationForVoiceMove(
-                            mode = mode,
-                            outcome = outcome,
-                            hypotheses = hypotheses,
-                            board = activeGame.currentBoard
-                        )
+                        val needsGuard = if (traceHasConf) {
+                            SpanishChessVoiceParser.shouldAskConfirmationForVoiceMove(
+                                mode = mode,
+                                outcome = outcome,
+                                hypotheses = hypotheses,
+                                board = activeGame.currentBoard
+                            )
+                        } else {
+                            // AUT-12I: motor sin confianza nativa (p. ej. Moonshine).
+                            // NO inventar scores; aplicar guardia anti-ruido solo en palabras aisladas cortas.
+                            traceNorm in setOf("corto", "largo")
+                        }
                         if (needsGuard && mode == com.chessvoice.core.voice.VoiceConfirmationMode.DIRECT_MODE) {
+                            logTrace(
+                                AsrPipelineOutcomeKind.REPEAT,
+                                candidates = res.move.toUci(),
+                                reason = if (traceHasConf) "Baja confianza/margen en modo directo" else "Palabra aislada de riesgo ambiental"
+                            )
                             // En modo directo, si existe incertidumbre real, pedir únicamente «Repite» sin mover
                             lastHeardBeforeUndoOrCorrection = rawText
                             lastRetryContext = Triple(rawText, st.gameId, System.currentTimeMillis())
@@ -2741,11 +3089,17 @@ class ChessVoiceController(
                             }
                             lastHeardBeforeUndoOrCorrection = null
                             pendingConfirmation = null
+                            logTrace(AsrPipelineOutcomeKind.EXECUTED, candidates = res.move.toUci())
                             applyUserMoveInGame(res.move, spokenByVoice = true, confirmedByVoiceDialog = false)
                         }
                     }
                     is MoveResolution.Ambiguous -> {
                         recordVoiceStat(true)
+                        logTrace(
+                            AsrPipelineOutcomeKind.AMBIGUOUS,
+                            candidates = res.candidates.joinToString { it.toUci() },
+                            reason = "Múltiples jugadas legales compatibles"
+                        )
                         val question = ChessMoveSpeechFormatter.formatAmbiguityQuestion(
                             activeGame.currentBoard,
                             res.candidates
@@ -2773,6 +3127,10 @@ class ChessVoiceController(
                         }
                     }
                     MoveResolution.Invalid -> {
+                        logTrace(
+                            AsrPipelineOutcomeKind.ILLEGAL,
+                            reason = outcome.illegalExplanation.orEmpty()
+                        )
                         handleIllegalVoiceMoveAttempt(rawText, outcome.illegalExplanation, moveNumber)
                     }
                 }
@@ -2780,6 +3138,10 @@ class ChessVoiceController(
             VoiceUtteranceOutcome.Unrecognized -> {
                 // Error de reconocimiento — registrado por separado de los errores de ajedrez
                 recordVoiceStat(recognized = false, errorCategory = VoiceErrorCategory.RECOGNITION_ERROR)
+                logTrace(
+                    AsrPipelineOutcomeKind.UNRECOGNIZED,
+                    reason = "Sin coincidencia en gramática/parser"
+                )
                 lastHeardBeforeUndoOrCorrection = rawText
                 lastRetryContext = Triple(rawText, st.gameId, System.currentTimeMillis())
                 _gameState.value = st.copy(

@@ -20,7 +20,11 @@ import com.chessvoice.app.core.resources.ManagedSubsystemController
 import com.chessvoice.app.core.resources.ManagedSubsystemId
 import com.chessvoice.app.core.resources.ResourceLifecycleState
 import com.chessvoice.core.chess.ChessBoard
+import com.chessvoice.core.voice.AsrEngineId
 import com.chessvoice.core.voice.AsrHypothesis
+import com.chessvoice.core.voice.AsrModelInstallState
+import com.chessvoice.core.voice.AsrPipelineOutcomeKind
+import com.chessvoice.core.voice.AsrPipelineTraceEntry
 import com.chessvoice.core.voice.AudioPipelineDiagnostics
 import com.chessvoice.core.voice.HalfDuplexVoiceCoordinator
 import com.chessvoice.core.voice.ReinaVoiceReadinessSpec
@@ -56,12 +60,14 @@ enum class AsrBackendStatus(val displayLabel: String) {
     STANDBY_OFFLINE("Chess Voice ES · Bajo demanda"),
     INITIALIZING("Preparando voz sin conexión…"),
     VOSK_OFFLINE("Vosk sin conexión (gramática ES optimizada)"),
+    MOONSHINE_OFFLINE("Moonshine Streaming ES (MIT · experimental)"),
     ANDROID_FALLBACK("Reconocimiento local del sistema (respaldo)"),
     UNAVAILABLE("Voz no disponible (usa el tablero táctil)")
 }
 
 data class VoiceBridgeState(
     val asrStatus: AsrBackendStatus = AsrBackendStatus.STANDBY_OFFLINE,
+    val selectedEngineId: AsrEngineId = AsrEngineId.VOSK_SMALL_ES,
     val statusDetail: String = "Voz sin conexión lista bajo demanda (0 MB en reposo).",
     val pipelineState: VoicePipelineState = VoicePipelineState.IDLE,
     val inputMode: VoiceInputMode = VoiceInputMode.MANUAL_PUSH_TO_TALK,
@@ -132,6 +138,20 @@ class AndroidVoiceBridge(
      */
     private val _runtimeDiagnostics = MutableStateFlow(VoiceRuntimeDiagnostics())
     val runtimeDiagnostics: StateFlow<VoiceRuntimeDiagnostics> = _runtimeDiagnostics.asStateFlow()
+
+    /** Trazas diagnósticas de extremo a extremo (sin audio ni PII) — AUT-CHESSVOICE-12I. */
+    val traceLog = VoicePipelineDiagnosticsLog(maxEntries = 150)
+    val pipelineTraces: StateFlow<List<AsrPipelineTraceEntry>> = traceLog.entries
+    val moonshineAdapter = MoonshineVoiceEngineAdapter(appContext)
+
+    @Volatile private var selectedAsrEngine: AsrEngineId = AsrEngineId.VOSK_SMALL_ES
+    @Volatile private var pcmVadEngine: VadPcmSegmentCaptureEngine? = null
+    @Volatile var lastDecodeLatencyMs: Long = 0L
+        private set
+    @Volatile var lastDecodeHasNativeConfidence: Boolean = true
+        private set
+    @Volatile var lastDecodeEngineId: AsrEngineId = AsrEngineId.VOSK_SMALL_ES
+        private set
 
     @Volatile private var voskModel: Model? = null
     @Volatile private var cachedChessRecognizer: Recognizer? = null
@@ -346,10 +366,152 @@ class AndroidVoiceBridge(
 
     fun ensureVoskReadyIfNeeded() {
         if (isDestroyed) return
+        if (selectedAsrEngine != AsrEngineId.VOSK_SMALL_ES) {
+            ensureActiveAsrEngineReadyIfNeeded()
+            return
+        }
         if (voskModel == null && voskInitJob?.isActive != true &&
             _state.value.asrStatus != AsrBackendStatus.UNAVAILABLE
         ) {
             initVoskOfflineAsync(initialDelayMs = 0L)
+        }
+    }
+
+    fun getSelectedAsrEngine(): AsrEngineId = selectedAsrEngine
+
+    fun getEngineInstallState(engineId: AsrEngineId): AsrModelInstallState = when (engineId) {
+        AsrEngineId.VOSK_SMALL_ES ->
+            if (hasBundledVoskAsset) AsrModelInstallState.BUNDLED_READY else AsrModelInstallState.ERROR
+        AsrEngineId.MOONSHINE_TINY_STREAMING_ES,
+        AsrEngineId.MOONSHINE_SMALL_STREAMING_ES -> moonshineAdapter.installState(engineId)
+        AsrEngineId.ANDROID_ON_DEVICE ->
+            if (isOfflineAndroidSpeechAvailable()) AsrModelInstallState.SYSTEM_AVAILABLE else AsrModelInstallState.SYSTEM_UNAVAILABLE
+    }
+
+    fun ensureVoskModelExtractedForLab(): File = ensureVoskModelExtracted()
+
+    /**
+     * Cambia limpiamente el motor ASR activo garantizando que NUNCA haya dos modelos pesados
+     * residentes simultáneamente en RAM (AUT-CHESSVOICE-12I Sección 8).
+     */
+    fun setActiveAsrEngine(engineId: AsrEngineId, preload: Boolean = false) {
+        if (isDestroyed) return
+        val changed = selectedAsrEngine != engineId
+        selectedAsrEngine = engineId
+        if (!changed && !preload) return
+        stopListeningInternal()
+        voskInitJob?.cancel()
+        voskInitJob = null
+
+        scope.launch(voiceIoDispatcher) {
+            stopAudioEngineOnWorker()
+            when (engineId) {
+                AsrEngineId.VOSK_SMALL_ES -> {
+                    moonshineAdapter.close()
+                    mainHandler.post {
+                        if (isDestroyed) return@post
+                        _state.value = _state.value.copy(
+                            selectedEngineId = engineId,
+                            asrStatus = if (voskModel != null) AsrBackendStatus.VOSK_OFFLINE else AsrBackendStatus.STANDBY_OFFLINE,
+                            statusDetail = "Vosk ES seleccionado (referencia estable con gramática cerrada)."
+                        )
+                        if (preload) ensureActiveAsrEngineReadyIfNeeded()
+                    }
+                }
+                AsrEngineId.MOONSHINE_TINY_STREAMING_ES,
+                AsrEngineId.MOONSHINE_SMALL_STREAMING_ES -> {
+                    closeCachedRecognizersOnWorker()
+                    val vm = voskModel
+                    voskModel = null
+                    if (vm != null) runCatching { vm.close() }
+                    val installed = moonshineAdapter.resolveLocalModelDir(engineId) != null
+                    mainHandler.post {
+                        if (isDestroyed) return@post
+                        _state.value = _state.value.copy(
+                            selectedEngineId = engineId,
+                            asrStatus = if (installed) AsrBackendStatus.MOONSHINE_OFFLINE else AsrBackendStatus.STANDBY_OFFLINE,
+                            statusDetail = if (installed) {
+                                "${engineId.shortName} seleccionado (MIT · keyterms de ajedrez)."
+                            } else {
+                                "Descarga opcional requerida para ${engineId.shortName} en Laboratorio de voz."
+                            }
+                        )
+                        if (preload && installed) ensureActiveAsrEngineReadyIfNeeded()
+                    }
+                }
+                AsrEngineId.ANDROID_ON_DEVICE -> {
+                    closeCachedRecognizersOnWorker()
+                    val vm = voskModel
+                    voskModel = null
+                    if (vm != null) runCatching { vm.close() }
+                    moonshineAdapter.close()
+                    val avail = isOfflineAndroidSpeechAvailable()
+                    mainHandler.post {
+                        if (isDestroyed) return@post
+                        _state.value = _state.value.copy(
+                            selectedEngineId = engineId,
+                            asrStatus = if (avail) AsrBackendStatus.ANDROID_FALLBACK else AsrBackendStatus.UNAVAILABLE,
+                            statusDetail = if (avail) {
+                                "Android SpeechRecognizer On-Device seleccionado (depende del paquete ES del OS)."
+                            } else {
+                                "Android On-Device no disponible en este dispositivo."
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun ensureActiveAsrEngineReadyIfNeeded() {
+        if (isDestroyed) return
+        when (selectedAsrEngine) {
+            AsrEngineId.VOSK_SMALL_ES -> {
+                if (voskModel == null && voskInitJob?.isActive != true) {
+                    initVoskOfflineAsync(initialDelayMs = 0L)
+                }
+            }
+            AsrEngineId.MOONSHINE_TINY_STREAMING_ES,
+            AsrEngineId.MOONSHINE_SMALL_STREAMING_ES -> {
+                val target = selectedAsrEngine
+                if (moonshineAdapter.resolveLocalModelDir(target) == null) {
+                    _state.value = _state.value.copy(
+                        asrStatus = AsrBackendStatus.STANDBY_OFFLINE,
+                        statusDetail = "Modelo ${target.shortName} no descargado. Descárgalo en Laboratorio de voz."
+                    )
+                    return
+                }
+                if (moonshineAdapter.isLoaded(target)) {
+                    _state.value = _state.value.copy(asrStatus = AsrBackendStatus.MOONSHINE_OFFLINE)
+                    return
+                }
+                if (voskInitJob?.isActive == true) return
+                voskInitJob = scope.launch {
+                    _state.value = _state.value.copy(
+                        asrStatus = AsrBackendStatus.INITIALIZING,
+                        statusDetail = "Cargando ${target.shortName} (MIT)…"
+                    )
+                    val res = withContext(voiceIoDispatcher) { moonshineAdapter.ensureLoaded(target) }
+                    if (isDestroyed || selectedAsrEngine != target) return@launch
+                    if (res.isSuccess) {
+                        _state.value = _state.value.copy(
+                            asrStatus = AsrBackendStatus.MOONSHINE_OFFLINE,
+                            statusDetail = "${target.shortName} listo (${res.getOrDefault(0L)} ms · keyterms ES)."
+                        )
+                        syncListeningWithCoordinator()
+                    } else {
+                        _state.value = _state.value.copy(
+                            asrStatus = AsrBackendStatus.STANDBY_OFFLINE,
+                            statusDetail = "Error al cargar ${target.shortName}: ${res.exceptionOrNull()?.message}"
+                        )
+                    }
+                }
+            }
+            AsrEngineId.ANDROID_ON_DEVICE -> {
+                _state.value = _state.value.copy(
+                    asrStatus = if (isOfflineAndroidSpeechAvailable()) AsrBackendStatus.ANDROID_FALLBACK else AsrBackendStatus.UNAVAILABLE
+                )
+            }
         }
     }
 
@@ -367,6 +529,7 @@ class AndroidVoiceBridge(
                 runCatching { m.close() }
                 resourceManager?.reportState(ManagedSubsystemId.VOSK_ASR, ResourceLifecycleState.SUSPENDED)
             }
+            moonshineAdapter.close()
             mainHandler.post {
                 if (isDestroyed) return@post
                 runCatching { androidRecognizer?.cancel() }
@@ -527,8 +690,15 @@ class AndroidVoiceBridge(
             pipelineState = VoicePipelineState.PREPARING_MIC,
             partialTranscript = ""
         )
-        if (voskModel == null) {
+        if (voskModel == null && selectedAsrEngine == AsrEngineId.VOSK_SMALL_ES) {
             ensureVoskReadyIfNeeded()
+        } else if (selectedAsrEngine != AsrEngineId.VOSK_SMALL_ES) {
+            ensureActiveAsrEngineReadyIfNeeded()
+            if (selectedAsrEngine == AsrEngineId.ANDROID_ON_DEVICE ||
+                moonshineAdapter.isLoaded(selectedAsrEngine)
+            ) {
+                startListeningInternal()
+            }
         } else {
             startListeningInternal()
         }
@@ -582,8 +752,13 @@ class AndroidVoiceBridge(
                     delay(190L)
                     if (isDestroyed) return@launch
                     if (coordinator.onManualListenRequested()) {
-                        if (voskModel == null && hasBundledVoskAsset) {
+                        if (selectedAsrEngine == AsrEngineId.VOSK_SMALL_ES && voskModel == null && hasBundledVoskAsset) {
                             ensureVoskReadyIfNeeded()
+                        } else if (selectedAsrEngine != AsrEngineId.VOSK_SMALL_ES &&
+                            selectedAsrEngine != AsrEngineId.ANDROID_ON_DEVICE &&
+                            !moonshineAdapter.isLoaded(selectedAsrEngine)
+                        ) {
+                            ensureActiveAsrEngineReadyIfNeeded()
                         } else {
                             startListeningInternal()
                         }
@@ -598,8 +773,13 @@ class AndroidVoiceBridge(
             pipelineState = VoicePipelineState.PREPARING_MIC,
             partialTranscript = ""
         )
-        if (voskModel == null && hasBundledVoskAsset) {
+        if (selectedAsrEngine == AsrEngineId.VOSK_SMALL_ES && voskModel == null && hasBundledVoskAsset) {
             ensureVoskReadyIfNeeded()
+        } else if (selectedAsrEngine != AsrEngineId.VOSK_SMALL_ES &&
+            selectedAsrEngine != AsrEngineId.ANDROID_ON_DEVICE &&
+            !moonshineAdapter.isLoaded(selectedAsrEngine)
+        ) {
+            ensureActiveAsrEngineReadyIfNeeded()
         } else {
             startListeningInternal()
         }
@@ -710,6 +890,8 @@ class AndroidVoiceBridge(
         unregisterAudioRecordingCallbackIfSupported()
         runCatching { voskAudioEngine?.stop(waitJoinMs = 180L) }
         voskAudioEngine = null
+        runCatching { pcmVadEngine?.stop(waitJoinMs = 180L) }
+        pcmVadEngine = null
         runCatching { cachedChessRecognizer?.close() }
         cachedChessRecognizer = null
         runCatching { cachedConfirmRecognizer?.close() }
@@ -718,6 +900,7 @@ class AndroidVoiceBridge(
         androidRecognizer = null
         runCatching { voskModel?.close() }
         voskModel = null
+        runCatching { moonshineAdapter.close() }
         runCatching { synthesizer.shutdown() }
         scope.cancel()
     }
@@ -860,12 +1043,109 @@ class AndroidVoiceBridge(
         if (isDestroyed || !_state.value.micPermissionGranted) return
         when (_state.value.asrStatus) {
             AsrBackendStatus.VOSK_OFFLINE -> startVoskListeningAsync()
+            AsrBackendStatus.MOONSHINE_OFFLINE -> startMoonshineListeningAsync()
             AsrBackendStatus.STANDBY_OFFLINE, AsrBackendStatus.INITIALIZING -> {
                 _state.value = _state.value.copy(pipelineState = VoicePipelineState.PREPARING_MIC)
-                ensureVoskReadyIfNeeded()
+                ensureActiveAsrEngineReadyIfNeeded()
             }
             AsrBackendStatus.ANDROID_FALLBACK -> startAndroidFallbackListening()
             AsrBackendStatus.UNAVAILABLE -> Unit
+        }
+    }
+
+    private fun startMoonshineListeningAsync() {
+        val target = selectedAsrEngine
+        if (!moonshineAdapter.isSupportedEngine(target)) return
+        if (!moonshineAdapter.isLoaded(target)) {
+            ensureActiveAsrEngineReadyIfNeeded()
+            return
+        }
+        val gen = listenGeneration.incrementAndGet()
+        val requestTs = SystemClock.elapsedRealtime()
+        _state.value = _state.value.copy(
+            pipelineState = VoicePipelineState.PREPARING_MIC,
+            partialTranscript = ""
+        )
+        scope.launch(voiceIoDispatcher) {
+            if (isDestroyed || gen != listenGeneration.get()) return@launch
+            stopAudioEngineOnWorker()
+            if (isDestroyed || gen != listenGeneration.get()) return@launch
+
+            val engine = VadPcmSegmentCaptureEngine(
+                isSoundEffectGuardActive = { coordinator.isSoundEffectGuardActive() },
+                onAudioReady = {
+                    consecutiveAudioRecoveryAttempts = 0
+                    mainHandler.post {
+                        if (!isDestroyed && gen == listenGeneration.get()) {
+                            updateRuntimeDiagnostics { it.copy(audioRecordingActive = true, lastErrorSummary = "") }
+                            _state.value = _state.value.copy(pipelineState = VoicePipelineState.LISTENING_USER)
+                        }
+                    }
+                },
+                onRuntimeHealth = { frames, lastRmsDb, readErrors, frameEpochMs, digitalSilence ->
+                    if (!isDestroyed && gen == listenGeneration.get()) {
+                        updateRuntimeDiagnostics { cur ->
+                            val sigLabel = when {
+                                cur.clientSilencedByOs -> "Silenciado por OS"
+                                digitalSilence -> "Silencio digital (OS/HAL)"
+                                frames > 0L -> "Audio real"
+                                else -> "Sin tramas"
+                            }
+                            cur.copy(
+                                audioRecordingActive = true,
+                                digitalSilenceDetected = digitalSilence,
+                                signalHealthLabel = sigLabel,
+                                pcmFramesReceived = frames,
+                                lastRmsDb = lastRmsDb,
+                                audioReadErrors = readErrors,
+                                lastFrameEpochMs = frameEpochMs
+                            )
+                        }
+                    }
+                },
+                onUtterancePcm = { pcm, vadMs ->
+                    if (isDestroyed || gen != listenGeneration.get()) return@VadPcmSegmentCaptureEngine
+                    val decoded = moonshineAdapter.transcribePcm16(target, pcm, 16_000)
+                    if (decoded.errorMessage != null) {
+                        traceLog.record(
+                            AsrPipelineTraceEntry(
+                                engineId = target,
+                                rawText = "",
+                                hasNativeConfidence = false,
+                                scoreSummary = "No provista",
+                                outcomeKind = AsrPipelineOutcomeKind.UNRECOGNIZED,
+                                rejectionReason = "Error Moonshine: ${decoded.errorMessage}",
+                                captureState = _runtimeDiagnostics.value.signalHealthLabel,
+                                screenState = _runtimeDiagnostics.value.screenStateLabel,
+                                vadLatencyMs = vadMs,
+                                decodeLatencyMs = decoded.decodeLatencyMs,
+                                totalLatencyMs = vadMs + decoded.decodeLatencyMs
+                            )
+                        )
+                        return@VadPcmSegmentCaptureEngine
+                    }
+                    if (decoded.hypotheses.isNotEmpty()) {
+                        handleFinalHypotheses(
+                            hypotheses = decoded.hypotheses,
+                            decodeLatencyMs = decoded.decodeLatencyMs,
+                            engineId = target,
+                            hasNativeConfidence = false
+                        )
+                    }
+                },
+                onError = { err ->
+                    mainHandler.post {
+                        if (isDestroyed || gen != listenGeneration.get()) return@post
+                        updateRuntimeDiagnostics { it.copy(audioRecordingActive = false, lastErrorSummary = err.message ?: "error mic") }
+                        _state.value = _state.value.copy(
+                            statusDetail = "Error de micrófono (Moonshine): ${err.message}",
+                            pipelineState = VoicePipelineState.IDLE
+                        )
+                    }
+                }
+            )
+            pcmVadEngine = engine
+            engine.start(requestStartedAtMs = requestTs)
         }
     }
 
@@ -1053,6 +1333,9 @@ class AndroidVoiceBridge(
         val current = voskAudioEngine
         voskAudioEngine = null
         runCatching { current?.stop(waitJoinMs = 220L) }
+        val vad = pcmVadEngine
+        pcmVadEngine = null
+        runCatching { vad?.stop(waitJoinMs = 220L) }
     }
 
     private fun closeCachedRecognizersOnWorker() {
@@ -1062,10 +1345,18 @@ class AndroidVoiceBridge(
         cachedConfirmRecognizer = null
     }
 
-    private fun handleFinalHypotheses(hypotheses: List<AsrHypothesis>, decodeLatencyMs: Long = 0L) {
+    private fun handleFinalHypotheses(
+        hypotheses: List<AsrHypothesis>,
+        decodeLatencyMs: Long = 0L,
+        engineId: AsrEngineId = AsrEngineId.VOSK_SMALL_ES,
+        hasNativeConfidence: Boolean = true
+    ) {
         val valid = hypotheses.filter { it.text.isNotBlank() && it.text != "[unk]" }
         if (valid.isEmpty()) return
         val topText = valid.first().text.trim()
+        lastDecodeLatencyMs = decodeLatencyMs
+        lastDecodeHasNativeConfidence = hasNativeConfidence
+        lastDecodeEngineId = engineId
         mainHandler.post {
             if (isDestroyed) return@post
 
@@ -1085,6 +1376,20 @@ class AndroidVoiceBridge(
 
             if (!coordinator.shouldAcceptAsrHypothesis()) return@post
             if (coordinator.isAcousticSelfEcho(topText)) {
+                traceLog.record(
+                    AsrPipelineTraceEntry(
+                        engineId = engineId,
+                        rawText = topText,
+                        hasNativeConfidence = hasNativeConfidence,
+                        scoreSummary = if (hasNativeConfidence) "%.2f".format(valid.first().confidence) else "No provista",
+                        outcomeKind = AsrPipelineOutcomeKind.SELF_ECHO,
+                        rejectionReason = "Eco acústico del propio TTS bloqueado",
+                        captureState = _runtimeDiagnostics.value.signalHealthLabel,
+                        screenState = _runtimeDiagnostics.value.screenStateLabel,
+                        decodeLatencyMs = decodeLatencyMs,
+                        totalLatencyMs = decodeLatencyMs
+                    )
+                )
                 _state.value = _state.value.copy(
                     partialTranscript = "",
                     selfEchoBlockedCount = coordinator.selfEchoBlockedCount
@@ -1219,7 +1524,7 @@ class AndroidVoiceBridge(
     private fun stopListeningInternal() {
         listenGeneration.incrementAndGet()
         updateRuntimeDiagnostics { it.copy(audioRecordingActive = false) }
-        if (voskAudioEngine != null) {
+        if (voskAudioEngine != null || pcmVadEngine != null) {
             scope.launch(voiceIoDispatcher) {
                 stopAudioEngineOnWorker()
             }

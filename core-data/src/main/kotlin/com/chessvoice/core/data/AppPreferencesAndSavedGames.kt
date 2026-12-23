@@ -85,7 +85,12 @@ data class AppPreferences(
     val autoCheckUpdates: Boolean = true,
     val lastUpdateCheckEpochMs: Long = 0L,
     val updateRepoOwner: String = "GianCL",
-    val updateRepoName: String = "ChessVoice"
+    val updateRepoName: String = "ChessVoice",
+    /**
+     * AUT-CHESSVOICE-12I: motor ASR experimental seleccionado en el Laboratorio de voz.
+     * Por defecto se mantiene `vosk_small_es` (referencia estable).
+     */
+    val selectedAsrEngineKey: String = "vosk_small_es"
 )
 
 class FileAppPreferencesStore(

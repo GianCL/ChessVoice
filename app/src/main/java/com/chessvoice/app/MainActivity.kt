@@ -37,6 +37,7 @@ import com.chessvoice.app.ui.screens.StatsScreen
 import com.chessvoice.app.ui.screens.TacticsHubScreen
 import com.chessvoice.app.ui.screens.TacticsScreen
 import com.chessvoice.app.ui.screens.VoiceCalibrationScreen
+import com.chessvoice.app.ui.screens.VoiceLabScreen
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.app.ui.theme.ChessVoiceTheme
 import com.chessvoice.core.data.AppThemeMode
@@ -446,6 +447,7 @@ class MainActivity : ComponentActivity() {
                                     onDeleteLearnedPronunciation = { controller.deleteLearnedPronunciation(it) },
                                     onClearLearnedPronunciations = { controller.clearLearnedPronunciations() },
                                     onOpenVoiceCalibration = { controller.openVoiceCalibration() },
+                                    onOpenVoiceLab = { controller.openVoiceLab() },
                                     onCheckUpdates = { controller.checkUpdatesManually() },
                                     onDownloadUpdate = { controller.downloadAndInstallUpdate() },
                                     onOpenUnknownSourcesSettings = {
@@ -478,6 +480,38 @@ class MainActivity : ComponentActivity() {
                                     onSaveCorrection = { controller.saveCalibrationCorrectionAndAdvance() },
                                     onSkip = { controller.skipCalibrationSample() },
                                     onReset = { controller.resetVoiceCalibration() }
+                                )
+                            }
+
+                            AppScreen.VOICE_LAB -> {
+                                val labState by controller.voiceLabState.collectAsState()
+                                val traces by controller.pipelineTraces.collectAsState()
+                                VoiceLabScreen(
+                                    labState = labState,
+                                    traces = traces,
+                                    onBack = { controller.closeVoiceLab() },
+                                    onSelectEngine = { controller.selectLabEngine(it) },
+                                    onDownloadModel = { controller.downloadLabModel(it) },
+                                    onDeleteModel = { controller.deleteLabModel(it) },
+                                    onTestMicStart = {
+                                        if (controller.voiceBridge.hasRecordAudioPermission()) {
+                                            controller.testLabCommandWithMic()
+                                        } else {
+                                            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                        }
+                                    },
+                                    onTestMicStop = { controller.stopLabMicTest() },
+                                    onTestPhraseText = { controller.testLabPhraseText(it) },
+                                    onRunBenchmark = { controller.runGoldenAudioBenchmark(it) },
+                                    onExportDiagnostics = {
+                                        startActivity(
+                                            Intent.createChooser(
+                                                controller.buildShareVoiceDiagnosticsIntent(),
+                                                "Exportar diagnóstico de voz"
+                                            )
+                                        )
+                                    },
+                                    onClearTraces = { controller.clearVoiceTraces() }
                                 )
                             }
                         }

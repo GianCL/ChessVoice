@@ -131,6 +131,8 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation("net.java.dev.jna:jna:5.18.1@aar")
     implementation("com.alphacephei:vosk-android:0.3.75@aar")
+    // AUT-12I: Motor experimental alternativo 100% MIT (modelos streaming ES opcionales descargables, NO embebidos en APK)
+    implementation("ai.moonshine:moonshine-voice:0.1.6")
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

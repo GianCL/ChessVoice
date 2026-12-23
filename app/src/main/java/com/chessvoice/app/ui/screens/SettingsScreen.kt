@@ -101,6 +101,7 @@ fun SettingsScreen(
     onDeleteLearnedPronunciation: (String) -> Unit = {},
     onClearLearnedPronunciations: () -> Unit = {},
     onOpenVoiceCalibration: () -> Unit = {},
+    onOpenVoiceLab: () -> Unit = {},
     onCheckUpdates: () -> Unit,
     onDownloadUpdate: () -> Unit,
     onOpenUnknownSourcesSettings: () -> Unit,
@@ -594,6 +595,13 @@ fun SettingsScreen(
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Text("Actualizar estado de permisos", fontSize = 12.sp)
+                }
+                OutlinedButton(
+                    onClick = onOpenVoiceLab,
+                    modifier = Modifier.fillMaxWidth().height(42.dp),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text("Abrir Laboratorio de voz (experimental)", fontSize = 12.sp, color = ChessVoiceColors.AccentGold)
                 }
             }
 
