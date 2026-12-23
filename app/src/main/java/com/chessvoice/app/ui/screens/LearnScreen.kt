@@ -62,6 +62,8 @@ import com.chessvoice.app.ui.components.OpponentPortrait
 import com.chessvoice.app.ui.learn.LearningModuleRegistry
 import com.chessvoice.app.ui.learn.LearningTrackId
 import com.chessvoice.app.ui.theme.ChessVoiceColors
+import com.chessvoice.core.data.AcademyCatalog
+import com.chessvoice.core.data.AcademyProgressState
 import com.chessvoice.core.data.CoachProgressState
 import com.chessvoice.core.engine.CoachRecommendation
 import com.chessvoice.core.engine.DifficultyLevels30
@@ -87,7 +89,10 @@ fun LearnScreen(
     coachProgress: CoachProgressState = CoachProgressState(),
     coachRecommendation: CoachRecommendation? = null,
     onSelectRecommendedDino: (Int) -> Unit = {},
-    onSpeakCoachSummary: () -> Unit = {}
+    onSpeakCoachSummary: () -> Unit = {},
+    academyProgress: AcademyProgressState = AcademyProgressState(),
+    recommendedAcademyModuleId: String? = null,
+    onOpenAcademyModule: (String) -> Unit = {}
 ) {
     val operational = remember { LearningModuleRegistry.operationalModules() }
     var showOpeningsBrowser by remember { mutableStateOf(true) }
@@ -268,6 +273,82 @@ fun LearnScreen(
                                 Text("Repasar", fontSize = 11.sp)
                             }
                         }
+                    }
+                }
+            }
+
+            // === ACADEMIA DE AJEDREZ (7 MÓDULOS · 100 % OFFLINE, AUT-CHESSVOICE-19) ===
+            val totalAcademyLessons = AcademyCatalog.allLessons.size
+            val doneAcademyLessons = academyProgress.totalCompletedLessons
+            LichessSectionHeader(
+                title = "Academia de ajedrez (7 módulos)",
+                trailingActionLabel = "$doneAcademyLessons/$totalAcademyLessons · ★${academyProgress.unlockedBadges.size}"
+            )
+            LichessListSection {
+                AcademyCatalog.modules.forEachIndexed { idx, mod ->
+                    if (idx > 0) LichessInsetDivider()
+                    val done = academyProgress.completedCountForModule(mod)
+                    val total = mod.lessons.size
+                    val prog = academyProgress.moduleProgressFraction(mod)
+                    val isRecommended = mod.id == recommendedAcademyModuleId
+                    val isPassed = mod.id in academyProgress.passedQuizModuleIds
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpenAcademyModule(mod.id) }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = mod.title,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = ChessVoiceColors.TextPrimary,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            if (isRecommended) {
+                                Surface(
+                                    color = ChessVoiceColors.AccentGoldSoft,
+                                    shape = RoundedCornerShape(6.dp)
+                                ) {
+                                    Text(
+                                        text = "Recomendado por tu Profesor",
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = ChessVoiceColors.AccentGold,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(6.dp))
+                            }
+                            Text(
+                                text = if (isPassed) "$done/$total ★" else "$done/$total",
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (done >= total) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary
+                            )
+                        }
+                        Text(
+                            text = mod.subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ChessVoiceColors.TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        LinearProgressIndicator(
+                            progress = { prog },
+                            color = if (done >= total) ChessVoiceColors.AccentEmerald else ChessVoiceColors.AccentBlue,
+                            modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp))
+                        )
                     }
                 }
             }

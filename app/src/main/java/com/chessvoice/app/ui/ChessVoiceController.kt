@@ -40,12 +40,17 @@ import com.chessvoice.core.chess.MoveResolution
 import com.chessvoice.core.chess.PgnHeaders
 import com.chessvoice.core.chess.PieceType
 import com.chessvoice.core.chess.Square
+import com.chessvoice.core.data.AcademyCatalog
+import com.chessvoice.core.data.AcademyLesson
+import com.chessvoice.core.data.AcademyModule
+import com.chessvoice.core.data.AcademyProgressState
 import com.chessvoice.core.data.ActiveSessionSnapshot
 import com.chessvoice.core.data.AppPreferences
 import com.chessvoice.core.data.AppThemeMode
 import com.chessvoice.core.data.BuiltInTacticsPack
 import com.chessvoice.core.data.CoachProgressState
 import com.chessvoice.core.data.CompletedMatchRecord
+import com.chessvoice.core.data.FileAcademyProgressStore
 import com.chessvoice.core.data.FileActiveSessionStore
 import com.chessvoice.core.data.FileAppPreferencesStore
 import com.chessvoice.core.data.FileCoachProgressStore
@@ -123,6 +128,7 @@ enum class AppScreen {
     MENU,
     TACTICS_HUB,
     LEARN,
+    ACADEMY_LESSON,
     COORDINATES,
     OPPONENTS,
     MATCH_SETUP,
@@ -337,6 +343,24 @@ data class TacticsUiState(
     val progress: TacticsProgress = TacticsProgress()
 )
 
+data class AcademyUiState(
+    val module: AcademyModule = AcademyCatalog.modules.first(),
+    val lesson: AcademyLesson = AcademyCatalog.modules.first().lessons.first(),
+    val board: ChessBoard = ChessBoard.fromFen(AcademyCatalog.modules.first().lessons.first().fen).getOrThrow(),
+    val flipped: Boolean = false,
+    val stepIndex: Int = 0,
+    val solved: Boolean = false,
+    val showQuiz: Boolean = false,
+    val selectedSquare: Square? = null,
+    val legalTargets: Set<Square> = emptySet(),
+    val pendingPromotionMoves: List<Move> = emptyList(),
+    val lastMove: Move? = null,
+    val hintFromSquare: Square? = null,
+    val hintToSquare: Square? = null,
+    val feedbackMessage: String = "Realiza la jugada indicada sobre el tablero.",
+    val isError: Boolean = false
+)
+
 data class AnalysisUiState(
     val record: SavedGameRecord? = null,
     val sanMoves: List<String> = emptyList(),
@@ -378,6 +402,7 @@ class ChessVoiceController(
     private val tacticsProgressStore = FileTacticsProgressStore(File(appContext.filesDir, "tactics_progress.json"))
     private val statsStore = FileUserTrainingStatsStore(File(appContext.filesDir, "training_stats.json"))
     private val coachProgressStore = FileCoachProgressStore(File(appContext.filesDir, "coach_progress_v1.json"))
+    private val academyProgressStore = FileAcademyProgressStore(File(appContext.filesDir, "academy_progress_v1.json"))
 
     private val initialLoadedPrefs = prefsStore.load()
     val healthMonitor = AndroidDeviceHealthMonitor(appContext)
@@ -474,6 +499,12 @@ class ChessVoiceController(
 
     private val _coachProgress = MutableStateFlow(CoachProgressState())
     val coachProgress: StateFlow<CoachProgressState> = _coachProgress.asStateFlow()
+
+    private val _academyProgress = MutableStateFlow(AcademyProgressState())
+    val academyProgress: StateFlow<AcademyProgressState> = _academyProgress.asStateFlow()
+
+    private val _academyState = MutableStateFlow(AcademyUiState())
+    val academyState: StateFlow<AcademyUiState> = _academyState.asStateFlow()
 
     private val _gameState = MutableStateFlow(GameUiState(engineDisplayName = engineGateway.currentDiagnostics().engineIdName))
     val gameState: StateFlow<GameUiState> = _gameState.asStateFlow()
@@ -577,12 +608,14 @@ class ChessVoiceController(
                 val activeSnap = runCatching { activeSessionStore.load() }.getOrNull()
                 val tacticsProg = runCatching { tacticsProgressStore.load() }.getOrDefault(TacticsProgress())
                 val coachProg = runCatching { coachProgressStore.load() }.getOrDefault(CoachProgressState())
+                val academyProg = runCatching { academyProgressStore.load() }.getOrDefault(AcademyProgressState())
                 runCatching { healthMonitor.refresh() }
-                QuadLoaded(games, stats, activeSnap, tacticsProg, coachProg)
+                QuadLoaded(games, stats, activeSnap, tacticsProg, coachProg, academyProg)
             }
             _savedGames.value = loaded.games
             _stats.value = loaded.stats
             _coachProgress.value = loaded.coachProg
+            _academyProgress.value = loaded.academyProg
             loaded.activeSnap?.let { restoreActiveSessionFromSnapshot(it) }
             initTacticsStateFromProgress(loaded.tacticsProg)
         }
@@ -593,7 +626,8 @@ class ChessVoiceController(
         val stats: UserTrainingStats,
         val activeSnap: ActiveSessionSnapshot?,
         val tacticsProg: TacticsProgress,
-        val coachProg: CoachProgressState
+        val coachProg: CoachProgressState,
+        val academyProg: AcademyProgressState
     )
 
     private fun scheduleDeferredAutoUpdateCheck() {
@@ -1233,6 +1267,172 @@ class ChessVoiceController(
         val rec = buildCoachRecommendation()
         voiceBridge.ensureTtsReadyIfNeeded()
         voiceBridge.speak(rec.voiceSummaryEs, forceEvenIfDisabled = true)
+    }
+
+    // === ACADEMIA DE AJEDREZ (7 MÓDULOS · 100 % OFFLINE, AUT-CHESSVOICE-19) ===
+
+    fun openAcademyModule(moduleId: String) {
+        val module = AcademyCatalog.moduleById(moduleId) ?: return
+        val progress = _academyProgress.value
+        val firstPending = module.lessons.firstOrNull { it.id !in progress.completedLessonIds }
+            ?: module.lessons.first()
+        loadAcademyLesson(module, firstPending)
+        navigateTo(AppScreen.ACADEMY_LESSON)
+    }
+
+    private fun loadAcademyLesson(module: AcademyModule, lesson: AcademyLesson) {
+        val board = ChessBoard.fromFen(lesson.fen).getOrNull() ?: ChessBoard.initial()
+        val flipped = board.sideToMove == Color.BLACK
+        _academyState.value = AcademyUiState(
+            module = module,
+            lesson = lesson,
+            board = board,
+            flipped = flipped,
+            stepIndex = 0,
+            solved = false,
+            showQuiz = false,
+            feedbackMessage = "Objetivo: ${lesson.summary} Realiza la jugada en el tablero.",
+            isError = false
+        )
+    }
+
+    fun onAcademySquareClicked(square: Square) {
+        val st = _academyState.value
+        if (st.solved || st.showQuiz) return
+        val sel = st.selectedSquare
+        if (sel != null && square in st.legalTargets) {
+            attemptAcademyMove(sel, square)
+            return
+        }
+        val piece = st.board.pieceAt(square)
+        if (piece != null && piece.color == st.board.sideToMove) {
+            val targets = st.board.legalMovesFrom(square).map { it.to }.toSet()
+            _academyState.value = st.copy(
+                selectedSquare = square,
+                legalTargets = targets,
+                pendingPromotionMoves = emptyList()
+            )
+        } else {
+            _academyState.value = st.copy(selectedSquare = null, legalTargets = emptySet())
+        }
+    }
+
+    fun onAcademyMoveDragged(from: Square, to: Square) {
+        val st = _academyState.value
+        if (st.solved || st.showQuiz) return
+        attemptAcademyMove(from, to)
+    }
+
+    fun onAcademyPromotionSelected(pieceType: PieceType) {
+        val st = _academyState.value
+        val match = st.pendingPromotionMoves.firstOrNull { it.promotion == pieceType } ?: return
+        applyAcademyMove(match)
+    }
+
+    fun dismissAcademyPromotion() {
+        _academyState.value = _academyState.value.copy(pendingPromotionMoves = emptyList())
+    }
+
+    private fun attemptAcademyMove(from: Square, to: Square) {
+        val st = _academyState.value
+        val matching = st.board.legalMoves().filter { it.from == from && it.to == to }
+        if (matching.isEmpty()) return
+        if (matching.size > 1) {
+            _academyState.value = st.copy(pendingPromotionMoves = matching)
+            return
+        }
+        applyAcademyMove(matching.first())
+    }
+
+    private fun applyAcademyMove(move: Move) {
+        val st = _academyState.value
+        val expectedUci = st.lesson.expectedMovesUci.getOrNull(st.stepIndex) ?: return
+        if (!move.toUci().equals(expectedUci, ignoreCase = true)) {
+            soundManager.play(BoardSoundEffect.ILLEGAL)
+            _academyState.value = st.copy(
+                selectedSquare = null,
+                legalTargets = emptySet(),
+                pendingPromotionMoves = emptyList(),
+                feedbackMessage = "Esa no es la jugada objetivo. Pista: ${st.lesson.hint}",
+                isError = true
+            )
+            return
+        }
+        val nextBoard = st.board.copy()
+        if (!nextBoard.makeMove(move)) return
+        val nextStep = st.stepIndex + 1
+        val finished = nextStep >= st.lesson.expectedMovesUci.size
+        soundManager.play(if (finished) BoardSoundEffect.VICTORY else BoardSoundEffect.MOVE)
+        _academyState.value = st.copy(
+            board = nextBoard,
+            stepIndex = nextStep,
+            solved = finished,
+            selectedSquare = null,
+            legalTargets = emptySet(),
+            pendingPromotionMoves = emptyList(),
+            lastMove = move,
+            hintFromSquare = null,
+            hintToSquare = null,
+            feedbackMessage = if (finished) "¡Excelente! ${st.lesson.explanation}" else "¡Bien! Continúa con la siguiente jugada.",
+            isError = false
+        )
+        if (finished) {
+            val updated = _academyProgress.value.recordLessonCompleted(st.lesson.id)
+            _academyProgress.value = updated
+            scope.launch(persistDispatcher) {
+                runCatching { academyProgressStore.save(updated) }
+            }
+            voiceBridge.ensureTtsReadyIfNeeded()
+            voiceBridge.speak("Correcto. ${st.lesson.explanation}", forceEvenIfDisabled = true)
+        }
+    }
+
+    fun requestAcademyHint() {
+        val st = _academyState.value
+        if (st.solved || st.showQuiz) return
+        val expectedUci = st.lesson.expectedMovesUci.getOrNull(st.stepIndex)
+        val legal = expectedUci?.let { uci ->
+            st.board.legalMoves().firstOrNull { it.toUci().equals(uci, ignoreCase = true) }
+        }
+        _academyState.value = st.copy(
+            hintFromSquare = legal?.from,
+            hintToSquare = legal?.to,
+            feedbackMessage = "Pista: ${st.lesson.hint}",
+            isError = false
+        )
+        voiceBridge.ensureTtsReadyIfNeeded()
+        voiceBridge.speak(st.lesson.hint, forceEvenIfDisabled = true)
+    }
+
+    fun resetCurrentAcademyLesson() {
+        val st = _academyState.value
+        loadAcademyLesson(st.module, st.lesson)
+    }
+
+    fun speakCurrentAcademyLesson() {
+        val st = _academyState.value
+        voiceBridge.ensureTtsReadyIfNeeded()
+        voiceBridge.speak(st.lesson.voiceScript, forceEvenIfDisabled = true)
+    }
+
+    fun nextAcademyLesson() {
+        val st = _academyState.value
+        val curIdx = st.module.lessons.indexOfFirst { it.id == st.lesson.id }
+        val next = st.module.lessons.getOrNull(curIdx + 1)
+        if (next != null) {
+            loadAcademyLesson(st.module, next)
+        } else {
+            _academyState.value = st.copy(showQuiz = true)
+        }
+    }
+
+    fun recordAcademyQuizPassed() {
+        val moduleId = _academyState.value.module.id
+        val updated = _academyProgress.value.recordQuizPassed(moduleId)
+        _academyProgress.value = updated
+        scope.launch(persistDispatcher) {
+            runCatching { academyProgressStore.save(updated) }
+        }
     }
 
     fun speakGameReviewSummary() {
@@ -2759,7 +2959,7 @@ class ChessVoiceController(
         val scopeName = if (onlyLastSession) "Última partida" else "Historial completo"
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-18")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-19")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
@@ -2776,7 +2976,7 @@ class ChessVoiceController(
         )
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-18")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-19")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }

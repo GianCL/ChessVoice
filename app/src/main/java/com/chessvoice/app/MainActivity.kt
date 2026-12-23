@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.chessvoice.app.ui.AppScreen
 import com.chessvoice.app.ui.ChessVoiceController
+import com.chessvoice.app.ui.screens.AcademyLessonScreen
 import com.chessvoice.app.ui.screens.BlindfoldGameScreen
 import com.chessvoice.app.ui.screens.CoordinatesTrainerScreen
 import com.chessvoice.app.ui.screens.GameScreen
@@ -191,7 +192,13 @@ class MainActivity : ComponentActivity() {
                             AppScreen.LEARN -> {
                                 val openingGuide = remember { controller.loadOpeningGuideOffline() }
                                 val coachProgress by controller.coachProgress.collectAsState()
+                                val academyProgress by controller.academyProgress.collectAsState()
                                 val coachRec = remember(coachProgress) { controller.buildCoachRecommendation() }
+                                val recommendedModId = remember(coachProgress.topWeaknessMotifName) {
+                                    com.chessvoice.core.data.AcademyCatalog.recommendedModuleIdForMotif(
+                                        coachProgress.topWeaknessMotifName
+                                    )
+                                }
                                 LearnScreen(
                                     onOpenCoordinates = { controller.navigateTo(AppScreen.COORDINATES) },
                                     onOpenPhysicalBoard = { controller.openMatchSetup(physicalBoardMode = true) },
@@ -207,7 +214,29 @@ class MainActivity : ComponentActivity() {
                                             com.chessvoice.core.engine.DifficultyLevels30.byLevel(level)
                                         )
                                     },
-                                    onSpeakCoachSummary = { controller.speakCoachSummary() }
+                                    onSpeakCoachSummary = { controller.speakCoachSummary() },
+                                    academyProgress = academyProgress,
+                                    recommendedAcademyModuleId = recommendedModId,
+                                    onOpenAcademyModule = { controller.openAcademyModule(it) }
+                                )
+                            }
+
+                            AppScreen.ACADEMY_LESSON -> {
+                                val academyState by controller.academyState.collectAsState()
+                                AcademyLessonScreen(
+                                    state = academyState,
+                                    preferences = preferences,
+                                    onBack = { controller.navigateTo(AppScreen.LEARN) },
+                                    onSquareClick = { controller.onAcademySquareClicked(it) },
+                                    onMoveDrag = { from, to -> controller.onAcademyMoveDragged(from, to) },
+                                    onPromotionSelected = { controller.onAcademyPromotionSelected(it) },
+                                    onDismissPromotion = { controller.dismissAcademyPromotion() },
+                                    onHintClick = { controller.requestAcademyHint() },
+                                    onResetClick = { controller.resetCurrentAcademyLesson() },
+                                    onSpeakLesson = { controller.speakCurrentAcademyLesson() },
+                                    onNextLesson = { controller.nextAcademyLesson() },
+                                    onQuizPassed = { controller.recordAcademyQuizPassed() },
+                                    onOpenRelatedOpening = { controller.navigateTo(AppScreen.LEARN) }
                                 )
                             }
 
