@@ -482,9 +482,9 @@ class VoiceMatchForegroundService : Service() {
                 st == null -> "Voz lista"
                 st.isGameOver -> "Partida finalizada"
                 isPaused -> "En pausa"
-                st.engineThinking -> "${st.personality.personaName} pensando…"
+                st.engineThinking -> "${com.chessvoice.core.engine.DifficultyLevels30.closestForElo(st.personality.targetElo).avatarName} pensando…"
                 st.isUserTurn -> "Tu turno · Jugada ${(st.moveHistorySan.size / 2) + 1}"
-                else -> "Turno de ${st.personality.personaName}"
+                else -> "Turno de ${com.chessvoice.core.engine.DifficultyLevels30.closestForElo(st.personality.targetElo).avatarName}"
             }
             val lastInfo = st?.lastMachineMoveSan?.takeIf { it.isNotBlank() }?.let { " · Última: $it" } ?: ""
             val title = "Reyes del Ajedrez · $modeLabel"

@@ -150,8 +150,9 @@ fun PhysicalBoardScreen(
                     style = MaterialTheme.typography.titleLarge,
                     color = ChessVoiceColors.TextPrimary
                 )
+                val oppTier = com.chessvoice.core.engine.DifficultyLevels30.closestForElo(gameState.personality.targetElo)
                 Text(
-                    text = "${gameState.personality.personaName} · ~${gameState.personality.targetElo} Elo",
+                    text = "${oppTier.avatarName} · ${oppTier.displayLabel}",
                     style = MaterialTheme.typography.labelSmall,
                     color = ChessVoiceColors.TextSecondary
                 )

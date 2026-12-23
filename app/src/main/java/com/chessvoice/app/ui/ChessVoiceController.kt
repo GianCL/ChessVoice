@@ -244,7 +244,7 @@ data class ClockUiState(
 
 data class GameUiState(
     val gameId: String = "active",
-    val title: String = "Partida contra Mateo Vega",
+    val title: String = "Partida contra dinosaurio",
     val board: ChessBoard = ChessBoard.initial(),
     val fen: String = ChessBoard.INITIAL_FEN,
     val status: GameStatus = GameStatus.Ongoing(false),
@@ -755,7 +755,7 @@ class ChessVoiceController(
         _clockState.value = startClock
         _gameState.value = GameUiState(
             gameId = newId,
-            title = "Contra ${personality.personaName}",
+            title = "Contra ${com.chessvoice.core.engine.DifficultyLevels30.closestForElo(personality.targetElo).avatarName}",
             board = activeGame.currentBoard.copy(),
             fen = activeGame.toFen(),
             status = activeGame.status(),
@@ -790,7 +790,7 @@ class ChessVoiceController(
                 resolvedColor == Color.WHITE ->
                     "Tu turno con blancas. Toca el tablero o pulsa el micrófono."
                 else ->
-                    "Juegas con negras. ${personality.personaName} realiza la primera jugada…"
+                    "Juegas con negras. ${com.chessvoice.core.engine.DifficultyLevels30.closestForElo(personality.targetElo).avatarName} realiza la primera jugada…"
             }
         )
         if (keepBgContinuity) {
@@ -906,8 +906,8 @@ class ChessVoiceController(
         val finalTitle = customTitle?.takeIf { it.isNotBlank() } ?: st.title
         val pgn = activeGame.toPgn(
             PgnHeaders(
-                white = if (st.userColor == Color.WHITE) "Usuario" else st.personality.personaName,
-                black = if (st.userColor == Color.BLACK) "Usuario" else st.personality.personaName
+                white = if (st.userColor == Color.WHITE) "Usuario" else com.chessvoice.core.engine.DifficultyLevels30.closestForElo(st.personality.targetElo).avatarName,
+                black = if (st.userColor == Color.BLACK) "Usuario" else com.chessvoice.core.engine.DifficultyLevels30.closestForElo(st.personality.targetElo).avatarName
             )
         )
         val resultLabel = when {
@@ -919,7 +919,7 @@ class ChessVoiceController(
         val record = SavedGameRecord(
             id = st.gameId,
             title = finalTitle,
-            personalityName = "${st.personality.personaName} · ${st.personality.displayName}",
+            personalityName = com.chessvoice.core.engine.DifficultyLevels30.closestForElo(st.personality.targetElo).let { "${it.avatarName} · ${it.displayLabel}" },
             snapshot = snap.copy(title = finalTitle),
             pgn = pgn,
             moveCount = activeGame.history.size,
@@ -1750,8 +1750,8 @@ class ChessVoiceController(
         val st = _gameState.value
         return activeGame.toPgn(
             PgnHeaders(
-                white = if (st.userColor == Color.WHITE) "Usuario" else st.personality.personaName,
-                black = if (st.userColor == Color.BLACK) "Usuario" else st.personality.personaName
+                white = if (st.userColor == Color.WHITE) "Usuario" else com.chessvoice.core.engine.DifficultyLevels30.closestForElo(st.personality.targetElo).avatarName,
+                black = if (st.userColor == Color.BLACK) "Usuario" else com.chessvoice.core.engine.DifficultyLevels30.closestForElo(st.personality.targetElo).avatarName
             )
         )
     }
@@ -2450,7 +2450,7 @@ class ChessVoiceController(
         val scopeName = if (onlyLastSession) "Última partida" else "Historial completo"
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-14C")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-14D")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
@@ -2467,7 +2467,7 @@ class ChessVoiceController(
         )
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-14C")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-14D")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
@@ -2743,7 +2743,7 @@ class ChessVoiceController(
         val record = CompletedMatchRecord(
             id = st.gameId,
             personalityId = st.personality.id,
-            personalityName = st.personality.personaName,
+            personalityName = com.chessvoice.core.engine.DifficultyLevels30.closestForElo(st.personality.targetElo).avatarName,
             opponentEstimatedElo = st.personality.targetElo,
             outcome = outcome,
             movesCount = activeGame.history.size,
@@ -3620,7 +3620,7 @@ class ChessVoiceController(
 
         _gameState.value = st.copy(
             engineThinking = true,
-            feedbackBanner = "${st.personality.personaName} está pensando…",
+            feedbackBanner = "${com.chessvoice.core.engine.DifficultyLevels30.closestForElo(st.personality.targetElo).avatarName} está pensando…",
             isFeedbackError = false
         )
         syncVoiceContextForCurrentScreen()
@@ -3706,7 +3706,7 @@ class ChessVoiceController(
                 engineDisplayName = sourceDisplayName(decision.sourceId),
                 whiteRemainingMs = nextWhiteMs,
                 blackRemainingMs = nextBlackMs,
-                feedbackBanner = "${cur.personality.personaName}: $spokenMove (${played.san})",
+                feedbackBanner = "${com.chessvoice.core.engine.DifficultyLevels30.closestForElo(cur.personality.targetElo).avatarName}: $spokenMove (${played.san})",
                 isFeedbackError = false
             )
 

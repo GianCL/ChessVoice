@@ -10,7 +10,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.chessvoice.app.R
+import com.chessvoice.core.engine.DifficultyLevels30
 import com.chessvoice.core.engine.DifficultyTier30
+import com.chessvoice.core.personalities.PersonalityProfile
 
 /**
  * Mapeo exacto 1..30 de avatares reales de dinosaurios (sin placeholders, todos mirando a la derecha).
@@ -50,11 +52,14 @@ fun dinosaurAvatarDrawableRes(avatarResKey: String): Int = when (avatarResKey) {
     else -> R.drawable.dino_bebe
 }
 
+fun dinosaurTierForProfile(profile: PersonalityProfile): DifficultyTier30 =
+    DifficultyLevels30.closestForElo(profile.targetElo)
+
 @Composable
 fun DinosaurAvatar(
     tier: DifficultyTier30,
-    size: Dp = 48.dp,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    size: Dp = 48.dp
 ) {
     Image(
         painter = painterResource(id = dinosaurAvatarDrawableRes(tier.avatarResKey)),

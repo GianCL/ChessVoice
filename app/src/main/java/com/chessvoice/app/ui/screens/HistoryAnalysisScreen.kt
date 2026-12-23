@@ -179,7 +179,7 @@ fun HistoryAnalysisScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(rec.title, style = MaterialTheme.typography.titleMedium, color = ChessVoiceColors.TextPrimary)
                                 Text(
-                                    "${profile.personaName} · ${rec.resultLabel} · ${rec.moveCount} semijugadas",
+                                    "${com.chessvoice.core.engine.DifficultyLevels30.closestForElo(profile.targetElo).avatarName} · ${rec.resultLabel} · ${rec.moveCount} semijugadas",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = ChessVoiceColors.AccentEmerald
                                 )

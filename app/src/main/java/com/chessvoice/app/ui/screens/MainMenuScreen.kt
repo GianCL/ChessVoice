@@ -245,8 +245,9 @@ fun MainMenuScreen(
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
+                                val oppTier = com.chessvoice.core.engine.DifficultyLevels30.closestForElo(gameState.personality.targetElo)
                                 Text(
-                                    text = gameState.personality.personaName,
+                                    text = oppTier.avatarName,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = ChessVoiceColors.TextPrimary,
@@ -255,7 +256,7 @@ fun MainMenuScreen(
                                 )
                                 val turnLabel = if (gameState.isUserTurn) "Tu turno" else "Pensando…"
                                 Text(
-                                    text = "Jugada ${gameState.moveHistorySan.size / 2 + 1} · $turnLabel · ~${gameState.personality.targetElo} Elo",
+                                    text = "Jugada ${gameState.moveHistorySan.size / 2 + 1} · $turnLabel · ${oppTier.displayLabel}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = ChessVoiceColors.TextSecondary,
                                     maxLines = 1,

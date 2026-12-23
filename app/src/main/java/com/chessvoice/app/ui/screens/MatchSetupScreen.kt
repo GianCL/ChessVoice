@@ -104,7 +104,8 @@ fun MatchSetupScreen(
                 .padding(horizontal = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Oponente seleccionado
+            val currentTier = DifficultyLevels30.closestForElo(profile.targetElo)
+            // Oponente dinosaurio seleccionado (acceso rápido a la lista completa de 30)
             Surface(
                 color = ChessVoiceColors.Surface,
                 shape = RoundedCornerShape(12.dp),
@@ -116,18 +117,18 @@ fun MatchSetupScreen(
                     modifier = Modifier.padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    OpponentPortrait(profile = profile, size = 48.dp, circular = true, showOnlineDot = true)
+                    DinosaurAvatar(tier = currentTier, size = 56.dp)
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = profile.personaName,
+                            text = currentTier.avatarName,
                             style = MaterialTheme.typography.titleLarge,
                             color = ChessVoiceColors.TextPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "${profile.displayName} · ~${profile.targetElo} Elo est.",
+                            text = "${currentTier.displayLabel} · ${currentTier.tierNameEs}",
                             style = MaterialTheme.typography.labelMedium,
                             color = ChessVoiceColors.AccentGold,
                             maxLines = 1,
@@ -139,7 +140,7 @@ fun MatchSetupScreen(
                         onClick = onChangeOpponent,
                         shape = RoundedCornerShape(8.dp)
                     ) {
-                        Text("Cambiar", fontSize = 12.sp)
+                        Text("Ver 30", fontSize = 12.sp)
                     }
                 }
             }
@@ -200,7 +201,6 @@ fun MatchSetupScreen(
             }
 
             // Dificultad calibrada (30 niveles progresivos: 400 -> 3190 Elo orientativo)
-            val currentTier = DifficultyLevels30.closestForElo(profile.targetElo)
             Surface(
                 color = ChessVoiceColors.Surface,
                 shape = RoundedCornerShape(12.dp),

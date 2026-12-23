@@ -61,30 +61,6 @@ import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.core.personalities.PersonalityProfile
 import com.chessvoice.core.voice.VoicePipelineState
 
-@DrawableRes
-fun personalityPortraitRes(personalityId: String): Int = when (personalityId) {
-    "child_300" -> R.drawable.portrait_dani
-    "child_400" -> R.drawable.portrait_mia
-    "child_500" -> R.drawable.portrait_hugo
-    "principiante" -> R.drawable.portrait_principiante
-    "equilibrado" -> R.drawable.portrait_equilibrado
-    "atacante" -> R.drawable.portrait_atacante
-    "defensivo" -> R.drawable.portrait_defensivo
-    "tactico" -> R.drawable.portrait_tactico
-    "posicional" -> R.drawable.portrait_posicional
-    "avanzado" -> R.drawable.portrait_avanzado
-    "maestro" -> R.drawable.portrait_maestro
-    "lab08_nora" -> R.drawable.portrait_nora
-    "lab08_tomas" -> R.drawable.portrait_tomas
-    "lab08_elisa" -> R.drawable.portrait_elisa
-    "lab08_leo" -> R.drawable.portrait_leo
-    "lab08_ines" -> R.drawable.portrait_ines
-    "lab08_saul" -> R.drawable.portrait_saul
-    "lab08_ada" -> R.drawable.portrait_ada
-    "lab08_bruno" -> R.drawable.portrait_bruno
-    else -> R.drawable.portrait_equilibrado
-}
-
 @Composable
 fun OpponentPortrait(
     profile: PersonalityProfile,
@@ -94,16 +70,17 @@ fun OpponentPortrait(
     showOnlineDot: Boolean = false,
     highlighted: Boolean = false
 ) {
+    val tier = dinosaurTierForProfile(profile)
     val shape = if (circular) CircleShape else RoundedCornerShape(10.dp)
     val borderColor = if (highlighted) ChessVoiceColors.AccentBlue else ChessVoiceColors.Divider
     Box(modifier = modifier.size(size)) {
-        Image(
-            painter = painterResource(id = personalityPortraitRes(profile.id)),
-            contentDescription = profile.personaName,
-            contentScale = ContentScale.Crop,
+        DinosaurAvatar(
+            tier = tier,
+            size = size,
             modifier = Modifier
                 .fillMaxSize()
                 .clip(shape)
+                .background(ChessVoiceColors.SurfaceElevated)
                 .border(if (highlighted) 1.5.dp else 1.dp, borderColor, shape)
         )
         if (showOnlineDot) {

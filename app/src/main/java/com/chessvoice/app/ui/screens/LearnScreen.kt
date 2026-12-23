@@ -274,15 +274,16 @@ fun LearnScreen(
                         OpponentPortrait(profile = profile, size = 38.dp, circular = true)
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
+                            val oppTier = com.chessvoice.core.engine.DifficultyLevels30.closestForElo(profile.targetElo)
                             Text(
-                                text = "${profile.personaName} · ${profile.displayName}",
+                                text = "${oppTier.avatarName} · ${oppTier.displayLabel}",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = ChessVoiceColors.TextPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = profile.shortDescription,
+                                text = oppTier.descriptionEs,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = ChessVoiceColors.TextSecondary,
                                 maxLines = 1,
@@ -291,7 +292,7 @@ fun LearnScreen(
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "~${profile.targetElo}",
+                            text = "${com.chessvoice.core.engine.DifficultyLevels30.closestForElo(profile.targetElo).displayElo}",
                             style = MaterialTheme.typography.labelMedium,
                             fontFamily = FontFamily.Monospace,
                             color = ChessVoiceColors.AccentGold

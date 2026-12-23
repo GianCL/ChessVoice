@@ -339,9 +339,10 @@ fun StatsScreen(
                         OpponentPortrait(profile = opp, size = 46.dp, circular = true, highlighted = true)
                         Spacer(modifier = Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
+                            val oppTier = com.chessvoice.core.engine.DifficultyLevels30.closestForElo(opp.targetElo)
                             Text("Rival más enfrentado", style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.TextSecondary)
-                            Text(opp.personaName, style = MaterialTheme.typography.titleMedium, color = ChessVoiceColors.TextPrimary)
-                            Text("${opp.displayName} · ~${opp.targetElo} Elo est.", style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.AccentGold)
+                            Text(oppTier.avatarName, style = MaterialTheme.typography.titleMedium, color = ChessVoiceColors.TextPrimary)
+                            Text("${oppTier.displayLabel} · ${oppTier.tierNameEs}", style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.AccentGold)
                         }
                         OutlinedButton(onClick = onOpenHistory, shape = RoundedCornerShape(10.dp)) {
                             Text("Historial", fontSize = 12.sp)

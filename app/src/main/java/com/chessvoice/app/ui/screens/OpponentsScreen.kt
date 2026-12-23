@@ -5,7 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,7 +36,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -45,12 +43,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chessvoice.app.ui.AppScreen
 import com.chessvoice.app.ui.components.ChessVoiceBottomNavBar
-import com.chessvoice.app.ui.components.OpponentPortrait
+import com.chessvoice.app.ui.components.DinosaurAvatar
 import com.chessvoice.app.ui.theme.ChessVoiceColors
+import com.chessvoice.core.engine.DifficultyLevels30
+import com.chessvoice.core.engine.DifficultyTier30
 import com.chessvoice.core.personalities.BuiltInPersonalities
 import com.chessvoice.core.personalities.PersonalityProfile
-import com.chessvoice.core.personalities.sourceDisplayName
 
+/**
+ * Pantalla de selección exclusiva de los **30 oponentes dinosaurio** (AUT-CHESSVOICE-14D).
+ * Todos los avatares humanos han sido retirados de la interfaz; cada dinosaurio corresponde
+ * exactamente a un nivel (`Nivel 1 · 100 — Dino Bebé` hasta `Nivel 30 · 3000 — Indominus Rex`).
+ */
 @Composable
 fun OpponentsScreen(
     selectedPersonalityId: String,
@@ -58,21 +62,31 @@ fun OpponentsScreen(
     onSelectOpponent: (PersonalityProfile) -> Unit,
     onNavigateTab: (AppScreen) -> Unit
 ) {
-    val allOpponents = remember { BuiltInPersonalities.allPersonalities() }
+    val allDinos = remember { DifficultyLevels30.all }
+    val selectedProfile = remember(selectedPersonalityId) { BuiltInPersonalities.findById(selectedPersonalityId) }
+    val selectedLevel = remember(selectedProfile) { DifficultyLevels30.closestForElo(selectedProfile.targetElo).level }
     var searchQuery by remember { mutableStateOf("") }
-    var selectedTier by remember { mutableStateOf("Todos") }
-    val tiers = listOf("Todos", "Infantil", "Iniciación", "Club", "Avanzado", "Maestro")
+    var selectedGroup by remember { mutableStateOf("Todos") }
+    val groups = listOf("Todos", "Iniciación", "Aficionado", "Club", "Avanzado", "Maestro")
 
-    val filtered = remember(allOpponents, searchQuery, selectedTier) {
-        allOpponents.filter { p ->
-            val tierOk = selectedTier == "Todos" || p.levelTier.equals(selectedTier, ignoreCase = true)
+    val filtered = remember(allDinos, searchQuery, selectedGroup) {
+        allDinos.filter { tier ->
+            val groupOk = when (selectedGroup) {
+                "Todos" -> true
+                "Iniciación" -> tier.level in 1..6
+                "Aficionado" -> tier.level in 7..10
+                "Club" -> tier.level in 11..16
+                "Avanzado" -> tier.level in 17..23
+                "Maestro" -> tier.level in 24..30
+                else -> true
+            }
             val q = searchQuery.trim()
             val queryOk = q.isEmpty() ||
-                p.personaName.contains(q, ignoreCase = true) ||
-                p.displayName.contains(q, ignoreCase = true) ||
-                p.styleTag.contains(q, ignoreCase = true) ||
-                p.targetElo.toString().contains(q)
-            tierOk && queryOk
+                tier.avatarName.contains(q, ignoreCase = true) ||
+                tier.tierNameEs.contains(q, ignoreCase = true) ||
+                tier.displayLabel.contains(q, ignoreCase = true) ||
+                tier.displayElo.toString().contains(q)
+            groupOk && queryOk
         }
     }
 
@@ -91,9 +105,9 @@ fun OpponentsScreen(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = ChessVoiceColors.TextPrimary)
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text("Oponentes", style = MaterialTheme.typography.headlineSmall, color = ChessVoiceColors.TextPrimary)
+                Text("Oponentes dinosaurio", style = MaterialTheme.typography.headlineSmall, color = ChessVoiceColors.TextPrimary)
                 Text(
-                    "${allOpponents.size} personalidades originales · Catálogo escalable hasta 500",
+                    "30 niveles · Nivel 1 · 100 hasta Nivel 30 · 3000",
                     style = MaterialTheme.typography.labelSmall,
                     color = ChessVoiceColors.TextSecondary
                 )
@@ -103,7 +117,7 @@ fun OpponentsScreen(
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
-            placeholder = { Text("Buscar por nombre, estilo o Elo…", fontSize = 13.sp) },
+            placeholder = { Text("Buscar dinosaurio, nivel o categoría…", fontSize = 13.sp) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
             singleLine = true,
             shape = RoundedCornerShape(10.dp),
@@ -121,11 +135,11 @@ fun OpponentsScreen(
                 .padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            for (tier in tiers) {
+            for (group in groups) {
                 FilterChip(
-                    selected = selectedTier == tier,
-                    onClick = { selectedTier = tier },
-                    label = { Text(tier, fontSize = 12.sp) }
+                    selected = selectedGroup == group,
+                    onClick = { selectedGroup = group },
+                    label = { Text(group, fontSize = 12.sp) }
                 )
             }
         }
@@ -138,11 +152,13 @@ fun OpponentsScreen(
                 .padding(horizontal = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(filtered, key = { it.id }) { profile ->
-                OpponentRowCard(
-                    profile = profile,
-                    selected = profile.id == selectedPersonalityId,
-                    onSelect = { onSelectOpponent(profile) }
+            items(filtered, key = { it.id }) { tier ->
+                DinosaurOpponentRowCard(
+                    tier = tier,
+                    selected = tier.level == selectedLevel,
+                    onSelect = {
+                        onSelectOpponent(BuiltInPersonalities.findById(tier.recommendedPersonalityId))
+                    }
                 )
             }
             item { Spacer(modifier = Modifier.height(8.dp)) }
@@ -156,18 +172,11 @@ fun OpponentsScreen(
 }
 
 @Composable
-private fun OpponentRowCard(
-    profile: PersonalityProfile,
+private fun DinosaurOpponentRowCard(
+    tier: DifficultyTier30,
     selected: Boolean,
     onSelect: () -> Unit
 ) {
-    val engineLabel = sourceDisplayName(profile.engineId)
-    val subtitleText = if (profile.styleTag.equals(profile.levelTier, ignoreCase = true)) {
-        "${profile.displayName} · ${profile.levelTier} · $engineLabel"
-    } else {
-        "${profile.displayName} · ${profile.styleTag} (${profile.levelTier}) · $engineLabel"
-    }
-
     Surface(
         color = ChessVoiceColors.Surface,
         shape = RoundedCornerShape(12.dp),
@@ -180,75 +189,51 @@ private fun OpponentRowCard(
             )
             .clickable(onClick = onSelect)
     ) {
-        Column(
+        Row(
             modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OpponentPortrait(profile = profile, size = 50.dp, circular = true, highlighted = selected)
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+            DinosaurAvatar(tier = tier, size = 56.dp)
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = tier.avatarName,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = ChessVoiceColors.TextPrimary
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = profile.personaName,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = ChessVoiceColors.TextPrimary
+                            text = tier.displayLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            color = ChessVoiceColors.AccentGold
                         )
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(
-                                text = if (profile.isEloCalibrated) "${profile.targetElo} Elo" else "~${profile.targetElo} est.",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Bold,
-                                color = ChessVoiceColors.AccentGold
-                            )
-                            if (selected) {
-                                Icon(Icons.Default.Check, contentDescription = "Elegido", tint = ChessVoiceColors.AccentBlue, modifier = Modifier.size(16.dp))
-                            }
+                        if (selected) {
+                            Icon(Icons.Default.Check, contentDescription = "Elegido", tint = ChessVoiceColors.AccentBlue, modifier = Modifier.size(16.dp))
                         }
                     }
-                    Text(subtitleText, style = MaterialTheme.typography.labelMedium, color = ChessVoiceColors.AccentBlue)
-                    Text(profile.shortDescription, style = MaterialTheme.typography.bodySmall, color = ChessVoiceColors.TextSecondary)
                 }
+                Text(
+                    text = "${tier.tierNameEs} · ${tier.moveTimeMs} ms",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChessVoiceColors.AccentEmerald
+                )
+                Text(
+                    text = tier.descriptionEs,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ChessVoiceColors.TextSecondary
+                )
             }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                CompactTraitBar("Ataque", profile.aggression, ChessVoiceColors.AccentGold, Modifier.weight(1f))
-                CompactTraitBar("Defensa", profile.defense, ChessVoiceColors.AccentBlue, Modifier.weight(1f))
-                CompactTraitBar("Táctica", profile.tacticalBias, ChessVoiceColors.AccentEmerald, Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-@Composable
-private fun CompactTraitBar(label: String, value: Int, color: Color, modifier: Modifier = Modifier) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.TextSecondary)
-            Text("$value", style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace, color = ChessVoiceColors.TextPrimary)
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(4.dp)
-                .clip(RoundedCornerShape(3.dp))
-                .background(ChessVoiceColors.SurfaceElevated)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth((value.coerceIn(0, 100) / 100f))
-                    .height(4.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(color)
-            )
         }
     }
 }
