@@ -40,8 +40,9 @@ class Aut14LevelsAndRepertoiresTest {
             assertTrue("movetime debe ser estrictamente creciente en ${tier.id}", tier.moveTimeMs > prevMoveTime)
             assertTrue("Temperatura debe ser no creciente en ${tier.id}", tier.softmaxTemperatureCp <= prevTemp)
             assertTrue("MultiPV debe ser no creciente en ${tier.id}", tier.multiPv <= prevMultiPv)
-            assertTrue("Etiqueta debe mencionar Nivel ${tier.level}", tier.displayLabel.startsWith("Nivel ${tier.level} · "))
-            assertTrue("Etiqueta debe incluir Elo aproximado", tier.displayLabel.contains("~${tier.approximateElo} Elo"))
+            assertTrue("Etiqueta debe mencionar Nivel ${tier.level} · ${tier.displayElo}", tier.displayLabel == "Nivel ${tier.level} · ${tier.displayElo}")
+            assertEquals("displayElo debe ser 100 en 100", tier.level * 100, tier.displayElo)
+            assertTrue("detailedLabel debe incluir categoría", tier.detailedLabel.contains(tier.tierNameEs))
             assertTrue("Personalidad inválida ${tier.recommendedPersonalityId}", tier.recommendedPersonalityId in validPersonalityIds)
 
             if (tier.level <= 10) {

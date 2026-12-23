@@ -223,11 +223,25 @@ fun MatchSetupScreen(
                             color = ChessVoiceColors.AccentGold
                         )
                     }
-                    Text(
-                        text = currentTier.displayLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = ChessVoiceColors.AccentEmerald
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = currentTier.displayLabel,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = ChessVoiceColors.AccentEmerald
+                        )
+                        Text(
+                            text = currentTier.tierNameEs,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = ChessVoiceColors.AccentGold
+                        )
+                    }
                     Text(
                         text = currentTier.descriptionEs,
                         style = MaterialTheme.typography.labelSmall,
@@ -249,7 +263,7 @@ fun MatchSetupScreen(
                     )
                     val limitLabel = currentTier.uciLimitStrengthElo?.let { "UCI_Elo=$it" } ?: "Skill=${currentTier.skillLevel}"
                     Text(
-                        text = "Ajuste motor: $limitLabel · ${currentTier.moveTimeMs} ms · ${BuiltInPersonalities.findById(currentTier.recommendedPersonalityId).personaName}",
+                        text = "Ajuste interno: ~${currentTier.approximateElo} Elo · $limitLabel · ${currentTier.moveTimeMs} ms",
                         fontFamily = FontFamily.Monospace,
                         fontSize = 10.sp,
                         color = ChessVoiceColors.TextSecondary

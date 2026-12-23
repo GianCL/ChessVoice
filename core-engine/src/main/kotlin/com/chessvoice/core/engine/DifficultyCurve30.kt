@@ -26,8 +26,17 @@ data class DifficultyTier30(
     val recommendedPersonalityId: String,
     val descriptionEs: String
 ) {
+    /** Etiqueta visual limpia de 100 en 100 (`100, 200, ..., 3000`). */
+    val displayElo: Int
+        get() = level * 100
+
+    /** Etiqueta principal visible (`Nivel 1 · 100` hasta `Nivel 30 · 3000`). */
     val displayLabel: String
-        get() = "Nivel $level · $tierNameEs (~$approximateElo Elo)"
+        get() = "Nivel $level · $displayElo"
+
+    /** Etiqueta descriptiva con categoría en español (`Iniciación`, `Escolar`, `Club`, `Avanzado`, `Maestro`). */
+    val detailedLabel: String
+        get() = "Nivel $level · $displayElo · $tierNameEs"
 
     fun toSearchConfig(threads: Int = 2, hashMb: Int = 32): EngineSearchConfig =
         EngineSearchConfig(
@@ -70,19 +79,20 @@ data class DifficultyTier30(
 object DifficultyLevels30 {
 
     val all: List<DifficultyTier30> = listOf(
-        // Bloque 1: Iniciación e infantil (niveles 1–6 · 400–820 Elo)
-        DifficultyTier30(1,  "tier_01", "Iniciación",   400,  0, null, 1, 120L, 10, 260.0, "child_300",    "Primeros pasos: reglas básicas y descuidos frecuentes."),
-        DifficultyTier30(2,  "tier_02", "Iniciación",   480,  0, null, 1, 140L,  9, 235.0, "child_400",    "Mueve piezas con intención y deja capturas visibles."),
-        DifficultyTier30(3,  "tier_03", "Aprendiz",     560,  0, null, 2, 160L,  8, 210.0, "child_500",    "Busca jaques sencillos y capturas directas."),
-        DifficultyTier30(4,  "tier_04", "Principiante", 640,  0, null, 2, 180L,  8, 185.0, "principiante", "Juego accesible que protege piezas básicas."),
-        DifficultyTier30(5,  "tier_05", "Principiante", 730,  1, null, 2, 200L,  7, 160.0, "lab08_nora",   "Prioriza material y castiga piezas sueltas sencillas."),
-        DifficultyTier30(6,  "tier_06", "Escolar",      820,  1, null, 3, 220L,  6, 138.0, "lab08_tomas",  "Desarrollo activo con errores tácticos ocasionales."),
+        // Bloque 1: Iniciación e infantil (niveles 1–6 · 400–820 Elo reales; etiquetas visuales 100–600)
+        // Nota AUT-14B: calibrado Bot-vs-Bot — Stockfish NNUE requiere depth=1 y temp alta en 1–6 para evitar fuerza >1200 Elo.
+        DifficultyTier30(1,  "tier_01", "Iniciación",   400,  0, null, 1, 120L, 12, 420.0, "child_300",    "Primeros pasos: reglas básicas y descuidos frecuentes."),
+        DifficultyTier30(2,  "tier_02", "Iniciación",   480,  0, null, 1, 140L, 12, 375.0, "child_400",    "Mueve piezas con intención y deja capturas visibles."),
+        DifficultyTier30(3,  "tier_03", "Aprendiz",     560,  0, null, 1, 160L, 10, 335.0, "child_500",    "Busca jaques sencillos y capturas directas."),
+        DifficultyTier30(4,  "tier_04", "Principiante", 640,  0, null, 1, 180L, 10, 295.0, "principiante", "Juego accesible que protege piezas básicas."),
+        DifficultyTier30(5,  "tier_05", "Principiante", 730,  0, null, 1, 200L,  9, 265.0, "lab08_nora",   "Prioriza material y castiga piezas sueltas sencillas."),
+        DifficultyTier30(6,  "tier_06", "Escolar",      820,  0, null, 1, 220L,  8, 240.0, "lab08_tomas",  "Desarrollo activo con errores tácticos ocasionales."),
 
-        // Bloque 2: Aficionado (niveles 7–10 · 910–1220 Elo)
-        DifficultyTier30(7,  "tier_07", "Escolar",      910,  2, null, 3, 240L,  6, 118.0, "lab08_tomas",  "Mejor coordinación de piezas y enroque regular."),
-        DifficultyTier30(8,  "tier_08", "Aficionado",  1010,  2, null, 3, 260L,  5,  96.0, "lab08_elisa",  "Juego prudente que evita trampas obvias."),
-        DifficultyTier30(9,  "tier_09", "Aficionado",  1110,  3, null, 4, 280L,  5,  76.0, "lab08_elisa",  "Reconoce dobles y clavadas elementales."),
-        DifficultyTier30(10, "tier_10", "Aficionado",  1220,  4, null, 4, 300L,  4,  58.0, "equilibrado",  "Base sólida de aficionado con pocas imprecisiones."),
+        // Bloque 2: Escolar y Aficionado (niveles 7–10 · 910–1220 Elo reales; etiquetas visuales 700–1000)
+        DifficultyTier30(7,  "tier_07", "Escolar",      910,  1, null, 1, 240L,  8, 215.0, "lab08_tomas",  "Mejor coordinación de piezas y enroque regular."),
+        DifficultyTier30(8,  "tier_08", "Aficionado",  1010,  1, null, 2, 260L,  7, 195.0, "lab08_elisa",  "Juego prudente que evita trampas obvias."),
+        DifficultyTier30(9,  "tier_09", "Aficionado",  1110,  2, null, 2, 280L,  6, 170.0, "lab08_elisa",  "Reconoce dobles y clavadas elementales."),
+        DifficultyTier30(10, "tier_10", "Aficionado",  1220,  2, null, 2, 300L,  6, 145.0, "equilibrado",  "Base sólida de aficionado con pocas imprecisiones."),
 
         // Bloque 3: Club (niveles 11–16 · 1320–1760 Elo · UCI_LimitStrength)
         DifficultyTier30(11, "tier_11", "Club",        1320,  5, 1320, null, 325L, 1, 0.0, "equilibrado", "Entrada a nivel de club con límite UCI interno."),
