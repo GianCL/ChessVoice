@@ -1,6 +1,6 @@
 # Registro Maestro — Reyes del Ajedrez (Chess Voice)
 
-Última actualización: **2026-12-23** · Fase activa: **AUT-CHESSVOICE-22 (Ranking Dino Tácticas en 4 ámbitos: Local, Ciudad, País y Mundial · Top 100 con poda automática en Cloudflare D1)**
+Última actualización: **2026-12-23** · Fase activa: **AUT-CHESSVOICE-22B (Ranking Dino Tácticas EN VIVO sobre Cloudflare Workers + D1, coste $0)**
 
 ---
 
@@ -21,7 +21,7 @@
 | Revisión post-juego | **`GameReviewAnalyzer` (10 categorías `!!`..`×`, Precisión %, gráfica interactiva, badge en tablero, lectura Reina y PGN anotado)** | VERIFICADO |
 | Profesor IA offline | **`ChessCoachEngine` (explicación determinista, pistas 3 niveles, recomendaciones) + `CoachProgressStore` (`coach_progress_v1.json`)** | VERIFICADO |
 | Academia de ajedrez | **`AcademyCatalog` (7 módulos, 21 lecciones legales, 7 evaluaciones) + `AcademyProgressStore` (`academy_progress_v1.json`)** | VERIFICADO |
-| Dino Tácticas | **`167` PGN reales (`8,402` ejercicios legales), orden aleatorio, Competitivo 3 vidas, Ranking 4 ámbitos Top 100 + poda D1** | VERIFICADO |
+| Dino Tácticas | **`167` PGN reales (`8,402` ejercicios legales), orden aleatorio, Competitivo 3 vidas, Ranking 4 ámbitos Top 100 EN VIVO (`dino-tactics-leaderboard.gifer64.workers.dev`)** | VERIFICADO |
 | Toque directo | **`OneTapMoveResolver` + `oneTapSmartMove = true` en Ajustes (Partida, Tácticas, Academia y Dino Tácticas)** | VERIFICADO |
 
 ---
@@ -52,6 +52,6 @@
 
 ## 4. Pendientes explícitos
 
-- **PENDIENTE (prueba física):** instalar encima `ReyesDelAjedrez-1.3-RANKING-COMPLETO-CANDIDATO.apk` en el Redmi Note 10 Pro y probar perfil anónimo (`Alias`/`País`/`Ciudad`) y las 4 pestañas de Ranking.
-- **PENDIENTE (online gratuito):** ejecutar el despliegue de `cloudflare/dino-tactics-worker` en Cloudflare y configurar `DinoLeaderboardClient.LEADERBOARD_BASE_URL`.
+- **EN VIVO (Cloudflare Workers + D1, coste $0):** `https://dino-tactics-leaderboard.gifer64.workers.dev` (D1 `dino_tactics_db` / `44f8d1da-9ab5-4d71-aabb-e9a4eb19fa37`, versión `cc0fd019-025e-4f1e-b267-d949c3067184`). Conectado en `DinoLeaderboardClient.LEADERBOARD_BASE_URL` en `ReyesDelAjedrez-1.3-RANKING-EN-VIVO-CANDIDATO.apk`.
+- **PENDIENTE (prueba física):** instalar encima `ReyesDelAjedrez-1.3-RANKING-EN-VIVO-CANDIDATO.apk` en el Redmi Note 10 Pro y probar el ranking en vivo (`Local · Ciudad · País · Mundial`).
 - **No autorizado todavía:** fusión a `main`, publicación en GitHub Releases ni incremento de versión.

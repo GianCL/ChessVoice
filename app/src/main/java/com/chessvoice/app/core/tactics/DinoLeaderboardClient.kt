@@ -118,9 +118,8 @@ class DinoLeaderboardClient(
 
     companion object {
         /**
-         * Dejar vacío hasta desplegar `cloudflare/dino-tactics-worker`.
-         * Ejemplo tras desplegar: `https://dino-tactics-leaderboard.<subdominio>.workers.dev`
+         * Endpoint público en vivo (Cloudflare Workers + D1, coste $0).
          */
-        const val LEADERBOARD_BASE_URL: String = ""
+        const val LEADERBOARD_BASE_URL: String = "https://dino-tactics-leaderboard.gifer64.workers.dev"
     }
 }
