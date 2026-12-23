@@ -1,0 +1,1100 @@
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "801.Tablas"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/2k5/K7/7R/8/8/2q5 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "801.Tablas, Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/SgMPFoKv"]
+[FEN "8/8/2k5/K7/7R/8/8/2q5 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+801.Tablas } { [%csl Gh4] }
+1. Rc4+ { [%cal Gc4c6,Gc4c1] } 1... Qxc4 { 1/2-1/2  wins. } { [%csl Ra6,Rb6,Rb5,Rb4,Ra4] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "802.Tablas"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6K1/8/6kq/8/8/8/8/5R2 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "802.Tablas, Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/tVbm6GHp"]
+[FEN "6K1/8/6kq/8/8/8/8/5R2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+802.Tablas } { [%csl Gf1] }
+1. Rf6+ { [%cal Gf6h6] } 1... Kxf6 { 1/2-1/2  wins. } { [%csl Rf8,Rf7,Rg7,Rh7,Rh8] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "803.Tablas"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/4r2b/4P2K/8/3N3k/8/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "803.Tablas, Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/5c8VNOBP"]
+[FEN "8/4r2b/4P2K/8/3N3k/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+803.Tablas } { [%csl Gd4] }
+1. Nf5+ { [%cal Gf5e7,Gf5h4] } 1... Bxf5 { 1/2-1/2  wins. } { [%csl Rg7,Rh7,Rg6,Rg5,Rh5] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "804.Tablas"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/8/8/8/k7/3q4/KQ6 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "804.Tablas, Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/fZlhLLJb"]
+[FEN "8/8/8/8/8/k7/3q4/KQ6 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+804.Tablas } { [%csl Gb1] }
+1. Qd3+ { [%cal Gd3a3,Gd3d2] } 1... Qxd3 { 1/2-1/2  wins. } { [%csl Rb1,Rb2,Ra2] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "805.Tablas"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5r2/8/8/8/6R1/6pK/5k2/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "805.Tablas, Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/p9wjMuuO"]
+[FEN "5r2/8/8/8/6R1/6pK/5k2/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+805.Tablas } { [%csl Gg4] }
+1. Rf4+ { [%cal Gf4f2,Gf4f8] } 1... Rxf4 { 1/2-1/2  wins. } { [%csl Rg4,Rh4,Rh2,Rg2][%cal Rf2g3] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "806.Tablas"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/8/3Kbk2/B7/8/8/1q6 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "806.Tablas, Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/XmAMvf97"]
+[FEN "8/8/8/3Kbk2/B7/8/8/1q6 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+806.Tablas } { [%csl Ga4] }
+1. Bc2+ { [%cal Gc2b1,Gc2f5] } 1... Qxc2 { 1/2-1/2  wins. } { [%csl Rc6,Rd6,Re6,Re4,Rd4,Rc4,Rc5][%cal Rf5e5] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "807.Tablas"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/2Q2p2/4p3/p7/P5k1/4q3/8/7K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "807.Tablas, Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/Qy0ATRaE"]
+[FEN "8/2Q2p2/4p3/p7/P5k1/4q3/8/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+807.Tablas } { [%csl Gc7] }
+1. Qg3+ { [%cal Gg3e3,Gg3g4] } 1... Kxg3 { 1/2-1/2  wins. } { [%csl Rh2,Rg2,Rg1] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "808.Tablas"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/1q6/8/8/K7/4Q3/1k4q1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "808.Tablas, Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/CfzaMlvO"]
+[FEN "8/8/1q6/8/8/K7/4Q3/1k4q1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+808.Tablas } { [%csl Ge2] }
+1. Qd1+ { [%cal Gd1b1,Gd1g1] } 1... Qxd1 { 1/2-1/2  wins. } { [%csl Ra4,Rb4,Rb3,Rb2,Ra2] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "809.Tablas"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/1pk5/1p6/1K4B1/8/8/7q w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "809.Tablas, Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/mTq5f3Z3"]
+[FEN "8/8/1pk5/1p6/1K4B1/8/8/7q w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+809.Tablas } { [%csl Gg4] }
+1. Bf3+ { [%cal Gf3c6,Gf3h1] } 1... Qxf3 { 1/2-1/2  wins. } { [%csl Ra4,Ra5,Rc5,Rc4,Rc3,Rb3,Ra3][%cal Rc6b5] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "810.Tablas"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1K6/8/8/kp6/4b3/8/1Q6/4q1b1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "810.Tablas, Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/xepf5Fcq"]
+[FEN "1K6/8/8/kp6/4b3/8/1Q6/4q1b1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+810.Tablas } { [%csl Gb2] }
+1. Qc3+ { [%cal Gc3a5,Gc3e1] } 1... Qxc3 { 1/2-1/2  wins. } { [%csl Ra8,Ra7,Rb7,Rc7,Rc8] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "811.Tablas"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "7k/6q1/8/4Q2K/7P/8/8/1q6 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "811.Tablas, Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/YPz0S23m"]
+[FEN "7k/6q1/8/4Q2K/7P/8/8/1q6 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+811.Tablas } { [%csl Ge5] }
+1. Qb8+ { [%cal Gb8b1,Gb8h8] } 1... Qxb8 { 1/2-1/2  wins. } { [%csl Rh6,Rg6,Rg5,Rg4] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "812.Tablas"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/8/p6p/7P/3q2PK/2rk4/5Q2 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "812.Tablas, Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/bVpBFh8q"]
+[FEN "8/8/8/p6p/7P/3q2PK/2rk4/5Q2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+812.Tablas } { [%csl Gf1] }
+1. Qe1+ { [%csl Rc1,Rd1,Re2,Re3][%cal Ge1c3] } 1... Kxe1 { 1/2-1/2  wins. } { [%csl Rg4,Rg2,Rh2][%cal Rd3h3] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "813.Tablas"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1Q6/8/2r5/3k4/1K6/8/8/4R3 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "813.Tablas, Negras"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/clOun4su"]
+[FEN "1Q6/8/2r5/3k4/1K6/8/8/4R3 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+813.Tablas } { [%csl Gc6] }
+1... Rb6+ { [%cal Gb6b4,Gb6b8] } 2. Qxb6 { 1/2-1/2  wins. } { [%csl Re4,Rd4,Rc4,Rc5,Rc6,Rd6,Re6,Re5] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "814.Tablas"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4qk2/8/Q4P2/1p2p3/1P2P2B/P6K/5P2/8 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "814.Tablas, Negras"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/xup7NMi5"]
+[FEN "4qk2/8/Q4P2/1p2p3/1P2P2B/P6K/5P2/8 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+814.Tablas } { [%csl Ge8] }
+1... Qe6+ { [%cal Ge6h3,Ge6a6] } 2. Qxe6 { 1/2-1/2  wins. } { [%csl Rg7,Rg8,Rf7,Re7,Re8] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "815.Tablas"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "K2k4/B7/1p6/1P1Np3/8/8/8/6qb w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "815.Tablas, Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/3pBHxqcG"]
+[FEN "K2k4/B7/1p6/1P1Np3/8/8/8/6qb w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+815.Tablas } { [%csl Ga7] }
+1. Bxb6+ { [%cal Gb6d8,Gb6g1] } 1... Qxb6 { 1/2-1/2  wins. } { [%csl Ra7,Rb8][%cal Rh1a8] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "816.Tablas"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/1kp5/p1q5/P7/8/5BK1/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "816.Tablas, Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/HqppkjSh"]
+[FEN "8/8/1kp5/p1q5/P7/8/5BK1/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+816.Tablas } { [%csl Gg2] }
+1. Kh1! { [%cal Gf2b6] } 1... Qxf2 { 1/2-1/2  wins. } { [%csl Rg2,Rg1,Rh2] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "817.Tablas"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6q1/8/2PQ4/8/2P5/1K6/8/7k b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "817.Tablas, Negras"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/GiReDj4u"]
+[FEN "6q1/8/2PQ4/8/2P5/1K6/8/7k b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+817.Tablas } { [%csl Gg8] }
+1... Qg3+ { [%cal Gg3d6,Gg3b3] } 2. Qxg3 { 1/2-1/2  wins. } { [%csl Rh2,Rg2,Rg1] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "818.Tablas"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1k1K4/8/8/QP2n3/3n4/8/8/8 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "818.Tablas, Negras"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/H25h1Mcg"]
+[FEN "1k1K4/8/8/QP2n3/3n4/8/8/8 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+818.Tablas } { [%csl Ge5] }
+1... Nec6+ { [%cal Gc6d8,Gc6a5] } 2. bxc6 Nxc6+ { 1/2-1/2  wins. } { [%cal Gc6d8,Gc6a5] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "819.Tablas"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/8/8/6p1/4rkP1/7P/1R4K1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "819.Tablas, Negras"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/YoMeDRTn"]
+[FEN "8/8/8/8/6p1/4rkP1/7P/1R4K1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+819.Tablas } { [%csl Ge3] }
+1... Re1+ { [%cal Ge1g1,Ge1b1] } 2. Rxe1 { 1/2-1/2  wins. } { [%csl Rg2,Rf2,Re2,Re3,Re4,Rf4] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "820.Tablas"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6Q1/8/2r5/8/7k/p7/P1P2N2/6K1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "820.Tablas, Negras"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/zTDldTgV"]
+[FEN "6Q1/8/2r5/8/7k/p7/P1P2N2/6K1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+820.Tablas } { [%csl Gc6] }
+1... Rg6+ { [%cal Gg6g8,Gg6g1] } 2. Qxg6 { 1/2-1/2  wins. } { [%csl Rh5,Rg5,Rg4,Rg3,Rh3] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "821.Tablas"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/1P6/7p/7k/5PR1/1r4PK/8 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "821.Tablas, Negras"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/Rq8DM5qz"]
+[FEN "8/8/1P6/7p/7k/5PR1/1r4PK/8 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+821.Tablas } { [%csl Gb2] }
+1... Rxg2+ { [%cal Gg2h2,Gg2g3] } 2. Rxg2 { 1/2-1/2  wins. } { [%csl Rh3,Rg3,Rg4,Rg5] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "822.Tablas"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2Q5/8/8/k1K5/8/3r4/4N3/8 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "822.Tablas, Negras"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/M3J0QQAJ"]
+[FEN "2Q5/8/8/k1K5/8/3r4/4N3/8 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+822.Tablas } { [%csl Gd3] }
+1... Rc3+ { [%cal Gc3c8] } 2. Nxc3 { 1/2-1/2  wins. } { [%csl Rb4,Ra4,Rb5,Rb6,Ra6] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "823.Tablas"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/1B6/8/5k2/4p3/4p3/1p2K3/1r6 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "823.Tablas, Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/ExHvkAUx"]
+[FEN "8/1B6/8/5k2/4p3/4p3/1p2K3/1r6 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+823.Tablas } { [%csl Gb7] }
+1. Bxe4+ { [%cal Ge4b1,Ge4f5] } 1... Kxe4 { 1/2-1/2  wins. } { [%csl Rd3,Rd2,Rf2,Rf3,Rd1,Rf1,Re1][%cal Re4e3] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "824.Tablas"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6R1/P7/8/5P2/7p/7k/r7/6K1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "824.Tablas, Negras"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/WgBwKQp1"]
+[FEN "6R1/P7/8/5P2/7p/7k/r7/6K1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+824.Tablas } { [%csl Ga2] }
+1... Rg2+ { [%cal Gg2g1,Gg2g8] } 2. Rxg2 { 1/2-1/2 Draw by stalemate. } { [%csl Rh2,Rg3,Rg4][%cal Rg1g2] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "825.Tablas"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/4R3/8/5b2/8/3k1nKp/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "825.Tablas, Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/BRxj2VlP"]
+[FEN "8/8/4R3/8/5b2/8/3k1nKp/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+825.Tablas } { [%csl Ge6] }
+1. Re2+ { [%cal Ge2d2,Ge2f2] } 1... Kxe2 { 1/2-1/2  wins. } { [%csl Rf3,Rh3,Rh1,Rg1,Rf1][%cal Rf4h2,Re2f2] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "826.Tablas"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/5p2/4pk2/3pn3/5p2/5P1K/2r5/6Q1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "826.Tablas, Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/Kn1WEY08"]
+[FEN "8/5p2/4pk2/3pn3/5p2/5P1K/2r5/6Q1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+826.Tablas } { [%csl Gg1] }
+1. Qg5+ { [%csl Rf5,Rg6][%cal Gg5e7] } 1... Kxg5 { 1/2-1/2  wins. } { [%csl Rh4,Rg4,Rg3,Rg2,Rh2] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "827.Tablas"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5Q2/kp6/p7/P7/2p1p3/4q3/8/7K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "827.Tablas, Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/O4jaNHCG"]
+[FEN "5Q2/kp6/p7/P7/2p1p3/4q3/8/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+827.Tablas } { [%csl Gf8] }
+1. Qf2 { [%cal Gf2a7] } 1... Qxf2 { 1/2-1/2  wins. } { [%csl Rg2,Rg1,Rh2] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "828.Tablas"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/8/8/2p5/2R5/K7/3q3k w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "828.Tablas, Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/DVeN9fCf"]
+[FEN "8/8/8/8/2p5/2R5/K7/3q3k w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+828.Tablas } { [%csl Gc3] }
+1. Rc1 { [%cal Gc1h1] } 1... Qxc1 { 1/2-1/2  wins. } { [%csl Ra3,Rb3,Rb2,Rb1,Ra1] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "829.Tablas"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r4k2/3rbp2/4p2K/4P2P/6Q1/3p2p1/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "829.Tablas, Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/OeGVJByx"]
+[FEN "r4k2/3rbp2/4p2K/4P2P/6Q1/3p2p1/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+829.Tablas } { [%csl Gg4] }
+1. Qg8+ { [%csl Rg7][%cal Gg8f8] } 1... Kxg8 { 1/2-1/2  wins. } { [%csl Rh7,Rg7,Rg6,Rg5] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "830.Tablas"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/6k1/r5p1/6K1/p7/8/8/R7 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "830.Tablas, Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/9rwBmy7Z"]
+[FEN "8/6k1/r5p1/6K1/p7/8/8/R7 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+830.Tablas } { [%csl Ga1] }
+1. Rxa4 { [%cal Ga4a7] } 1... Rxa4 { 1/2-1/2  wins. } { [%csl Rf5,Rf6,Rh6,Rh5,Rh4,Rg4,Rf4][%cal Rg7g6] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "831.Mate en 2 con Jaque Doble"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1bk1b1r/ppp2ppp/2p5/8/4n1q1/8/PPPB2PP/2KR1B1R w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "831.Mate en 2 con Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/Sn7wVXCX"]
+[FEN "r1bk1b1r/ppp2ppp/2p5/8/4n1q1/8/PPPB2PP/2KR1B1R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+831.Mate en 2 con Jaque Doble } { [%csl Gd2] }
+1. Bg5+ { [%cal Gd1d8,Gg5d8] } 1... Ke8 { [%csl Gd1] } 2. Rd8# { 1-0 White wins. } { [%cal Gg5d8,Gd8e8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "832.Mate en 2 con Jaque Doble"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "rnbk1b1r/pp3ppp/2p5/4q3/4n3/8/PPPB1PPP/2KR1BNR w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "832.Mate en 2 con Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/oF0nj9zG"]
+[FEN "rnbk1b1r/pp3ppp/2p5/4q3/4n3/8/PPPB1PPP/2KR1BNR w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+832.Mate en 2 con Jaque Doble }
+1. Bg5+ { [%cal Gd1d8,Gg5d8] } 1... Kc7 { [%csl Gg5] } 2. Bd8# { 1-0 White wins. } { [%cal Gd1d8,Gd8b6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "833.Mate en 2 con Jaque Doble"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3rq3/ppk3p1/5b2/3Pn2p/8/P1BBPp1P/1P1R1Pr1/1KR5 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "833.Mate en 2 con Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/FQvSbTA9"]
+[FEN "3rq3/ppk3p1/5b2/3Pn2p/8/P1BBPp1P/1P1R1Pr1/1KR5 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+833.Mate en 2 con Jaque Doble } { [%csl Gc3] }
+1. Bxe5+ { [%cal Gc1c8,Ge5b8] } 1... Kb6 { [%csl Ge5] } 2. Bc7# { 1-0 White wins. } { [%csl Ra6,Rb5][%cal Gc1c7,Gc7a5] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "834.Mate en 2 con Jaque Doble"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r3r3/q2b1nkn/pp1p4/3p2bQ/pPPN4/4P3/PB4BP/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "834.Mate en 2 con Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/iMVdi7Fl"]
+[FEN "r3r3/q2b1nkn/pp1p4/3p2bQ/pPPN4/4P3/PB4BP/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+834.Mate en 2 con Jaque Doble } { [%csl Gd4] }
+1. Ne6+ { [%cal Gb2h8,Ge6g7] } 1... Kg8 { [%csl Gh5] } 2. Qg6# { 1-0 White wins. } { [%csl Rf8,Rh8][%cal Gg6g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "835.Mate en 2 con Jaque Doble"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2rq1bk1/pb4p1/1pn5/3N2N1/8/P2n4/BP3PPP/5RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "835.Mate en 2 con Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/dUD4KqiT"]
+[FEN "2rq1bk1/pb4p1/1pn5/3N2N1/8/P2n4/BP3PPP/5RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+835.Mate en 2 con Jaque Doble } { [%csl Gd5] }
+1. Nf6+ { [%csl Rh7][%cal Ga2g8,Gf6g8] } 1... Kh8 { [%csl Gg5] } 2. Nf7# { 1-0 White wins by checkmate. } { [%csl Rg8,Rh7][%cal Gf7h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "836.Mate en 2 con Jaque Doble"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2bk2r1/2r2p2/4p3/4R3/ppqNpP2/8/PPP3PP/2KR4 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "836.Mate en 2 con Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/jhJJMbFc"]
+[FEN "2bk2r1/2r2p2/4p3/4R3/ppqNpP2/8/PPP3PP/2KR4 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+836.Mate en 2 con Jaque Doble } { [%csl Gd4] }
+1. Nc6+ { [%cal Gc6d8,Gd1d8] } 1... Ke8 { [%csl Gd1] } 2. Rd8# { [%csl Re7,Rd7][%cal Gc6d8,Gd8f8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "837.Mate en 2 con Jaque Doble"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1b1k2r/pppNnppp/8/1B1q4/2p5/B7/P4PPP/R3R1K1 w kq - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "837.Mate en 2 con Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/H29kdrbu"]
+[FEN "r1b1k2r/pppNnppp/8/1B1q4/2p5/B7/P4PPP/R3R1K1 w kq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+837.Mate en 2 con Jaque Doble } { [%csl Gd7] }
+1. Nf6+ { [%cal Gb5e8,Gf6e8] } 1... Kf8 { [%csl Ga3] } 2. Bxe7# { 1-0 White wins. } { [%csl Rg8,Re8][%cal Ge1e7,Ge7f8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "838.Mate en 2 con Jaque Doble"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1q3rk1/r6p/p2p1p1Q/1b1Np2p/4P3/1B3PP1/1PP5/R3K3 w Q - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "838.Mate en 2 con Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/Az2lgyUu"]
+[FEN "1q3rk1/r6p/p2p1p1Q/1b1Np2p/4P3/1B3PP1/1PP5/R3K3 w Q - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+838.Mate en 2 con Jaque Doble } { [%csl Gd5] }
+1. Ne7+ { [%csl Rg7][%cal Gb3g8,Ge7g8] } 1... Kh8 { [%csl Ge7] } 2. Ng6# { 1-0 White wins. } { [%csl Rg7,Rg8][%cal Gg6h8,Gh6h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "839.Mate en 2 con Jaque Doble"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2r2r2/1q3p1k/1p2nBp1/7P/p1P5/N2B4/PP6/2Kb3R w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "839.Mate en 2 con Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/lLyfyTkA"]
+[FEN "2r2r2/1q3p1k/1p2nBp1/7P/p1P5/N2B4/PP6/2Kb3R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+839.Mate en 2 con Jaque Doble } { [%csl Gh5] }
+1. hxg6+ Kg8 { [%csl Gh1] } 2. Rh8# { 1-0 White wins by checkmate. } { [%cal Gf6h8,Gh8g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "840.Mate en 2 con Jaque Doble"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5r2/ppR2N1k/1n3qpb/1b5p/8/1B6/P4PP1/3R2K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "840.Mate en 2 con Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/eqXYUsn4"]
+[FEN "5r2/ppR2N1k/1n3qpb/1b5p/8/1B6/P4PP1/3R2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+840.Mate en 2 con Jaque Doble } { [%csl Gf7] }
+1. Ng5+ { [%cal Gg5h7,Gc7h7] } 1... Kh8 { [%csl Gc7] } 2. Rh7# { 1-0 White wins. } { [%csl Rg8][%cal Gg5h7,Gh7h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "841.Mate en 2 con Jaque Doble"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1bk3r/4ppb1/p5p1/1p2q2p/3N4/4BP1P/PPP3P1/1K1R3R w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "841.Mate en 2 con Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/Qwzp5bj0"]
+[FEN "r1bk3r/4ppb1/p5p1/1p2q2p/3N4/4BP1P/PPP3P1/1K1R3R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+841.Mate en 2 con Jaque Doble } { [%csl Gd4] }
+1. Ne6+ { [%csl Rc7][%cal Ge6d8,Gd1d8] } 1... Ke8 { [%csl Gd1] } 2. Rd8# { 1-0 White wins. } { [%cal Ge6d8,Gd8f8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "842.Mate en 2 con Jaque Doble"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6k1/1b1p1r2/3P1p1p/2p5/6N1/6R1/3r1P1P/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "842.Mate en 2 con Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/Sws3OBdP"]
+[FEN "6k1/1b1p1r2/3P1p1p/2p5/6N1/6R1/3r1P1P/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+842.Mate en 2 con Jaque Doble } { [%csl Gg4] }
+1. Nxf6+ { [%csl Rh7][%cal Gf6g8,Gg3g8] } 1... Kf8 { [%csl Gg3] } 2. Rg8# { 1-0 White wins. } { [%csl Re7][%cal Gf6g8,Gg8e8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "843.Mate en 2 con Jaque Doble"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2rq1r1k/pb3p2/1p2p1p1/3pR2p/2P5/1P6/PB3PPP/3R2K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "843.Mate en 2 con Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/MppXQE4q"]
+[FEN "2rq1r1k/pb3p2/1p2p1p1/3pR2p/2P5/1P6/PB3PPP/3R2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+843.Mate en 2 con Jaque Doble } { [%csl Ge5] }
+1. Rxh5+ { [%cal Gh5h8,Gb2h8] } 1... Kg8 { [%csl Gh5] } 2. Rh8# { 1-0 White wins. } { [%csl Rh7][%cal Gb2h8,Gh8g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "844.Mate en 2 con Jaque Doble"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2r2q2/r4p1k/b3pBp1/n3P2P/p2p3R/P5P1/2p2PB1/R5K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "844.Mate en 2 con Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/VfhgRLOw"]
+[FEN "2r2q2/r4p1k/b3pBp1/n3P2P/p2p3R/P5P1/2p2PB1/R5K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+844.Mate en 2 con Jaque Doble } { [%csl Gh5] }
+1. hxg6+ { [%cal Gh4h7,Gg6h7] } 1... Kxg6 { [%csl Gg2] } 2. Be4# { 1-0 White wins. } { [%csl Rg7,Rh7,Rh6,Rh5,Rg5][%cal Ge4g6,Ge5f6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "845.Mate en 2 con Jaque Doble"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r2q1bnr/ppp2k1p/2np1pN1/4p2Q/3PP1b1/8/PPP2PPP/RNB1K2R w KQ - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "845.Mate en 2 con Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/H04UZCk3"]
+[FEN "r2q1bnr/ppp2k1p/2np1pN1/4p2Q/3PP1b1/8/PPP2PPP/RNB1K2R w KQ - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+845.Mate en 2 con Jaque Doble } { [%csl Gg6] }
+1. Nxe5+ { [%cal Gh5f7,Ge5f7] } 1... Ke7 { [%csl Gh5] } 2. Qf7# { 1-0 White wins. } { [%csl Re6,Re8][%cal Ge5f7,Gf7d7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "846.Mate en 2 con Jaque Doble"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3r1nk1/3P3p/pp3q2/2p1p3/P1P3B1/3b2R1/1P5P/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "846.Mate en 2 con Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/vndQo9m0"]
+[FEN "3r1nk1/3P3p/pp3q2/2p1p3/P1P3B1/3b2R1/1P5P/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+846.Mate en 2 con Jaque Doble } { [%csl Gg4] }
+1. Be6+ { [%cal Gg3g8,Ge6g8] } 1... Kh8 { [%csl Gg3] } 2. Rg8# { 1-0 White wins. } { [%cal Ge6g8,Gg8h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "847.Mate en 2 con Jaque Doble"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1bq1r2/b2n1ppk/p3p3/1p2P3/1R2N3/3BBP2/6PP/3R2K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "847.Mate en 2 con Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/QgzyZVT3"]
+[FEN "r1bq1r2/b2n1ppk/p3p3/1p2P3/1R2N3/3BBP2/6PP/3R2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+847.Mate en 2 con Jaque Doble } { [%csl Ge4] }
+1. Nf6+ { [%cal Gf6h7,Gd3h7] } 1... Kh8 { [%csl Gb4] } 2. Rh4# { 1-0 White wins. } { [%csl Rg8][%cal Gh4h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "848.Mate en 2 con Jaque Doble"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r2q1bnr/pp2k1pp/3p1p2/1Bp1N1B1/3p4/8/PPP2PPP/RN1bR1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "848.Mate en 2 con Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/tlwnTVtk"]
+[FEN "r2q1bnr/pp2k1pp/3p1p2/1Bp1N1B1/3p4/8/PPP2PPP/RN1bR1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+848.Mate en 2 con Jaque Doble } { [%csl Ge5] }
+1. Ng6+ { [%csl Rd7][%cal Ge1e8,Gg6e7] } 1... Kf7 { [%csl Gg6] } 2. Nxh8# { 1-0 White wins. } { [%csl Re8,Re7,Re6,Rg6][%cal Gh8f7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Negras"]
+[Black "849.Mate en 2 con Jaque Doble"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r2r1k2/p3ppb1/2p1P2p/1p2nP1Q/4N3/1P6/PK4P1/2R2B1R b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "849.Mate en 2 con Jaque Doble - Negras"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/e0L5Fxv8"]
+[FEN "r2r1k2/p3ppb1/2p1P2p/1p2nP1Q/4N3/1P6/PK4P1/2R2B1R b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+849.Mate en 2 con Jaque Doble } { [%csl Ge5] }
+1... Nc4+ { [%cal Gg7b2,Gc4b2] } 2. Kc2 { [%csl Gc4] } 2... Na3# { 0-1 Black wins. } { [%csl Rd1,Rd2,Rd3,Rc3,Rb2,Rb1][%cal Ga3c2] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Negras"]
+[Black "850.Mate en 2 con Jaque Doble"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r3r1k1/ppp1bpp1/2bp3p/4P3/3BnP2/3B3P/PPP4P/R2Q1R1K b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "17.2.Táctica 801 - 850"]
+[ChapterName "850.Mate en 2 con Jaque Doble - Negras"]
+[ChapterURL "https://lichess.org/study/Huq2t4ee/t1pR26Fn"]
+[FEN "r3r1k1/ppp1bpp1/2bp3p/4P3/3BnP2/3B3P/PPP4P/R2Q1R1K b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+850.Mate en 2 con Jaque Doble } { [%csl Ge4] }
+1... Nf2+ { [%cal Gc6h1,Gf2h1] } 2. Kg1 { [%csl Gf2] } 2... Nxh3# { 0-1 Black wins. } { [%csl Rh1,Rg2,Rf2][%cal Gh3g1] } 0-1
+
+

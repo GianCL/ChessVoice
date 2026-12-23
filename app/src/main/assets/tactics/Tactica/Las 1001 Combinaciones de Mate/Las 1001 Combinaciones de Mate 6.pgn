@@ -1,0 +1,1150 @@
+[Event "Black to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248468959740501"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "251.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/peChiFyo"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1k6/p2q2pp/1p3p2/2pn4/3P2PP/Q1P2PK1/P3r3/6RR b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 251.Las 1001 Combinaciones de Mate } { [%csl Gd7] }
+1... Qd6+ 2. Kh3 { [%csl Gd5] } 2... Nf4+ 3. Kg3 { [%csl Gf4] } 3... Nh5+ 4. Kh3 { [%csl Gd6] } 4... Qg3+ 5. Rxg3 { [%csl Gh5] } 5... Nf4# *
+
+
+[Event "Black to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469006340695"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "252.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/UcNF22a4"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2r2r1k/p1q3pp/8/3Q1p2/2N5/PP3N2/4n1P1/R1B2n1K b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 252.Las 1001 Combinaciones de Mate } { [%csl Gc7] }
+1... Qh2+ 2. Nxh2 { [%csl Gf1] } 2... Nfg3# *
+
+
+[Event "Black to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469022786137"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "253.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/avRiS4bU"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r6r/pp1k1p2/2pp4/4p3/3nPb1p/5PNq/PPP2P1P/R2Q1BRK b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 253.Las 1001 Combinaciones de Mate } { [%csl Gh3] }
+1... Qxh2+ 2. Kxh2 { [%csl Gh4] } 2... hxg3+ 3. Kg2 { [%csl Gh8] } 3... Rh2# *
+
+
+[Event "Black to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469046940251"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "254.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/vdQjGneA"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b1k2r/pppp1ppp/2n2q2/2b1P3/4P3/2P3P1/PP1PN1Bn/RNBQKR2 b Qkq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 254.Las 1001 Combinaciones de Mate } { [%csl Gf6] }
+1... Qxf1+ 2. Bxf1 { [%csl Gh2] } 2... Nf3# *
+
+
+[Event "Black to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469069128285"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "255.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/4LORvvgO"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3rr1k1/ppq2ppp/8/5Q2/2B5/1PP1p3/P4PPb/R1B1RK2 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 254.Las 1001 Combinaciones de Mate } { [%csl Gc7] }
+1... Qxc4+ 2. bxc4 { [%csl Ge3] } 2... e2+ 3. Rxe2 { [%csl Gd8] } 3... Rd1+ 4. Re1 { [%csl Ge8] } 4... Rexe1# *
+
+
+[Event "Black to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469089112671"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "256.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/n4v9XmgM"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r3kb2/ppp5/7r/3p4/4p2q/5n1P/PPPP1PP1/RNBQ1R1K b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 256.Las 1001 Combinaciones de Mate } { [%csl Gh4] }
+1... Qg4 (1... Qxh3+ 2. gxh3 Rxh3+ 3. Kg2 Rh2+ 4. Kg3 Bd6+ 5. Kg4 Rg2+ 6. Kh3 Kf7 7. Kxg2 Rg8+ 8. Kh3 Rh8+ 9. Kg4 Rh4+ 10. Kf5 Rf4#) 2. Qxf3 { [%csl Ge4] } 2... exf3 3. Re1+ { [%csl Ge8] } 3... Kd7 4. Rg1 { [%csl Gg4] } 4... Qxh3+ 5. gxh3 { [%csl Gh6] } 5... Rxh3# *
+
+
+[Event "Black to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469116281441"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "257.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/wfKikLYN"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2kr1b1r/ppp2p2/8/4N3/4n1q1/4P1Np/PPP2PP1/R1Q2RK1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 257.Las 1001 Combinaciones de Mate } { [%csl Gg4] }
+1... Qxg3 2. fxg3 { [%csl Gh3] } 2... h2+ 3. Kh1 { [%csl Ge4] } 3... Nxg3# *
+
+
+[Event "Black to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469170385507"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "258.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/N1y4IFZS"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bqk2r/ppp2ppp/2n5/2bp1P2/4n3/2N2N1P/PPPP2P1/R1BQKB1R b KQkq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 258.Las 1001 Combinaciones de Mate } { [%csl Gd8] }
+1... Qh4+ 2. Nxh4 { [%csl Gc5] } 2... Bf2+ 3. Ke2 { [%csl Gc6] } 3... Nd4+ 4. Kd3 { [%csl Ge4] } 4... Nc5# *
+
+
+[Event "Black to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469226750565"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "259.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/g0yKYqex"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bk3r/pp5p/2nN4/3N2qn/2Kbppp1/P7/1PP1B1P1/R1BQ3R b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 259.Las 1001 Combinaciones de Mate } { [%csl Gg5] }
+1... Qxd5+ 2. Kxd5 { [%csl Gh5] } 2... Nf6+ 3. Kc4 { [%csl Gc8] } 3... Be6+ 4. Kb5 { [%csl Ga7] } 4... a6+ 5. Ka4 { [%csl Gb7] } 5... b5+ 6. Nxb5 { [%csl Ga6] } 6... axb5+ 7. Kxb5 { [%csl Ga8] } 7... Ra5+ 8. Kxc6 { [%csl Ge6] } 8... Bd5+ 9. Kd6 { [%csl Gf6] } 9... Ne8# *
+
+
+[Event "Black to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469249852007"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "260.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/bnEylQWE"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b2rk1/ppp2ppp/8/2b1P3/2B3nq/5N2/PP3PPP/RNBQR1K1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 260.Las 1001 Combinaciones de Mate } { [%csl Gh4] }
+1... Qxf2+ 2. Kh1 { [%csl Gf2] } 2... Qg1+ 3. Rxg1 { [%csl Gg4] } 3... Nf2# *
+
+
+[Event "Black to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469280715381"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "261.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/30Yp79sw"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1br1r1k1/p2q1ppp/1p6/4p3/1PPp1n1n/P2P1PNP/1B1Q3K/3R2NR b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 261.Las 1001 Combinaciones de Mate } { [%csl Gd7] }
+1... Qxh3+ 2. Nxh3 { [%csl Gh4] } 2... Nxf3# *
+
+
+[Event "Black to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469303919223"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "262.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/HgGD8wxJ"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4r1k1/q4p2/8/8/4n1P1/P6p/Q1P5/4BKR1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 262.Las 1001 Combinaciones de Mate } { [%csl Ga7] }
+1... Qf2+ 2. Bxf2 { [%csl Ge4] } 2... Nd2# *
+
+
+[Event "Black to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469328790137"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "263.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/8f93sT9P"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1k5r/1pp2ppp/8/1B3bn1/3b1pq1/5N2/PP4PP/R1BQ1K1R b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 263.Las 1001 Combinaciones de Mate } { [%csl Gg4] }
+1... Qxg2+ 2. Kxg2 { [%csl Gf5] } 2... Bh3# *
+
+
+[Event "Black to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469348389499"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "264.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/KkNZvwzy"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "5rk1/2p2ppp/p1PB4/1p6/6n1/5pRq/PPB1rP1P/RQ3N1K b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 264.Las 1001 Combinaciones de Mate } { [%csl Gg4] }
+1... Nxf2+ 2. Kg1 { [%csl Gh3] } 2... Qg2+ 3. Rxg2 { [%csl Gf2] } 3... Nh3+ 4. Kh1 { [%csl Gf3] } 4... fxg2# *
+
+
+[Event "Black to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469369819773"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "265.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/NQW8s6mO"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1r3rk1/3b2p1/3q1nQp/R7/2p1p3/2N4P/PP2R1P1/1B5K b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 265.Las 1001 Combinaciones de Mate } { [%csl Gf6] }
+1... Ng4 2. Qxd6 { [%csl Gf8] } 2... Rf1# *
+
+
+[Event "Black to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469394301567"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "266.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/M5xr9X33"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "6k1/pppq2pp/8/2bp2r1/8/2N2r1P/PPPR1PPK/4QR2 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 266.Las 1001 Combinaciones de Mate } { [%csl Gg5] }
+1... Rxg2+ 2. Kxg2 { [%csl Gd7] } 2... Qxh3+ 3. Kg1 { [%csl Gf3] } 3... Rg3# *
+
+
+[Event "Black to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469413110401"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "267.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/gYK3fTU3"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "7k/pbp3bp/3p4/1p5q/3n2p1/5rB1/PP1NrN1P/1Q1BRRK1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 267.Las 1001 Combinaciones de Mate } { [%csl Gf3] }
+1... Rxg3+ 2. hxg3 { [%csl Gh5] } 2... Qh1+ 3. Nxh1 { [%csl Ge2] } 3... Rg2# *
+
+
+[Event "Black to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469432308355"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "268.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/MS2v2i08"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r4rk1/ppp2pp1/7p/3P4/2P1Nnq1/5bB1/PP3PPP/R3QRK1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 268.Las 1001 Combinaciones de Mate } { [%csl Gg4] }
+1... Qh3 2. gxh3 { [%csl Gf4] } 2... Nxh3# *
+
+
+[Event "Black to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469456659077"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "269.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/xvb0JUTh"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3rk2r/ppp2ppp/2b5/2b1P1Q1/8/2P5/PP3RPP/RNBq2NK b k - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 269.Las 1001 Combinaciones de Mate } { [%csl Gd1] }
+1... Qxg1+ 2. Kxg1 { [%csl Gd8] } 2... Rd1# *
+
+
+[Event "Black to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469504631431"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "270.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/iplN7qDf"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2r4k/R5p1/1pp4p/3P2rq/2P1Pp2/4nP1P/4B2K/Q5R1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 270.Las 1001 Combinaciones de Mate } { [%csl Gh5] }
+1... Qxh3+ 2. Kxh3 { [%csl Gg5] } 2... Rh5# *
+
+
+[Event "Black to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469545755273"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "271.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/1ioeD7gY"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3b2k1/1p4rp/p1p1p1r1/2Pp3q/3P1P2/5pP1/PP3B1P/4QRRK b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 271.Las 1001 Combinaciones de Mate } { [%csl Gh5] }
+1... Qxh2+ 2. Kxh2 { [%csl Gg6] } 2... Rh6# *
+
+
+[Event "Black to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469577421451"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "272.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/s1hdH4uA"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2kr4/ppp2ppp/2q5/7n/5n2/7P/PPP2RPN/R3QK2 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 272.Las 1001 Combinaciones de Mate } { [%csl Gh5] }
+1... Ng3+ 2. Kg1 { [%csl Gf4] } 2... Nxh3+ 3. gxh3 { [%csl Gc6] } 3... Qh1# *
+
+
+[Event "Black to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469600907917"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "273.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/yQQM1vwW"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4rrk1/p5pp/8/2P3Q1/5nn1/1N6/PP3qBP/2R3RK b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 273.Las 1001 Combinaciones de Mate } { [%csl Gf2] }
+1... Qxg1+ 2. Kxg1 { [%csl Gf4] } 2... Ne2+ 3. Kh1 { [%csl Gg4] } 3... Nf2# *
+
+
+[Event "Black to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469620900495"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "274.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/OMgJtMBn"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2rk4/1b1p3p/pp2p3/5p2/1PPp2rq/P2B2N1/5QpP/3RR1K1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 274.Las 1001 Combinaciones de Mate } { [%csl Gh4] }
+1... Qxh2+ 2. Kxh2 { [%csl Gg4] } 2... Rh4+ 3. Kg1 { [%csl Gh4] } 3... Rh1+ 4. Nxh1 { [%csl Gg2] } 4... gxh1=Q# *
+
+
+[Event "Black to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469639283345"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "275.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/3wERtdh9"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "6k1/2B1bppp/p7/1p1r4/8/2Pn1pPq/PPQ2P1P/R5RK b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 275.Las 1001 Combinaciones de Mate } { [%csl Gh3] }
+1... Qxh2+ 2. Kxh2 { [%csl Gd5] } 2... Rh5# *
+
+
+[Event "Black to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469658223251"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "276.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/SxuwA6KN"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r4rk1/1p3ppp/1ppp4/4p3/3PPn2/1BN2Pnq/PPPQ1R1N/3R2K1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 276.Las 1001 Combinaciones de Mate } { [%csl Gh3] }
+1... Qg2+ 2. Rxg2 { [%csl Gf4] } 2... Nh3# *
+
+
+[Event "White to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469685093013"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "277.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/jWNm1Las"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1n4r1/rp2R3/1k1N4/p3P1p1/PP1p4/3B4/2P4P/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 277.Las 1001 Combinaciones de Mate } { [%csl Gd6] }
+1. Nc4+ Kc6 { [%csl Gd3] } 2. Be4# *
+
+
+[Event "White to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469720027799"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "278.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/YJwX9Uct"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1r3r2/2kP2Rp/p1bN1p2/2p5/5P2/2P5/P5PP/3R2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 278.Las 1001 Combinaciones de Mate } { [%csl Gd7] }
+1. d8=Q+ Kxd8 { [%csl Gd6] } 2. Nb5+ Ke8 { [%csl Gb5] } 3. Nc7# *
+
+
+[Event "White to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469744046745"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "279.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/9nvSZSia"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "8/8/8/6pp/6pk/1R6/6KP/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 279.Las 1001 Combinaciones de Mate } { [%csl Gb3] }
+1. Rh3+ gxh3+ { [%csl Gg2] } 2. Kf3 g4+ { [%csl Gf3] } 3. Kf4 g3 { [%csl Gh2] } 4. hxg3# *
+
+
+[Event "White to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469764985499"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "280.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/WppG7l5q"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "6r1/p1p1R3/3p2pk/5bRp/7P/5P2/P5P1/1rB3K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 280.Las 1001 Combinaciones de Mate } { [%csl Gg5] }
+1. Rxh5+ Kxh5 { [%csl Ge7] } 2. Rh7# *
+
+
+[Event "White to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469785600669"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "281.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/ybnpOsSP"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4r3/5r1p/R1p2pp1/1p1bk3/4pNPP/2P1K3/2P2P2/3R4 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 281.Las 1001 Combinaciones de Mate } { [%csl Gd1] }
+1. Rxd5+ cxd5 { [%csl Gf4] } 2. Nd3+ exd3 { [%csl Gf2] } 3. f4# *
+
+
+[Event "White to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469808341663"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "282.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/eGDmyz3x"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2b2n1r/5N2/ppp3r1/7k/3P1R1p/5P1N/PP3K2/6R1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 282.Las 1001 Combinaciones de Mate } { [%csl Gf4] }
+1. Rf5+ Bxf5 { [%csl Gh3] } 2. Nf4# *
+
+
+[Event "White to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469837046462"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "283.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/BCAKtOBH"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "6R1/1p1r1p1p/p2q2pk/2R5/3P4/6N1/PP3PPP/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 283.Las 1001 Combinaciones de Mate } { [%csl Gc5] }
+1. Rh5+ gxh5 { [%csl Gg3] } 2. Nf5# *
+
+
+[Event "White to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469865231040"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "284.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/ohPrbmnW"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "rn1qr3/pb5p/1p3b1R/5Pp1/2pp2k1/3B4/PP1B2PP/5RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 284.Las 1001 Combinaciones de Mate } { [%csl Gh2] }
+1. h3+ Kg3 { [%csl Gd3] } 2. Be4 Bxe4 { [%csl Gd2] } 3. Be1# *
+
+
+[Event "White to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469886497474"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "285.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/OPdGZOEa"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r3qr2/ppp2p1p/3pNk2/2b1n3/2B1P1b1/8/PP2N1PP/2B4K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 285.Las 1001 Combinaciones de Mate } { [%csl Gc1] }
+1. Bg5+ Kg6 { [%csl Ge2] } 2. N2f4# *
+
+
+[Event "White to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469906387652"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "286.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/mhzspVNe"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r4rk1/1b3pp1/pnpqp2p/1pnp4/3P3B/2PB1N2/PP3P1P/1K4RR w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 286.Las 1001 Combinaciones de Mate } { [%csl Gg1] }
+1. Rxg7+ Kxg7 { [%csl Gh1] } 2. Rg1+ Kh8 { [%csl Gh4] } 3. Bf6# *
+
+
+[Event "White to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469929489094"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "287.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/ebSKXQHe"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1r6/k4ppp/p1R1pn2/N7/P2r3P/5P2/5PP1/1R3K2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 287.Las 1001 Combinaciones de Mate } { [%csl Gc6] }
+1. Rc7+ Ka8 { [%csl Gc7] } 2. Ra7+ Kxa7 { [%csl Ga5] } 3. Nc6+ Ka8 { [%csl Gb1] } 4. Rxb8# *
+
+
+[Event "White to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469950038728"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "288.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/gkeaTBiA"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r6r/1pp2p2/1nb4p/3pPkp1/3P1N1P/1P3P2/2PB2R1/2K3R1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 288.Las 1001 Combinaciones de Mate } { [%csl Gg2] }
+1. Rxg5+ hxg5 { [%csl Gg1] } 2. Rxg5# *
+
+
+[Event "White to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469975368396"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "289.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/jkAMumyh"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r4R2/1b2n1pp/p2Np1k1/1pn5/4pP1P/8/PPP1B1P1/2K4R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 289.Las 1001 Combinaciones de Mate } { [%csl Gh4] }
+1. h5+ Kh6 { [%csl Gd6] } 2. Nf7# *
+
+
+[Event "White to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248469997978318"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "290.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/NqfF3DSp"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b1Rbkr/pp4pp/2p3n1/3p2BB/8/2N2R2/PPP2PPP/2K5 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 290.Las 1001 Combinaciones de Mate } { [%csl Ge8] }
+1. Rexf8+ Nxf8 { [%csl Gh5] } 2. Bf7# *
+
+
+[Event "White to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248470020264656"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "291.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/v3mNEUA7"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "rnb5/ppqpk2p/2pN1rp1/2b1P1B1/2B5/8/PPP2PPP/1N3RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 291.Las 1001 Combinaciones de Mate } { [%csl Ge5] }
+1. exf6+ Kxd6 { [%csl Gg5] } 2. Bf4# *
+
+
+[Event "White to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248470044349138"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "292.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/8VnlcDPA"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "rn3r2/pbppq1p1/1p2pN2/8/3P2NP/6P1/PPP1BPk1/R3K2R w KQ - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 292.Las 1001 Combinaciones de Mate } { [%csl Gh1] }
+1. Rh2+ Kg1 { [%csl Ge1] } 2. Kd2# *
+
+
+[Event "White to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248470065681108"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "293.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/q8kZ6jgv"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r2q3r/p1p2R2/2p1p2p/4k2B/8/b3B3/6PP/3R2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 293.Las 1001 Combinaciones de Mate } { [%csl Ge3] }
+1. Bf4+ Ke4 { [%csl Gh5] } 2. Bf3# *
+
+
+[Event "White to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248470098911958"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "294.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/Iw9EtxS4"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "5B2/6R1/1r5k/1r1p1R2/p5Pp/P1P3n1/1P4P1/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 294.Las 1001 Combinaciones de Mate } { [%csl Gf5] }
+1. Rh5+ Nxh5 { [%csl Gg4] } 2. g5# *
+
+
+[Event "White to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248470125646552"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "295.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/n35OtUjr"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bk3r/p1q1b1p1/7p/nB1pp1N1/8/3PB3/PPP2PPP/R3K2R w KQ - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 295.Las 1001 Combinaciones de Mate } { [%csl Gg5] }
+1. Nf7# *
+
+
+[Event "White to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248470144131802"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "296.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/jHGlEj9E"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1rqkn2r/p2n1R2/2p4p/2N3p1/6P1/7P/PPP5/2KR4 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 296.Las 1001 Combinaciones de Mate } { [%csl Gc5] }
+1. Ne6# *
+
+
+[Event "White to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248470165074652"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "297.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/ygL2EFgC"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b2r2/pppp1p2/6kp/6NN/4P3/8/PPP1B1PP/R4RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 297.Las 1001 Combinaciones de Mate } { [%csl Gf1] }
+1. Rf6+ Kxg5 { [%csl Gg2] } 2. g3 d6 { [%csl Gh2] } 3. h4# *
+
+
+[Event "White to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248470184014558"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "298.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/Mk9ZblfM"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r2q1r1k/1b4n1/p3p1nN/1p1p4/2p5/1P1BP2R/PBPP2PP/5RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 298.Las 1001 Combinaciones de Mate } { [%csl Gh6] }
+1. Nf7+ Kg8 { [%csl Gh3] } 2. Rh8+ Nxh8 { [%csl Gf7] } 3. Nh6# *
+
+
+[Event "White to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248470215566048"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "299.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/RESJQjP2"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r7/1p4b1/p3Bp2/6pp/1PNN4/1P1k4/KB4P1/6q1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 299.Las 1001 Combinaciones de Mate } { [%csl Ge6] }
+1. Bf5# *
+
+
+[Event "White to move."]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2248470265475810"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.Las 1001 Combinaciones de Mate"]
+[ChapterName "300.Las 1001 Combinaciones de Mate"]
+[ChapterURL "https://lichess.org/study/rqTAk2Jv/9u5CWZqN"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "rnb1k1nr/ppp3pp/6q1/4p1B1/1b2P3/2N2N2/PPP3PP/3RKB1R w Kkq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 300.Las 1001 Combinaciones de Mate } { [%csl Gd1] }
+1. Rd8+ Kf7 { [%csl Gf1] } 2. Bc4+ Be6 { [%csl Gf3] } 3. Nxe5# *
+
+

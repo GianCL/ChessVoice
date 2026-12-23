@@ -1,0 +1,1100 @@
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1601.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4R3/5kpQ/p1rr1q2/n2p4/8/2P4P/P4PP1/4R1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1601.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/UFR5uRQn"]
+[FEN "4R3/5kpQ/p1rr1q2/n2p4/8/2P4P/P4PP1/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1601.Como jugarias } { [%csl Ge8] }
+1. Rf8+ { [%cal Gf8f6] } 1... Kxf8 { [%csl Gh7] } 2. Qh8+ { [%cal Gh8f8] } 2... Kf7 { [%csl Gh8] } 3. Qe8# { 1-0 White wins by checkmate. } { [%csl Rf8,Rg8][%cal Ge1e8,Ge8g6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1602.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2r3k1/1r1q1pp1/p2p2n1/6Q1/2PBP1b1/3P4/P5K1/R6R w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1602.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/SurOnDUk"]
+[FEN "2r3k1/1r1q1pp1/p2p2n1/6Q1/2PBP1b1/3P4/P5K1/R6R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1602.Como jugarias } { [%csl Gh1] }
+1. Rh8+ Kxh8 { [%csl Gg5] } 2. Qh6+ { [%cal Gd4h8,Gh6h8] } 2... Kg8 { [%csl Gh6] } 3. Qxg7# { 1-0 White wins by checkmate. } { [%csl Rf8,Rh8,Rh7][%cal Gd4g7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1603.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "rnq3kr/1b4p1/p4bp1/1p4N1/4p3/2N1B2Q/PPP4P/2KR1R2 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1603.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/6vMZhqIe"]
+[FEN "rnq3kr/1b4p1/p4bp1/1p4N1/4p3/2N1B2Q/PPP4P/2KR1R2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1603.Como jugarias } { [%csl Gd1] }
+1. Rd8+ { [%cal Gd8c8,Gd8g8] } 1... Bxd8 { [%csl Gh3] } 2. Qxh8+ Kxh8 { [%csl Gf1] } 3. Rf8# { 1-0 White wins by checkmate. } { [%csl Rh7][%cal Gf8h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1604.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/3Q4/2P2k2/1P5P/2p1K1P1/2qp1P2/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1604.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/hUdhBb3d"]
+[FEN "8/8/3Q4/2P2k2/1P5P/2p1K1P1/2qp1P2/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1604.Como jugarias } { [%csl Gg3] }
+1. g4+ { [%cal Gg4f5] } 1... Kxg4 { [%csl Gd6] } 2. Qf4+ Kh5 { [%csl Gf4] } 3. Qg5# { 1-0 White wins by checkmate. } { [%csl Rg6,Rh6,Rg4][%cal Gh4g5] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1605.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1r1b2k/2q1bQ1p/p3p1p1/3pP3/p2N2P1/1PP5/3B3P/4RR1K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1605.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/vLaNENzU"]
+[FEN "r1r1b2k/2q1bQ1p/p3p1p1/3pP3/p2N2P1/1PP5/3B3P/4RR1K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1605.Como jugarias } { [%csl Gf7] }
+1. Qf8+ Bxf8 { [%csl Gf1] } 2. Rxf8+ { [%cal Gf8h8] } 2... Kg7 { [%csl Gd4] } 3. Nxe6# { 1-0 White wins by checkmate. } { [%csl Rf7,Rg8,Rh8,Rh6,Rf6][%cal Ge6g7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1606.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "rnb1kb1r/pp3ppp/2p5/4q3/4n3/3Q4/PPPB1PPP/2KR1BNR w kq - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1606.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/vSkpFBI9"]
+[FEN "rnb1kb1r/pp3ppp/2p5/4q3/4n3/3Q4/PPPB1PPP/2KR1BNR w kq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1606.Como jugarias } { [%csl Gd3] }
+1. Qd8+ Kxd8 { [%csl Gd2] } 2. Bg5+ { [%cal Gd1d8,Gg5d8] } 2... Kc7 { [%csl Gg5] } 3. Bd8# { 1-0 White wins by checkmate. } { [%cal Gd1d8,Gd8b6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1607.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3rbk2/5ppp/p2p1q2/1pNP4/2p5/2P1Q3/PP3PPP/4R1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1607.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/sCK9DAGb"]
+[FEN "3rbk2/5ppp/p2p1q2/1pNP4/2p5/2P1Q3/PP3PPP/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1607.Como jugarias } { [%csl Ge3] }
+1. Qxe8+ Rxe8 { [%csl Gc5] } 2. Nd7+ { [%cal Gd7f6,Gd7f8] } 2... Kg8 { [%csl Ge1] } 3. Rxe8# { 1-0 White wins by checkmate. } { [%cal Ge8h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1608.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r2q1nk1/pp2npp1/2p1p3/3pP2Q/1b1P2PN/2N1B3/PPP2PK1/7R w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1608.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/r0tgf4HE"]
+[FEN "r2q1nk1/pp2npp1/2p1p3/3pP2Q/1b1P2PN/2N1B3/PPP2PK1/7R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1608.Como jugarias } { [%csl Gh5] }
+1. Qh8+ Kxh8 { [%csl Gh4] } 2. Ng6+ { [%cal Gg6h8,Gh1h8] } 2... Kg8 { [%csl Gh1] } 3. Rh8# { 1-0 White wins by checkmate. } { [%cal Gg6h8,Gh8g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1609.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "7k/pp2pr1n/2np1qPQ/5N2/4Pp2/1P6/2P5/1K5R w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1609.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/ehAloB2i"]
+[FEN "7k/pp2pr1n/2np1qPQ/5N2/4Pp2/1P6/2P5/1K5R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1609.Como jugarias } { [%csl Gh6] }
+1. Qf8+ { [%cal Gh1h8,Gf8h8] } 1... Rxf8 { [%csl Gh1] } 2. Rxh7+ Kg8 { [%csl Gf5] } 3. Nh6# { 1-0 White wins by checkmate. } { [%csl Rf7,Rg7,Rh8][%cal Gh6g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1610.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2r2r2/ppR2Nbk/1n3qp1/1b5p/8/1B6/P2Q1PPP/3R2K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1610.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/8arIBbYi"]
+[FEN "2r2r2/ppR2Nbk/1n3qp1/1b5p/8/1B6/P2Q1PPP/3R2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1610.Como jugarias } { [%csl Gd2] }
+1. Qh6+ { [%cal Gf7h6] } 1... Bxh6 { [%csl Gf7] } 2. Ng5+ { [%cal Gg5h7,Gc7h7] } 2... Kh8 { [%csl Gc7] } 3. Rh7# { 1-0 White wins by checkmate. } { [%csl Rg8][%cal Gg5h7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1611.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2b1k1r1/2r2p2/4pQ2/4R3/p1qNpP2/1p6/PPP3PP/2KR4 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1611.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/xYSLdTfi"]
+[FEN "2b1k1r1/2r2p2/4pQ2/4R3/p1qNpP2/1p6/PPP3PP/2KR4 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1611.Como jugarias } { [%csl Gf6] }
+1. Qd8+ Kxd8 { [%csl Gd4] } 2. Nc6+ { [%cal Gc6d8,Gd1d8] } 2... Ke8 { [%csl Gd1] } 3. Rd8# { 1-0 White wins by checkmate. } { [%csl Re7][%cal Gc6d8,Gd8f8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1612.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "R2B4/p4q1k/6p1/4Q3/PK6/8/1P6/r6r w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1612.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/lwLU1Kmi"]
+[FEN "R2B4/p4q1k/6p1/4Q3/PK6/8/1P6/r6r w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1612.Como jugarias } { [%csl Ge5] }
+1. Qh8+ Kxh8 { [%csl Gd8] } 2. Bf6+ { [%cal Gf6h8,Ga8h8] } 2... Kh7 { [%csl Ga8] } 3. Rh8# { 1-0 White wins by checkmate. } { [%cal Gf6h8,Gh8h6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1613.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4r1k1/2r3pp/2pqPpN1/pp3P2/2b3RQ/P3R2P/1P4P1/7K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1613.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/LtlC1mkm"]
+[FEN "4r1k1/2r3pp/2pqPpN1/pp3P2/2b3RQ/P3R2P/1P4P1/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1613.Como jugarias } { [%csl Gh4] }
+1. Qxh7+ Kxh7 { [%csl Gg4] } 2. Rh4+ { [%cal Gh4h7] } 2... Kg8 { [%csl Gh4] } 3. Rh8# { 1-0 White wins by checkmate. } { [%csl Rf7][%cal Gg6h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1614.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r3nr1k/1bp1b1pp/4Pp2/p1pq1N1Q/N2p1B2/6R1/PPP2PPP/R5K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1614.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/lrdSp0hn"]
+[FEN "r3nr1k/1bp1b1pp/4Pp2/p1pq1N1Q/N2p1B2/6R1/PPP2PPP/R5K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1614.Como jugarias } { [%csl Gh5] }
+1. Qxh7+ Kxh7 { [%csl Gg3] } 2. Rh3+ Kg6 { [%csl Gf5] } 3. Nxe7# { 1-0 White wins by checkmate. } { [%csl Rf5,Rg5,Rh5,Rh6,Rh7,Rf7][%cal Ge7g6,Ge7d5] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1615.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5kr1/ppp1r1pR/1q1p1p2/1b3P1B/4P3/1Q6/PPP3P1/1K5R w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1615.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/mRWyCbed"]
+[FEN "5kr1/ppp1r1pR/1q1p1p2/1b3P1B/4P3/1Q6/PPP3P1/1K5R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1615.Como jugarias } { [%csl Gb3] }
+1. Qxg8+! Kxg8 { [%csl Gh7] } 2. Rh8+! Kxh8 { [%csl Gh5] } 3. Bf7# { 1-0 White wins by checkmate. } { [%csl Rg8][%cal Gh1h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1616.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2rq2nr/1bNkbppp/p2p4/4p3/P1QnP3/1B3N2/1P3PPP/2RR2K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1616.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/fxQ419Ap"]
+[FEN "2rq2nr/1bNkbppp/p2p4/4p3/P1QnP3/1B3N2/1P3PPP/2RR2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1616.Como jugarias } { [%csl Gc4] }
+1. Qe6+!! fxe6 { [%csl Gb3] } 2. Bxe6+! Nxe6 { [%csl Gf3] } 3. Nxe5# { 1-0 White wins by checkmate. } { [%csl Re8][%cal Ge5d7,Gd1d7,Gc1c7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1617.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1bnr1k1/1p2b1pp/1q2pn2/p2p2N1/3P1N2/3Q4/PP3PPP/RBB2RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1617.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/yzJu0t41"]
+[FEN "r1bnr1k1/1p2b1pp/1q2pn2/p2p2N1/3P1N2/3Q4/PP3PPP/RBB2RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1617.Como jugarias } { [%csl Gd3] }
+1. Qxh7+ Nxh7 { [%csl Gb1] } 2. Bxh7+ Kf8 { [%csl Gf4] } 3. Ng6# { 1-0 White wins by checkmate. } { [%csl Rf7,Rg8][%cal Gg6f8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1618.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3r1k2/3qbpNp/4pp1Q/p7/Pp6/7P/1PP2PP1/3rR1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1618.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/9d5Kf7ff"]
+[FEN "3r1k2/3qbpNp/4pp1Q/p7/Pp6/7P/1PP2PP1/3rR1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1618.Como jugarias } { [%csl Gg7] }
+1. Nxe6+ { [%cal Ge6f8,Gh6f8] } 1... Ke8 { [%csl Gh6] } 2. Qf8+ Bxf8 { [%csl Ge6] } 3. Ng7# { 1-0 White wins by checkmate. } { [%cal Ge1e8,Gg7e8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1619.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3r1rk1/1q3p1p/p4Qp1/4P3/2B1N2R/P5PP/3p2P1/7K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1619.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/H7YAUUDc"]
+[FEN "3r1rk1/1q3p1p/p4Qp1/4P3/2B1N2R/P5PP/3p2P1/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1619.Como jugarias } { [%csl Gf6] }
+1. Qxg6+ hxg6 { [%csl Ge4] } 2. Nf6+ { [%cal Gf6g8] } 2... Kg7 { [%csl Gh4] } 3. Rh7# { 1-0 White wins by checkmate. } { [%csl Rg8,Rh8,Rh6][%cal Gf6h7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1620.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3rnrk1/2q1p1b1/p1npPp1p/1p3Q2/8/1B2BN1P/PPP3P1/3R1RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1620.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/ztg3rci4"]
+[FEN "3rnrk1/2q1p1b1/p1npPp1p/1p3Q2/8/1B2BN1P/PPP3P1/3R1RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1620.Como jugarias } { [%csl Gb3] }
+1. Bd5! { [%cal Gd5e4] } 1... Ne5 { [%csl Gd5] } 2. Be4 { [%cal Ge4h7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1621.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3rbk2/pqr1nppB/1pp5/2P5/1P1PQ2N/P4R2/6PP/5R1K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1621.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/TgdAtbqW"]
+[FEN "3rbk2/pqr1nppB/1pp5/2P5/1P1PQ2N/P4R2/6PP/5R1K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1621.Como jugarias } { [%csl Ge4] }
+1. Qxe7+ Kxe7 { [%csl Gf3] } 2. Re3+ Kf8 { [%csl Gh4] } 3. Ng6# { 1-0 White wins by checkmate. } { [%csl Rg8,Re7][%cal Gg6f8,Gf1f8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1622.Como jugarias"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6k1/p1p4p/1npr4/6pq/2P5/2BPRbP1/PRQ2P1P/6K1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1622.Como jugarias, Negras"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/DPonsbCv"]
+[FEN "6k1/p1p4p/1npr4/6pq/2P5/2BPRbP1/PRQ2P1P/6K1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1622.Como jugarias } { [%csl Gh5] }
+1... Qxh2+ 2. Kxh2 { [%csl Gd6] } 2... Rh6+ 3. Kg1 { [%csl Gh6] } 3... Rh1# { 0-1 Black wins by checkmate. } { [%cal Gf3h1,Gh1f1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1623.Como jugarias"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6k1/1p5p/2pp2p1/p7/2Pb2Rq/1P1PpK2/P1N4P/1RQ5 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1623.Como jugarias, Negras"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/wzN76MD5"]
+[FEN "6k1/1p5p/2pp2p1/p7/2Pb2Rq/1P1PpK2/P1N4P/1RQ5 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1623.Como jugarias } { [%csl Gh4] }
+1... Qf2+ { [%cal Ge3f2] } 2. Ke4 { [%csl Gf2] } 2... Qf5+ 3. Kxd4 { [%csl Gf5] } 3... Qe5# { 0-1 Black wins by checkmate. } { [%csl Rd5,Rc5][%cal Ge5c3,Ge5e3,Gd6e5] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1624.Como jugarias"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/7R/2r5/8/P3n3/8/3nk1PP/R5K1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1624.Como jugarias, Negras"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/3rvPLh6v"]
+[FEN "8/7R/2r5/8/P3n3/8/3nk1PP/R5K1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1624.Como jugarias } { [%csl Gd2] }
+1... Nf3+ 2. gxf3 { [%csl Gc6] } 2... Rg6+ { [%cal Gg6g1] } 3. Kh1 { [%csl Ge4] } 3... Nf2# { 0-1 Black wins by checkmate. } { [%csl Rg2,Rg1][%cal Gf2h1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1625.Como jugarias"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/2k5/1p1p1p2/p1pPp3/2P1Pn2/1KP1QP2/2BB1R2/r6q b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1625.Como jugarias, Negras"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/QVMg9mYb"]
+[FEN "8/2k5/1p1p1p2/p1pPp3/2P1Pn2/1KP1QP2/2BB1R2/r6q b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1625.Como jugarias } { [%csl Ga1] }
+1... Ra3+! 2. Kxa3 { [%csl Gh1] } 2... Qa1+ 3. Kb3 { [%csl Ga5] } 3... a4# { 0-1 Black wins by checkmate. } { [%csl Rb2,Ra2,Ra3,Rb4][%cal Ga4b3] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1626.Como jugarias"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6k1/5pp1/8/1bBn1q1p/1P5P/5PP1/3Qp1B1/4K3 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1626.Como jugarias, Negras"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/IsasEsn9"]
+[FEN "6k1/5pp1/8/1bBn1q1p/1P5P/5PP1/3Qp1B1/4K3 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1626.Como jugarias } { [%csl Gf5] }
+1... Qb1+ 2. Kf2 { [%csl Gb1] } 2... Qf1+ { [%cal Gf1f2] } 3. Bxf1 { [%csl Ge2] } 3... exf1=Q# { 0-1 Black wins by checkmate. } { [%csl Rg2,Rg1,Re1,Re3][%cal Gb5f1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1627.Como jugarias"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r3k2r/1p2qpp1/p1p5/2b1p3/2B1P1P1/2N1B1p1/PP2Q1P1/3R1RK1 b kq - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1627.Como jugarias, Negras"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/YNU1hmVd"]
+[FEN "r3k2r/1p2qpp1/p1p5/2b1p3/2B1P1P1/2N1B1p1/PP2Q1P1/3R1RK1 b kq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1627.Como jugarias } { [%csl Gh8] }
+1... Rh1+ 2. Kxh1 { [%csl Ge7] } 2... Qh4+ 3. Kg1 { [%csl Gh4] } 3... Qh2# { 0-1 Black wins by checkmate. } { [%csl Rh1,Rf2][%cal Gg3h2] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1628.Como jugarias"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r3r3/p7/3R2pk/2P5/1PB1bpQq/P6P/5pP1/3R1K2 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1628.Como jugarias, Negras"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/sUv269jO"]
+[FEN "r3r3/p7/3R2pk/2P5/1PB1bpQq/P6P/5pP1/3R1K2 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1628.Como jugarias } { [%csl Ge4] }
+1... Bd3+ { [%cal Gd3f1] } 2. Bxd3 { [%csl Ge8] } 2... Re1+ { [%cal Ge1f1,Gh4e1] } 3. Rxe1 { [%csl Gf2] } 3... fxe1=Q# { 0-1 Black wins by checkmate. } { [%cal Gh4e1,Ge1g1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1629.Como jugarias"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2r1kb2/3b1p1Q/p2ppPN1/q1n5/3NP3/P6B/1PpR3P/2K5 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1629.Como jugarias, Negras"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/a2ZJqA07"]
+[FEN "2r1kb2/3b1p1Q/p2ppPN1/q1n5/3NP3/P6B/1PpR3P/2K5 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1629.Como jugarias } { [%csl Gc5] }
+1... Nd3+ { [%cal Gd3c1] } 2. Rxd3 { [%csl Ga5] } 2... Qe1+ 3. Rd1 { [%csl Gc2] } 3... cxd1=Q# { [%csl Rd2][%cal Gc8c1,Gd1b1,Ge1d1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1630.Como jugarias"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "7k/pp4pp/6r1/8/3Ppq1P/1P2Nb1K/P7/R1B1Q3 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1630.Como jugarias, Negras"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/BXPNYhCV"]
+[FEN "7k/pp4pp/6r1/8/3Ppq1P/1P2Nb1K/P7/R1B1Q3 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1630.Como jugarias } { [%csl Gf3] }
+1... Bg2+ { [%csl Rh2][%cal Gg6g2,Gg2h3] } 2. Nxg2 { [%csl Gf4] } 2... Qf3+ { [%cal Gf3h3,Gf3g2] } 3. Kh2 { [%csl Gf3] } 3... Qxg2# { 0-1 Black wins by checkmate. } { [%csl Rh1,Rh3][%cal Gg6g2] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1631.Como jugarias"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6k1/pp4bp/2p1bnp1/2B5/2P1p2N/PP2P2P/2Q3BK/3Nq3 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1631.Como jugarias, Negras"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/wG1CXDLw"]
+[FEN "6k1/pp4bp/2p1bnp1/2B5/2P1p2N/PP2P2P/2Q3BK/3Nq3 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1631.Como jugarias } { [%csl Gf6] }
+1... Ng4+ { [%cal Gg4h2] } 2. hxg4 { [%csl Gg7] } 2... Be5+ { [%csl Rh1,Rg1][%cal Ge5h2] } 3. Kh3 { [%csl Ge1] } 3... Qg3# { 0-1 Black wins by checkmate. } { [%csl Rh2][%cal Ge5g3] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1632.Como jugarias"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6nr/pQ4pp/2Bk4/2b5/3r1pbq/2N5/PPP3PP/R1B2K1R b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1632.Como jugarias, Negras"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/8pXx0UJ6"]
+[FEN "6nr/pQ4pp/2Bk4/2b5/3r1pbq/2N5/PPP3PP/R1B2K1R b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1632.Como jugarias } { [%csl Gh4] }
+1... Qf2+!! 2. Kxf2 { [%csl Gd4] } 2... Rd1+ { [%csl Rg3,Rf3,Rg1,Rf1,Re1,Re2][%cal Gc5f2] } 3. Be3 { [%csl Gc5] } 3... Bxe3# { 0-1 Black wins by checkmate. } { [%csl Rg3,Rf3,Rg1,Rf1,Re1,Re2][%cal Gf4e3,Ge3f2] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1633.Como jugarias"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6rk/7p/8/4p3/p1P2Pq1/P2r4/1Q5P/3R1R1K b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1633.Como jugarias, Negras"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/t3nTuJKm"]
+[FEN "6rk/7p/8/4p3/p1P2Pq1/P2r4/1Q5P/3R1R1K b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1633.Como jugarias } { [%csl Gg4] }
+1... Qf3+ { [%cal Gf3h1] } 2. Rxf3 { [%csl Gd3] } 2... Rxd1+ 3. Rf1 { [%csl Gd1] } 3... Rxf1# { 0-1 Black wins by checkmate. } { [%csl Rg2][%cal Gf1h1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1634.Como jugarias"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1kr5/1p1r1pR1/p1bbp2p/2q5/3pN2P/5B2/PPP5/2KRQ3 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1634.Como jugarias, Negras"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/D3y9lLde"]
+[FEN "1kr5/1p1r1pR1/p1bbp2p/2q5/3pN2P/5B2/PPP5/2KRQ3 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1634.Como jugarias } { [%csl Gc5] }
+1... Qxc2+ 2. Kxc2 { [%csl Gc6] } 2... Bxe4+ { [%csl Rd2][%cal Gc8c2,Ge4b1] } 3. Kb3 { [%csl Ge4] } 3... Bc2# { 0-1 Black wins by checkmate. } { [%csl Rb4,Ra3][%cal Gc2a4,Gc8c2] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1635.Como jugarias"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "7k/p4QpN/1p1p1pB1/8/2P2nb1/4r3/PB2q1PP/6RK b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1635.Como jugarias, Negras"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/VPfp5eLQ"]
+[FEN "7k/p4QpN/1p1p1pB1/8/2P2nb1/4r3/PB2q1PP/6RK b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1635.Como jugarias } { [%csl Ge2] }
+1... Qxg2+! { [%cal Gf4g2] } 2. Rxg2 { [%csl Ge3] } 2... Re1+ { [%cal Ge1h1] } 3. Rg1 { [%csl Gg4] } 3... Bf3# { 0-1 Black wins by checkmate. } { [%cal Gf3h1,Ge1h1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1636.Como jugarias"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2kr4/pp2r3/2b2Q2/6P1/4pqP1/P7/1PR1KP1N/7R b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1636.Como jugarias, Negras"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/60zg3lqc"]
+[FEN "2kr4/pp2r3/2b2Q2/6P1/4pqP1/P7/1PR1KP1N/7R b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1636.Como jugarias } { [%csl Gf4] }
+1... Qf3+ { [%cal Gf3e2,Ge4f3] } 2. Nxf3 exf3+ { [%cal Gf3e2,Ge7e2] } 3. Kf1 { [%csl Gd8] } 3... Rd1# { 0-1 Black wins by checkmate. } { [%csl Rg2,Re2][%cal Gd1g1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1637.Como jugarias"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6rk/1b1n1p1p/4pP2/p1p5/1p1p3P/1P1PNnq1/P1P1K1B1/2RQR3 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1637.Como jugarias, Negras"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/PgpOA7a3"]
+[FEN "6rk/1b1n1p1p/4pP2/p1p5/1p1p3P/1P1PNnq1/P1P1K1B1/2RQR3 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1637.Como jugarias } { [%csl Gg3] }
+1... Qxg2+! 2. Nxg2 { [%csl Gg8] } 2... Rxg2+ { [%csl Re3][%cal Gg2e2] } 3. Kf1 { [%csl Gf3] } 3... Nh2# { 0-1 Black wins by checkmate. } { [%csl Rg1,Rf2,Re2][%cal Gh2f1,Gb7g2] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1638.Como jugarias"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3r2k1/3r1ppp/1p6/8/2B2P1q/1P2Nn2/PQ2K1bP/2RR4 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1638.Como jugarias, Negras"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/WNYOZEkg"]
+[FEN "3r2k1/3r1ppp/1p6/8/2B2P1q/1P2Nn2/PQ2K1bP/2RR4 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1638.Como jugarias } { [%csl Gh4] }
+1... Qe1+ 2. Rxe1 { [%csl Gd7] } 2... Rd2+ { [%cal Gd2e2,Gd2b2] } 3. Qxd2 { [%csl Gd8] } 3... Rxd2# { 0-1 Black wins by checkmate. } { [%csl Rf1,Rd1,Rd3][%cal Gf3d2,Gd2f2] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1639.Como jugarias"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1k1r4/pp1b1Rpp/3q4/4p3/2B5/4Q3/PPP2B2/2K5 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1639.Como jugarias, Negras"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/R2pUgj1f"]
+[FEN "1k1r4/pp1b1Rpp/3q4/4p3/2B5/4Q3/PPP2B2/2K5 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1639.Como jugarias } { [%csl Gd6] }
+1... Qd1+ 2. Kxd1 { [%csl Gd7] } 2... Bg4+ { [%cal Gg4d1,Gd8d1] } 3. Ke1 { [%csl Gd8] } 3... Rd1# { 0-1 Black wins by checkmate. } { [%cal Gg4d1,Gd1f1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1640.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "rn1qrk2/ppp1ppbQ/8/6Np/2BP2b1/8/PPP2PP1/R3K3 w Q - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1640.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/pBtYKZYd"]
+[FEN "rn1qrk2/ppp1ppbQ/8/6Np/2BP2b1/8/PPP2PP1/R3K3 w Q - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1640.Como jugarias } { [%csl Gh7] }
+1. Qg6! Be6 { [%csl Gc4] } 2. Bxe6 fxg6 { [%csl Gg5] } 3. Nh7# { 1-0 White wins by checkmate. } { [%csl Rf7,Rg8][%cal Gh7f8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1641.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4r1k1/pR3pp1/1n3P1p/q2p4/5N1P/P1rQpP2/8/2B2RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1641.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/gFBo1Pgg"]
+[FEN "4r1k1/pR3pp1/1n3P1p/q2p4/5N1P/P1rQpP2/8/2B2RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1641.Como jugarias } { [%csl Gd3] }
+1. Qg6!! fxg6 { [%csl Gb7] } 2. Rxg7+ Kh8 { [%csl Gf4] } 3. Nxg6# { 1-0 White wins by checkmate. } { [%csl Rg8,Rh7][%cal Gf6g7,Gg6h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1642.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "b1r2r1k/p1q2ppp/Pp2nN2/3pN3/3P2Q1/R7/1P3PPP/4R1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1642.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/a8oC0bgp"]
+[FEN "b1r2r1k/p1q2ppp/Pp2nN2/3pN3/3P2Q1/R7/1P3PPP/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1642.Como jugarias } { [%csl Gg4] }
+1. Qf5 { [%cal Gf5h7,Gf6h7] } 1... g6 { [%csl Ga3] } 2. Rh3 { [%cal Gh3h7] } 2... h5 { [%csl Gh3] } 3. Rxh5+ gxh5 { [%csl Gf5] } 4. Qh7# { 1-0 White wins by checkmate. } { [%csl Rg8,Rg7][%cal Gf6h7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1643.Como jugar"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "kr3r2/p2Q2p1/Bp2pp2/3pn3/3q1NPp/8/2P2P1P/RR4K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1643.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/KwXGfIfF"]
+[FEN "kr3r2/p2Q2p1/Bp2pp2/3pn3/3q1NPp/8/2P2P1P/RR4K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1643.Como jugar } { [%csl Gd7] }
+1. Qxa7+ Kxa7 { [%csl Ga6] } 2. Bc8+ Qa4 { [%csl Ga1] } 3. Rxa4# { 1-0 White wins by checkmate. } { [%csl Rb7][%cal Ga4a8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1644.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5rk1/ppp4p/1n1qpRp1/6N1/2nP4/P2QB3/1P4PP/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1644.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/X3WMML1H"]
+[FEN "5rk1/ppp4p/1n1qpRp1/6N1/2nP4/P2QB3/1P4PP/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1644.Como jugarias } { [%csl Gf6] }
+1. Rxg6+ Kh8 { [%csl Gg6] } 2. Rg8+! Rxg8 { [%csl Gd3] } 3. Qxh7# { 1-0 White wins by checkmate. } { [%csl Rg7][%cal Gg5h7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1645.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3r1rk1/qp3ppp/4b3/4pN2/6P1/2P2P2/1PQP2K1/5R2 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1645.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/gybEZg5H"]
+[FEN "3r1rk1/qp3ppp/4b3/4pN2/6P1/2P2P2/1PQP2K1/5R2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1645.Como jugarias } { [%csl Gf5] }
+1. Ne7+ { [%cal Ge7g8] } 1... Kh8 { [%csl Gc2] } 2. Qxh7+! Kxh7 { [%csl Gf1] } 3. Rh1# { 1-0 White wins by checkmate. } { [%csl Rg8,Rg6][%cal Gh1h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1646.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3R4/1qp1rppk/3n3p/2p4Q/2PB4/4P2P/5PPK/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1646.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/Aadufcnw"]
+[FEN "3R4/1qp1rppk/3n3p/2p4Q/2PB4/4P2P/5PPK/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1646.Como jugarias } { [%csl Gd8] }
+1. Rh8+! Kxh8 { [%csl Gh5] } 2. Qxh6+ { [%cal Gd4h8,Gh6h8] } 2... Kg8 { [%csl Gh6] } 3. Qxg7# { 1-0 White wins by checkmate. } { [%cal Gd4g7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1647.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "rnb1qk1r/ppp1n1p1/3P1b1p/7Q/2BP4/8/PPP4p/RNB2R1K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1647.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/Q6i9IlyQ"]
+[FEN "rnb1qk1r/ppp1n1p1/3P1b1p/7Q/2BP4/8/PPP4p/RNB2R1K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1647.Como jugarias } { [%csl Gf1] }
+1. Rxf6+ { [%csl Rg8][%cal Gf6f8] } 1... gxf6 { [%csl Gc1] } 2. Bxh6+ { [%csl Rf7,Rg8][%cal Gh6f8] } 2... Rxh6 { [%csl Gh5] } 3. Qxh6# { 1-0 White wins by checkmate. } { [%csl Rf7,Rg8][%cal Gh6f8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1648.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r2q2kr/1bp1b1Np/p2pPp1B/1p2n2Q/4n3/1B6/PPP2PPP/RN3RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1648.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/PcroOEsr"]
+[FEN "r2q2kr/1bp1b1Np/p2pPp1B/1p2n2Q/4n3/1B6/PPP2PPP/RN3RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1648.Como jugarias } { [%csl Gh5] }
+1. Qf7+ { [%cal Ge6f7] } 1... Nxf7 { [%csl Ge6] } 2. exf7+ { [%cal Gb3f7,Gf7g8] } 2... Kf8 { [%csl Gg7] } 3. Nf5# { 1-0 White wins by checkmate. } { [%csl Re8,Rg8][%cal Gh6f8,Gb3f7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1649.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2kr1b1r/pp6/2n1P1p1/3N3p/2BP1BP1/3K1Q2/PPP5/6q1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1649.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/0mct3Zuw"]
+[FEN "2kr1b1r/pp6/2n1P1p1/3N3p/2BP1BP1/3K1Q2/PPP5/6q1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1649.Como jugarias } { [%csl Gd5] }
+1. Nb6+! { [%csl Rb8,Rc7,Rd7][%cal Gb6c8] } 1... axb6 { [%csl Gf3] } 2. Qxc6+ { [%csl Rb8][%cal Gc6c8] } 2... bxc6 { [%csl Gc4] } 3. Ba6# { 1-0 White wins by checkmate. } { [%csl Rb8,Rc7,Rd7][%cal Ga6c8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1650.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "rnbq1knr/ppb4p/3NpPp1/3p4/1P1p1Q2/8/P1PB1PPP/R3KBNR w KQ - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "33.3.Táctica 1601 - 1650"]
+[ChapterName "1650.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/ClRk1Q5P/UndINtFj"]
+[FEN "rnbq1knr/ppb4p/3NpPp1/3p4/1P1p1Q2/8/P1PB1PPP/R3KBNR w KQ - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1650.Como jugarias } { [%csl Gf4] }
+1. Qh6+ { [%csl Re8,Re7,Rf7][%cal Gh6f8] } 1... Nxh6 { [%csl Gd2] } 2. Bxh6+ { [%csl Re8,Re7,Rf7][%cal Gh6f8] } 2... Kg8 { [%csl Gf6] } 3. f7# { 1-0 White wins by checkmate. } { [%csl Rf8,Rg7][%cal Gf7g8,Gd6f7] } 1-0
+
+

@@ -1,6 +1,6 @@
 # Registro Maestro — Reyes del Ajedrez (Chess Voice)
 
-Última actualización: **2026-12-23** · Fase activa: **AUT-CHESSVOICE-19 (Academia de ajedrez 100 % offline: 7 módulos, 21 lecciones verificadas, evaluaciones, logros persistentes y Reina Supertonic 3 F1)**
+Última actualización: **2026-12-23** · Fase activa: **AUT-CHESSVOICE-20 (Dino Tácticas: 167 tareas PGN / 8,402 ejercicios reales, modo Competitivo 3 vidas, Entrenamiento libre y Worker Cloudflare + D1)**
 
 ---
 
@@ -9,9 +9,9 @@
 | Elemento | Valor | Estado |
 |---|---|---|
 | Repositorio principal | `E:\Proyectos\ChessVoice` (`main @ 39c7cc4`) | VERIFICADO (intacto, v1.1 publicada en GitHub) |
-| Worktree AUT-17 | `E:\Proyectos\ChessVoice-AUT17` (`f685d26`) | VERIFICADO (intacto) |
 | Worktree AUT-18 | `E:\Proyectos\ChessVoice-AUT18` (`a7e1389`) | VERIFICADO (intacto) |
-| **Worktree AUT-19** | **`E:\Proyectos\ChessVoice-AUT19`** (`release/reyes-del-ajedrez-1.3-academia`) | **VERIFICADO (activo)** |
+| Worktree AUT-19 | `E:\Proyectos\ChessVoice-AUT19` (`1ca2ad2`) | VERIFICADO (intacto) |
+| **Worktree AUT-20** | **`E:\Proyectos\ChessVoice-AUT20`** (`release/reyes-del-ajedrez-1.3-dino-tacticas`) | **VERIFICADO (activo)** |
 | Aplicación / `applicationId` | **Reyes del Ajedrez** (`com.chessvoice.app`) | VERIFICADO |
 | Versión / `versionCode` | `1.2` / `versionCode = 3` (`minSdk = 26`, `targetSdk = 37`) | VERIFICADO |
 | Certificado oficial | `CN=Chess Voice, OU=Android, O=Chess Voice, L=Local, C=ES` (`4d0de234d4422ed2f869bf362d8fab77a2edc708b10f811a02ffca4afbc222f1`) | VERIFICADO |
@@ -21,6 +21,7 @@
 | Revisión post-juego | **`GameReviewAnalyzer` (10 categorías `!!`..`×`, Precisión %, gráfica interactiva, badge en tablero, lectura Reina y PGN anotado)** | VERIFICADO |
 | Profesor IA offline | **`ChessCoachEngine` (explicación determinista, pistas 3 niveles, recomendaciones) + `CoachProgressStore` (`coach_progress_v1.json`)** | VERIFICADO |
 | Academia de ajedrez | **`AcademyCatalog` (7 módulos, 21 lecciones legales, 7 evaluaciones) + `AcademyProgressStore` (`academy_progress_v1.json`)** | VERIFICADO |
+| Dino Tácticas | **`167` PGN reales (`8,402` ejercicios legales), Competitivo (3 vidas / reset #1 / sin pistas / timer continuo), `DinoRankingComparator` + Worker Cloudflare D1** | VERIFICADO |
 
 ---
 
@@ -33,20 +34,22 @@
 | `ReyesDelAjedrez-1.3-CALIBRACION-LIBROS-CANDIDATO.apk` | AUT-16 | 141.92 | `4dc430b59061255c…` | Fuerza real Nivel 30 (`2T/64MB/1200ms`, +156 % nodos), `rodent.bin` + `gm2001.bin` |
 | `ReyesDelAjedrez-1.3-ANALISIS-INTELIGENTE-CANDIDATO.apk` | AUT-17 | 141.93 | `1c4d39d8b254f754…` | Análisis estilo Chess.com (`!!`..`×`), Precisión %, gráfica interactiva, PGN anotado, Reina, TXT `(AUT-17)` |
 | `ReyesDelAjedrez-1.3-PROFESOR-IA-CANDIDATO.apk` | AUT-18 | 141.95 | `c2fd89bc6550ff90…` | Profesor IA 100 % offline, pistas 3 niveles, explicación de errores + comprensión, `CoachProgressStore`, TXT `(AUT-18)` |
-| **`ReyesDelAjedrez-1.3-ACADEMIA-CANDIDATO.apk`** | **AUT-19** | **141.97** | **`28dd0cdb8dda9676…`** | **Academia 100 % offline (7 módulos, 21 lecciones, 7 evaluaciones, logros, recomendación Profesor), TXT `(AUT-19)`** |
+| `ReyesDelAjedrez-1.3-ACADEMIA-CANDIDATO.apk` | AUT-19 | 141.97 | `28dd0cdb8dda9676…` | Academia 100 % offline (7 módulos, 21 lecciones, 7 evaluaciones, logros, recomendación Profesor), TXT `(AUT-19)` |
+| **`ReyesDelAjedrez-1.3-DINO-TACTICAS-CANDIDATO.apk`** | **AUT-20** | **142.75** | **`c2f45fd4da597309…`** | **Dino Tácticas (`167` PGN / `8,402` ejercicios), Competitivo 3 vidas, Ranking + Worker D1, TXT `(AUT-20)`** |
 
 ---
 
-## 3. Cambios verificados en AUT-19
+## 3. Cambios verificados en AUT-20
 
-1. **Catálogo `AcademyCatalog.kt` (`core-data`):** 7 módulos (`01 · Fundamentos` → `07 · Competición`), 21 lecciones con FEN válido y jugadas UCI verificadas al 100 % en `Aut19AcademyCatalogTest`, 7 evaluaciones cortas y enlace a `repertoires_v1.db`.
-2. **Persistencia `AcademyProgressStore.kt` (`core-data`):** archivo atómico `academy_progress_v1.json`, racha diaria, logros desbloqueables y recomendación según `CoachProgressStore`.
-3. **UI y voz:** sección de 7 módulos en `LearnScreen`, vista interactiva `AcademyLessonScreen` con tablero real, pistas, botón «Escuchar» (`Supertonic 3 F1`), siguiente lección y evaluación final de módulo.
-4. **Verificación:** **`194` tests JVM** (`0` fallos, `0` errores, `3` omitidos), **`lintRelease`: `0` errores** (`54` avisos preexistentes), **`9/9` tests instrumentados Android 17** (`4.646 s`, **`AUT13B_SHERPA: NATIVE_LOADED=true`**, **`AUT14_REPERTOIRES: GUIDE_COUNT=16`**), **upgrade in-place `18 → 19` PASS** (`0` crashes, `2,462 ms`), `zipalign -c -P 16 4` `RC=0`, **`6/6` `.so` `arm64-v8a` en `0x4000`**, `0` modelos `.onnx` embebidos.
+1. **Importación real `assets/tactics/`:** `167` archivos PGN (`4.78 MiB` sin comprimir → `+0.78 MiB` en APK) + `tactics_index.json` (`56 KB`) desde `F:\ChessLegends_QA_2.1.7\_internal\data\Problemas` (solo lectura). `Aut20DinoTacticsPgnParserTest` verifica **`8,402` ejercicios legales (`99.62 %`)**.
+2. **Motor, persistencia y ranking:** `DinoTacticsParser.kt`, `DinoTacticsEngine.kt` (3 vidas, regreso a #1 sin reiniciar cronómetro, bloqueo estricto de pistas en competitivo, `DinoRankingComparator`), `DinoTacticsStore.kt` (`dino_tactics_progress_v1.json`), `DinoLeaderboardClient.kt` (100 % offline por defecto) y backend gratuito `cloudflare/dino-tactics-worker/` (Workers + D1).
+3. **UI:** `DinoTacticsScreen.kt` (accesible desde `Ejercicios` y `Aprender`) con filtro por categoría, selector Competitivo/Entrenamiento libre, alias, HUD de corazones/cronómetro, lectura con Reina en modo libre y tabla de Ranking mundial.
+4. **Verificación:** **`198` tests JVM** (`0` fallos, `0` errores, `3` omitidos), **`lintRelease`: `0` errores** (`54` avisos preexistentes), **`9/9` tests instrumentados Android 17** (`4.823 s`, **`AUT13B_SHERPA: NATIVE_LOADED=true`**, **`AUT14_REPERTOIRES: GUIDE_COUNT=16`**), **upgrade in-place `19 → 20` PASS** (`0` crashes, `2,173 ms`), `zipalign -c -P 16 4` `RC=0`, **`6/6` `.so` `arm64-v8a` en `0x4000`**, `0` modelos `.onnx` embebidos.
 
 ---
 
 ## 4. Pendientes explícitos
 
-- **PENDIENTE (prueba física):** instalar encima `ReyesDelAjedrez-1.3-ACADEMIA-CANDIDATO.apk` en el Redmi Note 10 Pro y probar los 7 módulos de la Academia, las lecciones interactivas, «Escuchar» con Reina y las evaluaciones.
+- **PENDIENTE (prueba física):** instalar encima `ReyesDelAjedrez-1.3-DINO-TACTICAS-CANDIDATO.apk` en el Redmi Note 10 Pro y probar Dino Tácticas en Competitivo (3 vidas, regreso al #1, sin pistas) y Entrenamiento libre (pistas + Reina).
+- **PENDIENTE (opcional online):** desplegar `cloudflare/dino-tactics-worker` en Cloudflare (plan gratuito) y configurar `DinoLeaderboardClient.LEADERBOARD_BASE_URL` para activar el ranking mundial.
 - **No autorizado todavía:** fusión a `main`, publicación en GitHub Releases ni incremento de versión.

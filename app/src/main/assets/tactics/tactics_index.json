@@ -1,0 +1,1343 @@
+{
+  "schemaVersion": 1,
+  "totalTasks": 167,
+  "totalExercises": 8434,
+  "tasks": [
+    {
+      "id": "estrategia_estrategia_estrategia_1",
+      "title": "Estrategia 1",
+      "category": "Estrategia",
+      "group": "Estrategia",
+      "assetPath": "tactics/Estrategia/Estrategia/Estrategia 1.pgn",
+      "exerciseCount": 60
+    },
+    {
+      "id": "estrategia_estrategia_estrategia_2",
+      "title": "Estrategia 2",
+      "category": "Estrategia",
+      "group": "Estrategia",
+      "assetPath": "tactics/Estrategia/Estrategia/Estrategia 2.pgn",
+      "exerciseCount": 60
+    },
+    {
+      "id": "estrategia_estrategia_estrategia_3",
+      "title": "Estrategia 3",
+      "category": "Estrategia",
+      "group": "Estrategia",
+      "assetPath": "tactics/Estrategia/Estrategia/Estrategia 3.pgn",
+      "exerciseCount": 60
+    },
+    {
+      "id": "estrategia_estrategia_estrategia_4",
+      "title": "Estrategia 4",
+      "category": "Estrategia",
+      "group": "Estrategia",
+      "assetPath": "tactics/Estrategia/Estrategia/Estrategia 4.pgn",
+      "exerciseCount": 60
+    },
+    {
+      "id": "estrategia_estrategia_estrategia_5",
+      "title": "Estrategia 5",
+      "category": "Estrategia",
+      "group": "Estrategia",
+      "assetPath": "tactics/Estrategia/Estrategia/Estrategia 5.pgn",
+      "exerciseCount": 60
+    },
+    {
+      "id": "estrategia_estrategia_estrategia_6",
+      "title": "Estrategia 6",
+      "category": "Estrategia",
+      "group": "Estrategia",
+      "assetPath": "tactics/Estrategia/Estrategia/Estrategia 6.pgn",
+      "exerciseCount": 60
+    },
+    {
+      "id": "estrategia_estrategia_estrategia_7",
+      "title": "Estrategia 7",
+      "category": "Estrategia",
+      "group": "Estrategia",
+      "assetPath": "tactics/Estrategia/Estrategia/Estrategia 7.pgn",
+      "exerciseCount": 60
+    },
+    {
+      "id": "estrategia_estrategia_estrategia_8",
+      "title": "Estrategia 8",
+      "category": "Estrategia",
+      "group": "Estrategia",
+      "assetPath": "tactics/Estrategia/Estrategia/Estrategia 8.pgn",
+      "exerciseCount": 60
+    },
+    {
+      "id": "estrategia_estrategia_estrategia_9",
+      "title": "Estrategia 9",
+      "category": "Estrategia",
+      "group": "Estrategia",
+      "assetPath": "tactics/Estrategia/Estrategia/Estrategia 9.pgn",
+      "exerciseCount": 60
+    },
+    {
+      "id": "estrategia_estrategia_estrategia_10",
+      "title": "Estrategia 10",
+      "category": "Estrategia",
+      "group": "Estrategia",
+      "assetPath": "tactics/Estrategia/Estrategia/Estrategia 10.pgn",
+      "exerciseCount": 60
+    },
+    {
+      "id": "estrategia_estrategia_estrategia_11",
+      "title": "Estrategia 11",
+      "category": "Estrategia",
+      "group": "Estrategia",
+      "assetPath": "tactics/Estrategia/Estrategia/Estrategia 11.pgn",
+      "exerciseCount": 60
+    },
+    {
+      "id": "estrategia_estrategia_estrategia_12",
+      "title": "Estrategia 12",
+      "category": "Estrategia",
+      "group": "Estrategia",
+      "assetPath": "tactics/Estrategia/Estrategia/Estrategia 12.pgn",
+      "exerciseCount": 60
+    },
+    {
+      "id": "tactica_el_pajaro_carpintero_el_pajaro_carpintero_1",
+      "title": "El Pajaro Carpintero 1",
+      "category": "El Pajaro Carpintero",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/El Pajaro Carpintero/El Pajaro Carpintero 1.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_el_pajaro_carpintero_el_pajaro_carpintero_2",
+      "title": "El Pajaro Carpintero 2",
+      "category": "El Pajaro Carpintero",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/El Pajaro Carpintero/El Pajaro Carpintero 2.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_el_pajaro_carpintero_el_pajaro_carpintero_3",
+      "title": "El Pajaro Carpintero 3",
+      "category": "El Pajaro Carpintero",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/El Pajaro Carpintero/El Pajaro Carpintero 3.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_el_pajaro_carpintero_el_pajaro_carpintero_4",
+      "title": "El Pajaro Carpintero 4",
+      "category": "El Pajaro Carpintero",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/El Pajaro Carpintero/El Pajaro Carpintero 4.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_el_pajaro_carpintero_el_pajaro_carpintero_5",
+      "title": "El Pajaro Carpintero 5",
+      "category": "El Pajaro Carpintero",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/El Pajaro Carpintero/El Pajaro Carpintero 5.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_el_pajaro_carpintero_el_pajaro_carpintero_6",
+      "title": "El Pajaro Carpintero 6",
+      "category": "El Pajaro Carpintero",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/El Pajaro Carpintero/El Pajaro Carpintero 6.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_el_pajaro_carpintero_el_pajaro_carpintero_7",
+      "title": "El Pajaro Carpintero 7",
+      "category": "El Pajaro Carpintero",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/El Pajaro Carpintero/El Pajaro Carpintero 7.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_el_pajaro_carpintero_el_pajaro_carpintero_8",
+      "title": "El Pajaro Carpintero 8",
+      "category": "El Pajaro Carpintero",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/El Pajaro Carpintero/El Pajaro Carpintero 8.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_el_pajaro_carpintero_el_pajaro_carpintero_9",
+      "title": "El Pajaro Carpintero 9",
+      "category": "El Pajaro Carpintero",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/El Pajaro Carpintero/El Pajaro Carpintero 9.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_el_pajaro_carpintero_el_pajaro_carpintero_10",
+      "title": "El Pajaro Carpintero 10",
+      "category": "El Pajaro Carpintero",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/El Pajaro Carpintero/El Pajaro Carpintero 10.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_i_escuela_de_ajedrez_1",
+      "title": "Escuela de Ajedrez 1",
+      "category": "Escuela de Ajedrez I",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez I/Escuela de Ajedrez 1.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_i_escuela_de_ajedrez_2",
+      "title": "Escuela de Ajedrez 2",
+      "category": "Escuela de Ajedrez I",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez I/Escuela de Ajedrez 2.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_i_escuela_de_ajedrez_3",
+      "title": "Escuela de Ajedrez 3",
+      "category": "Escuela de Ajedrez I",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez I/Escuela de Ajedrez 3.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_i_escuela_de_ajedrez_4",
+      "title": "Escuela de Ajedrez 4",
+      "category": "Escuela de Ajedrez I",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez I/Escuela de Ajedrez 4.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_i_escuela_de_ajedrez_5",
+      "title": "Escuela de Ajedrez 5",
+      "category": "Escuela de Ajedrez I",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez I/Escuela de Ajedrez 5.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_i_escuela_de_ajedrez_6",
+      "title": "Escuela de Ajedrez 6",
+      "category": "Escuela de Ajedrez I",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez I/Escuela de Ajedrez 6.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_i_escuela_de_ajedrez_7",
+      "title": "Escuela de Ajedrez 7",
+      "category": "Escuela de Ajedrez I",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez I/Escuela de Ajedrez 7.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_i_escuela_de_ajedrez_8",
+      "title": "Escuela de Ajedrez 8",
+      "category": "Escuela de Ajedrez I",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez I/Escuela de Ajedrez 8.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_i_escuela_de_ajedrez_9",
+      "title": "Escuela de Ajedrez 9",
+      "category": "Escuela de Ajedrez I",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez I/Escuela de Ajedrez 9.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_i_escuela_de_ajedrez_10",
+      "title": "Escuela de Ajedrez 10",
+      "category": "Escuela de Ajedrez I",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez I/Escuela de Ajedrez 10.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_i_escuela_de_ajedrez_11",
+      "title": "Escuela de Ajedrez 11",
+      "category": "Escuela de Ajedrez I",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez I/Escuela de Ajedrez 11.pgn",
+      "exerciseCount": 48
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_ii_escuela_de_ajedrez_12",
+      "title": "Escuela de Ajedrez 12",
+      "category": "Escuela de Ajedrez II",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez II/Escuela de Ajedrez 12.pgn",
+      "exerciseCount": 44
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_ii_escuela_de_ajedrez_13",
+      "title": "Escuela de Ajedrez 13",
+      "category": "Escuela de Ajedrez II",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez II/Escuela de Ajedrez 13.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_ii_escuela_de_ajedrez_14",
+      "title": "Escuela de Ajedrez 14",
+      "category": "Escuela de Ajedrez II",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez II/Escuela de Ajedrez 14.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_ii_escuela_de_ajedrez_15",
+      "title": "Escuela de Ajedrez 15",
+      "category": "Escuela de Ajedrez II",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez II/Escuela de Ajedrez 15.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_ii_escuela_de_ajedrez_16",
+      "title": "Escuela de Ajedrez 16",
+      "category": "Escuela de Ajedrez II",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez II/Escuela de Ajedrez 16.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_ii_escuela_de_ajedrez_17",
+      "title": "Escuela de Ajedrez 17",
+      "category": "Escuela de Ajedrez II",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez II/Escuela de Ajedrez 17.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_ii_escuela_de_ajedrez_18",
+      "title": "Escuela de Ajedrez 18",
+      "category": "Escuela de Ajedrez II",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez II/Escuela de Ajedrez 18.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_ii_escuela_de_ajedrez_19",
+      "title": "Escuela de Ajedrez 19",
+      "category": "Escuela de Ajedrez II",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez II/Escuela de Ajedrez 19.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_ii_escuela_de_ajedrez_20",
+      "title": "Escuela de Ajedrez 20",
+      "category": "Escuela de Ajedrez II",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez II/Escuela de Ajedrez 20.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_ii_escuela_de_ajedrez_21",
+      "title": "Escuela de Ajedrez 21",
+      "category": "Escuela de Ajedrez II",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez II/Escuela de Ajedrez 21.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_ii_escuela_de_ajedrez_22",
+      "title": "Escuela de Ajedrez 22",
+      "category": "Escuela de Ajedrez II",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez II/Escuela de Ajedrez 22.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_ii_escuela_de_ajedrez_23",
+      "title": "Escuela de Ajedrez 23",
+      "category": "Escuela de Ajedrez II",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez II/Escuela de Ajedrez 23.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_ii_escuela_de_ajedrez_24",
+      "title": "Escuela de Ajedrez 24",
+      "category": "Escuela de Ajedrez II",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez II/Escuela de Ajedrez 24.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_iii_escuela_de_ajedrez_25",
+      "title": "Escuela de Ajedrez 25",
+      "category": "Escuela de Ajedrez III",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez III/Escuela de Ajedrez 25.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_iii_escuela_de_ajedrez_26",
+      "title": "Escuela de Ajedrez 26",
+      "category": "Escuela de Ajedrez III",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez III/Escuela de Ajedrez 26.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_iii_escuela_de_ajedrez_27",
+      "title": "Escuela de Ajedrez 27",
+      "category": "Escuela de Ajedrez III",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez III/Escuela de Ajedrez 27.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_iii_escuela_de_ajedrez_28",
+      "title": "Escuela de Ajedrez 28",
+      "category": "Escuela de Ajedrez III",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez III/Escuela de Ajedrez 28.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_iii_escuela_de_ajedrez_29",
+      "title": "Escuela de Ajedrez 29",
+      "category": "Escuela de Ajedrez III",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez III/Escuela de Ajedrez 29.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_iii_escuela_de_ajedrez_30",
+      "title": "Escuela de Ajedrez 30",
+      "category": "Escuela de Ajedrez III",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez III/Escuela de Ajedrez 30.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_iii_escuela_de_ajedrez_31",
+      "title": "Escuela de Ajedrez 31",
+      "category": "Escuela de Ajedrez III",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez III/Escuela de Ajedrez 31.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_iii_escuela_de_ajedrez_32",
+      "title": "Escuela de Ajedrez 32",
+      "category": "Escuela de Ajedrez III",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez III/Escuela de Ajedrez 32.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_iii_escuela_de_ajedrez_33",
+      "title": "Escuela de Ajedrez 33",
+      "category": "Escuela de Ajedrez III",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez III/Escuela de Ajedrez 33.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_iii_escuela_de_ajedrez_34",
+      "title": "Escuela de Ajedrez 34",
+      "category": "Escuela de Ajedrez III",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez III/Escuela de Ajedrez 34.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_iii_escuela_de_ajedrez_35",
+      "title": "Escuela de Ajedrez 35",
+      "category": "Escuela de Ajedrez III",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez III/Escuela de Ajedrez 35.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_iii_escuela_de_ajedrez_36",
+      "title": "Escuela de Ajedrez 36",
+      "category": "Escuela de Ajedrez III",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez III/Escuela de Ajedrez 36.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_iii_escuela_de_ajedrez_37",
+      "title": "Escuela de Ajedrez 37",
+      "category": "Escuela de Ajedrez III",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez III/Escuela de Ajedrez 37.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_iv_escuela_de_ajedrez_38",
+      "title": "Escuela de Ajedrez 38",
+      "category": "Escuela de Ajedrez IV",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez IV/Escuela de Ajedrez 38.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_iv_escuela_de_ajedrez_39",
+      "title": "Escuela de Ajedrez 39",
+      "category": "Escuela de Ajedrez IV",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez IV/Escuela de Ajedrez 39.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_iv_escuela_de_ajedrez_40",
+      "title": "Escuela de Ajedrez 40",
+      "category": "Escuela de Ajedrez IV",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez IV/Escuela de Ajedrez 40.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_iv_escuela_de_ajedrez_41",
+      "title": "Escuela de Ajedrez 41",
+      "category": "Escuela de Ajedrez IV",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez IV/Escuela de Ajedrez 41.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_iv_escuela_de_ajedrez_42",
+      "title": "Escuela de Ajedrez 42",
+      "category": "Escuela de Ajedrez IV",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez IV/Escuela de Ajedrez 42.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_iv_escuela_de_ajedrez_43",
+      "title": "Escuela de Ajedrez 43",
+      "category": "Escuela de Ajedrez IV",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez IV/Escuela de Ajedrez 43.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_iv_escuela_de_ajedrez_44",
+      "title": "Escuela de Ajedrez 44",
+      "category": "Escuela de Ajedrez IV",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez IV/Escuela de Ajedrez 44.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_iv_escuela_de_ajedrez_45",
+      "title": "Escuela de Ajedrez 45",
+      "category": "Escuela de Ajedrez IV",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez IV/Escuela de Ajedrez 45.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_iv_escuela_de_ajedrez_46",
+      "title": "Escuela de Ajedrez 46",
+      "category": "Escuela de Ajedrez IV",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez IV/Escuela de Ajedrez 46.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_iv_escuela_de_ajedrez_47",
+      "title": "Escuela de Ajedrez 47",
+      "category": "Escuela de Ajedrez IV",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez IV/Escuela de Ajedrez 47.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_iv_escuela_de_ajedrez_48",
+      "title": "Escuela de Ajedrez 48",
+      "category": "Escuela de Ajedrez IV",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez IV/Escuela de Ajedrez 48.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_v_escuela_de_ajedrez_49",
+      "title": "Escuela de Ajedrez 49",
+      "category": "Escuela de Ajedrez V",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez V/Escuela de Ajedrez 49.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_v_escuela_de_ajedrez_50",
+      "title": "Escuela de Ajedrez 50",
+      "category": "Escuela de Ajedrez V",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez V/Escuela de Ajedrez 50.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_v_escuela_de_ajedrez_51",
+      "title": "Escuela de Ajedrez 51",
+      "category": "Escuela de Ajedrez V",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez V/Escuela de Ajedrez 51.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_v_escuela_de_ajedrez_52",
+      "title": "Escuela de Ajedrez 52",
+      "category": "Escuela de Ajedrez V",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez V/Escuela de Ajedrez 52.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_v_escuela_de_ajedrez_53",
+      "title": "Escuela de Ajedrez 53",
+      "category": "Escuela de Ajedrez V",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez V/Escuela de Ajedrez 53.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_v_escuela_de_ajedrez_54",
+      "title": "Escuela de Ajedrez 54",
+      "category": "Escuela de Ajedrez V",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez V/Escuela de Ajedrez 54.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_v_escuela_de_ajedrez_55",
+      "title": "Escuela de Ajedrez 55",
+      "category": "Escuela de Ajedrez V",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez V/Escuela de Ajedrez 55.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_v_escuela_de_ajedrez_56",
+      "title": "Escuela de Ajedrez 56",
+      "category": "Escuela de Ajedrez V",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez V/Escuela de Ajedrez 56.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_v_escuela_de_ajedrez_57",
+      "title": "Escuela de Ajedrez 57",
+      "category": "Escuela de Ajedrez V",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez V/Escuela de Ajedrez 57.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_v_escuela_de_ajedrez_58",
+      "title": "Escuela de Ajedrez 58",
+      "category": "Escuela de Ajedrez V",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez V/Escuela de Ajedrez 58.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_v_escuela_de_ajedrez_59",
+      "title": "Escuela de Ajedrez 59",
+      "category": "Escuela de Ajedrez V",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez V/Escuela de Ajedrez 59.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_ajedrez_escuela_de_ajedrez_v_escuela_de_ajedrez_60",
+      "title": "Escuela de Ajedrez 60",
+      "category": "Escuela de Ajedrez V",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Ajedrez/Escuela de Ajedrez V/Escuela de Ajedrez 60.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_i_escuela_de_tactica_1",
+      "title": "Escuela de Táctica 1",
+      "category": "Escuela de Tactica I",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica I/Escuela de Táctica 1.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_i_escuela_de_tactica_2",
+      "title": "Escuela de Táctica 2",
+      "category": "Escuela de Tactica I",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica I/Escuela de Táctica 2.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_i_escuela_de_tactica_3",
+      "title": "Escuela de Táctica 3",
+      "category": "Escuela de Tactica I",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica I/Escuela de Táctica 3.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_i_escuela_de_tactica_4",
+      "title": "Escuela de Táctica 4",
+      "category": "Escuela de Tactica I",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica I/Escuela de Táctica 4.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_i_escuela_de_tactica_5",
+      "title": "Escuela de Táctica 5",
+      "category": "Escuela de Tactica I",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica I/Escuela de Táctica 5.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_i_escuela_de_tactica_6",
+      "title": "Escuela de Táctica 6",
+      "category": "Escuela de Tactica I",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica I/Escuela de Táctica 6.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_i_escuela_de_tactica_7",
+      "title": "Escuela de Táctica 7",
+      "category": "Escuela de Tactica I",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica I/Escuela de Táctica 7.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_i_escuela_de_tactica_8",
+      "title": "Escuela de Táctica 8",
+      "category": "Escuela de Tactica I",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica I/Escuela de Táctica 8.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_i_escuela_de_tactica_9",
+      "title": "Escuela de Táctica 9",
+      "category": "Escuela de Tactica I",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica I/Escuela de Táctica 9.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_i_escuela_de_tactica_10",
+      "title": "Escuela de Táctica 10",
+      "category": "Escuela de Tactica I",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica I/Escuela de Táctica 10.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_i_escuela_de_tactica_11",
+      "title": "Escuela de Táctica 11",
+      "category": "Escuela de Tactica I",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica I/Escuela de Táctica 11.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_i_escuela_de_tactica_12",
+      "title": "Escuela de Táctica 12",
+      "category": "Escuela de Tactica I",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica I/Escuela de Táctica 12.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_ii_escuela_de_tactica_1",
+      "title": "Escuela de Táctica 1",
+      "category": "Escuela de Tactica II",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica II/Escuela de Táctica 1.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_ii_escuela_de_tactica_2",
+      "title": "Escuela de Táctica 2",
+      "category": "Escuela de Tactica II",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica II/Escuela de Táctica 2.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_ii_escuela_de_tactica_3",
+      "title": "Escuela de Táctica 3",
+      "category": "Escuela de Tactica II",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica II/Escuela de Táctica 3.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_ii_escuela_de_tactica_4",
+      "title": "Escuela de Táctica 4",
+      "category": "Escuela de Tactica II",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica II/Escuela de Táctica 4.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_ii_escuela_de_tactica_5",
+      "title": "Escuela de Táctica 5",
+      "category": "Escuela de Tactica II",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica II/Escuela de Táctica 5.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_ii_escuela_de_tactica_6",
+      "title": "Escuela de Táctica 6",
+      "category": "Escuela de Tactica II",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica II/Escuela de Táctica 6.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_ii_escuela_de_tactica_7",
+      "title": "Escuela de Táctica 7",
+      "category": "Escuela de Tactica II",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica II/Escuela de Táctica 7.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_ii_escuela_de_tactica_8",
+      "title": "Escuela de Táctica 8",
+      "category": "Escuela de Tactica II",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica II/Escuela de Táctica 8.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_ii_escuela_de_tactica_9",
+      "title": "Escuela de Táctica 9",
+      "category": "Escuela de Tactica II",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica II/Escuela de Táctica 9.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_ii_escuela_de_tactica_10",
+      "title": "Escuela de Táctica 10",
+      "category": "Escuela de Tactica II",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica II/Escuela de Táctica 10.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_ii_escuela_de_tactica_11",
+      "title": "Escuela de Táctica 11",
+      "category": "Escuela de Tactica II",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica II/Escuela de Táctica 11.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_ii_escuela_de_tactica_12",
+      "title": "Escuela de Táctica 12",
+      "category": "Escuela de Tactica II",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica II/Escuela de Táctica 12.pgn",
+      "exerciseCount": 20
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_iii_escuela_de_tactica_1",
+      "title": "Escuela de Táctica 1",
+      "category": "Escuela de Tactica III",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica III/Escuela de Táctica 1.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_iii_escuela_de_tactica_2",
+      "title": "Escuela de Táctica 2",
+      "category": "Escuela de Tactica III",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica III/Escuela de Táctica 2.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_iii_escuela_de_tactica_3",
+      "title": "Escuela de Táctica 3",
+      "category": "Escuela de Tactica III",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica III/Escuela de Táctica 3.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_iii_escuela_de_tactica_4",
+      "title": "Escuela de Táctica 4",
+      "category": "Escuela de Tactica III",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica III/Escuela de Táctica 4.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_iii_escuela_de_tactica_5",
+      "title": "Escuela de Táctica 5",
+      "category": "Escuela de Tactica III",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica III/Escuela de Táctica 5.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_iii_escuela_de_tactica_6",
+      "title": "Escuela de Táctica 6",
+      "category": "Escuela de Tactica III",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica III/Escuela de Táctica 6.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_iii_escuela_de_tactica_7",
+      "title": "Escuela de Táctica 7",
+      "category": "Escuela de Tactica III",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica III/Escuela de Táctica 7.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_iii_escuela_de_tactica_8",
+      "title": "Escuela de Táctica 8",
+      "category": "Escuela de Tactica III",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica III/Escuela de Táctica 8.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_iii_escuela_de_tactica_9",
+      "title": "Escuela de Táctica 9",
+      "category": "Escuela de Tactica III",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica III/Escuela de Táctica 9.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_iii_escuela_de_tactica_10",
+      "title": "Escuela de Táctica 10",
+      "category": "Escuela de Tactica III",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica III/Escuela de Táctica 10.pgn",
+      "exerciseCount": 60
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_iv_escuela_de_tactica_1",
+      "title": "Escuela de Táctica 1",
+      "category": "Escuela de Tactica IV",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica IV/Escuela de Táctica 1.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_iv_escuela_de_tactica_2",
+      "title": "Escuela de Táctica 2",
+      "category": "Escuela de Tactica IV",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica IV/Escuela de Táctica 2.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_iv_escuela_de_tactica_3",
+      "title": "Escuela de Táctica 3",
+      "category": "Escuela de Tactica IV",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica IV/Escuela de Táctica 3.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_iv_escuela_de_tactica_4",
+      "title": "Escuela de Táctica 4",
+      "category": "Escuela de Tactica IV",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica IV/Escuela de Táctica 4.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_iv_escuela_de_tactica_5",
+      "title": "Escuela de Táctica 5",
+      "category": "Escuela de Tactica IV",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica IV/Escuela de Táctica 5.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_iv_escuela_de_tactica_6",
+      "title": "Escuela de Táctica 6",
+      "category": "Escuela de Tactica IV",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica IV/Escuela de Táctica 6.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_iv_escuela_de_tactica_7",
+      "title": "Escuela de Táctica 7",
+      "category": "Escuela de Tactica IV",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica IV/Escuela de Táctica 7.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_iv_escuela_de_tactica_8",
+      "title": "Escuela de Táctica 8",
+      "category": "Escuela de Tactica IV",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica IV/Escuela de Táctica 8.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_iv_escuela_de_tactica_9",
+      "title": "Escuela de Táctica 9",
+      "category": "Escuela de Tactica IV",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica IV/Escuela de Táctica 9.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_iv_escuela_de_tactica_10",
+      "title": "Escuela de Táctica 10",
+      "category": "Escuela de Tactica IV",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica IV/Escuela de Táctica 10.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_escuela_de_tacticas_escuela_de_tactica_iv_escuela_de_tactica_11",
+      "title": "Escuela de Táctica 11",
+      "category": "Escuela de Tactica IV",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Escuela de Tacticas/Escuela de Tactica IV/Escuela de Táctica 11.pgn",
+      "exerciseCount": 40
+    },
+    {
+      "id": "tactica_las_1001_combinaciones_de_mate_las_1001_combinaciones_de_mate_1",
+      "title": "Las 1001 Combinaciones de Mate 1",
+      "category": "Las 1001 Combinaciones de Mate",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Las 1001 Combinaciones de Mate/Las 1001 Combinaciones de Mate 1.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_las_1001_combinaciones_de_mate_las_1001_combinaciones_de_mate_2",
+      "title": "Las 1001 Combinaciones de Mate 2",
+      "category": "Las 1001 Combinaciones de Mate",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Las 1001 Combinaciones de Mate/Las 1001 Combinaciones de Mate 2.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_las_1001_combinaciones_de_mate_las_1001_combinaciones_de_mate_3",
+      "title": "Las 1001 Combinaciones de Mate 3",
+      "category": "Las 1001 Combinaciones de Mate",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Las 1001 Combinaciones de Mate/Las 1001 Combinaciones de Mate 3.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_las_1001_combinaciones_de_mate_las_1001_combinaciones_de_mate_4",
+      "title": "Las 1001 Combinaciones de Mate 4",
+      "category": "Las 1001 Combinaciones de Mate",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Las 1001 Combinaciones de Mate/Las 1001 Combinaciones de Mate 4.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_las_1001_combinaciones_de_mate_las_1001_combinaciones_de_mate_5",
+      "title": "Las 1001 Combinaciones de Mate 5",
+      "category": "Las 1001 Combinaciones de Mate",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Las 1001 Combinaciones de Mate/Las 1001 Combinaciones de Mate 5.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_las_1001_combinaciones_de_mate_las_1001_combinaciones_de_mate_6",
+      "title": "Las 1001 Combinaciones de Mate 6",
+      "category": "Las 1001 Combinaciones de Mate",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Las 1001 Combinaciones de Mate/Las 1001 Combinaciones de Mate 6.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_las_1001_combinaciones_de_mate_las_1001_combinaciones_de_mate_7",
+      "title": "Las 1001 Combinaciones de Mate 7",
+      "category": "Las 1001 Combinaciones de Mate",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Las 1001 Combinaciones de Mate/Las 1001 Combinaciones de Mate 7.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_las_1001_combinaciones_de_mate_las_1001_combinaciones_de_mate_8",
+      "title": "Las 1001 Combinaciones de Mate 8",
+      "category": "Las 1001 Combinaciones de Mate",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Las 1001 Combinaciones de Mate/Las 1001 Combinaciones de Mate 8.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_las_1001_combinaciones_de_mate_las_1001_combinaciones_de_mate_9",
+      "title": "Las 1001 Combinaciones de Mate 9",
+      "category": "Las 1001 Combinaciones de Mate",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Las 1001 Combinaciones de Mate/Las 1001 Combinaciones de Mate 9.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_las_1001_combinaciones_de_mate_las_1001_combinaciones_de_mate_10",
+      "title": "Las 1001 Combinaciones de Mate 10",
+      "category": "Las 1001 Combinaciones de Mate",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Las 1001 Combinaciones de Mate/Las 1001 Combinaciones de Mate 10.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_las_1001_combinaciones_de_mate_las_1001_combinaciones_de_mate_11",
+      "title": "Las 1001 Combinaciones de Mate 11",
+      "category": "Las 1001 Combinaciones de Mate",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Las 1001 Combinaciones de Mate/Las 1001 Combinaciones de Mate 11.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_las_1001_combinaciones_de_mate_las_1001_combinaciones_de_mate_12",
+      "title": "Las 1001 Combinaciones de Mate 12",
+      "category": "Las 1001 Combinaciones de Mate",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Las 1001 Combinaciones de Mate/Las 1001 Combinaciones de Mate 12.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_las_1001_combinaciones_de_mate_las_1001_combinaciones_de_mate_13",
+      "title": "Las 1001 Combinaciones de Mate 13",
+      "category": "Las 1001 Combinaciones de Mate",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Las 1001 Combinaciones de Mate/Las 1001 Combinaciones de Mate 13.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_las_1001_combinaciones_de_mate_las_1001_combinaciones_de_mate_14",
+      "title": "Las 1001 Combinaciones de Mate 14",
+      "category": "Las 1001 Combinaciones de Mate",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Las 1001 Combinaciones de Mate/Las 1001 Combinaciones de Mate 14.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_las_1001_combinaciones_de_mate_las_1001_combinaciones_de_mate_15",
+      "title": "Las 1001 Combinaciones de Mate 15",
+      "category": "Las 1001 Combinaciones de Mate",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Las 1001 Combinaciones de Mate/Las 1001 Combinaciones de Mate 15.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_las_1001_combinaciones_de_mate_las_1001_combinaciones_de_mate_16",
+      "title": "Las 1001 Combinaciones de Mate 16",
+      "category": "Las 1001 Combinaciones de Mate",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Las 1001 Combinaciones de Mate/Las 1001 Combinaciones de Mate 16.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_las_1001_combinaciones_de_mate_las_1001_combinaciones_de_mate_17",
+      "title": "Las 1001 Combinaciones de Mate 17",
+      "category": "Las 1001 Combinaciones de Mate",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Las 1001 Combinaciones de Mate/Las 1001 Combinaciones de Mate 17.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_las_1001_combinaciones_de_mate_las_1001_combinaciones_de_mate_18",
+      "title": "Las 1001 Combinaciones de Mate 18",
+      "category": "Las 1001 Combinaciones de Mate",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Las 1001 Combinaciones de Mate/Las 1001 Combinaciones de Mate 18.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_las_1001_combinaciones_de_mate_las_1001_combinaciones_de_mate_19",
+      "title": "Las 1001 Combinaciones de Mate 19",
+      "category": "Las 1001 Combinaciones de Mate",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Las 1001 Combinaciones de Mate/Las 1001 Combinaciones de Mate 19.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_las_1001_combinaciones_de_mate_las_1001_combinaciones_de_mate_20",
+      "title": "Las 1001 Combinaciones de Mate 20",
+      "category": "Las 1001 Combinaciones de Mate",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Las 1001 Combinaciones de Mate/Las 1001 Combinaciones de Mate 20.pgn",
+      "exerciseCount": 51
+    },
+    {
+      "id": "tactica_los_1001_sacrificios_brillantes_los_1001_sacrificios_brillantes_1",
+      "title": "Los 1001 Sacrificios Brillantes 1",
+      "category": "Los 1001 Sacrificios Brillantes",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Los 1001 Sacrificios Brillantes/Los 1001 Sacrificios Brillantes 1.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_los_1001_sacrificios_brillantes_los_1001_sacrificios_brillantes_2",
+      "title": "Los 1001 Sacrificios Brillantes 2",
+      "category": "Los 1001 Sacrificios Brillantes",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Los 1001 Sacrificios Brillantes/Los 1001 Sacrificios Brillantes 2.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_los_1001_sacrificios_brillantes_los_1001_sacrificios_brillantes_3",
+      "title": "Los 1001 Sacrificios Brillantes 3",
+      "category": "Los 1001 Sacrificios Brillantes",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Los 1001 Sacrificios Brillantes/Los 1001 Sacrificios Brillantes 3.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_los_1001_sacrificios_brillantes_los_1001_sacrificios_brillantes_4",
+      "title": "Los 1001 Sacrificios Brillantes 4",
+      "category": "Los 1001 Sacrificios Brillantes",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Los 1001 Sacrificios Brillantes/Los 1001 Sacrificios Brillantes 4.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_los_1001_sacrificios_brillantes_los_1001_sacrificios_brillantes_5",
+      "title": "Los 1001 Sacrificios Brillantes 5",
+      "category": "Los 1001 Sacrificios Brillantes",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Los 1001 Sacrificios Brillantes/Los 1001 Sacrificios Brillantes 5.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_los_1001_sacrificios_brillantes_los_1001_sacrificios_brillantes_6",
+      "title": "Los 1001 Sacrificios Brillantes 6",
+      "category": "Los 1001 Sacrificios Brillantes",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Los 1001 Sacrificios Brillantes/Los 1001 Sacrificios Brillantes 6.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_los_1001_sacrificios_brillantes_los_1001_sacrificios_brillantes_7",
+      "title": "Los 1001 Sacrificios Brillantes 7",
+      "category": "Los 1001 Sacrificios Brillantes",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Los 1001 Sacrificios Brillantes/Los 1001 Sacrificios Brillantes 7.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_los_1001_sacrificios_brillantes_los_1001_sacrificios_brillantes_8",
+      "title": "Los 1001 Sacrificios Brillantes 8",
+      "category": "Los 1001 Sacrificios Brillantes",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Los 1001 Sacrificios Brillantes/Los 1001 Sacrificios Brillantes 8.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_los_1001_sacrificios_brillantes_los_1001_sacrificios_brillantes_9",
+      "title": "Los 1001 Sacrificios Brillantes 9",
+      "category": "Los 1001 Sacrificios Brillantes",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Los 1001 Sacrificios Brillantes/Los 1001 Sacrificios Brillantes 9.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_los_1001_sacrificios_brillantes_los_1001_sacrificios_brillantes_10",
+      "title": "Los 1001 Sacrificios Brillantes 10",
+      "category": "Los 1001 Sacrificios Brillantes",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Los 1001 Sacrificios Brillantes/Los 1001 Sacrificios Brillantes 10.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_los_1001_sacrificios_brillantes_los_1001_sacrificios_brillantes_11",
+      "title": "Los 1001 Sacrificios Brillantes 11",
+      "category": "Los 1001 Sacrificios Brillantes",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Los 1001 Sacrificios Brillantes/Los 1001 Sacrificios Brillantes 11.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_los_1001_sacrificios_brillantes_los_1001_sacrificios_brillantes_12",
+      "title": "Los 1001 Sacrificios Brillantes 12",
+      "category": "Los 1001 Sacrificios Brillantes",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Los 1001 Sacrificios Brillantes/Los 1001 Sacrificios Brillantes 12.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_los_1001_sacrificios_brillantes_los_1001_sacrificios_brillantes_13",
+      "title": "Los 1001 Sacrificios Brillantes 13",
+      "category": "Los 1001 Sacrificios Brillantes",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Los 1001 Sacrificios Brillantes/Los 1001 Sacrificios Brillantes 13.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_los_1001_sacrificios_brillantes_los_1001_sacrificios_brillantes_14",
+      "title": "Los 1001 Sacrificios Brillantes 14",
+      "category": "Los 1001 Sacrificios Brillantes",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Los 1001 Sacrificios Brillantes/Los 1001 Sacrificios Brillantes 14.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_los_1001_sacrificios_brillantes_los_1001_sacrificios_brillantes_15",
+      "title": "Los 1001 Sacrificios Brillantes 15",
+      "category": "Los 1001 Sacrificios Brillantes",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Los 1001 Sacrificios Brillantes/Los 1001 Sacrificios Brillantes 15.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_los_1001_sacrificios_brillantes_los_1001_sacrificios_brillantes_16",
+      "title": "Los 1001 Sacrificios Brillantes 16",
+      "category": "Los 1001 Sacrificios Brillantes",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Los 1001 Sacrificios Brillantes/Los 1001 Sacrificios Brillantes 16.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_los_1001_sacrificios_brillantes_los_1001_sacrificios_brillantes_17",
+      "title": "Los 1001 Sacrificios Brillantes 17",
+      "category": "Los 1001 Sacrificios Brillantes",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Los 1001 Sacrificios Brillantes/Los 1001 Sacrificios Brillantes 17.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_los_1001_sacrificios_brillantes_los_1001_sacrificios_brillantes_18",
+      "title": "Los 1001 Sacrificios Brillantes 18",
+      "category": "Los 1001 Sacrificios Brillantes",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Los 1001 Sacrificios Brillantes/Los 1001 Sacrificios Brillantes 18.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_los_1001_sacrificios_brillantes_los_1001_sacrificios_brillantes_19",
+      "title": "Los 1001 Sacrificios Brillantes 19",
+      "category": "Los 1001 Sacrificios Brillantes",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Los 1001 Sacrificios Brillantes/Los 1001 Sacrificios Brillantes 19.pgn",
+      "exerciseCount": 50
+    },
+    {
+      "id": "tactica_los_1001_sacrificios_brillantes_los_1001_sacrificios_brillantes_20",
+      "title": "Los 1001 Sacrificios Brillantes 20",
+      "category": "Los 1001 Sacrificios Brillantes",
+      "group": "Tactica",
+      "assetPath": "tactics/Tactica/Los 1001 Sacrificios Brillantes/Los 1001 Sacrificios Brillantes 20.pgn",
+      "exerciseCount": 51
+    }
+  ]
+}

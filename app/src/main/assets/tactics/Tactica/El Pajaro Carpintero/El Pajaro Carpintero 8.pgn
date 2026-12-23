@@ -1,0 +1,950 @@
+[Event "Pajaro Carpintero 8: Problema 351"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 351"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/FpTDIh1N"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1rbq1r2/4bpk1/p3p1p1/1p2P1P1/2pPBP2/2P5/PP2Q1P1/2KR3R w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:06:08"]
+[ChapterMode "gamebook"]
+
+1. Rh7+ Kxh7 2. Qh5+ Kg8 3. Bxg6 fxg6 4. Qxg6+ Kh8 5. Rh1# *
+
+
+[Event "Pajaro Carpintero 8: Problema 352"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 352"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/FTiSfvzA"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3qr1k1/pp3ppp/3b4/8/1nrN3P/P1N1P3/1P1K1PP1/1Q3R1R b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:06:19"]
+[ChapterMode "gamebook"]
+
+1... Rxd4+ 2. exd4 Bf4+ 3. Kd1 Qxd4+ 4. Qd3 Qxd3# *
+
+
+[Event "Pajaro Carpintero 8: Problema 353"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 353"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/GLQM6F4V"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r2qk2r/2p2p2/p1np3p/1pb1p1pb/4P3/1B1P1NPP/PPP3P1/RN1Q1R1K w kq - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:06:28"]
+[ChapterMode "gamebook"]
+
+1. Nxe5 Bxd1 2. Bxf7+ Kf8 3. Nxc6 Qd7 4. Be6+ *
+
+
+[Event "Pajaro Carpintero 8: Problema 354"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 354"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/hqaNmGC7"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2k1r3/ppp2p1p/8/7q/5Bn1/Q1P3pN/PP4P1/R4K2 b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:06:34"]
+[ChapterMode "gamebook"]
+
+1... Nf2 2. Kg1 Nxh3+ 3. gxh3 Qxh3 *
+
+
+[Event "Pajaro Carpintero 8: Problema 355"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 355"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/nrPUaara"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1rb1q2k/ppp1r2p/4p1p1/4PpN1/P6R/2Q5/5PPP/3R2K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:06:40"]
+[ChapterMode "gamebook"]
+
+1. Nxh7 Rxh7 2. Rxh7+ Kxh7 3. Qxc7+ *
+
+
+[Event "Pajaro Carpintero 8: Problema 356"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 356"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/bEU1RbWV"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r3rnk1/1pqnb3/p3p1p1/3p2P1/7B/2NB4/PPP1Q2P/5RRK w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:06:45"]
+[ChapterMode "gamebook"]
+
+1. Bxg6 Nxg6 2. Qxe6+ Kh8 3. Qxg6 *
+
+
+[Event "Pajaro Carpintero 8: Problema 357"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 357"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/cgGKBtNu"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b2r1k/ppp3pp/3b4/4Npq1/2B5/8/PPP2PPP/R2QR1K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:06:54"]
+[ChapterMode "gamebook"]
+
+1. Qxd6 cxd6 2. Nf7+ Rxf7 3. Re8+ Rf8 4. Rxf8# *
+
+
+[Event "Pajaro Carpintero 8: Problema 358"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 358"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/0SLHWkvw"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "5r2/2p3k1/1p1p1rBp/p1nPpP2/6q1/2P1R1Pp/P1P4K/4QR2 b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:07:00"]
+[ChapterMode "gamebook"]
+
+1... Qxg6 2. fxg6 Rxf1 3. Qe2 R8f2+ *
+
+
+[Event "Pajaro Carpintero 8: Problema 359"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 359"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/rSRMMIAx"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "5r2/p1ppk1r1/1pn1p2p/8/2PP1N2/2P5/P2K2PP/R4R2 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:07:05"]
+[ChapterMode "gamebook"]
+
+1. Nd5+ Ke8 2. Nxc7+ *
+
+
+[Event "Pajaro Carpintero 8: Problema 360"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 360"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/T30EX9UW"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2kr3r/pppq1p2/3p4/3Nb1p1/2B1P1nP/2P3P1/PP2Q1K1/R4R2 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:07:10"]
+[ChapterMode "gamebook"]
+
+1. Rxf7 Qxf7 2. Nb6+ *
+
+
+[Event "Pajaro Carpintero 8: Problema 361"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 361"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/3FPZSe2V"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r2q1rk1/pp1nbppp/2pnb3/3p2BN/3P1Q1P/2NB4/PPP2PP1/2KR3R w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:07:14"]
+[ChapterMode "gamebook"]
+
+1. Bh6 Ne8 2. Bxg7 Nxg7 3. Qh6 *
+
+
+[Event "Pajaro Carpintero 8: Problema 362"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 362"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/SpqsBnOg"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "br1q1rk1/p3p1bp/6p1/1p1n2B1/2pPB3/P1P4P/2Q2PP1/1R1R1NK1 b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:07:20"]
+[ChapterMode "gamebook"]
+
+1... Nxc3 2. Bxg6 Qd5 3. Bxh7+ Kh8 4. f4 Nxb1 *
+
+
+[Event "Pajaro Carpintero 8: Problema 363"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 363"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/sKe5iS44"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "5k1r/p2p4/bpqP2p1/5p2/2P1rP2/2QR1B2/P4b2/5KR1 b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:07:31"]
+[ChapterMode "gamebook"]
+
+1... Bd4 2. Rxd4 Bxc4+ 3. Kf2 Rh2+ 4. Kg3 Rh3+ 5. Kxh3 Bf1+ 6. Rxf1 Qxc3 *
+
+
+[Event "Pajaro Carpintero 8: Problema 364"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 364"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/7rgSty0R"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2r1k2r/p2nbppp/q3pn2/1Np5/PpNP1P2/4P3/1P1BQ1PP/R4RK1 w k - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:07:40"]
+[ChapterMode "gamebook"]
+
+1. Ncd6+ Bxd6 2. Nc7+ Rxc7 3. Qxa6 *
+
+
+[Event "Pajaro Carpintero 8: Problema 365"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 365"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/xL5OTV5A"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4r1k1/1pp2ppp/p1b5/6Q1/5q1P/1BN5/PP1r1PP1/5RKR b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:07:46"]
+[ChapterMode "gamebook"]
+
+1... Rxf2 2. Bxf7+ Kh8 3. Rd1 Qxf7 *
+
+
+[Event "Pajaro Carpintero 8: Problema 366"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 366"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/5teeZT3F"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1kr4r/pb1q2pp/1p6/4bp2/1Q3N1P/3pPP2/PP1N1P2/1KR4R b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:07:50"]
+[ChapterMode "gamebook"]
+
+1... Rc2 2. Rxc2 dxc2+ 3. Kxc2 Rc8+ 4. Kb1 a5 5. Qb3 Qxd2 *
+
+
+[Event "Pajaro Carpintero 8: Problema 367"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 367"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/OV7Icvlp"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2r2r1k/6R1/p2b3p/3P3q/1pPppB2/1P1Q1P1P/P6K/6R1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:07:55"]
+[ChapterMode "gamebook"]
+
+1. Rg8+ Rxg8 2. Qxd4+ Kh7 3. Qxe4+ Rg6 4. Bxd6 *
+
+
+[Event "Pajaro Carpintero 8: Problema 368"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 368"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/d05M5VQh"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "6rr/1b1k1p2/p3p2b/1pQpP3/5P1q/3B4/PP4N1/2R1R1K1 b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:08:00"]
+[ChapterMode "gamebook"]
+
+1... Rxg2+ 2. Kxg2 d4+ 3. Be4 Rg8+ 4. Kf1 Qxf4+ 5. Ke2 Qxe4+ 6. Kd1 Qd3# *
+
+
+[Event "Pajaro Carpintero 8: Problema 369"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 369"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/ANlP1Hnj"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r2qr1k1/pb1nb1pp/1p2pn2/2p1Np2/2PP1B2/3B1N2/PP2QPPP/R4RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:08:06"]
+[ChapterMode "gamebook"]
+
+1. Nf7 Kxf7 2. Qxe6+ Kxe6 3. Ng5# *
+
+
+[Event "Pajaro Carpintero 8: Problema 370"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 370"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/vCbtC1XC"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3rk2r/pbqnbppp/1pp1pn2/4N3/3P4/3B2N1/PPPBQPPP/4RRK1 w k - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:08:11"]
+[ChapterMode "gamebook"]
+
+1. Nxf7 Kxf7 2. Qxe6+ Kf8 3. Qxe7+ *
+
+
+[Event "Pajaro Carpintero 8: Problema 371"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 371"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/VfSXp4BW"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4r1k1/p1p2rp1/2p2n2/5PBq/4p1P1/4Q3/PPP4R/4R1K1 b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:08:16"]
+[ChapterMode "gamebook"]
+
+1... Qxh2+ 2. Kxh2 Nxg4+ 3. Kg3 Nxe3 *
+
+
+[Event "Pajaro Carpintero 8: Problema 372"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 372"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/hhVU1Wcu"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "5k1r/pp2nppp/2p1b3/4N3/3r1P2/1B2R3/PP4PP/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:08:21"]
+[ChapterMode "gamebook"]
+
+1. Nxf7 Kxf7 2. Rxe6 Nd5 3. Re7+ *
+
+
+[Event "Pajaro Carpintero 8: Problema 373"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 373"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/bQtjXXSK"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r4rk1/p1pp2pp/1p2p3/n6q/Q1PPR3/2P2P2/P2B2PP/5RK1 b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:08:26"]
+[ChapterMode "gamebook"]
+
+1... Nxc4 2. Qxc4 d5 3. Qb5 a6 *
+
+
+[Event "Pajaro Carpintero 8: Problema 374"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 374"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/ifvmsRQG"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3r4/4kp2/1RQ4p/p2rP1p1/P7/3q3P/5BP1/6K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:08:31"]
+[ChapterMode "gamebook"]
+
+1. Qf6+ Ke8 2. e6 Qf5 3. exf7+ Kf8 4. Bc5+ Rxc5 5. Qxd8+ *
+
+
+[Event "Pajaro Carpintero 8: Problema 375"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 375"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/jgJdT4qn"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3r1r1k/1b4p1/pb5p/4Pp1q/2pBnP2/5N1N/PPQ3PP/3R1R1K b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:08:35"]
+[ChapterMode "gamebook"]
+
+1... Bxd4 2. Rxd4 Rxd4 3. Nxd4 Qxh3 4. gxh3 Nf2+ 5. Kg1 Nxh3# *
+
+
+[Event "Pajaro Carpintero 8: Problema 376"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 376"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/xbQUbLvH"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2r1k3/p4R1Q/1p4Bp/3pP3/6P1/P4K2/1P4P1/2r1q3 b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:08:41"]
+[ChapterMode "gamebook"]
+
+1... R8c3+ 2. bxc3 Rxc3+ 3. Bd3 Qf1+ 4. Ke3 Rxd3+ 5. Qxd3 Qxd3+ *
+
+
+[Event "Pajaro Carpintero 8: Problema 377"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 377"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/VHVXufkl"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2rq1bk1/3b1ppp/p1p5/3p4/3Nr3/1P2PQ1P/PB3PP1/2RR2K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:08:46"]
+[ChapterMode "gamebook"]
+
+1. Nxc6 Bxc6 2. Rxc6 Rxc6 3. Qxe4 dxe4 4. Rxd8 *
+
+
+[Event "Pajaro Carpintero 8: Problema 378"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 378"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/jQbie5De"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "6k1/3nrppp/2B5/p1b2P2/5Q2/1P5P/Pr6/5R1K w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:08:50"]
+[ChapterMode "gamebook"]
+
+1. f6 gxf6 2. Bxd7 Rxd7 3. Qg4+ *
+
+
+[Event "Pajaro Carpintero 8: Problema 379"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 379"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/ks4mbCF6"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3r1r1k/pb4pp/3b4/1Pp2nq1/2Q1p3/1P1pP2P/PB3PPN/R2NR2K b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:08:55"]
+[ChapterMode "gamebook"]
+
+1... Ng3+ 2. fxg3 Qxg3 3. Ng4 Qxe1# *
+
+
+[Event "Pajaro Carpintero 8: Problema 380"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 380"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/yNVn39yH"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3q1kr1/3npp1p/1p1Pn1p1/1p6/rP1Q4/P4N2/3N1PPP/R3R1K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:09:00"]
+[ChapterMode "gamebook"]
+
+1. Rxe6 fxe6 2. Ng5 *
+
+
+[Event "Pajaro Carpintero 8: Problema 381"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 381"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/0ZtGe4mT"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3qr1k1/p4rpp/1pRbp3/1Q1p4/1P1Bn3/4P1PB/P4P1P/5RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:09:05"]
+[ChapterMode "gamebook"]
+
+1. f3 Nd2 2. Rxd6 Qxd6 3. Qxe8+ *
+
+
+[Event "Pajaro Carpintero 8: Problema 382"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 382"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/ROp35JWk"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1k1r3r/pp1q2p1/4pp2/1P6/2RP1P2/1Q2P2p/6PP/R5K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:09:10"]
+[ChapterMode "gamebook"]
+
+1. Rxa7 Qd5 2. Qa2 Qxg2+ 3. Qxg2 hxg2 4. b6 Rc8 5. Rca4 *
+
+
+[Event "Pajaro Carpintero 8: Problema 383"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 383"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/qWoZWxSL"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r2qnrk1/2p2ppp/p1QN4/4p3/8/8/PPP2PPP/R1BR2K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:09:14"]
+[ChapterMode "gamebook"]
+
+1. Bg5 Qxg5 2. Ne4 (2. Nxf7) 2... Qf4 3. Qxa8 *
+
+
+[Event "Pajaro Carpintero 8: Problema 384"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 384"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/rHCdfAIH"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "6k1/1Qn3pp/1B2pr2/1q1nNp2/3P4/1P6/5PPP/R5K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:09:19"]
+[ChapterMode "gamebook"]
+
+1. Ra8+ Nxa8 2. Qc8+ Rf8 3. Qxe6+ Kh8 4. Nf7+ Kg8 5. Nh6+ Kh8 6. Qg8+ Rxg8 7. Nf7# *
+
+
+[Event "Pajaro Carpintero 8: Problema 385"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 385"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/0xLVnADS"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3r2k1/pp2qppp/2b1p3/3p4/5P2/b2BPR2/1B1N2PP/3Q2K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:09:23"]
+[ChapterMode "gamebook"]
+
+1. Bxh7+ Kxh7 2. Rh3+ Kg8 3. Qh5 f6 4. Bxa3 Qxa3 5. Qh8+ *
+
+
+[Event "Pajaro Carpintero 8: Problema 386"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 386"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/VPe1hxmr"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4Q3/3N1pkp/3q2pb/p7/Pp1p2P1/1P6/2r2P1P/3R2K1 b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:09:28"]
+[ChapterMode "gamebook"]
+
+1... Be3 2. fxe3 Qxh2+ 3. Kf1 Qh1# *
+
+
+[Event "Pajaro Carpintero 8: Problema 387"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 387"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/vgDEfRC8"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "5rk1/1p5p/4p1p1/1P1pn2r/1P1R1P2/6P1/6KP/4RB2 b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:09:32"]
+[ChapterMode "gamebook"]
+
+1... Rxh2+ 2. Kxh2 Nf3+ 3. Kg2 Nxd4 *
+
+
+[Event "Pajaro Carpintero 8: Problema 388"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 388"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/uEIhIyQp"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3rkb1r/pp3p1p/1q4p1/4nN2/4N3/8/PP2QPPP/R4RK1 w k - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:09:36"]
+[ChapterMode "gamebook"]
+
+1. Qb5+ Nd7 2. Rfe1 Qxb5 3. Nf6# *
+
+
+[Event "Pajaro Carpintero 8: Problema 389"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 389"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/Yoy0dJAN"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r3nr1k/pppq1ppp/3p1R2/3Nn1BQ/2B1P3/3P3P/PPP3P1/7K w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:09:41"]
+[ChapterMode "gamebook"]
+
+1. Rh6 gxh6 2. Bf6+ Nxf6 3. Nxf6 Qe7 4. Qxh6 *
+
+
+[Event "Pajaro Carpintero 8: Problema 390"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 390"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/9Pl8s3tu"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2k1r2r/pp1n1q2/2pb3p/3pnB1Q/5B2/2N5/PPP3PP/4RRK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:09:46"]
+[ChapterMode "gamebook"]
+
+1. Rxe5 Qxh5 2. Bxd7+ Kxd7 3. Rxh5 *
+
+
+[Event "Pajaro Carpintero 8: Problema 391"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 391"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/zG7TLbeU"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "5r2/pb2qp1k/1pnr2pp/7Q/4B3/4P1N1/P4PPP/2R2RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:09:50"]
+[ChapterMode "gamebook"]
+
+1. Nf5 gxh5 2. Nxe7+ f5 3. Bxc6 *
+
+
+[Event "Pajaro Carpintero 8: Problema 392"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 392"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/o9w4X7AV"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "6k1/p3Qpp1/Pp5p/4P3/4q3/5N1P/5nPK/8 b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:09:56"]
+[ChapterMode "gamebook"]
+
+1... Qf4+ 2. Kg1 Nxh3+ 3. gxh3 Qg3+ 4. Kh1 Qxf3+ *
+
+
+[Event "Pajaro Carpintero 8: Problema 393"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 393"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/zKB62bhG"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b3k1/pp3p1p/1qp3p1/8/3rPP2/PP6/1BQ2PBP/5RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:10:01"]
+[ChapterMode "gamebook"]
+
+1. Qc3 c5 2. b4 f6 3. bxc5 *
+
+
+[Event "Pajaro Carpintero 8: Problema 394"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 394"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/hVDolLJi"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b2rk1/pp4pp/8/3Pqp2/2B1nN2/5R2/PP1Q2PP/R5K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:10:05"]
+[ChapterMode "gamebook"]
+
+1. d6+ Kh8 2. Ng6+ hxg6 3. Rh3# *
+
+
+[Event "Pajaro Carpintero 8: Problema 395"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 395"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/eoJE0ja0"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4n1k1/pbrq2p1/4rB1Q/4P3/4p3/6RP/PP4P1/5RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:10:09"]
+[ChapterMode "gamebook"]
+
+1. Bxg7 Nxg7 2. Rf8+ Kxf8 3. Qh8+ Ke7 4. Rxg7# *
+
+
+[Event "Pajaro Carpintero 8: Problema 396"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 396"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/S2HJHVJ7"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r5k1/2Bn1ppp/2p1pb2/2Pp4/3P1P2/r1NqP3/3Q2PP/2R1K2R b K - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:10:14"]
+[ChapterMode "gamebook"]
+
+1... Nxc5 2. dxc5 Bxc3 *
+
+
+[Event "Pajaro Carpintero 8: Problema 397"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 397"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/KwKu4dIz"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r3r1k1/pppqnppp/2n3b1/3p3N/3P4/P1PB2Q1/2PB1PPP/R3R1K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:10:20"]
+[ChapterMode "gamebook"]
+
+1. Bh6 Nf5 2. Bxf5 Rxe1+ 3. Rxe1 Qxf5 4. Nxg7 *
+
+
+[Event "Pajaro Carpintero 8: Problema 398"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 398"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/6M9oIOuP"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4r1k1/Q5pp/p1p2r2/1p1p1PN1/6P1/4n2P/PPP2K2/8 b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:10:33"]
+[ChapterMode "gamebook"]
+
+1... Nxf5 2. Nxh7 Rf7 *
+
+
+[Event "Pajaro Carpintero 8: Problema 399"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 399"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/tQ9nIYY7"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3r2k1/p2r1pp1/1pQ3p1/3P2q1/P7/6P1/5P1P/2R1R1K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:10:39"]
+[ChapterMode "gamebook"]
+
+1. Qxd7 Rxd7 2. Re8+ Kh7 3. Rcc8 Qc1+ 4. Rxc1 *
+
+
+[Event "Pajaro Carpintero 8: Problema 400"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 8"]
+[ChapterName "Problema 400"]
+[ChapterURL "https://lichess.org/study/NCCK0w0d/aPJegX9T"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3r3r/p1p2kpp/1pn1pp2/1Q1q1n2/2NP4/4PN2/PP3PPP/2RR2K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "15:10:44"]
+[ChapterMode "gamebook"]
+
+1. Qxc6 Qxc6 2. Nce5+ fxe5 3. Nxe5+ Kf6 4. Rxc6 *
+
+

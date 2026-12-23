@@ -26,6 +26,7 @@ import com.chessvoice.app.ui.ChessVoiceController
 import com.chessvoice.app.ui.screens.AcademyLessonScreen
 import com.chessvoice.app.ui.screens.BlindfoldGameScreen
 import com.chessvoice.app.ui.screens.CoordinatesTrainerScreen
+import com.chessvoice.app.ui.screens.DinoTacticsScreen
 import com.chessvoice.app.ui.screens.GameScreen
 import com.chessvoice.app.ui.screens.HistoryAnalysisScreen
 import com.chessvoice.app.ui.screens.LearnScreen
@@ -185,7 +186,33 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onOpenPuzzleById = { controller.openTacticsPuzzleById(it) },
                                     onOpenStats = { controller.navigateTo(AppScreen.STATS) },
-                                    onNavigateTab = { controller.navigateTo(it) }
+                                    onNavigateTab = { controller.navigateTo(it) },
+                                    onOpenDinoTactics = { controller.openDinoTacticsHub() }
+                                )
+                            }
+
+                            AppScreen.DINO_TACTICS -> {
+                                val dinoState by controller.dinoTacticsState.collectAsState()
+                                val dinoProgress by controller.dinoTacticsProgress.collectAsState()
+                                DinoTacticsScreen(
+                                    state = dinoState,
+                                    progress = dinoProgress,
+                                    preferences = preferences,
+                                    onBack = { controller.navigateTo(AppScreen.TACTICS_HUB) },
+                                    onSelectMode = { controller.selectDinoTacticsMode(it) },
+                                    onUpdateNickname = { controller.updateDinoNickname(it) },
+                                    onStartTask = { controller.startDinoTask(it) },
+                                    onExitTaskToList = { controller.exitDinoTaskToList() },
+                                    onOpenLeaderboard = { controller.openDinoLeaderboard(it) },
+                                    onRefreshLeaderboard = { controller.refreshDinoLeaderboard() },
+                                    onCloseLeaderboard = { controller.closeDinoLeaderboard() },
+                                    onSquareClick = { controller.onDinoSquareClicked(it) },
+                                    onMoveDrag = { from, to -> controller.onDinoMoveDragged(from, to) },
+                                    onPromotionSelected = { controller.onDinoPromotionSelected(it) },
+                                    onDismissPromotion = { controller.dismissDinoPromotion() },
+                                    onHintClick = { controller.requestDinoHint() },
+                                    onSpeakClick = { controller.speakDinoExercise() },
+                                    onRestartTask = { controller.restartActiveDinoTask() }
                                 )
                             }
 
@@ -217,7 +244,8 @@ class MainActivity : ComponentActivity() {
                                     onSpeakCoachSummary = { controller.speakCoachSummary() },
                                     academyProgress = academyProgress,
                                     recommendedAcademyModuleId = recommendedModId,
-                                    onOpenAcademyModule = { controller.openAcademyModule(it) }
+                                    onOpenAcademyModule = { controller.openAcademyModule(it) },
+                                    onOpenDinoTactics = { controller.openDinoTacticsHub() }
                                 )
                             }
 

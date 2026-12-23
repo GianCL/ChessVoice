@@ -1,0 +1,1200 @@
+[Event "3.ESTRATEGIA 1.3: Estrategia 121"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 121"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/AV4S8V5q"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bqk1nr/ppp2ppp/2np4/b7/2BpP3/2P2N2/P4PPP/RNBQ1RK1 w kq - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "12:43:15"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gc3] }
+1. cxd4 { Controlando el centro y manteniendo una buena estructura de peones. Sería un grave error tomar en d4 con el caballo. } { [%csl Gd4,Ge4] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 122"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 122"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/5NNdzD97"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "rnbqk2r/pp1p1ppp/4pn2/2P5/1bP5/2N2P2/PP2P1PP/R1BQKBNR b KQkq - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "12:44:23"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gb4] }
+1... Bxc3+ { Arruinando la estructura de peones adversaria. Una de las mayores debilidades en la estructura son peones triplicados en columna semi abierta y éste es el caso de esta posición. } 2. bxc3 { [%csl Rc3,Rc4,Rc5] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 123"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 123"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/Gu4FH7gA"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b1k1nr/pppp1ppp/1Bn2q2/8/4P3/2P5/PPN2PPP/RN1QKB1R b KQkq - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "12:45:06"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ga7] }
+1... axb6 { Manteniendo la estructura de peones compacta , trayendo un peón del flanco hacia el centro y sin dejar que alguno de los peones quede aislado (b7, b6, c7 ,d7). Sería muy mala la jugada cxb6, dejando el peón dama aislado y debilitando varias casillas centrales (d6,d5). } { [%cal Ga8a2] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 124"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 124"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/NEhNQlOQ"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bqk2r/pp3ppp/2n1pn2/3p4/3P4/2N1PNb1/PP3PPP/R2QKB1R w KQkq - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "12:45:57"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gh2] }
+1. hxg3 { Manteniendo una buena estructura, llevando un peón hacia el centro y abriendo la columna para la torre. } { [%cal Gh1h7] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 125"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 125"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/wm4lLm5s"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bq1rk1/ppp1bppp/2np3n/4p3/2BPP3/2N2N2/PPP2PPP/R1BQK2R w KQ - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "12:46:41"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gc1] }
+1. Bxh6 { Debilitando la estructura de peones contraria y principalmente la posición del rey negro. } 1... gxh6 { [%csl Rh6,Rh7] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 126"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 126"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/rMdmQgdQ"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r2qkb1r/pp1nppp1/2p2nbp/4N3/3P3P/6N1/PPP2PP1/R1BQKB1R w KQkq - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "12:47:20"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge5] }
+1. Nxg6 { Arruinando la estructura de peones adversaria. Ahora las negras tendrán una debilidad en g6 y otras en e6 y e5, debido al hecho de que el peón "e" está aislado. } 1... fxg6 { [%csl Re6,Rg6] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 127"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 127"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/kT5BELoV"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bqnrk1/pp1nppbp/2p3p1/4P3/P1B5/2N2N2/1PP2PPP/R1BQ1RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "12:48:05"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge5] }
+1. e6 { Para cambiar este peón por el peón "f" negro y dejar aislado el peón de e7. Además de esto, las blancas abren la diagonal (a2-g8) para el alfil y crean perspectivas de ataque contra el rey contrario. } 1... fxe6 { [%csl Re6,Re7] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 128"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 128"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/B7S9c7j8"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bq1rk1/ppppnppp/5b2/3P4/2B1R3/5N2/PP3PPP/R1BQ2K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "12:48:36"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gd5] }
+1. d6 { Forzando el debilitamiento de la estructura contraria, abriendo la diagonal para el alfil y dificultando el desarrollo del alfil negro en c8. Si le tocara a las negras, éstas jugarían ...d6 y solucionarían los problemas citados. } 1... cxd6 { [%csl Rd6,Rd7,Rc8,Ra8] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 129"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 129"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/Z1Z5WDJz"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bq1rk1/ppp1nppp/3p1n2/1B2p1B1/4P3/2PP1N2/P1P2PPP/R2Q1RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "12:49:07"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gg5] }
+1. Bxf6 { Para debilitar la posición del rey negro. así como la estructura de peones. } 1... gxf6 { [%csl Rf6,Rf7] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 130"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 130"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/qU2Cj3Ke"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r4rk1/pbq2ppp/2nb1n2/2pp4/8/1P1BPN2/PB1N1PPP/R2Q1RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "12:50:07"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gb2] }
+1. Bxf6 { Para debilitar la estructura de peones y consecuentemente la posición del rey contrario. } 1... gxf6 { [%csl Rf6,Rf7] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 131"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 131"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/xMgC56o8"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "rn1q1rk1/pb1p1ppp/1p2pn2/8/2Pp4/P1P1PN2/1B2BPPP/R2Q1RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "12:50:41"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gc3] }
+1. cxd4 { Recomponiendo la estructura de peones, fortaleciendo el centro y mejorando las perspectivas del alfil de b2. } { [%csl Gc4,Gd4] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 132"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 132"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/3mx5E18r"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2r2rk1/p3qp2/1n3npp/2pp4/4P3/2N3N1/PPQ2PPP/2RR2K1 b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "12:51:23"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gd5] }
+1... d4 { Creando un peón pasado protegido y manteniendo una buena estructura de peones. La jugada . ..dxe4 sería un grave error por dejar el peón "c" aislado y por perder a oportunidade de crear un peón pasado. } { [%csl Gd4,Gc5][%cal Gd4d1] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 133"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 133"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/He7oOtUl"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b2rk1/pp1nqp1p/6p1/2pp4/3P4/3BPN2/PPQ2PPP/R3K2R w KQ - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "12:52:08"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gd4] }
+1. dxc5 { Aislando el peón dama contrario y conquistando, consecuentemente, la casilla central d4 para el propio caballo. Hay dos problemas con el peáo aislado: no puede ser defendido por otro peón y la casilla delante del mismo es débil, pudiendo ser ocupada por una pieza contraria. } { [%csl Rd5] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 134"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 134"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/eNFgB7nM"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b2rk1/pp1nqp1p/6p1/2pp4/3P4/3BPN2/PPQ2PPP/R4RK1 b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "12:53:21"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gc5] }
+1... c4 { Conquistando una mayoría de peones en este sector. Futuramente, el avance de los peones del flanco dama ("a", "b" y "c" de las negras) podrá ocasionar la creación de un peón pasado, ya que para detenerlos las blancas sólo tienen los peones "a" y "b". Otra ventaja de la jugada negra es evitar que las blancas jueguen dxc5, aislando el peón dama en d5. } { [%csl Gc4,Gb7,Ga7,Rb2,Ra2] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 135"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 135"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/BySk7g5A"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bq1rk1/pp3pbp/2p2np1/3P4/2BP4/4BN2/PP2QPPP/R4RK1 b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "12:53:50"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gf6] }
+1... Nxd5 { Manteniendo una buena estructura de peones y conquistando una casilla importante para el caballo. La jugada 1...Cxd5 dejaría este peón aislado y el caballo negro no tendría la opción de ocupar esta casilla. } { [%csl Rd4] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 136"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 136"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/GhvQC3ls"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b2rk1/pp2bppp/2n1p3/q7/3PN3/P2BnN2/1P2QPPP/R4RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "12:54:22"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gf2] }
+1. fxe3 { Reforzando el centro, abriendo la columna "f " para la torre y evitando que el peón dama continue aislado. } { [%csl Gd4,Ge3] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 137"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 137"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/scjzcRa4"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r2q1rk1/pb3pbp/1pn1p1p1/8/2BP4/2n2NB1/PP1Q1PPP/3RR1K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "12:54:52"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gb2] }
+1. bxc3 { Reforzando el centro y al mismo tiempo defendiendo el peón en d4, que ahora no está más aislado. } { [%csl Gc3,Gd4] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 138"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 138"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/TxatY5aS"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r2q1rk1/pb1nbppp/1p2p3/4N3/2PP4/8/PB2BPPP/R2QR1K1 b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "12:55:23"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gd7] }
+1... Nxe5 { Forzando a las blancas a tomar en e5 y debilitando de esta forma de manera considerable la estructura de peones. Después de capturar el peón, las blancas tendrán peones aislados en c4 y a2, además de haber bloqueado la diagonal del propio alfil en b2. } 2. dxe5 { [%csl Rc4] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 139"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 139"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/zV3pNg2L"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r2q1rk1/pb1nbppp/4pn2/1p6/2PP4/3B1N2/PB1N1PPP/R2Q1RK1 b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "12:56:27"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gb5] }
+1... bxc4 { Destruyendo parcialmente el centro blanco, abriendo la diagonal para el alfil, dejando el peón dama aislado y conquistando la casilla d5 para una de sus piezas, preferentemente el caballo. } { [%csl Rd4] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 140"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 140"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/P2BSfnqe"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bq1rk1/pp2bppp/4p3/8/3PQ3/3B1N2/PP3PPP/R4RK1 b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "12:57:00"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gg7][%cal Re4h7] }
+1... g6 { La otra opción para defender h7 sería jugar 1...f5, pero este avance debilitaría considerablemente el peón negro en e6 y la casilla e5, que podría ser ocupada por el caballo blanco. } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 141"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 141"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/duRT6p6M"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bq1rk1/pp2bpp1/2p1p2p/8/3P4/2PB4/PP2QPPP/R1B1R1K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "12:57:36"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge2] }
+1. Qe4 { Provocando un serio debilitamiento en la estructura de peones adversaria. Las negras deben evitar la penetración en h7 y para eso deben jugar 1...f5, debilitando el peón y la casilla e5. La jugada 1...g6 no es posible debido a la pérdida del peón en h6; 1...g6 2-Axh6. } { [%cal Ge4h7] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 142"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 142"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/ZLlguR0E"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r2qr1k1/1p3ppp/p1p1bn2/1P1p4/3P4/2N1PN2/P4PPP/R2Q1RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "12:58:07"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gb5] }
+1. bxc6 { Después de la jugada de las negras ....bxc6, este peón quedará retrasado. La jugada 1-bxa6 sería un grave error por que no crearía debilidades en la posición negra, abriría la columna para la torre negra y aislaría el peón de a2. } 1... bxc6 { [%csl Rc6,Ra6] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 143"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 143"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/oGMmYjFN"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r2q1rk1/pb2bppp/1pn1pn2/8/2pP4/1P1B1N2/PB1N1PPP/R2Q1RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "12:58:39"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gb3] }
+1. bxc4 { Trayendo un peón hacia el centro y evitando que el peón en d4 quede aislado. } { [%csl Gc4,Gd4] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 144"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 144"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/CT3MphGu"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "rnbq1rk1/pp1p1ppp/4pn2/2P5/1bP5/2N1PN2/PP3PPP/R1BQKB1R b KQ - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "12:59:13"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gf6] }
+1... Ne4 { Para explotar la clavada y aseguar que los peones blancos quedarán triplicados en la columna "c". La jugada 1...Axc3 también sería buena, pero no explotaría la clavada. } { [%cal Ge4c3,Gb4e1] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 145"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 145"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/gKQP5NVq"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2rq1rk1/pb1nbppp/1p3n2/2Pp4/8/1P2PN2/PBQNBPPP/2R2RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:01:08"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gc5] }
+1. c6 { Para evitar que las negras unan sus peones jugando ....Axc5 en la próxima jugada. } { [%csl Rd5] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 146"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 146"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/AArNIZq3"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bq1rk1/pp1nbppp/4pn2/2P5/2p5/5NP1/PPQ1PPBP/RNB2RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:01:38"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gc5] }
+1. c6 { Para debilitar la estructura de peones contraria antes de recapturar el peón en c4. } 1... bxc6 { [%csl Rc6,Rc4] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 147"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 147"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/FzcVSDGT"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bqk1nr/pppp1ppp/2n5/2b5/2BpP3/2P2N2/P4PPP/RNBQ1RK1 b kq - 0 7"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:02:13"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gd4] }
+7... d3 { Las blancas amenazaban Cxd4 construyendo un poderoso centro. Ésta es la mejor jugada para evitar esta amenaza, impedir el desarrollo del caballo blanco por c3 y mantener además la diagonal a1-h8 lo más cerrada posible. } { [%csl Rc3] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 148"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 148"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/plzS2nRE"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r2r2k1/p3qppp/1p2pn2/8/P2P4/4PN2/4QPPP/RR4K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:02:51"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ga4] }
+1. a5 { Creando una debilidad en la estructura de peones negra y librándose del peón aislado. Las negras terminarán con un peón aislado, tomando el peón o dejando que las blancas lo hagan. } 1... bxa5 { [%csl Ra5,Ra7] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 149"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 149"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/v1mwj5ex"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bq1rk1/ppp2pp1/2np1n1p/4p3/2B1P3/2NPbN2/PPP1QPPP/R4RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:03:21"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gf2] }
+1. fxe3 { Ésta jugada es superior a recapturar el peón con la dama. Las blancas están trayendo un peón hacia el centro, vontrolando importantes casillas centrales (d4, f4) y abriendo la columna "f" para la torre. } { [%cal Gf1f6] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 150"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 150"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/OlLwbYeI"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "rn1qk1nr/1b3ppp/4p3/pp6/2PP4/2B1PN2/5PPP/R2QKB1R b KQkq - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:04:03"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gb5] }
+1... b4 { Manteniendo una estructura con dos peones pasados unidos y sin ningún peón aislado. } { [%csl Gb4,Ga5][%cal Gb4b1,Ga5a1] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 151"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 151"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/HB0kHsUf"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3rrbk1/1qp2pp1/pn1p3p/1p6/3PP3/1P1QBN1P/P4PP1/2R1R1K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:04:44"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gd4] }
+1. d5 { Con el objetivo de fijar el peón negro en c7, que más tarde podrá ser atacado, y también para controlar la casilla c6 que podrá ser ocupada por un caballo o por una torre. } { [%csl Rc7][%cal Gd5c6,Gc1c6] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 152"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 152"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/hl4FPKnz"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1r2r1k1/1pq2pbp/p2p2p1/2pP4/P1N1P3/5P2/1PQ3PP/R4RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:17:33"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ga4] }
+1. a5 { Asegurando la posición del caballo en c4 y evitando que las negras jueguen ...b5 para poner en marcha la mayoría de peones en el flanco dama. Este peón en a5 bloquea los dos peones negros en a6 y b7. } { [%csl Rb7][%cal Ga5b6,Gc4b6] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 153"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 153"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/A5kXh4BB"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2kr3r/1pp1npp1/p1p5/4p2p/4P3/3PBP1P/PPP2P2/R4RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:18:22"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gf3] }
+1. f4 { Recomponiendo los peones y reforzando la lucha por el centro. } { [%csl Gf2,Gf4] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 154"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 154"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/DMVMMEZY"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bq1rk1/p3bppp/1pn1p3/3n4/3P4/1BN2N2/PP3PPP/R1BQ1RK1 b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:18:53"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gd5][%cal Rc3d5] }
+1... Nxc3 { Las blancas planeaban Axd5 aislando el peón negro. Con esta jugada evitan las negras esta idea y se preparan para atacar los peones centrales del blanco, principalmente el de c3, posiblemente con las jugadas ...Aa6-Ca5-Tc8 } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 155"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 155"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/LwfnxnuP"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4r3/3rnbk1/1pp2pn1/p5p1/P2PP1Pp/1P2N2P/2BR1KN1/2R5 b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:19:33"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gc6,Re4,Rd4] }
+1... c5 { Con el objetivo de conquistar una importante casilla para el caballo negro (Ce5) después de la respuesta blanca d5. } { [%csl Ge5][%cal Gg6e5] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 156"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 156"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/mXlFkYa3"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bq1rk1/pp2ppbp/2n3p1/2P5/8/2P1BNP1/P3PPBP/R2Q1RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:20:19"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gf3] }
+1. Nd4 { Para presionar el flanco dama negro. Observe que las blancas utilizan los propios peones doblados favorablemente, sirviendo de apoyo para sus piezas. } { [%cal Gc3d4] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 157"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 157"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/LBvvc5Vw"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b2rk1/pp3pp1/5q1p/2p1pP2/2P5/2PBP3/P1Q3PP/R4RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:20:58"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gd3] }
+1. Be4 { Para ocupar la casilla d5 con esta pieza, que estará apoyada por el peón en c4. Observe que el hecho de que las blancas tienen peones doblados es favorable en este caso debido a la apertura de las columnas, principamente la columna "b", por donde las blancas podrán actuar en conjunto con la torre y el alfil (Tb1-Bd5). } { [%csl Gd5] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 158"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 158"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/Y3EqnkJ8"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2r2rk1/2p1qppp/p3b3/1p1pP3/3n4/1NP4P/PP1Q1PP1/2R1R1K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:21:37"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gc3] }
+1. cxd4 { Para atacar a través de la columna "c," donde las negras tendrán un peón retrasado. Cualquier otra manera de recapturar en d4 permitiría la jugada ...c5. } { [%cal Gc1c7] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 159"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 159"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/WlpPhgji"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1r2kr2/R7/b2ppp2/2p1n3/2P1P3/P4PP1/1PR3P1/4KB2 b - - 0 25"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:22:19"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ga6] }
+25... Bb7 { Para jugar ...Cc6 y dejar la torre blanca fuera de juego. } { [%cal Ge5c6,Gc6d4] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 160"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 160"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/B21cWQV5"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r4r1k/1b4p1/p1p4p/1p2B1q1/3P4/P1P1P3/B1Q3PP/3R2K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:23:09"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ga2] }
+1. Bb1 { Las blancas planean un ataque contra el rey negro y montan una batería con su dama y alfil para penetrar en la casilla h7. } { [%cal Gc2h7] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 161"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 161"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/kbkLtjVi"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bqr1k1/p1n2p1p/1p1p2p1/2pP4/P2bP3/2N4P/1PQNB1P1/R1B1RK2 b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:23:40"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gd8] }
+1... Qh4 { Las negras planean un ataque contra el rey blanco y acercan su pieza de mayor valor para ayudar en el ataque. Otra ventaja de esta jugada es que contiene una amenaza directa (mate en f2). } { [%cal Gh4f2,Gd4f2] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 162"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 162"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/600u1OKN"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b3k1/ppq1rpp1/2nbp3/3pN2Q/3P4/2P5/PP3PPP/R1B1R1K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:24:24"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge1] }
+1. Re3 { Para jugar Th3 e intensificar el ataque contra el rey negro. En posiciones de ataque, cuanto mayor el número de piezas atacando, mayores las chances de obter éxito. } { [%cal Ge3h3] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 163"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 163"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/GOLrTZQI"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "rnbq1rk1/p1p3pp/1p1p4/3P2b1/2P1BB2/6P1/PP5P/R2Q1RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:24:59"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gd1] }
+1. Qh5 { Para atacar el rey negro las blancas traen su pieza de mayor valor y además crean amenazas contra el peón de h7 y el alfil en g5. } { [%cal Gh5h7,Gh5g5] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 164"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 164"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/Yctm7XmD"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bq1rk1/ppp1npbp/3pn1p1/4p3/4P2P/2PPNN2/PPB2PP1/R1BQK2R w KQ - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:27:55"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gh4] }
+1. h5 { Aprovechando la oportunidad de para abrir la columna "h". El plan de las blancas, después de la apertura de esta columna será desarrollar las piezas del flanco dama, enrocar largo y atacar el rey negro. } { [%cal Gh1h5] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 165"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 165"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/WeSgMxFc"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r4r2/pb2bp1k/1pq1p3/2pp4/5PQ1/1P2P3/P1PP2PP/R4RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:29:33"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gf1] }
+1. Rf3 { Incorporando la torre al ataque y decidiendo la partida gracias a la amenaza de Th3. } { [%cal Gf3h3] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 166"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 166"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/wM9sa9z2"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "5rk1/pp1b1pb1/2rppnpp/q7/4P1PP/1BN1QP2/PPP1N3/2KR3R w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:30:11"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gg4] }
+1. g5 { Para forzar la apertura de líneas contra el rey contrario. } { [%cal Gh1h8] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 167"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 167"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/R9FvzPfV"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "5rk1/1b2ppb1/q2p1np1/2p3N1/1p2P1P1/nP1PB2P/r1P1NQB1/2R2RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:30:56"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gf2] }
+1. Qh4 { Para jugar Txf6 y penetrar con la dama en h7, apoyada por el caballo. } { [%csl Gf6][%cal Gh4h7,Gf1f6,Gg5h7] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 168"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 168"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/rzL3vZHC"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2r3k1/pbr1q2p/1p2pnp1/3p4/3P1P2/1P1BR3/PB1Q2PP/5RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:31:28"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gf4] }
+1. f5 { Para abrir líneas de ataque contra el rey negro. La idea es que las negras jueguen 1...gxf5 y permitan que las blancas ataquen a través de la columna "g", utilizando la torre de e3 y la dama. } { [%cal Ge3e7,Gf1f6] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 169"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 169"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/AXDtfkcR"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r4rk1/1b2bppp/ppq1pn2/2pp4/5P2/1P1BP1N1/PBPPQ1PP/R4RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:33:29"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gg3] }
+1. Nh5 { Los alfiles blancos están bien posicionados para atacar el rey negro, que tiene como principal defensor el caballo de f6. Con esta jugada las blancas planean eliminar este defensor y abrir líneas para los alfiles y la dama. } { [%csl Rf6] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 170"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 170"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/kDVLpRlu"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3qkb1r/3r1p1p/1p2pp2/pP6/P7/4NQP1/4PP1P/2R2RK1 w k - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:34:55"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gf1] }
+1. Rfd1 { Para eliminar uno de los principales defensores de la posición negra (la torre en d7) y atacar a través de la columna dama. La amenaza inmediata es Txd7. Observe que un posible ataque a lo largo de la columna "c", por ejemplo 1-Tc6 con la idea de Tfc1, no sería tan efetivo debido a jugada ...Ac5, que obstruye la columna. } { [%csl Rd7][%cal Gd1d7] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 171"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 171"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/rILPkYeh"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "5rk1/4n1bp/1pnr4/p1p1p1p1/2PpPpP1/PP1P1P1q/R5NP/2BQRNK1 b - - 0 23"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:35:30"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gh7] }
+23... h5 { Para abrir líneas de ataque contra el rey blanco. Si las blancas toman el peón 2-gxh5 las negras podrán planear más tarde una ruptura en g4. Si las blancas no toman el peón, las negras podrán jugar, en el momento oportuno, ... hxg4, seguido de ...f3. } { [%cal Gh5g4] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 172"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 172"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/fRWHTB2h"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1k1r1br1/1pp2pq1/1p1p2np/3N2p1/P2PP1B1/6B1/2PQ2PP/R5K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:36:08"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ga4] }
+1. a5 { Para abrir líneas contra el rey negro y hacer que la torre participe del ataque. } 1... b5 { [%csl Ga5] } 2. a6 b6 { [%csl Ga6] } 3. a7+ Kb7 { [%csl Gd2] } 4. Qc3 { [%cal Gc3a3] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 173"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 173"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/uehOcOfY"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2r2rk1/pp1bppb1/3p1npp/q7/3NP1P1/1BN1QP2/PPP4P/2KR3R w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:37:16"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gh2] }
+1. h4 { Para abrir líneas contra el rey contrario. La idea es continuar con g5. } { [%cal Gg4g5] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 174"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 174"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/fTjHug3C"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1rb2rk1/1pq1bppp/p2ppn2/8/3NPPP1/1PN1BQ2/1PP4P/R4RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:38:33"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gg4] }
+1. g5 { Las blancas planean un ataque al rey negro y para tener éxito deben expulsar el caballo e inmediatamente tratar de abrir líneas para la participación del mayor número posible de piezas. } 1... Nd7 { [%csl Gf4] } 2. f5 { Para atacar con peones y debilitar las defensas del rey negro. La alternativa 2-Dh5, para intentar llevar la torre a h3 y atacar el punto h7 también sería posible. La diferencia entre las dos posibilidades es que en la primera las blancas atacan inicialmente con peones y en la segunda tratan de decidir atacando directamente con las piezas pesadas. } { [%cal Gf5f6] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 175"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 175"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/FHsJge9D"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r2q1rk1/ppp2pbp/2n2np1/4p3/4PP2/2NBBQ2/PPP3PP/R3K2R w KQ - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:40:31"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gf4] }
+1. f5 { Para ganar espacio, mantener cerrados tanto el alfil de g7 y el centro e iniciar un ataque en el flanco rey, que podrá ser intensificado con el avance del peón g (g4-g5). } { [%cal Gg2g4] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 176"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 176"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/L0euRrJL"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r2qk2r/3nbppp/p2pb3/4p1Pn/1p2P3/1N2BP2/PPPQN2P/R3KB1R w KQkq - 0 13"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:41:42"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge2] }
+13. Ng3 { Forzando las negras a tomar una decisión desfavorable , entre sacrificar un peón (1.. .Cf4), mejorar la estructura blanca (1...Cxg3 2-hxg3) o arruinar su propia estructura (1...g6 2-Cxh5 gxh5). } { [%cal Gh1h7] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 177"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 177"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/GtJpbYHx"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r4rk1/2q1bppp/p2pn3/4p1PP/1p2P3/4BP1R/PPPQ4/1KNR4 w - - 0 21"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "13:42:15"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gg5] }
+21. g6 { Forzando la apertura de líneas contra el rey negro. } { [%cal Gh3h7] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 178"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 178"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/jVSrN0qg"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bqn1k1/pp3rbp/n4pp1/2pP4/2Q2B2/2N2N2/PP2BPPP/3R1RK1 b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "14:03:02"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge8] }
+1... Nd6 { Las blancas amenazaban avanzar el peón pasado y con esta jugada las negras lo evitan. } { [%csl Rd5] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 179"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 179"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/TvMFgwI4"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r3k2r/pp3ppp/1np1b3/8/3PP3/3B4/P2K1PPP/1R4NR w kq - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "14:03:55"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ga2] }
+1. a4 { Además de defender el peón las blancas crean una amenaza (a5) y presionan así el flanco dama negro. } { [%cal Gb1b7] } *
+
+
+[Event "3.ESTRATEGIA 1.3: Estrategia 180"]
+[Date "2025.10.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.ESTRATEGIA 1.3"]
+[ChapterName "Estrategia 180"]
+[ChapterURL "https://lichess.org/study/NSlm3HgP/g55K1U9X"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4rbkn/pp3qpp/2pprp2/5N2/2P1P1PP/1P3PR1/PBQ5/6RK w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2025.10.08"]
+[UTCTime "14:04:30"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gg4] }
+1. g5 { Para abrir la columna para las torres y la gran diagonal para el alfil. } { [%cal Gb2g7,Gg5f6,Gg3g7] } *
+
+

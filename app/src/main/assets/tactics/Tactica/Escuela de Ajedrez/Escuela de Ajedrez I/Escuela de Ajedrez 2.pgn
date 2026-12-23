@@ -1,0 +1,1100 @@
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "51.Mate en 1 con Peon"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r6k/7P/5RPK/8/8/8/4p3/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "51.Mate en 1 con Peon - Blancas"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/AcxWYUrH"]
+[FEN "r6k/7P/5RPK/8/8/8/4p3/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+51.Mate en 1 con Peon } { [%csl Gg6] }
+1. g7# { 1-0 White wins by checkmate. } { [%csl Rg8][%cal Gg7h8,Gh6g7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "52.Mate en 1 con Peon"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/p7/k1K5/p2P4/1P6/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "52.Mate en 1 con Peon - Blancas"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/ImxE4TBj"]
+[FEN "8/8/p7/k1K5/p2P4/1P6/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+52.Mate en 1 con Peon } { [%csl Gb3] }
+1. b4# { 1-0 White wins by checkmate. } { [%csl Rb6,Rb5][%cal Gb4a5,Gc5b4] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "53.Mate en 1 con Peon"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2r4k/R4P2/6PK/8/8/8/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "53.Mate en 1 con Peon - Blancas"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/mTOqPFhu"]
+[FEN "2r4k/R4P2/6PK/8/8/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+53.Mate en 1 con Peon } { [%csl Gg6] }
+1. g7# { 1-0 White wins by checkmate. } { [%csl Rh7,Rg8][%cal Gg7h8,Gh6g7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "54.Mate en 1 con Peon"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1r6/R7/7k/7P/p5PK/8/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "54.Mate en 1 con Peon - Blancas"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/f4Cb21xK"]
+[FEN "1r6/R7/7k/7P/p5PK/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+54.Mate en 1 con Peon } { [%csl Gg4] }
+1. g5# { 1-0 White wins by checkmate. } { [%csl Rg7,Rh7,Rg6][%cal Gg5h6,Gh4g5] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "55.Mate en 1 con Peon"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/8/8/1p6/8/Kbk5/8 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "55.Mate en 1 con Peon - Negras"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/KOwKbZZM"]
+[FEN "8/8/8/8/1p6/8/Kbk5/8 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+55.Mate en 1 con Peon } { [%csl Gb4] }
+1... b3# { 0-1 Black wins by checkmate. } { [%csl Rb1,Ra1,Ra3][%cal Gb3a2,Gc2b3] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "56.Mate en 1 con Peon"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/8/8/8/pk6/1b6/1K6 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "56.Mate en 1 con Peon - Negras"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/2bXyv1KO"]
+[FEN "8/8/8/8/8/pk6/1b6/1K6 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+56.Mate en 1 con Peon } { [%csl Ga3] }
+1... a2# { 0-1 Black wins by checkmate. } { [%csl Rc1,Rc2,Ra1][%cal Ga2b1,Gb3a2] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "57.Mate en 1 con Peon"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/8/8/8/4b1pk/8/7K b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "57.Mate en 1 con Peon - Negras"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/xJug6wUT"]
+[FEN "8/8/8/8/8/4b1pk/8/7K b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+57.Mate en 1 con Peon } { [%csl Gg3] }
+1... g2# { 0-1 Black wins by checkmate. } { [%csl Rh2,Rg1][%cal Gg2h1,Gh3g2] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "58.Mate en 1 con Peon"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/8/8/8/6kp/6b1/6K1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "58.Mate en 1 con Peon - Negras"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/8vYDQ02s"]
+[FEN "8/8/8/8/8/6kp/6b1/6K1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+58.Mate en 1 con Peon } { [%csl Gh3] }
+1... h2# { 0-1 Black wins by checkmate. } { [%csl Rh1,Rf1,Rf2][%cal Gh2g1,Gg3h2] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "59.Mate en 1 con Peon"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/P7/8/8/8/kp6/8/KB3r2 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "59.Mate en 1 con Peon - Negras"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/Yn1zJzHD"]
+[FEN "8/P7/8/8/8/kp6/8/KB3r2 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+59.Mate en 1 con Peon } { [%csl Gb3] }
+1... b2# { 0-1 Black wins by checkmate. } { [%csl Ra2][%cal Gb2a1,Ga3b2] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "60.Mate en 1 con Peon"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/8/8/P7/2pk4/3p4/3K4 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "60.Mate en 1 con Peon - Negras"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/KDvuyhcL"]
+[FEN "8/8/8/8/P7/2pk4/3p4/3K4 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+60.Mate en 1 con Peon } { [%csl Gc3] }
+1... c2# { 0-1 Black wins by checkmate. } { [%csl Re1,Re2,Rc1][%cal Gc2d1,Gd3c2] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "61.Mate en 1 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3q4/pp3Q2/3k1p2/3p3P/1b1P4/2r2P2/PPP5/K3R3 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "61.Mate en 1 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/cKQkNGsU"]
+[FEN "3q4/pp3Q2/3k1p2/3p3P/1b1P4/2r2P2/PPP5/K3R3 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+61.Mate en 1 con Torre } { [%csl Ge1] }
+1. Re6# { 1-0 White wins by checkmate. } { [%csl Rc7,Rd7,Re7,Rc5,Re5][%cal Ge6c6,Gf7e6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "62.Mate en 1 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "k4r2/2p4p/2Pp2p1/pR2p3/8/R4P2/Q1P3PP/1K6 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "62.Mate en 1 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/k27secO8"]
+[FEN "k4r2/2p4p/2Pp2p1/pR2p3/8/R4P2/Q1P3PP/1K6 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+62.Mate en 1 con Torre } { [%csl Ga3] }
+1. Raxa5# { 1-0 White wins by checkmate. } { [%csl Rb8,Rb7][%cal Ga5a8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "63.Mate en 1 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "rk3r2/8/P1RPBp2/KN2pPp1/1P2P3/6p1/7P/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "63.Mate en 1 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/172qJs8I"]
+[FEN "rk3r2/8/P1RPBp2/KN2pPp1/1P2P3/6p1/7P/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+63.Mate en 1 con Torre } { [%csl Gc6] }
+1. Rb6# { 1-0 White wins by checkmate. } { [%csl Ra7,Rc7,Rc8][%cal Gb6b8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "64.Mate en 1 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5rr1/ppn4k/2p2Pp1/3p4/3P4/2P2R2/P5PP/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "64.Mate en 1 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/XO0boXc5"]
+[FEN "5rr1/ppn4k/2p2Pp1/3p4/3P4/2P2R2/P5PP/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+64.Mate en 1 con Torre } { [%csl Gf3] }
+1. Rh3# { 1-0 White wins by checkmate. } { [%csl Rg7][%cal Gh3h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "65.Mate en 1 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/6p1/2p1R2p/pp1p1Pk1/3Pn1P1/3K2P1/PPP5/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "65.Mate en 1 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/DlOvkw4k"]
+[FEN "8/6p1/2p1R2p/pp1p1Pk1/3Pn1P1/3K2P1/PPP5/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+65.Mate en 1 con Torre } { [%csl Ge6] }
+1. Rg6# { 1-0 White wins by checkmate. } { [%csl Rf6,Rf4,Rh4,Rh5][%cal Gg6g4] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "66.Mate en 1 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3r1q2/4Nppk/1p1P4/nPn5/R7/7P/5PP1/4R1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "66.Mate en 1 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/QYwLmKr5"]
+[FEN "3r1q2/4Nppk/1p1P4/nPn5/R7/7P/5PP1/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+66.Mate en 1 con Torre } { [%csl Ga4] }
+1. Rh4# { 1-0 White wins by checkmate. } { [%csl Rg8,Rg6][%cal Gh4h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "67.Mate en 1 con Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5r1k/p5p1/7p/1p2n2K/1Q1p3P/6P1/PP1RN3/7q b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "67.Mate en 1 con Torre - Negras"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/wrq8kHzh"]
+[FEN "5r1k/p5p1/7p/1p2n2K/1Q1p3P/6P1/PP1RN3/7q b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+67.Mate en 1 con Torre } { [%csl Gf8] }
+1... Rf5# { 0-1 Black wins by checkmate. } { [%csl Rg4,Rg6][%cal Gf5h5] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "68.Mate en 1 con Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "7r/ppp5/5k2/2Pp4/4p3/2P2nP1/PPN3K1/R4R2 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "68.Mate en 1 con Torre - Negras"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/nRANKkCY"]
+[FEN "7r/ppp5/5k2/2Pp4/4p3/2P2nP1/PPN3K1/R4R2 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+68.Mate en 1 con Torre } { [%csl Gh8] }
+1... Rh2# { 0-1 Black wins by checkmate. } { [%csl Rh1,Rg1,Rh3][%cal Gh2f2] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "69.Mate en 1 con Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "7k/p4p1p/4bpr1/3pb3/6PK/7P/P4QB1/6NR b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "69.Mate en 1 con Torre - Negras"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/5RHVBR5H"]
+[FEN "7k/p4p1p/4bpr1/3pb3/6PK/7P/P4QB1/6NR b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+69.Mate en 1 con Torre } { [%csl Gg6] }
+1... Rh6# { 0-1 Black wins by checkmate. } { [%csl Rg3,Rg5][%cal Gh6h4] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "70.Mate en 1 con Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6k1/p1p5/2p2r2/2Pp2p1/3P2r1/4Qb1K/PP3P2/6R1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "70.Mate en 1 con Torre - Negras"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/rfOHUzZ4"]
+[FEN "6k1/p1p5/2p2r2/2Pp2p1/3P2r1/4Qb1K/PP3P2/6R1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+70.Mate en 1 con Torre } { [%csl Gf6] }
+1... Rh6# { 0-1 Black wins by checkmate. } { [%csl Rg2,Rg3][%cal Gh6h2] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "71.Mate en 1 con Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6k1/1p5p/4pr2/QpPp2p1/3P2P1/4P3/5qPK/2B5 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "71.Mate en 1 con Torre - Negras"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/SrYKVnfz"]
+[FEN "6k1/1p5p/4pr2/QpPp2p1/3P2P1/4P3/5qPK/2B5 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+71.Mate en 1 con Torre } { [%csl Gf6] }
+1... Rh6# { 0-1 Black wins by checkmate. } { [%csl Rg1,Rg3][%cal Gh6h1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "72.Mate en 1 con Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4r1k1/p4ppp/8/8/3n4/2PP2R1/P4P1P/RKQ1q3 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "72.Mate en 1 con Torre - Negras"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/8a8WWj2I"]
+[FEN "4r1k1/p4ppp/8/8/3n4/2PP2R1/P4P1P/RKQ1q3 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+72.Mate en 1 con Torre } { [%csl Ge8] }
+1... Rb8# { 0-1 Black wins by checkmate. } { [%csl Rc2][%cal Gb8b1,Ge1b1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "73.Mate en 1 con Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1bk2Br/1ppp1Qpp/8/p3P3/4P3/8/P5PP/qN5K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "73.Mate en 1 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/CwcAQeFh"]
+[FEN "r1bk2Br/1ppp1Qpp/8/p3P3/4P3/8/P5PP/qN5K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+73.Mate en 1 con Dama } { [%csl Gf7] }
+1. Qf8# { 1-0 White wins by checkmate. } { [%csl Re7][%cal Gf8d8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "74.Mate en 1 con Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1b1R3/2q3pp/1QpkBp2/5n2/3P4/2P2N2/P4PPP/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "74.Mate en 1 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/GvteRIg4"]
+[FEN "r1b1R3/2q3pp/1QpkBp2/5n2/3P4/2P2N2/P4PPP/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+74.Mate en 1 con Dama } { [%csl Gb6] }
+1. Qc5# { 1-0 White wins by checkmate. } { [%csl Rd7,Re5,Rd5][%cal Gc5e7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "75.Mate en 1 con Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2r3q1/p2k2Pp/1ppB4/3pQ3/3P4/2P4P/P1P3P1/5NK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "75.Mate en 1 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/WJ1S9sz6"]
+[FEN "2r3q1/p2k2Pp/1ppB4/3pQ3/3P4/2P4P/P1P3P1/5NK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+75.Mate en 1 con Dama } { [%csl Ge5] }
+1. Qe7# { 1-0 White wins by checkmate. } { [%csl Rd8,Re8,Re6][%cal Ge7c7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "76.Mate en 1 con Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1b1r1k1/ppp2q2/3p1BpQ/5P2/4P3/8/PPP1B1P1/3K4 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "76.Mate en 1 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/UvzCEyDp"]
+[FEN "r1b1r1k1/ppp2q2/3p1BpQ/5P2/4P3/8/PPP1B1P1/3K4 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+76.Mate en 1 con Dama } { [%csl Gh6] }
+1. Qh8# { 1-0 White wins by checkmate. } { [%csl Rh7][%cal Gf6h8,Gh8f8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "77.Mate en 1 con Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4rrk1/1pp2p2/1p2bBqQ/8/1PP5/P1P5/6PP/4RRK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "77.Mate en 1 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/kCUPH8v2"]
+[FEN "4rrk1/1pp2p2/1p2bBqQ/8/1PP5/P1P5/6PP/4RRK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+77.Mate en 1 con Dama } { [%csl Gh6] }
+1. Qh8# { 1-0 White wins by checkmate. } { [%csl Rh7][%cal Gf6h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "78.Mate en 1 con Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r2qn2k/5Qpp/2p5/4Np2/1p2bP2/1P4R1/1P4PP/R6K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "78.Mate en 1 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/cvnBuoPb"]
+[FEN "r2qn2k/5Qpp/2p5/4Np2/1p2bP2/1P4R1/1P4PP/R6K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+78.Mate en 1 con Dama } { [%csl Gf7] }
+1. Qf8# { 1-0 White wins by checkmate. } { [%cal Gf8h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "79.Mate en 1 con Dama"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2k2r2/1pp5/p2p1B2/4P3/2N3p1/2PP3q/PP1QK1R1/4R2r b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "79.Mate en 1 con Dama - Negras"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/VSt7wIwZ"]
+[FEN "2k2r2/1pp5/p2p1B2/4P3/2N3p1/2PP3q/PP1QK1R1/4R2r b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+79.Mate en 1 con Dama } { [%csl Gh3] }
+1... Qf3# { 0-1 Black wins by checkmate. } { [%csl Rf1,Rf2,Re3][%cal Gf3d1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "80.Mate en 1 con Dama"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "7k/1p4pp/p1bR1p2/5P2/8/P4nP1/1P3KNq/1BQNr3 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "80.Mate en 1 con Dama - Negras"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/p6rEZLht"]
+[FEN "7k/1p4pp/p1bR1p2/5P2/8/P4nP1/1P3KNq/1BQNr3 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+80.Mate en 1 con Dama } { [%csl Gh2] }
+1... Qg1# { 0-1 Black wins by checkmate. } { [%csl Re2][%cal Ge1g1,Gg1e3] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "81.Mate en 1 con Dama"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2k4r/ppp2p2/2b2B2/7p/6pP/2P3qP/PP3NQ1/R5K1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "81.Mate en 1 con Dama - Negras"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/o5bYOVe8"]
+[FEN "2k4r/ppp2p2/2b2B2/7p/6pP/2P3qP/PP3NQ1/R5K1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+81.Mate en 1 con Dama } { [%csl Gg3] }
+1... Qxg2# { 0-1 Black wins by checkmate. } { [%csl Rh1,Rh2,Rf1][%cal Gc6g2] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "82.Mate en 1 con Dama"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3b2k1/p4p1p/5p2/5q2/3Pbp2/2P1p2P/PP2Q1P1/4N1RK b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "82.Mate en 1 con Dama - Negras"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/djBBmh9s"]
+[FEN "3b2k1/p4p1p/5p2/5q2/3Pbp2/2P1p2P/PP2Q1P1/4N1RK b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+82.Mate en 1 con Dama } { [%csl Gf5] }
+1... Qxh3# { 0-1 Black wins by checkmate. } { [%cal Gh3h1,Ge4h1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "83.Mate en 1 con Dama"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6k1/p1p3p1/1bp4p/4p2K/4bqP1/2P4P/PP2Qn2/R4RB1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "83.Mate en 1 con Dama - Negras"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/Nwxm8OZY"]
+[FEN "6k1/p1p3p1/1bp4p/4p2K/4bqP1/2P4P/PP2Qn2/R4RB1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+83.Mate en 1 con Dama } { [%csl Gf4] }
+1... Qg5# { 0-1 Black wins by checkmate. } { [%csl Rh4,Rg6] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "84.Mate en 1 con Dama"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5rk1/p1pb1rp1/2p5/3p4/4QqP1/2P5/PP2RP1R/4KB2 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "84.Mate en 1 con Dama - Negras"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/gYvW2Zu9"]
+[FEN "5rk1/p1pb1rp1/2p5/3p4/4QqP1/2P5/PP2RP1R/4KB2 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+84.Mate en 1 con Dama } { [%csl Gf4] }
+1... Qc1# { 0-1 Black wins by checkmate. } { [%csl Rd2][%cal Gc1e1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "85.Mate en 1 con Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1b3R1/pp1k4/3p4/3NbP1p/2B5/5p2/PP5P/2K5 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "85.Mate en 1 con Alfil - Blancas"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/wnQ26Tzc"]
+[FEN "r1b3R1/pp1k4/3p4/3NbP1p/2B5/5p2/PP5P/2K5 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+85.Mate en 1 con Alfil } { [%csl Gc4] }
+1. Bb5# { 1-0 White wins by checkmate. } { [%csl Rc7,Rd8,Re7,Re6][%cal Gb5e8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "86.Mate en 1 con Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4R3/r2n1B1k/3p1b1P/2pP1P2/1p2p3/1P2B3/P7/1K6 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "86.Mate en 1 con Alfil - Blancas"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/V0nRPst2"]
+[FEN "4R3/r2n1B1k/3p1b1P/2pP1P2/1p2p3/1P2B3/P7/1K6 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+86.Mate en 1 con Alfil } { [%csl Gf7] }
+1. Bg6# { 1-0 White wins by checkmate. } { [%csl Rg7,Rg8,Rh8][%cal Gg6h7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "87.Mate en 1 con Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2r2rkn/ppN1q1p1/8/7Q/5P2/3BP3/P1P4P/7K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "87.Mate en 1 con Alfil - Blancas"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/O75ojZW8"]
+[FEN "2r2rkn/ppN1q1p1/8/7Q/5P2/3BP3/P1P4P/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+87.Mate en 1 con Alfil } { [%csl Gd3] }
+1. Bh7# { 1-0 White wins by checkmate. } { [%csl Rf7][%cal Gh5h7,Gh7g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "88.Mate en 1 con Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3k4/1p2Rp2/pN3Pr1/2p4p/2P5/1P6/P3B1pB/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "88.Mate en 1 con Alfil - Blancas"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/BEuNGpma"]
+[FEN "3k4/1p2Rp2/pN3Pr1/2p4p/2P5/1P6/P3B1pB/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+88.Mate en 1 con Alfil } { [%csl Gh2] }
+1. Bc7# { 1-0 White wins by checkmate. } { [%csl Rc8,Rd7,Re8][%cal Gc7d8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "89.Mate en 1 con Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/pp2n1r1/kn2RN1p/2p5/P7/1B6/1PPB3P/7K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "89.Mate en 1 con Alfil - Blancas"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/75UKZiDi"]
+[FEN "8/pp2n1r1/kn2RN1p/2p5/P7/1B6/1PPB3P/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+89.Mate en 1 con Alfil } { [%csl Gb3] }
+1. Bc4# { 1-0 White wins by checkmate. } { [%csl Ra5][%cal Gc4a6,Ge6a6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "90.Mate en 1 con Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2k1r2r/7p/2pQp3/3n1p2/P7/B2B4/5PPP/4b1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "90.Mate en 1 con Alfil - Blancas"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/g43ShP1D"]
+[FEN "2k1r2r/7p/2pQp3/3n1p2/P7/B2B4/5PPP/4b1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+90.Mate en 1 con Alfil } { [%csl Gd3] }
+1. Ba6# { 1-0 White wins by checkmate. } { [%csl Rb8,Rc7,Rd7,Rd8][%cal Ga6c8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "91.Mate en 1 con Alfil"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "7k/p4p1p/1p2pb1Q/6r1/1P6/2P1Nq1P/P6K/3R4 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "91.Mate en 1 con Alfil - Negras"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/h7wkE8CK"]
+[FEN "7k/p4p1p/1p2pb1Q/6r1/1P6/2P1Nq1P/P6K/3R4 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+91.Mate en 1 con Alfil } { [%csl Gf6] }
+1... Be5# { 0-1 Black wins by checkmate. } { [%csl Rh1,Rg1,Rg2][%cal Ge5h2] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "92.Mate en 1 con Alfil"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6k1/5ppp/p7/1pb1P3/7R/7P/PP2b2P/R1B4K b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "92.Mate en 1 con Alfil - Negras"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/ju1Hlrgv"]
+[FEN "6k1/5ppp/p7/1pb1P3/7R/7P/PP2b2P/R1B4K b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+92.Mate en 1 con Alfil } { [%csl Ge2] }
+1... Bf3# { 0-1 Black wins by checkmate. } { [%csl Rg1][%cal Gf3h1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "93.Mate en 1 con Alfil"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6k1/2p2bp1/7p/2b5/p3PrPK/2P4P/P2N4/R1B5 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "93.Mate en 1 con Alfil - Negras"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/gcPfHoTY"]
+[FEN "6k1/2p2bp1/7p/2b5/p3PrPK/2P4P/P2N4/R1B5 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+93.Mate en 1 con Alfil } { [%csl Gc5] }
+1... Bf2# { 0-1 Black wins by checkmate. } { [%csl Rh5,Rg5][%cal Gf2h4] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "94.Mate en 1 con Alfil"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "7k/1p2b2p/1p5K/4Pr2/6p1/1P2n1P1/PB5P/1R5R b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "94.Mate en 1 con Alfil - Negras"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/lvlTIN1E"]
+[FEN "7k/1p2b2p/1p5K/4Pr2/6p1/1P2n1P1/PB5P/1R5R b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+94.Mate en 1 con Alfil } { [%csl Ge7] }
+1... Bf8# { 0-1 Black wins by checkmate. } { [%csl Rh5,Rg5,Rg6][%cal Gf8h6] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "95.Mate en 1 con Alfil"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6r1/pp3k2/5P2/3bpKB1/P2p2PP/4r3/2P5/RR6 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "95.Mate en 1 con Alfil - Negras"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/h96MgL8N"]
+[FEN "6r1/pp3k2/5P2/3bpKB1/P2p2PP/4r3/2P5/RR6 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+95.Mate en 1 con Alfil } { [%csl Gd5] }
+1... Be6# { 0-1 Black wins by checkmate. } { [%csl Rf4,Re4,Rg6][%cal Ge6f5] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "96.Mate en 1 con Alfil"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6k1/pp5p/8/2p3P1/3b2P1/P1npN1BP/5r2/2K4R b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "96.Mate en 1 con Alfil - Negras"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/0xBydzFL"]
+[FEN "6k1/pp5p/8/2p3P1/3b2P1/P1npN1BP/5r2/2K4R b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+96.Mate en 1 con Alfil } { [%csl Gd4] }
+1... Bxe3# { 0-1 Black wins by checkmate. } { [%csl Rd1,Rc2,Rb2,Rb1][%cal Ge3c1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "97.Mate en 1 con Caballo"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2qrk3/p5QN/1p1n4/2pP4/2P1P3/1P1BB3/P4K2/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "97.Mate en 1 con Caballo - Blancas"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/hAJ9Zq1H"]
+[FEN "2qrk3/p5QN/1p1n4/2pP4/2P1P3/1P1BB3/P4K2/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+97.Mate en 1 con Caballo } { [%csl Gh7] }
+1. Nf6# { 1-0 White wins by checkmate. } { [%csl Rd7,Re7,Rf7,Rf8][%cal Gf6e8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "98.Mate en 1 con Caballo"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1rk2r2/p2R4/1pBp4/nPpN4/Q1PbPp2/P2P4/3KNq2/7R w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "98.Mate en 1 con Caballo - Blancas"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/Gf2XtBdV"]
+[FEN "1rk2r2/p2R4/1pBp4/nPpN4/Q1PbPp2/P2P4/3KNq2/7R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+98.Mate en 1 con Caballo } { [%csl Gd5] }
+1. Ne7# { 1-0 White wins by checkmate. } { [%csl Rb7,Rc7,Rd8][%cal Ge7c8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "99.Mate en 1 con Caballo"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1r3r2/p1p5/3p1b1p/3P1N2/1PP1kPR1/8/5K1P/3R4 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "99.Mate en 1 con Caballo - Blancas"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/DlGt2Z8I"]
+[FEN "1r3r2/p1p5/3p1b1p/3P1N2/1PP1kPR1/8/5K1P/3R4 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+99.Mate en 1 con Caballo } { [%csl Gf5] }
+1. Ng3# { 1-0 White wins by checkmate. } { [%csl Rd4,Rd3,Re3,Rf3,Rf5,Re5][%cal Gg3e4] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "100.Mate en 1 con Caballo"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2nkr2b/1R6/2p2p2/2P3p1/3NPp2/q1BK4/P5P1/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.1.Táctica 51 - 100"]
+[ChapterName "100.Mate en 1 con Caballo - Blancas"]
+[ChapterURL "https://lichess.org/study/zu1MiWx1/ApwXvf1W"]
+[FEN "2nkr2b/1R6/2p2p2/2P3p1/3NPp2/q1BK4/P5P1/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+100.Mate en 1 con Caballo } { [%csl Gd4] }
+1. Nxc6# { 1-0 White wins by checkmate. } { [%csl Rc7,Rd7,Re7][%cal Gc6d8] } 1-0
+
+

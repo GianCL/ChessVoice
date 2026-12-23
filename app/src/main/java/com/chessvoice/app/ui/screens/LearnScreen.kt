@@ -92,7 +92,8 @@ fun LearnScreen(
     onSpeakCoachSummary: () -> Unit = {},
     academyProgress: AcademyProgressState = AcademyProgressState(),
     recommendedAcademyModuleId: String? = null,
-    onOpenAcademyModule: (String) -> Unit = {}
+    onOpenAcademyModule: (String) -> Unit = {},
+    onOpenDinoTactics: () -> Unit = {}
 ) {
     val operational = remember { LearningModuleRegistry.operationalModules() }
     var showOpeningsBrowser by remember { mutableStateOf(true) }
@@ -145,6 +146,31 @@ fun LearnScreen(
                 .padding(horizontal = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            // Acceso destacado a Dino Tácticas (167 tareas PGN reales · 8,434 ejercicios)
+            Card(
+                colors = CardDefaults.cardColors(containerColor = ChessVoiceColors.Surface),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, ChessVoiceColors.AccentGold.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
+                    .clickable(onClick = onOpenDinoTactics)
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(Icons.Default.Analytics, contentDescription = null, tint = ChessVoiceColors.AccentGold, modifier = Modifier.size(22.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Dino Tácticas · Competitivo y Ranking", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ChessVoiceColors.TextPrimary)
+                        Text("167 tareas reales (8,434 ejercicios) · 3 vidas · Entrenamiento libre", style = MaterialTheme.typography.bodySmall, color = ChessVoiceColors.TextSecondary)
+                    }
+                    OutlinedButton(onClick = onOpenDinoTactics, shape = RoundedCornerShape(8.dp)) {
+                        Text("Abrir", fontSize = 11.sp)
+                    }
+                }
+            }
+
             // Tarjeta destacada «Profesor de ajedrez» (100 % offline, AUT-CHESSVOICE-18)
             if (coachRecommendation != null) {
                 val recDino = DifficultyLevels30.byLevel(coachRecommendation.recommendedDinoLevel)

@@ -1,0 +1,1100 @@
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "2251.Ventaja"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5rk1/pp4bp/2pR1r2/4n1pq/2P1Ppn1/1P3NPb/P3NP1P/2BQR1KB b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2251.Ventaja, Negras"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/jC7gzEIv"]
+[FEN "5rk1/pp4bp/2pR1r2/4n1pq/2P1Ppn1/1P3NPb/P3NP1P/2BQR1KB b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+2251.Ventaja }
+1... Bg2 2. Bxg2 Nxf3+ 3. Bxf3 Qxh2+ 4. Kf1 Qxf2# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "2252.Ventaja"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5r1k/1b4pp/6r1/p1R5/Pp2p2q/1Q2B2P/1P3PPK/4R3 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2252.Ventaja, Negras"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/6rDELgeO"]
+[FEN "5r1k/1b4pp/6r1/p1R5/Pp2p2q/1Q2B2P/1P3PPK/4R3 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+2252.Ventaja }
+1... Rxg2+ 2. Kxg2 Rxf2+ 3. Bxf2 e3+ 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "2253.Ventaja"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r4rk1/pb3ppp/1p3q2/1Nb5/2p1BP2/P5P1/1PQ4P/R1B2R1K b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2253.Ventaja, Negras"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/kzSz97NA"]
+[FEN "r4rk1/pb3ppp/1p3q2/1Nb5/2p1BP2/P5P1/1PQ4P/R1B2R1K b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+2253.Ventaja }
+1... Qf5 2. Re1 Rae8 3. Nc3 Rxe4 4. Nxe4 Re8 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "2254.Ventaja"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/5pkp/5bp1/r2B4/4P3/p5P1/Rr2RPP1/6K1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2254.Ventaja, Negras"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/7J3ryymJ"]
+[FEN "8/5pkp/5bp1/r2B4/4P3/p5P1/Rr2RPP1/6K1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+2254.Ventaja }
+1... Rxe2 2. Rxe2 Rxd5 3. exd5 Bb2 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "2255.Ventaja"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/5p1k/4p1p1/3p2K1/3P1Q1P/P4P2/7q/8 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2255.Ventaja, Negras"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/BuXjWr8J"]
+[FEN "8/5p1k/4p1p1/3p2K1/3P1Q1P/P4P2/7q/8 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+2255.Ventaja }
+1... f6+ 2. Kg4 Qg2+ 3. Qg3 f5+ 4. Kf4 e5+ 5. dxe5 Qd2# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "2256.Ventaja"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5q1k/6p1/p1b4p/8/4N3/3Q2PP/5R1K/2r5 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2256.Ventaja, Negras"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/mS5YCpkN"]
+[FEN "5q1k/6p1/p1b4p/8/4N3/3Q2PP/5R1K/2r5 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+2256.Ventaja }
+1... Rh1+ 2. Kg2 Qb4 3. Re2 Re1 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "2257.Ventaja"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5rk1/p1p3p1/1p2pr2/8/3Pb1q1/2PB2P1/PP5R/1K1Q2R1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2257.Ventaja, Negras"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/WjocrSPf"]
+[FEN "5rk1/p1p3p1/1p2pr2/8/3Pb1q1/2PB2P1/PP5R/1K1Q2R1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+2257.Ventaja }
+1... Qxd1+ 2. Rxd1 Rf1 3. Rd2 Rxd1+ 4. Rxd1 Rf1 5. Rxf1 Bxd3+ 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "2258.Ventaja"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5rk1/6pp/8/2Q4q/N2pP3/4b1Pb/4PP1K/1R3R2 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2258.Ventaja, Negras"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/LNvKnNSa"]
+[FEN "5rk1/6pp/8/2Q4q/N2pP3/4b1Pb/4PP1K/1R3R2 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+2258.Ventaja }
+1... Bxf1+ 2. Qxh5 Rxf2+ 3. Kh1 Bg2+ 4. Kg1 Rxe2+ 5. Kh2 Bf3+ 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "2259.Ventaja"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r5k1/5pbp/2rp2p1/8/3N1PP1/Pp6/1P1Q2qP/K2R3R b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2259.Ventaja, Negras"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/gyGE2KU1"]
+[FEN "r5k1/5pbp/2rp2p1/8/3N1PP1/Pp6/1P1Q2qP/K2R3R b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+2259.Ventaja }
+1... Rc1+ 2. Qxc1 Rxa3+ 3. Kb1 Ra1+ 4. Kxa1 Qa8+ 5. Kb1 Qa2# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "2260.Ventaja"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3r2k1/5pp1/1q2pn1p/8/1RRr1Q2/1B3P2/1P4PP/5K2 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2260.Ventaja, Negras"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/I8iaGXtT"]
+[FEN "3r2k1/5pp1/1q2pn1p/8/1RRr1Q2/1B3P2/1P4PP/5K2 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+2260.Ventaja }
+1... Rd1+ 2. Bxd1 Rxd1+ 3. Ke2 Qg1 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "2261.Ventaja"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r3r1k1/p1q2pp1/2p4p/7n/1PPP2N1/3Q1N2/P3n1P1/R1B4K b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2261.Ventaja, Negras"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/5lc8YOlv"]
+[FEN "r3r1k1/p1q2pp1/2p4p/7n/1PPP2N1/3Q1N2/P3n1P1/R1B4K b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+2261.Ventaja }
+1... Nhg3+ 2. Kh2 Nf1+ 3. Kh1 Re3 4. Bxe3 Qh2+ 5. Nfxh2 Nfg3# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "2262.Ventaja"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2k4r/pp3pp1/1b1p3r/1Np5/2P3b1/1P1QP1Pq/PB4RP/5R1K b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2262.Ventaja, Negras"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/pQ4wgVWC"]
+[FEN "2k4r/pp3pp1/1b1p3r/1Np5/2P3b1/1P1QP1Pq/PB4RP/5R1K b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+2262.Ventaja }
+1... Bf3 2. Rxf3 Qxh2+ 3. Rxh2 Rxh2+ 4. Kg1 Rh1+ 5. Kf2 R8h2# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "2263.Ventaja"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/1pN1ppkp/r3qnp1/3r4/3p4/3P2P1/PP1QPP1P/R4RK1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2263.Ventaja, Negras"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/FGFedyUr"]
+[FEN "8/1pN1ppkp/r3qnp1/3r4/3p4/3P2P1/PP1QPP1P/R4RK1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+2263.Ventaja }
+1... Qh3 2. f3 Rh5 3. Rf2 Rc6 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "2264.Ventaja"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "k4r2/bp4p1/3p4/Pq1B4/3rP3/6P1/1QP2PP1/1R3RK1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2264.Ventaja, Negras"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/qQ51UDuW"]
+[FEN "k4r2/bp4p1/3p4/Pq1B4/3rP3/6P1/1QP2PP1/1R3RK1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+2264.Ventaja }
+1... Rd1 2. Bxb7+ (2. Qxb5 Bxf2+ 3. Kh2 Rh8#) (2. Rfxd1 Bxf2+ 3. Kh2 Rh8#) 2... Kb8 3. c4 Rxf2 4. Qxb5 Rfxf1+ 5. Kh2 Rh1# { 0-1 Black wins by checkmate. } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "2265.Ventaja"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4r1k1/pp3p2/2b2pp1/q7/3P2PN/bBr4P/P1PQ4/1K1R4 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2265.Ventaja, Negras"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/ezSvu8y5"]
+[FEN "4r1k1/pp3p2/2b2pp1/q7/3P2PN/bBr4P/P1PQ4/1K1R4 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+2265.Ventaja }
+1... Rxb3+ 2. cxb3 (2. axb3 Bb4 3. c3 Be4+) 2... Be4+ 3. Ka1 Bb4 4. Qc1 Bc3+ 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "2266.Ventaja"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2r4k/pp1P4/7b/4p2B/8/2Q1p1P1/PP3q2/3K3R b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2266.Ventaja, Negras"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/Nr9nq59H"]
+[FEN "2r4k/pp1P4/7b/4p2B/8/2Q1p1P1/PP3q2/3K3R b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+2266.Ventaja }
+1... e2+ 2. Bxe2 Qd4+ 3. Ke1 Rxc3 4. Rxh6+ Kg7 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "2267.Ventaja"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "7r/1pR5/6k1/3p4/p3n1np/4P3/PPP3PP/5R1K b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2267.Ventaja, Negras"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/Hl76kFoh"]
+[FEN "7r/1pR5/6k1/3p4/p3n1np/4P3/PPP3PP/5R1K b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+2267.Ventaja }
+1... Ng3+ 2. hxg3 hxg3+ 3. Kg1 Nf2 4. Rxf2 Rh1+ 5. Kxh1 gxf2 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "2268.Ventaja"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5bk1/3q1ppp/Q4n2/8/1P1Pp3/P3PbPP/1B3P1K/5R2 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2268.Ventaja, Negras"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/FzykeWzk"]
+[FEN "5bk1/3q1ppp/Q4n2/8/1P1Pp3/P3PbPP/1B3P1K/5R2 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+2268.Ventaja }
+1... Ng4+ 2. Kg1 (2. hxg4 Qxg4 3. Qb5 g5) 2... Nxe3 3. Kh2 Bg2 4. g4 Nxf1+ 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "2269.Ventaja"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5rk1/ppp3pp/3p4/Q2P3n/3P4/2P1pP2/PP3qPP/R4R1K b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2269.Ventaja, Negras"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/axP8hHD0"]
+[FEN "5rk1/ppp3pp/3p4/Q2P3n/3P4/2P1pP2/PP3qPP/R4R1K b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+2269.Ventaja }
+1... Ng3+ 2. hxg3 Rf6 3. Rxf2 exf2 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "2270.Ventaja"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2r4k/p5bp/5qp1/8/2B1p3/1PN1Q2P/PKP2rP1/7R b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2270.Ventaja, Negras"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/lKo6nHS1"]
+[FEN "2r4k/p5bp/5qp1/8/2B1p3/1PN1Q2P/PKP2rP1/7R b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+2270.Ventaja }
+1... Re2 2. Qg3 (2. Bxe2 Rxc3 3. Qg1 Rc5+ 4. Kc1 Qa1+) 2... e3 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2271.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6r1/p1prPppk/1bp4p/3p3q/3PP3/3Q1P2/PB5P/R5RK w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2271.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/CHxwVzQo"]
+[FEN "6r1/p1prPppk/1bp4p/3p3q/3PP3/3Q1P2/PB5P/R5RK w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2271.Ventaja }
+1. Rxg7+ Kxg7 2. Rg1+ Qg5 3. Qe3 Rxe7 (3... Kf6 4. Rxg5 hxg5 5. Ba3) 4. Rxg5+ hxg5 5. Qxg5+ 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2272.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/3P1pk1/6p1/p7/P7/Q4pP1/2rp1P1P/5K2 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2272.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/BkWT12Mu"]
+[FEN "8/3P1pk1/6p1/p7/P7/Q4pP1/2rp1P1P/5K2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2272.Ventaja }
+1. Qxf3 Rc1+ 2. Qd1 Rxd1+ 3. Ke2 Rb1 4. d8=Q d1=Q+ 5. Qxd1 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2273.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5k2/p4r1p/3q4/2p1p1N1/P1P5/8/6QB/7K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2273.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/0Pt6gkTU"]
+[FEN "5k2/p4r1p/3q4/2p1p1N1/P1P5/8/6QB/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2273.Ventaja }
+1. Qa8+ Kg7 2. Bxe5+ Qxe5 3. Qh8+ Kxh8 4. Nxf7+ Kg7 5. Nxe5 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2274.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3rrbk1/ppqb1p1p/n2Rp1p1/2p1P3/4B2Q/P3BN2/1PP2PPP/3R2K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2274.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/6kiydlxs"]
+[FEN "3rrbk1/ppqb1p1p/n2Rp1p1/2p1P3/4B2Q/P3BN2/1PP2PPP/3R2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2274.Ventaja }
+1. Ng5 h6 2. Nxf7 Kxf7 3. Qf6+ Kg8 4. Qxg6+ Bg7 5. Rxd7 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2275.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1b1qrk1/1p3ppp/p1p5/3Nb3/5N2/P7/1P4PQ/K1R1R3 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2275.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/yq4KoDAB"]
+[FEN "r1b1qrk1/1p3ppp/p1p5/3Nb3/5N2/P7/1P4PQ/K1R1R3 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2275.Ventaja }
+1. Rxe5 Qxe5 2. Ng6 Qxh2 (2... Qxd5 3. Ne7+ Kh8 4. Qxh7+ Kxh7 5. Rh1+ Qh5 6. Rxh5#) 3. Nde7# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2276.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5r1r/1p2qnk1/5Rp1/p1p1p1P1/P2pP3/3P1QPB/1PP5/5RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2276.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/QgsD4FgX"]
+[FEN "5r1r/1p2qnk1/5Rp1/p1p1p1P1/P2pP3/3P1QPB/1PP5/5RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2276.Ventaja }
+1. Bf5 gxf5 2. Qxf5 Rh7 3. Rg6+ Kh8 4. Re6 Qd8 5. g6 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2277.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4b1k1/q7/p5pR/1p2RpB1/4rP2/P1P3Q1/1P4PK/3r4 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2277.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/aJu3M63d"]
+[FEN "4b1k1/q7/p5pR/1p2RpB1/4rP2/P1P3Q1/1P4PK/3r4 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2277.Ventaja }
+1. Rxe8+ Rxe8 2. Rxg6+ Kf7 (2... Kh7 3. Rh6+ Kg7 4. Bf6+ Kxh6 5. Qg5+ Kh7 6. Qh5+ Kg8 7. Qxe8+ Kh7 8. Qh5+ Kg8 9. Qxd1) 3. Rf6+ Ke7 (3... Kg7 4. Bh4+ Kh7 5. Qg6+) 4. Rxa6+ 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2278.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "rn1qkbnr/3ppppp/p1b5/2N5/1p1N4/1B6/PPP2P1P/R1BQK1R1 w Qkq - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2278.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/yCjjAZLu"]
+[FEN "rn1qkbnr/3ppppp/p1b5/2N5/1p1N4/1B6/PPP2P1P/R1BQK1R1 w Qkq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2278.Ventaja }
+1. Bxf7+ Kxf7 2. Rxg7+ Kxg7 3. Qg4+ Kf7 4. Qh5+ Kg7 5. Nf5+ 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2279.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1q2rrk1/pp5p/b2bpp2/8/4B3/2R2N2/PP3PP1/3QR1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2279.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/kgSk9Nzk"]
+[FEN "1q2rrk1/pp5p/b2bpp2/8/4B3/2R2N2/PP3PP1/3QR1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2279.Ventaja }
+1. Bxh7+ Kxh7 2. Ne5 Bxe5 3. Rh3+ Kg7 4. Qg4+ Kf7 5. Rh7# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2280.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5rk1/r2nqpp1/p3p3/1p2P3/4N1pP/8/PPP3Q1/1K1R3R w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2280.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/BbKJXsQ3"]
+[FEN "5rk1/r2nqpp1/p3p3/1p2P3/4N1pP/8/PPP3Q1/1K1R3R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2280.Ventaja }
+1. Rxd7 Rxd7 2. Nf6+ Kh8 (2... gxf6 3. Qxg4+ Kh7 4. Qh5+) 3. Qxg4 g6 4. h5 Kg7 5. hxg6 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2281.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4q1k1/4r2p/r1p3p1/2Pp1p2/1P6/P1Q4P/5PP1/B4RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2281.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/YaUopQsD"]
+[FEN "4q1k1/4r2p/r1p3p1/2Pp1p2/1P6/P1Q4P/5PP1/B4RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2281.Ventaja }
+1. b5 cxb5 (1... Ra8 2. Qh8+ Kf7 3. Qg7+ Ke6 4. Qf6+ Kd7 5. Qxc6+) 2. Qh8+ Kf7 3. Qg7+ Ke6 4. Qf6+ Kd7 5. Qxa6 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2282.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r2q1rk1/1p1bbppp/p1n1p3/2p1P2Q/4N3/6P1/PPPB1PBP/3RR1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2282.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/MZoKaINh"]
+[FEN "r2q1rk1/1p1bbppp/p1n1p3/2p1P2Q/4N3/6P1/PPPB1PBP/3RR1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2282.Ventaja }
+1. Nf6+ gxf6 (1... Bxf6 2. exf6 Qxf6 3. Bg5) 2. exf6 Bxf6 3. Be4 Re8 4. Qxh7+ Kf8 5. Bg6 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2283.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r2qkn1r/pb2bp2/1pp1p3/5p1p/2BPN3/5NQ1/PPP2PPP/1K1RR3 w kq - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2283.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/hBQJBOzw"]
+[FEN "r2qkn1r/pb2bp2/1pp1p3/5p1p/2BPN3/5NQ1/PPP2PPP/1K1RR3 w kq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2283.Ventaja }
+1. d5 cxd5 (1... fxe4 2. dxe6) 2. Bb5+ Nd7 3. Ne5 Qc7 (3... Bc8 4. Qg7 Rf8 5. Rxd5 exd5 6. Nf6+ Bxf6 7. Ng6+ Be7 8. Qxf8#) 4. Bxd7+ Kd8 5. Qg7 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2284.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r3kb1r/1pRb1pp1/pq2p3/3p3p/8/3B1Q2/P2B1PPP/4R1K1 w kq - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2284.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/W335arxM"]
+[FEN "r3kb1r/1pRb1pp1/pq2p3/3p3p/8/3B1Q2/P2B1PPP/4R1K1 w kq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2284.Ventaja }
+1. Rxd7 Kxd7 2. Qxf7+ Be7 3. Rxe6 Qc5 4. Rxe7+ Qxe7 5. Bf5+ 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2285.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1bn1rk1/5p1p/1qp2p1Q/ppb1pP2/3pP2N/P1NP2P1/BPP1K2P/R4R2 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2285.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/k6lq58Up"]
+[FEN "r1bn1rk1/5p1p/1qp2p1Q/ppb1pP2/3pP2N/P1NP2P1/BPP1K2P/R4R2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2285.Ventaja }
+1. Na4 (1. Rf4 exf4 2. Na4 f3+ 3. Nxf3 Qa7 4. Ng5 fxg5 5. f6 Ne6 6. Bxe6 fxe6) 1... bxa4 2. Rf4 exf4 3. gxf4 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2286.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1b2rk1/pppn2bp/3p1qp1/3p2N1/3P4/3BB3/PPP2PPP/R2QR1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2286.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/Be1KTs1R"]
+[FEN "r1b2rk1/pppn2bp/3p1qp1/3p2N1/3P4/3BB3/PPP2PPP/R2QR1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2286.Ventaja }
+1. Nxh7 Kxh7 2. Qh5+ Kg8 3. Bxg6 Rf7 4. Qh7+ Kf8 5. Bh6 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2287.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1bq2k1/1p3p1p/1n3b2/6p1/p2N1Q2/1P4PP/PB3PB1/4R1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2287.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/jIv29zQp"]
+[FEN "r1bq2k1/1p3p1p/1n3b2/6p1/p2N1Q2/1P4PP/PB3PB1/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2287.Ventaja }
+1. Re8+ Kg7 2. Ne6+ Kh6 (2... Bxe6 3. Qxg5#) 3. Nxd8 gxf4 4. Bxf6 Nd7 5. Rg8 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2288.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r4rk1/3bpp1p/pqp3p1/4P2n/2B5/1P6/PBPbQ1PP/4RR1K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2288.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/oZ3gq5Aj"]
+[FEN "r4rk1/3bpp1p/pqp3p1/4P2n/2B5/1P6/PBPbQ1PP/4RR1K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2288.Ventaja }
+1. e6 Bxe6 2. Qxe6 Ng7 3. Qe5 (3. Qxf7+ Rxf7 4. Rxf7 e6) 3... Bh6 4. Qxe7 Ra7 5. Rxf7 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2289.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5r1k/p2r3p/1p2q3/3bb3/3R1p2/P1BQpP2/1P2P1BP/6RK w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2289.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/h8dkTDwP"]
+[FEN "5r1k/p2r3p/1p2q3/3bb3/3R1p2/P1BQpP2/1P2P1BP/6RK w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2289.Ventaja }
+1. Bh3 Qxh3 2. Rxf4 Re8 3. Bxe5+ Rxe5 4. Rf8+ 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2290.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1bqr1k1/1pn1bpp1/p1p2n1p/2PpN3/1P1P4/3B1N1P/P2B1PP1/2QRR1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2290.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/06HvUl1n"]
+[FEN "r1bqr1k1/1pn1bpp1/p1p2n1p/2PpN3/1P1P4/3B1N1P/P2B1PP1/2QRR1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2290.Ventaja }
+1. Bxh6 gxh6 2. Nxf7 Kxf7 3. Qxh6 Kg8 4. Qg6+ Kh8 5. Re5 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2291.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "rn3rk1/pppq1ppp/3p4/4n3/2BQ4/8/PB3P1P/R5RK w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2291.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/5OhefKKP"]
+[FEN "rn3rk1/pppq1ppp/3p4/4n3/2BQ4/8/PB3P1P/R5RK w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2291.Ventaja }
+1. Rxg7+ Kxg7 2. Rg1+ Kh8 (2... Kf6 3. Qh4+ Kf5 4. Qg5+ Ke4 5. Re1+ Kf3 6. Qg3#) 3. Qxe5+ dxe5 4. Bxe5+ f6 5. Bxf6+ 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2292.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r2k3b/p2nn2r/1p1R1pp1/4pb2/2P5/1P2BNNP/P3PPB1/2KR4 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2292.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/h649fRUR"]
+[FEN "r2k3b/p2nn2r/1p1R1pp1/4pb2/2P5/1P2BNNP/P3PPB1/2KR4 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2292.Ventaja }
+1. Nh4 Rxh4 2. Nxf5 gxf5 3. Rxd7+ Ke8 4. Rc7 e4 5. Rdd7 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2293.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1rbqrnk1/1p1n1p1p/p2p2pQ/2pNbP2/2PNP3/1P4P1/PB4BP/4RRK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2293.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/CzHaqvt8"]
+[FEN "1rbqrnk1/1p1n1p1p/p2p2pQ/2pNbP2/2PNP3/1P4P1/PB4BP/4RRK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2293.Ventaja }
+1. f6 Nxf6 (1... Bxf6 2. Nxf6+ Nxf6 3. Nc6 bxc6 4. Bxf6) 2. Nxf6+ Bxf6 3. Nc6 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2294.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r2qr1kb/p3ppnp/1pp3p1/2pb2B1/4N3/2PP1N2/PP1Q1PPP/3RR1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2294.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/VsgrDYBX"]
+[FEN "r2qr1kb/p3ppnp/1pp3p1/2pb2B1/4N3/2PP1N2/PP1Q1PPP/3RR1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2294.Ventaja }
+1. Bxe7 Rxe7 2. Nf6+ Kf8 3. Nxh7+ Kg8 4. Nf6+ Kf8 5. Qh6 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2295.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6nk/p4rrp/1p1p1p2/1q1Pp2R/4B1P1/1PP2Q1R/P6P/7K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2295.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/1EgqufzZ"]
+[FEN "6nk/p4rrp/1p1p1p2/1q1Pp2R/4B1P1/1PP2Q1R/P6P/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2295.Ventaja }
+1. g5 f5 2. Bxf5 Ne7 3. Bxh7 Rxf3 (3... Qf1+ 4. Qxf1 Rxf1+ 5. Kg2 Rf4 6. Bg6+) 4. Bd3+ Kg8 5. Rh8+ 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2296.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2r3k1/pR5p/2ppNb2/1Q1P1ppP/4q3/4P1P1/5P2/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2296.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/IwJdr4Nm"]
+[FEN "2r3k1/pR5p/2ppNb2/1Q1P1ppP/4q3/4P1P1/5P2/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2296.Ventaja }
+1. Rg7+ Bxg7 2. Qb7 Bh6 3. Qxc8+ Kf7 4. Qd7+ Kf6 5. Qxh7 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2297.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r2b1rk1/1p3p1p/p5pQ/3BR3/8/2P5/PP3qPP/3R3K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2297.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/gKlfaylX"]
+[FEN "r2b1rk1/1p3p1p/p5pQ/3BR3/8/2P5/PP3qPP/3R3K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2297.Ventaja }
+1. Rh5 gxh5 2. Be4 f5 (2... Re8 3. Bxh7+ Kh8 4. Bf5+ Kg8 5. Qh7+ Kf8 6. Qh8+ Ke7 7. Rd7#) 3. Bd5+ Rf7 4. Bxf7+ Kxf7 5. Rd7+ 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2298.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2kr3r/ppp2ppp/1q2b3/1N6/4Q3/8/PP3PPP/2R1R1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2298.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/LFI0Z8Py"]
+[FEN "2kr3r/ppp2ppp/1q2b3/1N6/4Q3/8/PP3PPP/2R1R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2298.Ventaja }
+1. Rxc7+ Kb8 2. Rxb7+ Qxb7 3. Qe5+ Ka8 4. Nc7+ Kb8 5. Nxe6+ 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2299.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r4rk1/1bq2ppp/p1p1p3/2b1P1B1/3p2Q1/3B4/PPP2PPP/R3R1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2299.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/U3eNMxRe"]
+[FEN "r4rk1/1bq2ppp/p1p1p3/2b1P1B1/3p2Q1/3B4/PPP2PPP/R3R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2299.Ventaja }
+1. Bxh7+ Kxh7 2. Bf6 gxf6 (2... g6 3. Qh4+ Kg8 4. Qh8#) 3. Qh4+ Kg8 4. Qg3+ Kh7 5. Re4 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2300.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5k2/2qb1n1p/1p1p1np1/pPpP1pN1/N1P2P2/P2B2PP/4Q2K/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "46.4.Táctica 2251 - 2300"]
+[ChapterName "2300.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/3NLtJu7m/2nFYufag"]
+[FEN "5k2/2qb1n1p/1p1p1np1/pPpP1pN1/N1P2P2/P2B2PP/4Q2K/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2300.Ventaja }
+1. Qe6 Nxg5 2. Qxf6+ Nf7 3. h4 1-0
+
+

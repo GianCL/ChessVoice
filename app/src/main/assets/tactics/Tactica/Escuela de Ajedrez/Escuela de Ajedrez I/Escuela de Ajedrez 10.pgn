@@ -1,0 +1,1100 @@
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "451.Defensa por Jaque"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "4q1k1/pp3p1p/2p3p1/8/8/3P2P1/bPQ2PBP/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "451.Defensa por Jaque - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/SRGutW2p"]
+[FEN "4q1k1/pp3p1p/2p3p1/8/8/3P2P1/bPQ2PBP/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+451.Defensa por Jaque }
+1. b3 { [%csl Ge8,Rb1][%cal Rc2b3,Rc2a2] } 1... Qe1+ { 0-1 Black wins. } { [%cal Ge1g1,Ga2b1,Ge1b1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "452.Defensa por Jaque"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/4k2p/b2p2p1/2p1b1P1/1PP1K2P/8/4B3/4B3 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "452.Defensa por Jaque - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/ofAHQnHw"]
+[FEN "8/4k2p/b2p2p1/2p1b1P1/1PP1K2P/8/4B3/4B3 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+452.Defensa por Jaque }
+1. bxc5 { [%csl Ga6][%cal Re4e5] } 1... Bb7+ { 1/2-1/2  wins. } { [%cal Gb7e4] } 2. Ke3 { [%csl Gd6] } 2... dxc5 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "453.Defensa por Jaque"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "3q1r1k/1b4pp/2pp1r2/p3p3/PnB1P3/4BR1P/1PPQ2P1/5RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "453.Defensa por Jaque - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/h7QUmIHW"]
+[FEN "3q1r1k/1b4pp/2pp1r2/p3p3/PnB1P3/4BR1P/1PPQ2P1/5RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+453.Defensa por Jaque }
+1. Bg5 { [%csl Gd8][%cal Rg5d8] } 1... Qb6+ { 1/2-1/2  wins. } { [%cal Gb6g1] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "454.Defensa por Jaque"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "2rqnrk1/1b3pp1/3ppb2/p7/1p2P1p1/1N3P2/PPPQ4/1NKR1B1R w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "454.Defensa por Jaque - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/y2fORMMg"]
+[FEN "2rqnrk1/1b3pp1/3ppb2/p7/1p2P1p1/1N3P2/PPPQ4/1NKR1B1R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+454.Defensa por Jaque }
+1. Qh2 { [%csl Gf6][%cal Rh2h8] } 1... Bg5+ { 1/2-1/2  wins. } { [%cal Gg5c1,Gg5h6] } 2. N1d2 { [%csl Gg5] } 2... Bh6 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "455.Defensa por Jaque"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r4rk1/1bpq1pbp/1p4p1/p7/5B1Q/P2B4/1P4PP/3R1RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "455.Defensa por Jaque - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/Yzhu6Ves"]
+[FEN "r4rk1/1bpq1pbp/1p4p1/p7/5B1Q/P2B4/1P4PP/3R1RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+455.Defensa por Jaque }
+1. Bxg6 { [%csl Gg7][%cal Rd1d7,Rh4h7,Rg6h7] } 1... Bd4+ { 0-1 Black wins. } { [%cal Gd4g1,Gd7d4] } 2. Kh1 { [%csl Gh7] } 2... hxg6 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "456.Defensa por Jaque"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "6k1/1pb4p/p2p2pQ/4p3/1n2P2P/1P3NP1/P1q1P3/5BK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "456.Defensa por Jaque - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/oOM0zTj1"]
+[FEN "6k1/1pb4p/p2p2pQ/4p3/1n2P2P/1P3NP1/P1q1P3/5BK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+456.Defensa por Jaque }
+1. Ng5 { [%csl Gc7][%cal Rh6h7] } 1... Bb6+ { 1/2-1/2  wins. } { [%cal Gb6g1] } 2. Kh2 { [%csl Gc2] } 2... Qc7 { [%cal Gc7h7,Gg8h7] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "457.Defensa por Jaque"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "1r2r1k1/3q1pb1/p1p3p1/2pp3p/2n1P3/P1NB1PP1/1PQ4P/3R1RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "457.Defensa por Jaque - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/05D8zhwR"]
+[FEN "1r2r1k1/3q1pb1/p1p3p1/2pp3p/2n1P3/P1NB1PP1/1PQ4P/3R1RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+457.Defensa por Jaque }
+1. Bxc4 { [%csl Gg7][%cal Rd1d7] } 1... Bd4+ { 1/2-1/2  wins. } { [%cal Gd4g1] } 2. Kg2 { [%csl Gd5] } 2... dxc4 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "458.Defensa por Jaque"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "2b1rbk1/p4p2/1p1r4/5p2/5P2/KP1N4/2P3B1/2R3R1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "458.Defensa por Jaque - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/6TjTOpdi"]
+[FEN "2b1rbk1/p4p2/1p1r4/5p2/5P2/KP1N4/2P3B1/2R3R1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+458.Defensa por Jaque }
+1. Bc6+ { [%csl Gd6][%cal Rg1g8,Rc6e8] } 1... Rg6+ { 1/2-1/2  wins. } { [%cal Gf8a3,Gf7g6] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "459.Defensa por Jaque"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/b4p1p/1k1r2p1/1p6/5PP1/4N2P/5K2/1R6 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "459.Defensa por Jaque - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/QETUnSTz"]
+[FEN "8/b4p1p/1k1r2p1/1p6/5PP1/4N2P/5K2/1R6 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+459.Defensa por Jaque }
+1. Nc4+ { [%csl Gb6][%cal Rc4d6,Rc4b6,Rb1b6] } 1... Kc6+ { 0-1 Black wins. } { [%cal Ga7f2,Gb5c4] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "460.Defensa por Jaque"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "3r1b1k/5ppp/4b3/p3N3/P4N2/6P1/6KP/R7 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "460.Defensa por Jaque - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/lEZNopf6"]
+[FEN "3r1b1k/5ppp/4b3/p3N3/P4N2/6P1/6KP/R7 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+460.Defensa por Jaque }
+1. Nxe6 { [%csl Gd8][%cal Re5f7,Rf7h8,Rf7d8] } 1... Rd2+ { 0-1 Black wins. } { [%cal Gd2g2,Gf7e6] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "461.Defensa por Jaque"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "5r2/p5pp/1p1k2n1/2pPpR2/4P3/1P1KP3/PB4PP/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "461.Defensa por Jaque - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/Cmm4W7SF"]
+[FEN "5r2/p5pp/1p1k2n1/2pPpR2/4P3/1P1KP3/PB4PP/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+461.Defensa por Jaque }
+1. Bxe5+ { [%csl Gg6][%cal Rf5f8,Re5d6] } 1... Nxe5+ { 0-1 Black wins. } { [%cal Ge5d3,Gd6e5] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "462.Defensa por Jaque"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r5bk/2p3p1/1p4np/8/8/3P1N2/PP3PP1/K3Q3 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "462.Defensa por Jaque - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/OuOIibha"]
+[FEN "r5bk/2p3p1/1p4np/8/8/3P1N2/PP3PP1/K3Q3 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+462.Defensa por Jaque }
+1. Qe4 { [%csl Ga8][%cal Re4g6,Re4a8] } 1... Rxa2+ { 1/2-1/2  wins. } { [%cal Gg8a2,Ga2a1] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "463.Defensa por Jaque"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r4r2/pb2bppk/1p5p/2p5/2P2N2/4B3/PP3PPP/1K1R3R w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "463.Defensa por Jaque - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/Of1fAhoi"]
+[FEN "r4r2/pb2bppk/1p5p/2p5/2P2N2/4B3/PP3PPP/1K1R3R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+463.Defensa por Jaque }
+1. Rd7 { [%csl Gb7][%cal Rd7e7,Rd7b7] } 1... Be4+ { 1/2-1/2  wins. } { [%cal Ge4b1] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "464.Defensa por Jaque"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "5rk1/p4pp1/2bp3p/2n5/8/P1N2PBP/1PP3P1/4K2R w K - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "464.Defensa por Jaque - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/AK7qgzzp"]
+[FEN "5rk1/p4pp1/2bp3p/2n5/8/P1N2PBP/1PP3P1/4K2R w K - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+464.Defensa por Jaque }
+1. Bxd6 { [%csl Gf8][%cal Rd6f8,Rd6c5] } 1... Re8+ { 1/2-1/2  wins. } { [%cal Ge8e1] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "465.Defensa por Jaque"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "1r3rk1/p4pp1/3p3p/8/3N4/P1P3BP/2P2PP1/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "465.Defensa por Jaque - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/J5DLRUUC"]
+[FEN "1r3rk1/p4pp1/3p3p/8/3N4/P1P3BP/2P2PP1/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+465.Defensa por Jaque }
+1. Bxd6 { [%csl Gb8][%cal Rd6f8,Rd6b8] } 1... Rb1+ { 0-1 Black wins. } { [%cal Gb1g1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "466.Defensa por Jaque"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "rn2r1k1/1b1p1pp1/1p5p/2p5/p3N3/5P2/KPQ3PP/5R2 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "466.Defensa por Jaque - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/Tl9xLkpQ"]
+[FEN "rn2r1k1/1b1p1pp1/1p5p/2p5/p3N3/5P2/KPQ3PP/5R2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+466.Defensa por Jaque }
+1. Nd6 { [%csl Gb7][%cal Rd6e8,Rd6b7] } 1... Bd5+ { 1/2-1/2  wins. } { [%cal Gd5a2] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "467.Defensa por Jaque"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "5k2/5p1r/4p3/3r3N/8/4P1PP/6K1/7R w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "467.Defensa por Jaque - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/taOB7a5l"]
+[FEN "5k2/5p1r/4p3/3r3N/8/4P1PP/6K1/7R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+467.Defensa por Jaque }
+1. Nf6 { [%csl Gd5][%cal Rf6h7,Rf6d5] } 1... Rd2+ { 0-1 Black wins. } { [%cal Gd2g2] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "468.Defensa por Jaque"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "5k2/5p1r/4p3/3r3N/8/4P1P1/5PKR/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "468.Defensa por Jaque - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/mBjVyKzL"]
+[FEN "5k2/5p1r/4p3/3r3N/8/4P1P1/5PKR/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+468.Defensa por Jaque }
+1. Nf6 { [%csl Gh7][%cal Rf6h7,Rf6d5] } 1... Rxh2+ { 0-1 Black wins. } { [%cal Gh2g2] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "469.Defensa por Jaque"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/p3k3/2b1np2/4p3/3PP3/2N5/4KPB1/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "469.Defensa por Jaque - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/STa85Axf"]
+[FEN "8/p3k3/2b1np2/4p3/3PP3/2N5/4KPB1/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+469.Defensa por Jaque }
+1. d5 { [%csl Ge6][%cal Rd5e6,Rd5c6] } 1... Nd4+ { 1/2-1/2  wins. } { [%cal Gd4e2] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "470.Defensa por Jaque"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza, Elfer"]
+[FEN "8/p3k3/2b1np2/4p3/3PP3/8/1N3PB1/5K2 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "470.Defensa por Jaque - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/d5E3g6Tn"]
+[FEN "8/p3k3/2b1np2/4p3/3PP3/8/1N3PB1/5K2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+470.Defensa por Jaque }
+1. d5 { [%csl Gc6][%cal Rd5e6,Rd5c6] } 1... Bb5+ { 1/2-1/2  wins. } { [%cal Gb5f1] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "471.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "4r3/8/6n1/1k6/4N3/R7/7K/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "471.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/4wagpul1"]
+[FEN "4r3/8/6n1/1k6/4N3/R7/7K/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+471.Ataque a Pieza Importante }
+1. Nd6+ { [%csl Gb5][%cal Rd6e8,Rd6b5] } 1... Kb4 { 1/2-1/2  wins. } { [%cal Gb4a3] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "472.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/4p3/p1k1bp2/8/N2PP3/2P5/3K4/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "472.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/lyMv0rO5"]
+[FEN "8/4p3/p1k1bp2/8/N2PP3/2P5/3K4/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+472.Ataque a Pieza Importante }
+1. d5+ { [%csl Gc6][%cal Rd5e6,Rd5c6] } 1... Kb5 { 1/2-1/2  wins. } { [%cal Gb5a4] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "473.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/5k2/4pnpp/7b/7Q/5PP1/6K1/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "473.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/Dm6Opo2d"]
+[FEN "8/5k2/4pnpp/7b/7Q/5PP1/6K1/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+473.Ataque a Pieza Importante }
+1. g4 { [%csl Gg6][%cal Rg4h5] } 1... g5 { 1/2-1/2  wins. } { [%cal Gg5h4,Gh5g6] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "474.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "5R2/7k/5p2/3BpP2/4n3/7P/6PK/4r3 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "474.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/wRXTqrxU"]
+[FEN "5R2/7k/5p2/3BpP2/4n3/7P/6PK/4r3 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+474.Ataque a Pieza Importante }
+1. Bxe4 { [%csl Gh7][%cal Rf8f6] } 1... Kg7 { 1/2-1/2  wins. } { [%cal Gg7f8,Ge1e4,Gg7f6] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "475.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/5pkp/8/4b1P1/7K/r6P/3N4/5R2 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "475.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/rDBhtuCA"]
+[FEN "8/5pkp/8/4b1P1/7K/r6P/3N4/5R2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+475.Ataque a Pieza Importante }
+1. Nc4 { [%csl Ga3][%cal Rc4e5,Rc4a3] } 1... Ra1 { 1/2-1/2  wins. } { [%cal Ga1f1,Ge5a1] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "476.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/p3k3/2b1np2/4p3/3PP3/8/1N3PB1/4K3 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "476.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/ZZxA7RYQ"]
+[FEN "8/p3k3/2b1np2/4p3/3PP3/8/1N3PB1/4K3 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+476.Ataque a Pieza Importante }
+1. d5 { [%csl Ge6][%cal Rd5e6,Rd5c6] } 1... Nf4 { 1/2-1/2  wins. } { [%cal Gf4g2] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "477.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/p3k3/2r1bp2/4p3/3PP3/1P6/1N3PBK/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "477.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/ecSIPxrJ"]
+[FEN "8/p3k3/2r1bp2/4p3/3PP3/1P6/1N3PBK/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+477.Ataque a Pieza Importante }
+1. d5 { [%csl Gc6][%cal Rd5e6,Rd5c6] } 1... Rc2 { 0-1 Black wins. } { [%cal Gc2b2] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "478.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "5k2/1q4p1/2r2p2/p7/1p3Q1P/1B6/P1P3P1/7K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "478.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/eYBycIgb"]
+[FEN "5k2/1q4p1/2r2p2/p7/1p3Q1P/1B6/P1P3P1/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+478.Ataque a Pieza Importante }
+1. Bd5 { [%csl Gb7][%cal Rd5b7] } 1... Qc7 { 0-1 Black wins. } { [%cal Gc7f4,Gc6c7] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "479.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r4r1k/pb2bpp1/1p5p/2p5/2P5/4N1B1/PP2P1PP/2KR3R w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "479.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/6UWlvKKc"]
+[FEN "r4r1k/pb2bpp1/1p5p/2p5/2P5/4N1B1/PP2P1PP/2KR3R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+479.Ataque a Pieza Importante }
+1. Rd7 { [%csl Ge7][%cal Rd7e7,Rd7b7] } 1... Bg5 { 1/2-1/2  wins. } { [%cal Gg5c1] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "480.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "6k1/5pp1/1qp4p/7Q/7P/4N1P1/1rP2PK1/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "480.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/pfc6RbCu"]
+[FEN "6k1/5pp1/1qp4p/7Q/7P/4N1P1/1rP2PK1/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+480.Ataque a Pieza Importante }
+1. Nc4 { [%cal Rc4b6,Rc4b2] } 1... Qb5 { 0-1 Black wins. } { [%cal Gb5h5,Gb2b5] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "481.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/2p1kr2/p1b1p3/P1P5/5PN1/4K3/8/5R2 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "481.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/61RurthH"]
+[FEN "8/2p1kr2/p1b1p3/P1P5/5PN1/4K3/8/5R2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+481.Ataque a Pieza Importante }
+1. Ne5 { [%csl Gc6][%cal Re5f7,Re5c6] } 1... Bb5 { 1/2-1/2  wins. } { [%cal Gb5f1] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "482.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r3r1k1/p4ppp/1p4n1/1Np5/P3P3/8/1P1R1PPP/4R1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "482.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/FPTAJJKi"]
+[FEN "r3r1k1/p4ppp/1p4n1/1Np5/P3P3/8/1P1R1PPP/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+482.Ataque a Pieza Importante }
+1. Nc7 { [%csl Ga8][%cal Rc7e8,Rc7a8] } 1... Rad8 { 1/2-1/2  wins. } { [%cal Gd8d2,Ge8d8] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "483.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/2p2pk1/1pn1q1p1/7p/2PP4/6P1/1Q1N1P1P/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "483.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/TdInq3vE"]
+[FEN "8/2p2pk1/1pn1q1p1/7p/2PP4/6P1/1Q1N1P1P/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+483.Ataque a Pieza Importante }
+1. d5+ { [%csl Ge6][%cal Rd5e6,Rd5c6,Rb2g7] } 1... Qe5 { 1/2-1/2  wins. } { [%cal Gc6e5,Ge5b2] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "484.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "1n2r1k1/1q1p1pp1/7p/8/p3N3/5P2/1PQ3PP/K4R2 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "484.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/ZXmausch"]
+[FEN "1n2r1k1/1q1p1pp1/7p/8/p3N3/5P2/1PQ3PP/K4R2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+484.Ataque a Pieza Importante }
+1. Nd6 { [%csl Gb7][%cal Rd6e8,Rd6b7] } 1... Qa6 { 1/2-1/2  wins. } { [%cal Ga6f1] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "485.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "2r2nk1/5qp1/p3p1np/Q7/2P1N3/P3BP1P/6P1/5RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "485.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/hcv96eQQ"]
+[FEN "2r2nk1/5qp1/p3p1np/Q7/2P1N3/P3BP1P/6P1/5RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+485.Ataque a Pieza Importante }
+1. Nd6 { [%csl Gf7][%cal Rd6f7,Rd6c8] } 1... Qc7 { 1/2-1/2  wins. } { [%cal Gc7a5,Gc8c7] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "486.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r5k1/5p2/6p1/1p2n2p/8/P2R2P1/5P1P/1N4K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "486.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/tFpq0TKP"]
+[FEN "r5k1/5p2/6p1/1p2n2p/8/P2R2P1/5P1P/1N4K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+486.Ataque a Pieza Importante }
+1. Rd5 { [%csl Ge5][%cal Rd5e5,Rd5b5] } 1... Nf3+ { 1/2-1/2  wins. } { [%cal Gf3g1] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "487.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r1b3rk/pp2RQpp/5p2/qB6/5b2/2p5/PPP2PPP/5RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "487.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/fkeS7NX8"]
+[FEN "r1b3rk/pp2RQpp/5p2/qB6/5b2/2p5/PPP2PPP/5RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+487.Ataque a Pieza Importante }
+1. Re8 { [%csl Gc8][%cal Re8g8,Rf7g8] } 1... Be6 { 0-1 Black wins. } { [%cal Ge6g8,Ga8g8] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "488.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r1b2rk1/2p2pp1/p2p1q1p/8/8/1PQ5/PB3PPP/R4RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "488.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/3WGIlWBp"]
+[FEN "r1b2rk1/2p2pp1/p2p1q1p/8/8/1PQ5/PB3PPP/R4RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+488.Ataque a Pieza Importante }
+1. Qc6 { [%csl Gc8][%cal Rc6a8,Rb2f6] } 1... Bb7 { 1/2-1/2  wins. } { [%cal Gb7c6,Gf6b2] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "489.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "2r3k1/1pp1bppp/p7/8/B3n3/8/PPP2PPP/3R1NK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "489.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/qQ1TBsVX"]
+[FEN "2r3k1/1pp1bppp/p7/8/B3n3/8/PPP2PPP/3R1NK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+489.Ataque a Pieza Importante }
+1. Re1 { [%csl Ge4][%cal Re1e7] } 1... Nc5 { 1/2-1/2  wins. } { [%cal Gc5a4] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "490.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "6k1/2p2p1p/1pq1n1p1/8/2PP4/7P/2N1QPP1/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "490.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/8MR8WodU"]
+[FEN "6k1/2p2p1p/1pq1n1p1/8/2PP4/7P/2N1QPP1/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+490.Ataque a Pieza Importante }
+1. d5 { [%csl Ge6][%cal Rd5e6,Rd5c6] } 1... Nf4 { 1/2-1/2  wins. } { [%cal Gf4e2] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "491.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "5k2/1p2r1pp/3p1p2/4p2b/1bP1R3/1P2N1P1/5P1P/5BK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "491.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/Ve4UzlVn"]
+[FEN "5k2/1p2r1pp/3p1p2/4p2b/1bP1R3/1P2N1P1/5P1P/5BK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+491.Ataque a Pieza Importante }
+1. Nd5 { [%csl Gh5][%cal Rd5e7,Rd5b4] } 1... Bf3 { 1/2-1/2  wins. } { [%cal Gf3d5] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "492.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/2r3pk/1p1p1r2/p2Q1p1p/3p4/qPN1P2P/P4PP1/4R1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "492.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/mrsI0oZL"]
+[FEN "8/2r3pk/1p1p1r2/p2Q1p1p/3p4/qPN1P2P/P4PP1/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+492.Ataque a Pieza Importante }
+1. Nb5 { [%csl Gc7][%cal Rb5c7,Rb5a3] } 1... Rc5 { 0-1 Black wins. } { [%cal Gc5d5,Ga3c5] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "493.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "2r3k1/5p2/1p2b1p1/p6p/P1p1B2P/2P3P1/1P2R3/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "493.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/5cnNGLNU"]
+[FEN "2r3k1/5p2/1p2b1p1/p6p/P1p1B2P/2P3P1/1P2R3/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+493.Ataque a Pieza Importante }
+1. Bxg6 { [%csl Ge6][%cal Re2e6] } 1... Bg4 { 0-1 Black wins. } { [%cal Gg4e2,Gf7g6] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "494.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/5p1k/2q1r1pp/p7/1p1PP3/3Q3P/5PP1/1R4K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "494.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/09lpRx5r"]
+[FEN "8/5p1k/2q1r1pp/p7/1p1PP3/3Q3P/5PP1/1R4K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+494.Ataque a Pieza Importante }
+1. d5 { [%csl Gc6][%cal Rd5e6,Rd5c6] } 1... Qa6 { 0-1 Black wins. } { [%cal Ge6a6,Ga6d3] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "495.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r4qk1/p4p1p/1p1pr1pb/1N6/P1PP4/1Q4P1/2R4P/5R1K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "495.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/wMtn2eF1"]
+[FEN "r4qk1/p4p1p/1p1pr1pb/1N6/P1PP4/1Q4P1/2R4P/5R1K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+495.Ataque a Pieza Importante }
+1. Nc7 { [%csl Ge6][%cal Rc7e6,Rc7a8] } 1... Re3 { 1/2-1/2  wins. } { [%cal Gh6e3,Ge3b3] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "496.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r2q1r1k/1b2n1pp/1p1p1n2/pP2ppN1/8/P2PP3/1BQ1BPPP/R3K2R w KQ - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "496.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/whXUjjd7"]
+[FEN "r2q1r1k/1b2n1pp/1p1p1n2/pP2ppN1/8/P2PP3/1BQ1BPPP/R3K2R w KQ - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+496.Ataque a Pieza Importante }
+1. Ne6 { [%csl Gd8][%cal Re6f8,Re6d8] } 1... Qc8 { 0-1 Black wins. } { [%cal Gf8c8,Gc8c2,Gc8e6] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "497.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r6k/1pq2pb1/2p1b1p1/p1B4p/P2PB2P/1P4P1/2Q2P2/4R1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "497.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/wgU01Crl"]
+[FEN "r6k/1pq2pb1/2p1b1p1/p1B4p/P2PB2P/1P4P1/2Q2P2/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+497.Ataque a Pieza Importante }
+1. Bxg6 { [%csl Ge6][%cal Re1e6] } 1... Bxb3 { 1/2-1/2  wins. } { [%cal Gb3c2,Gf7g6] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "498.Ataque a Pieza Importante"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r3rb1k/ppqn1ppp/2n1b3/4p3/P3PPQN/2P3P1/1P1N2BP/R1B2R1K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "498.Ataque a Pieza Importante - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/7jWOUXX5"]
+[FEN "r3rb1k/ppqn1ppp/2n1b3/4p3/P3PPQN/2P3P1/1P1N2BP/R1B2R1K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+498.Ataque a Pieza Importante }
+1. f5 { [%csl Gd7][%cal Rf5e6] } 1... Nf6 { 1/2-1/2  wins. } { [%cal Ge6d7,Gf6g4] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "499.Defensa amenazando Mate"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r3r3/p4p2/P6k/3N4/3PP3/7B/6PP/7K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "499.Defensa amenazando Mate - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/iy4pIATL"]
+[FEN "r3r3/p4p2/P6k/3N4/3PP3/7B/6PP/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+499.Defensa amenazando Mate }
+1. Nc7 { [%csl Ga8][%cal Rc7e8,Rc7a8] } 1... Rab8 { 0-1 Black wins. } { [%cal Gb8b1,Gb1h1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "500.Defensa amenazando Mate"]
+[Black "Negras"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/3rp3/p1b1k1p1/7p/3PP3/5K2/4NPP1/4R3 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "10.1.Táctica 451 - 500"]
+[ChapterName "500.Defensa amenazando Mate - Negras"]
+[ChapterURL "https://lichess.org/study/3MHRu1Hs/QpEfkFLF"]
+[FEN "8/3rp3/p1b1k1p1/7p/3PP3/5K2/4NPP1/4R3 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+500.Defensa amenazando Mate }
+1. d5+ { [%csl Ge6][%cal Rd5e6,Rd5c6] } 1... Ke5 { 1/2-1/2  wins. } { [%cal Gd7d3,Gd3g3,Ge5f4] } 2. dxc6 { [%csl Gd7] } 2... Rd3# { [%csl Rg4,Rf4][%cal Gd3g3] } 1/2-1/2
+
+

@@ -1,0 +1,8 @@
+name = "dino-tactics-leaderboard"
+main = "src/index.ts"
+compatibility_date = "2025-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dino_tactics_db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"

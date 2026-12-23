@@ -1,0 +1,380 @@
+[Event "2.School of Chess Tactics 12: Problema 551"]
+[Date "2026.02.19"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.School of Chess Tactics 12"]
+[ChapterName "Problema 551"]
+[ChapterURL "https://lichess.org/study/6ikDO0BH/JFUy15sr"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "8/pnP5/k7/P7/K7/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.19"]
+[UTCTime "15:23:44"]
+[ChapterMode "gamebook"]
+
+1. c8=R Nxa5 2. Rc5 Nb7 3. Rc6# *
+
+
+[Event "2.School of Chess Tactics 12: Problema 552"]
+[Date "2026.02.19"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.School of Chess Tactics 12"]
+[ChapterName "Problema 552"]
+[ChapterURL "https://lichess.org/study/6ikDO0BH/kyFYa29S"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "8/8/5KPk/8/7p/3B3P/4p3/8 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.19"]
+[UTCTime "15:23:54"]
+[ChapterMode "gamebook"]
+
+1. g7 e1=Q 2. g8=N+ Kh5 3. Bg6# *
+
+
+[Event "2.School of Chess Tactics 12: Problema 553"]
+[Date "2026.02.19"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.School of Chess Tactics 12"]
+[ChapterName "Problema 553"]
+[ChapterURL "https://lichess.org/study/6ikDO0BH/oM5MeAYh"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3K4/1kP5/8/5b1B/4p3/8/7p/8 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.19"]
+[UTCTime "15:24:03"]
+[ChapterMode "gamebook"]
+
+1. Bg6 h1=Q 2. c8=Q+ Bxc8 3. Bxe4+ Qxe4 *
+
+
+[Event "2.School of Chess Tactics 12: Problema 554"]
+[Date "2026.02.19"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.School of Chess Tactics 12"]
+[ChapterName "Problema 554"]
+[ChapterURL "https://lichess.org/study/6ikDO0BH/FXzJKO0S"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "8/6K1/2bP4/8/2r4p/5B1P/k7/8 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.19"]
+[UTCTime "15:24:11"]
+[ChapterMode "gamebook"]
+
+1. d7 Bxd7 2. Bd5 *
+
+
+[Event "2.School of Chess Tactics 12: Problema 555"]
+[Date "2026.02.19"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.School of Chess Tactics 12"]
+[ChapterName "Problema 555"]
+[ChapterURL "https://lichess.org/study/6ikDO0BH/DsNlfd8k"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "8/8/8/k1N1n3/8/1P6/K2p1B2/8 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.19"]
+[UTCTime "15:24:20"]
+[ChapterMode "gamebook"]
+
+1. b4+ Kxb4 2. Be1 dxe1=Q 3. Nd3+ Nxd3 *
+
+
+[Event "2.School of Chess Tactics 12: Problema 556"]
+[Date "2026.02.19"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.School of Chess Tactics 12"]
+[ChapterName "Problema 556"]
+[ChapterURL "https://lichess.org/study/6ikDO0BH/iO6LTARe"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1k6/2p4q/2K2p2/5p2/8/8/2B5/R7 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.19"]
+[UTCTime "15:24:28"]
+[ChapterMode "gamebook"]
+
+1. Rb1+ Kc8 2. Bxf5+ Qxf5 3. Rb8+ Kxb8 *
+
+
+[Event "2.School of Chess Tactics 12: Problema 557"]
+[Date "2026.02.19"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.School of Chess Tactics 12"]
+[ChapterName "Problema 557"]
+[ChapterURL "https://lichess.org/study/6ikDO0BH/SVM9wYdB"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "6R1/6K1/8/5b2/8/2N5/2k2p2/8 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.19"]
+[UTCTime "15:24:35"]
+[ChapterMode "gamebook"]
+
+1. Nd1 Kxd1 2. Kh8 f1=Q 3. Rg1 Qxg1 *
+
+
+[Event "2.School of Chess Tactics 12: Problema 558"]
+[Date "2026.02.19"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.School of Chess Tactics 12"]
+[ChapterName "Problema 558"]
+[ChapterURL "https://lichess.org/study/6ikDO0BH/3AflVd02"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "k1K5/b7/8/8/R7/3p4/1p6/8 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.19"]
+[UTCTime "15:24:44"]
+[ChapterMode "gamebook"]
+
+1. Rb4 d2 2. Rxb2 d1=Q 3. Rb8+ Bxb8 *
+
+
+[Event "2.School of Chess Tactics 12: Problema 559"]
+[Date "2026.02.19"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.School of Chess Tactics 12"]
+[ChapterName "Problema 559"]
+[ChapterURL "https://lichess.org/study/6ikDO0BH/t3nNXsLI"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "8/5q1p/3Q4/4p1pk/4P2P/6P1/6K1/8 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.19"]
+[UTCTime "15:24:57"]
+[ChapterMode "gamebook"]
+
+1. g4+ Kxg4 2. Qd1+ Kxh4 3. Qh1+ Kg4 4. Qh3+ Kf4 5. Qf3# *
+
+
+[Event "2.School of Chess Tactics 12: Problema 560"]
+[Date "2026.02.19"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.School of Chess Tactics 12"]
+[ChapterName "Problema 560"]
+[ChapterURL "https://lichess.org/study/6ikDO0BH/NewiQerP"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2r3k1/8/4PPK1/8/8/1Qq5/8/8 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.19"]
+[UTCTime "15:25:06"]
+[ChapterMode "gamebook"]
+
+1. f7+ Kf8 2. e7+ Kxe7 3. f8=Q+ Rxf8 4. Qxc3 *
+
+
+[Event "2.School of Chess Tactics 12: Problema 561"]
+[Date "2026.02.19"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.School of Chess Tactics 12"]
+[ChapterName "Problema 561"]
+[ChapterURL "https://lichess.org/study/6ikDO0BH/gyHLljQG"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3k3r/4Rp1p/3Pp3/3P4/8/1K6/8/8 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.19"]
+[UTCTime "15:25:16"]
+[ChapterMode "gamebook"]
+
+1. Ra7 Re8 2. d7 Re7 3. d6 Rxd7 4. Ra8# *
+
+
+[Event "2.School of Chess Tactics 12: Problema 562"]
+[Date "2026.02.19"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.School of Chess Tactics 12"]
+[ChapterName "Problema 562"]
+[ChapterURL "https://lichess.org/study/6ikDO0BH/ZzzDRxRi"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1k6/3P4/8/1p1q4/1p1p2Q1/1P1K4/8/8 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.19"]
+[UTCTime "15:25:29"]
+[ChapterMode "gamebook"]
+
+1. Qf4+ Kb7 2. Qf7 Qxf7 3. d8=N+ Kb6 4. Nxf7 *
+
+
+[Event "2.School of Chess Tactics 12: Problema 563"]
+[Date "2026.02.19"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.School of Chess Tactics 12"]
+[ChapterName "Problema 563"]
+[ChapterURL "https://lichess.org/study/6ikDO0BH/5ymqCOe9"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "8/B7/7P/4p3/7k/8/8/b1K5 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.19"]
+[UTCTime "15:25:42"]
+[ChapterMode "gamebook"]
+
+1. Kb1 Bc3 2. Kc2 Ba1 3. Bd4 Bxd4 4. Kd3 Kg5 5. h7 Kf5 6. h8=Q e4+ 7. Kxd4 *
+
+
+[Event "2.School of Chess Tactics 12: Problema 564"]
+[Date "2026.02.19"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.School of Chess Tactics 12"]
+[ChapterName "Problema 564"]
+[ChapterURL "https://lichess.org/study/6ikDO0BH/H5uRPGjr"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "8/2N3P1/2K3b1/4N3/3k4/4b3/6r1/8 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.19"]
+[UTCTime "15:25:51"]
+[ChapterMode "gamebook"]
+
+1. g8=Q Be4+ 2. Kd6 Rxg8 3. Nb5# *
+
+
+[Event "2.School of Chess Tactics 12: Problema 565"]
+[Date "2026.02.19"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.School of Chess Tactics 12"]
+[ChapterName "Problema 565"]
+[ChapterURL "https://lichess.org/study/6ikDO0BH/cLGC2o17"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r5k1/1R6/5PK1/8/8/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.19"]
+[UTCTime "15:25:59"]
+[ChapterMode "gamebook"]
+
+1. Rg7+ Kf8 2. Rh7 Kg8 3. f7+ Kf8 4. Rh8+ Ke7 5. Rxa8 *
+
+
+[Event "2.School of Chess Tactics 12: Problema 566"]
+[Date "2026.02.19"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.School of Chess Tactics 12"]
+[ChapterName "Problema 566"]
+[ChapterURL "https://lichess.org/study/6ikDO0BH/yHXEEhrX"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "R7/P6r/8/5K1k/8/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.19"]
+[UTCTime "15:26:06"]
+[ChapterMode "gamebook"]
+
+1. Rf8 Rxa7 2. Rh8+ Rh7 3. Rxh7# *
+
+
+[Event "2.School of Chess Tactics 12: Problema 567"]
+[Date "2026.02.19"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.School of Chess Tactics 12"]
+[ChapterName "Problema 567"]
+[ChapterURL "https://lichess.org/study/6ikDO0BH/lyCbMjdz"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "7r/7P/1k5K/8/1p6/8/5R2/8 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.19"]
+[UTCTime "15:26:14"]
+[ChapterMode "gamebook"]
+
+1. Rf5 b3 2. Rf3 b2 3. Rb3+ *
+
+
+[Event "2.School of Chess Tactics 12: Problema 568"]
+[Date "2026.02.19"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.School of Chess Tactics 12"]
+[ChapterName "Problema 568"]
+[ChapterURL "https://lichess.org/study/6ikDO0BH/KEXjsV8V"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4k3/5p2/5K2/3rP3/8/8/8/7R w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.19"]
+[UTCTime "15:26:21"]
+[ChapterMode "gamebook"]
+
+1. e6 fxe6 2. Kxe6 Ra5 3. Rh8# *
+
+
+[Event "2.School of Chess Tactics 12: Problema 569"]
+[Date "2026.02.19"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.School of Chess Tactics 12"]
+[ChapterName "Problema 569"]
+[ChapterURL "https://lichess.org/study/6ikDO0BH/TXyc9O68"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4k3/1R6/5P2/5K2/6p1/8/4r3/8 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.19"]
+[UTCTime "15:26:30"]
+[ChapterMode "gamebook"]
+
+1. Kg6 Rf2 2. f7+ Kf8 3. Rb8+ Ke7 4. Re8+ Kd6 5. f8=Q+ *
+
+
+[Event "2.School of Chess Tactics 12: Problema 570"]
+[Date "2026.02.19"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "2.School of Chess Tactics 12"]
+[ChapterName "Problema 570"]
+[ChapterURL "https://lichess.org/study/6ikDO0BH/A5G4jzcC"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "5K2/3k1P2/8/8/8/8/6r1/4R3 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.19"]
+[UTCTime "15:26:38"]
+[ChapterMode "gamebook"]
+
+1. Rd1+ Kc6 2. Rd4 Kc5 3. Rf4 Ra2 4. Ke7 Ra7+ 5. Ke6 Ra6+ 6. Ke5 Ra8 7. f8=Q+ *
+
+

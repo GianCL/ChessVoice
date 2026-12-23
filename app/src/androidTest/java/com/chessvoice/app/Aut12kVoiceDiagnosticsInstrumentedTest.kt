@@ -44,7 +44,7 @@ class Aut12kVoiceDiagnosticsInstrumentedTest {
             runtimeSummary = "salud=Audio real pcm=10",
             benchmarks = emptyList()
         )
-        assertTrue("La cabecera debe decir AUT-19: $txt", txt.contains("(AUT-19)"))
+        assertTrue("La cabecera debe decir AUT-20: $txt", txt.contains("(AUT-20)"))
         assertTrue("Debe incluir aviso cuando notif=false / batSinRestr=false", txt.contains("Aviso permisos:"))
         assertTrue(!txt.contains("(AUT-12R)"))
 
@@ -117,8 +117,8 @@ class Aut12kVoiceDiagnosticsInstrumentedTest {
                 runtimeSummary = "salud=Audio real",
                 onlyLastSession = true
             )
-            assertTrue(failTxt.contains("REPORTE DE FALLOS DE VOZ (AUT-19)"))
-            assertTrue(failTxt.contains("PARTIDA 1 [AUT-19]"))
+            assertTrue(failTxt.contains("REPORTE DE FALLOS DE VOZ (AUT-20)"))
+            assertTrue(failTxt.contains("PARTIDA 1 [AUT-20]"))
             assertTrue(failTxt.contains("ge cuatro"))
             reloaded.clear()
             assertEquals(0, reloaded.count.value)

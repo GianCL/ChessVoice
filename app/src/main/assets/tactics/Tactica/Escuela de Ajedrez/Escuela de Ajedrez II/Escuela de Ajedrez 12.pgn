@@ -1,0 +1,968 @@
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "551.Jaque Perpetuo"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/7k/6pp/8/4p3/1Q3nPq/5P1P/4R2K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "551.Jaque Perpetuo - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/1wzhMZHS"]
+[FEN "8/7k/6pp/8/4p3/1Q3nPq/5P1P/4R2K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+551.Jaque Perpetuo } { [%csl Gb3] }
+1. Qf7+ { [%cal Gf7h7] } 1... Kh8 { [%csl Gf7] } 2. Qf8+ { [%cal Gf8h8] } 2... Kh7 { [%csl Gf8] } 3. Qf7+ { 1/2-1/2  wins. } { [%cal Gf7h7] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "552.Jaque Perpetuo"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "5rk1/p4p2/1b4pp/2q5/4Q3/1B4P1/PP3P2/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "552.Jaque Perpetuo - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/1foPfftU"]
+[FEN "5rk1/p4p2/1b4pp/2q5/4Q3/1B4P1/PP3P2/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+552.Jaque Perpetuo } { [%csl Ge4] }
+1. Qxg6+ { [%cal Gb3g8,Gg6g8] } 1... Kh8 { [%csl Gg6] } 2. Qxh6+ { [%cal Gh6h8] } 2... Kg8 { [%csl Gh6] } 3. Qg6+ { 1/2-1/2  wins. } { [%cal Gg6g8] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "553.Jaque Perpetuo"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "6k1/q5p1/8/1p1p4/pP1n4/KP6/2r5/4Q3 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "553.Jaque Perpetuo - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/2yVFe0N7"]
+[FEN "6k1/q5p1/8/1p1p4/pP1n4/KP6/2r5/4Q3 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+553.Jaque Perpetuo } { [%csl Ge1] }
+1. Qe8+ { [%cal Ge8g8] } 1... Kh7 { [%csl Ge8] } 2. Qh5+ { [%cal Gh5h7] } 2... Kg8 { [%csl Gh5] } 3. Qe8+ { 1/2-1/2  wins. } { [%cal Ge8g8] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "554.Jaque Perpetuo"]
+[Result "1/2-1/2"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/7R/3N1kp1/1pP2p2/5P2/q1p3P1/2P5/1K6 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "554.Jaque Perpetuo - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/IecOck09"]
+[FEN "8/7R/3N1kp1/1pP2p2/5P2/q1p3P1/2P5/1K6 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+554.Jaque Perpetuo } { [%csl Gd6] }
+1. Ne8+ { [%cal Ge8f6] } 1... Ke6 { [%csl Ge8] } 2. Nc7+ { [%csl Rd5][%cal Gc7e6] } 2... Kf6 { [%csl Gc7] } 3. Ne8+ { 1/2-1/2  wins. } { [%cal Ge8f6] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "561.Mate en 1 con Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "4k3/8/4K3/8/8/8/R7/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "561.Mate en 1 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/220kbyiB"]
+[FEN "4k3/8/4K3/8/8/8/R7/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+561.Mate en 1 con Torre } { [%csl Ga2] }
+1. Ra8# { 1-0 White wins. } { [%csl Rd7,Re7,Rf7][%cal Ga8f8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "562.Mate en 1 con Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "6k1/5ppp/8/8/8/6P1/5PK1/R7 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "562.Mate en 1 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/DCfs0L88"]
+[FEN "6k1/5ppp/8/8/8/6P1/5PK1/R7 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+562.Mate en 1 con Torre } { [%csl Ga1] }
+1. Ra8# { 1-0 White wins. } { [%cal Ga8h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "563.Mate en 1 con Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "6k1/5p1p/7P/8/8/6P1/2R4K/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "563.Mate en 1 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/Qk0n5vel"]
+[FEN "6k1/5p1p/7P/8/8/6P1/2R4K/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+563.Mate en 1 con Torre } { [%csl Gc2] }
+1. Rc8# { 1-0 White wins. } { [%csl Rg7][%cal Gc8h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "564.Mate en 1 con Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "4k3/R7/8/8/8/3K4/8/7R w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "564.Mate en 1 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/GxqCGjH8"]
+[FEN "4k3/R7/8/8/8/3K4/8/7R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+564.Mate en 1 con Torre } { [%csl Gh1] }
+1. Rh8# { 1-0 White wins. } { [%csl Rd7,Re7,Rf7][%cal Gh8d8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "565.Mate en 1 con Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "k7/1pK5/8/8/8/7R/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "565.Mate en 1 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/mCR4tavX"]
+[FEN "k7/1pK5/8/8/8/7R/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+565.Mate en 1 con Torre } { [%csl Gh3] }
+1. Ra3# { 1-0 White wins. } { [%csl Rb8][%cal Ga3a8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "566.Mate en 1 con Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/kppN4/8/8/8/1P6/1KP5/2R5 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "566.Mate en 1 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/T2HI9V7Q"]
+[FEN "8/kppN4/8/8/8/1P6/1KP5/2R5 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+566.Mate en 1 con Torre } { [%csl Gc1] }
+1. Ra1# { 1-0 White wins. } { [%csl Rb8,Rb6][%cal Ga1a8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "567.Mate en 1 con Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "5rk1/5p2/5Bp1/8/8/8/5PK1/7R w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "567.Mate en 1 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/qoYeWZ0T"]
+[FEN "5rk1/5p2/5Bp1/8/8/8/5PK1/7R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+567.Mate en 1 con Torre } { [%csl Gh1] }
+1. Rh8# { 1-0 White wins. } { [%cal Gf6h8,Gh8g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "568.Mate en 1 con Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "k1b5/p2R4/1pN5/8/8/1K6/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "568.Mate en 1 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/fWBwhDKv"]
+[FEN "k1b5/p2R4/1pN5/8/8/1K6/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+568.Mate en 1 con Torre } { [%csl Gd7] }
+1. Rxa7# { 1-0 White wins. } { [%csl Rb8][%cal Ga7a8,Gc6a7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "569.Mate en 1 con Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "R7/8/8/8/8/5K2/7p/6k1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "569.Mate en 1 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/2o4ixek6"]
+[FEN "R7/8/8/8/8/5K2/7p/6k1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+569.Mate en 1 con Torre } { [%csl Ga8] }
+1. Ra1# { 1-0 White wins. } { [%csl Rf2,Rg2][%cal Ga1h1] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "570.Mate en 1 con Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "2r5/2p5/kpB5/8/2R5/1K6/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "570.Mate en 1 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/RcO79XaS"]
+[FEN "2r5/2p5/kpB5/8/2R5/1K6/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+570.Mate en 1 con Torre } { [%csl Gc4] }
+1. Ra4# { 1-0 White wins. } { [%csl Rb7,Rb5][%cal Ga4a7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "571.Mate en 1 con Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "2R5/5pkp/5Np1/6P1/8/8/6K1/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "571.Mate en 1 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/PnorW7o7"]
+[FEN "2R5/5pkp/5Np1/6P1/8/8/6K1/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+571.Mate en 1 con Torre } { [%csl Gc8] }
+1. Rg8# { 1-0 White wins. } { [%csl Rh6,Rh8,Rf8][%cal Gf6g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "572.Mate en 1 con Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "4k3/7R/3KN3/8/8/8/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "572.Mate en 1 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/QYDUlRqo"]
+[FEN "4k3/7R/3KN3/8/8/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+572.Mate en 1 con Torre } { [%csl Gh7] }
+1. Re7# { 1-0 White wins. } { [%csl Rd8,Rf8][%cal Gd6e7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "573.Mate en 1 con Dama"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "5k2/p7/5K2/8/8/8/Q7/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "573.Mate en 1 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/By3HdITK"]
+[FEN "5k2/p7/5K2/8/8/8/Q7/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+573.Mate en 1 con Dama } { [%csl Ga2] }
+1. Qf7# { 1-0 White wins. } { [%csl Re8,Re7,Rg8,Rg7][%cal Gf6f7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "574.Mate en 1 con Dama"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "5qk1/Q7/6K1/8/8/8/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "574.Mate en 1 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/dh18DHKD"]
+[FEN "5qk1/Q7/6K1/8/8/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+574.Mate en 1 con Dama } { [%csl Ga7] }
+1. Qh7# { 1-0 White wins. } { [%csl Rg7,Rf7,Rh8][%cal Gh7g8,Gg6h7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "575.Mate en 1 con Dama"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "Q7/8/5pkp/8/4rqPK/8/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "575.Mate en 1 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/q24Zw3Lk"]
+[FEN "Q7/8/5pkp/8/4rqPK/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+575.Mate en 1 con Dama } { [%csl Ga8] }
+1. Qg8# { 1-0 White wins. } { [%csl Rf7,Rf5,Rh7,Rh5][%cal Gg8g5] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "576.Mate en 1 con Dama"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "4qrk1/5ppp/8/8/8/7P/1Q4PK/B7 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "576.Mate en 1 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/OLfbuXDu"]
+[FEN "4qrk1/5ppp/8/8/8/7P/1Q4PK/B7 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+576.Mate en 1 con Dama } { [%csl Gb2] }
+1. Qxg7# { 1-0 White wins. } { [%csl Rh8][%cal Ga1g7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "577.Mate en 1 con Dama"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "kr6/7Q/1P6/8/2K5/8/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "577.Mate en 1 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/XcbVF14p"]
+[FEN "kr6/7Q/1P6/8/2K5/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+577.Mate en 1 con Dama } { [%csl Gh7] }
+1. Qa7# { 1-0 White wins. } { [%csl Rb7][%cal Gb6a7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "578.Mate en 1 con Dama"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/7K/Q7/4q3/8/7p/7p/7k w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "578.Mate en 1 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/rZenE9XB"]
+[FEN "8/7K/Q7/4q3/8/7p/7p/7k w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+578.Mate en 1 con Dama } { [%csl Ga6] }
+1. Qf1# { 1-0 White wins. } { [%csl Rg2][%cal Gf1h1] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "579.Mate en 1 con Dama"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "7Q/8/8/8/4q3/3k4/1K2p3/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "579.Mate en 1 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/vED26092"]
+[FEN "7Q/8/8/8/4q3/3k4/1K2p3/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+579.Mate en 1 con Dama } { [%csl Gh8] }
+1. Qc3# { 1-0 White wins. } { [%csl Rd4,Rd2,Rc2,Rc4][%cal Gb2c3,Gc3e3] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "580.Mate en 1 con Dama"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "1Q6/8/6p1/7p/6kP/6P1/5K2/q7 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "580.Mate en 1 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/Xn2dBcvd"]
+[FEN "1Q6/8/6p1/7p/6kP/6P1/5K2/q7 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+580.Mate en 1 con Dama } { [%csl Gb8] }
+1. Qc8# { 1-0 White wins. } { [%csl Rf4,Rf3,Rg5][%cal Gc8h3,Gf2g3] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "581.Mate en 1 con Dama"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "2r1R3/pbq2k1p/1p4pP/3pp3/B7/P1Q5/1P3PP1/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "581.Mate en 1 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/J6LEcToU"]
+[FEN "2r1R3/pbq2k1p/1p4pP/3pp3/B7/P1Q5/1P3PP1/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+581.Mate en 1 con Dama } { [%csl Gc3] }
+1. Qf3# { 1-0 White wins. } { [%csl Re7,Re6,Rg7,Rg8][%cal Gf3f8,Ga4e8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "582.Mate en 1 con Dama"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "2n2k2/p4pp1/Pp5r/1B4Q1/1q1p4/6Pp/1P3P1P/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "582.Mate en 1 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/x05qCQ2z"]
+[FEN "2n2k2/p4pp1/Pp5r/1B4Q1/1q1p4/6Pp/1P3P1P/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+582.Mate en 1 con Dama } { [%csl Gg5] }
+1. Qd8# { 1-0 White wins. } { [%csl Re7][%cal Gd8g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "583.Mate en 1 con Dama"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "7r/1p1R3p/p3pkp1/Q7/2r1q2P/2P5/P4PP1/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "583.Mate en 1 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/NNMOmnDq"]
+[FEN "7r/1p1R3p/p3pkp1/Q7/2r1q2P/2P5/P4PP1/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+583.Mate en 1 con Dama } { [%csl Ga5] }
+1. Qg5# { 1-0 White wins. } { [%csl Re5,Rf5,Rf7,Rg7][%cal Gg5e7,Gh4g5] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "584.Mate en 1 con Dama"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "2Q5/8/8/1K1k4/8/p7/8/B5q1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "584.Mate en 1 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/p5iI1UX2"]
+[FEN "2Q5/8/8/1K1k4/8/p7/8/B5q1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+584.Mate en 1 con Dama }
+1. Qc6# { 1-0 White wins. } { [%csl Rc4,Rd4,Rc5,Rd6,Re6,Re5][%cal Gb5c6,Gc6e4] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "585.Mate en 1 con Dama"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r1b1k2r/4bppp/p1p2q2/8/8/8/PPPQ1P1P/2KRR3 w kq - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "585.Mate en 1 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/85PMapFe"]
+[FEN "r1b1k2r/4bppp/p1p2q2/8/8/8/PPPQ1P1P/2KRR3 w kq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+585.Mate en 1 con Dama } { [%csl Gd2] }
+1. Qd8# { 1-0 White wins. } { [%cal Ge1e8,Gd1d8,Gd8f8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "586.Mate en 1 con Dama"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "q4rb1/3Q3r/6k1/8/Ppp5/1n2B1P1/1P5P/4RRK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "586.Mate en 1 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/BNcELZNh"]
+[FEN "q4rb1/3Q3r/6k1/8/Ppp5/1n2B1P1/1P5P/4RRK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+586.Mate en 1 con Dama } { [%csl Gd7] }
+1. Qg4# { 1-0 White wins. } { [%csl Rf7,Rf6,Rf5,Rh6,Rh5][%cal Gg4g7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "587.Mate en 1 con Dama"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r1bqkbnr/1ppp1ppp/p1n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "587.Mate en 1 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/btYeBMRx"]
+[FEN "r1bqkbnr/1ppp1ppp/p1n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+587.Mate en 1 con Dama } { [%csl Gf3] }
+1. Qxf7# { 1-0 White wins. } { [%csl Re7][%cal Gc4f7,Gf7e8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "588.Mate en 1 con Dama"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "2rqk2N/1p3r2/4b2p/p5pQ/P2B4/8/1P3PPP/4R1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "588.Mate en 1 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/NuBBHMRQ"]
+[FEN "2rqk2N/1p3r2/4b2p/p5pQ/P2B4/8/1P3PPP/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+588.Mate en 1 con Dama } { [%csl Gh5] }
+1. Qxf7# { 1-0 White wins. } { [%csl Rd7,Rf8][%cal Ge1e8,Gh8f7,Gf7e8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "589.Mate en 1 con Dama"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r1bq2nr/pppnp1bp/3p1kp1/6N1/3PP3/8/PPP2PPP/RNBQK2R w KQ - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "589.Mate en 1 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/pWKMThSI"]
+[FEN "r1bq2nr/pppnp1bp/3p1kp1/6N1/3PP3/8/PPP2PPP/RNBQK2R w KQ - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+589.Mate en 1 con Dama } { [%csl Gd1] }
+1. Qf3# { 1-0 White wins. } { [%csl Re6,Re5][%cal Gf3f7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "590.Mate en 1 con Dama"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r1bqr3/pppnbk1p/2p2ppB/8/3P4/5Q2/PPP1NPPP/R3K2R w KQ - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "590.Mate en 1 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/zJ0hBXHn"]
+[FEN "r1bqr3/pppnbk1p/2p2ppB/8/3P4/5Q2/PPP1NPPP/R3K2R w KQ - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+590.Mate en 1 con Dama } { [%csl Gf3] }
+1. Qb3# { 1-0 White wins. } { [%csl Rf8,Rg7][%cal Gb3g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "591.Mate en 1 con Alfil"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "7k/8/6K1/8/8/8/B6B/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "591.Mate en 1 con Alfil - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/uu9tuPxG"]
+[FEN "7k/8/6K1/8/8/8/B6B/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+591.Mate en 1 con Alfil } { [%csl Gh2] }
+1. Be5# { 1-0 White wins. } { [%csl Rg8,Rh7][%cal Ge5h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "592.Mate en 1 con Alfil"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "kb6/8/1K6/8/8/7B/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "592.Mate en 1 con Alfil - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/vXqT2wgs"]
+[FEN "kb6/8/1K6/8/8/7B/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+592.Mate en 1 con Alfil } { [%csl Gh3] }
+1. Bg2# { 1-0 White wins. } { [%csl Ra7][%cal Gg2a8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "593.Mate en 1 con Alfil"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/1K6/7B/2k5/2Pp4/3P4/8/q7 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "593.Mate en 1 con Alfil - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/Q8anKtKP"]
+[FEN "8/1K6/7B/2k5/2Pp4/3P4/8/q7 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+593.Mate en 1 con Alfil } { [%csl Gh6] }
+1. Bf8# { 1-0 White wins. } { [%csl Rb5,Rd5,Rb6,Rc6][%cal Gf8b4] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "594.Mate en 1 con Alfil"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "7k/8/6KN/B7/8/8/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "594.Mate en 1 con Alfil - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/rUt3Gggy"]
+[FEN "7k/8/6KN/B7/8/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+594.Mate en 1 con Alfil } { [%csl Ga5] }
+1. Bc3# { 1-0 White wins. } { [%csl Rg8,Rh7][%cal Gc3h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "595.Mate en 1 con Alfil"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "6bk/p6p/5b2/8/8/1P6/P1P4P/B6K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "595.Mate en 1 con Alfil - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/k7iM2g3Q"]
+[FEN "6bk/p6p/5b2/8/8/1P6/P1P4P/B6K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+595.Mate en 1 con Alfil } { [%csl Ga1] }
+1. Bxf6# { 1-0 White wins. } { [%cal Gf6h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "596.Mate en 1 con Alfil"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "rnbqkbn1/ppppp3/8/6pr/3P1p2/3BP1B1/PPP2PPP/R3K2R w KQq - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "596.Mate en 1 con Alfil - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/0tgWrTp1"]
+[FEN "rnbqkbn1/ppppp3/8/6pr/3P1p2/3BP1B1/PPP2PPP/R3K2R w KQq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+596.Mate en 1 con Alfil } { [%csl Gd3] }
+1. Bg6# { 1-0 White wins. } { [%cal Gg6e8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "597.Mate en 1 con Alfil"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r1bk3r/p2p1pNp/n2B1n2/1p1NP2P/6P1/3P4/P1P1K3/q5b1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "597.Mate en 1 con Alfil - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/e2FDQz3w"]
+[FEN "r1bk3r/p2p1pNp/n2B1n2/1p1NP2P/6P1/3P4/P1P1K3/q5b1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+597.Mate en 1 con Alfil } { [%csl Gd6] }
+1. Be7# { 1-0 White wins. } { [%csl Re8,Rc7][%cal Gd5e7,Ge7d8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "598.Mate en 1 con Alfil"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/7p/5B2/7P/3p4/3Pk1K1/8/q1N5 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "598.Mate en 1 con Alfil - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/i3eW2lmV"]
+[FEN "8/7p/5B2/7P/3p4/3Pk1K1/8/q1N5 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+598.Mate en 1 con Alfil } { [%csl Gf6] }
+1. Bg5# { 1-0 White wins. } { [%csl Re4,Rd2,Re2,Rf2,Rf3][%cal Gg5e3] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "599.Mate en 1 con Alfil"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r3R3/pppk2p1/7p/n4r2/8/3B2qP/P5P1/3R2K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "599.Mate en 1 con Alfil - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/cnWS3KhG"]
+[FEN "r3R3/pppk2p1/7p/n4r2/8/3B2qP/P5P1/3R2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+599.Mate en 1 con Alfil } { [%csl Gd3] }
+1. Bb5# { 1-0 White wins. } { [%csl Re7,Re6,Rc8][%cal Gd1d8,Gb5e8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "600.Mate en 1 con Alfil"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r2q1k1r/2p1nB1p/p2p1p2/bp2N3/4P3/2PP4/PP3PPP/R1Bb1RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "12.2.Táctica 551 - 600"]
+[ChapterName "600.Mate en 1 con Alfil - Blancas"]
+[ChapterURL "https://lichess.org/study/IeeICqtT/tEzgu3cD"]
+[FEN "r2q1k1r/2p1nB1p/p2p1p2/bp2N3/4P3/2PP4/PP3PPP/R1Bb1RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+600.Mate en 1 con Alfil } { [%csl Gc1] }
+1. Bh6# { 1-0 White wins. } { [%csl Re8,Rg8][%cal Gh6f8,Ge5f7] } 1-0
+
+

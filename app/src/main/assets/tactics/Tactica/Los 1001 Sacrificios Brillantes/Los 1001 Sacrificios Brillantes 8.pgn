@@ -1,0 +1,1149 @@
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250279317828412"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "351.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/tPP5wmmE"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b1k2r/pp1n3p/2pb3q/3pN1p1/3PpP2/2N1P3/PP4PP/R2QBRK1 w kq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge5] }
+1. Nf7! { [%cal Gf7h8,Gf7h6] } 1... Kxf7 { [%csl Gf4] } 2. fxg5+ { [%cal Gf1f7,Gg5h6] } 2... Kg6 { [%csl Gg5] } 3. gxh6 *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250279807861572"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "352.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/fUTtgZDB"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r2Q4/pbR2pkp/1p1Nq1p1/3p4/1n6/3BP3/PP3PPP/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gd6] }
+1. Nxf7! Rxd8 { [%csl Gf7] } 2. Nxd8+ { [%cal Gd8e6,Gc7g7] } 2... Kf6 { [%csl Gd8] } 3. Nxe6 *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250279830278982"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "353.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/AbCS4Je7"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2k4r/1p1r1ppp/pq2pn2/2p5/Q1PP4/5R2/PP2NPPP/2KR4 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gf3] }
+1. Rxf6! gxf6 { [%csl Ga4] } 2. Qxd7+ Kxd7 { [%csl Gd4] } 3. dxc5+ { [%cal Gc5b6,Gd1d7] } 3... Kc6 { [%csl Gc5] } 4. cxb6 *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250279847514952"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "354.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/DRon2Cx2"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r2RNknQ/1p1b1rpR/p1p1p3/2P1qp2/8/P3P3/1P3PP1/4K3 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gh8] }
+1. Qxg8+! Kxg8 { [%csl Ge8] } 2. Nf6# { [%cal Gf6h7,Gd8h8,Gf6g8] } *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250279868912464"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "355.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/PCVPwf5e"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2r4r/1k4bp/p5p1/2B1p3/8/8/3R1PPP/2R3K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gd2] }
+1. Rd7+! { [%cal Gd7b7,Gd7g7] } 1... Rc7 { [%csl Gd7] } 2. Rxc7+ Kxc7 { [%csl Gc5] } 3. Bf8+ { [%cal Gc1c7,Gf8g7] } 3... Kb6 { [%csl Gf8] } 4. Bxg7 *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250279887201106"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "356.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/W1n5o5M2"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "8/6pp/4q3/2pp2P1/4pQbk/2P1P3/7K/6R1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gg1] }
+1. Rh1! Kh5 { [%csl Gh2] } 2. Kg3+ { [%cal Gh1h5] } 2... Kg6 { [%csl Gf4] } 3. Qxg4 *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250279904441172"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "357.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/mXKIsJao"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "6k1/p4R1p/1p5q/5Q2/2Pb4/8/P6P/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gf5] }
+1. Qd5! { [%cal Gd5g8] } 1... Qc1+ { [%csl Gf7] } 2. Rf1+ { [%cal Gf1c1,Gd5g8] } 2... Kg7 { [%csl Gf1] } 3. Rxc1 *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250279924884310"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "358.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/nHZU5Z0X"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r3rk2/pbp2Bpp/8/4N1n1/5P2/4Q2R/Pq4PP/5RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge3] }
+1. Qc5+! { [%cal Gc5f8] } 1... Re7 { [%csl Ge5] } 2. Ng6+ { [%cal Gg6e7,Gg6f8] } 2... hxg6 { [%csl Gh3] } (2... Kxf7) 3. Rh8+ Kxf7 { [%csl Gf4] } 4. fxg5+ { [%cal Gf1f7] } 4... Ke6 { [%csl Gf1] } 5. Re1+ Kd7 { [%csl Ge1] } 6. Rxe7# { [%csl Gc8,Gd8,Ge8,Gc6,Ge6][%cal Gc5e7] } *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250279941923672"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "359.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/3VRfVA1w"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r5rk/pp3n1p/4q3/5pp1/3P4/PP1Q1N1P/1B5K/5R2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gd4] }
+1. d5+! { [%cal Gb2h8,Gd5e6] } 1... Qf6 { [%csl Gb2] } 2. Bxf6+ *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250279964963674"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "360.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/g8otnBer"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b1kb1r/p2n2pp/4p3/qp1pNp2/2pP1P1B/2P1P3/PPQnB1PP/R3K2R w KQkq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge2] }
+1. Bh5+! g6 { [%csl Ge5] } 2. Nxg6 hxg6 { [%csl Gh5] } 3. Bxg6# { [%csl Gd8,Ge7][%cal Gg6e8] } *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250279981347676"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "361.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/mkHN6JSv"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r3kb1r/2p1nppp/p1Np4/1pnP2B1/B5b1/8/PPP2PPP/RN2R1K1 w kq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gg5] }
+1. Bxe7! Nxa4 { [%csl Ge7] } 2. Bxd6+ { [%cal Ge1e8] } 2... Kd7 { [%csl Gd6] } 3. Bxf8 Rhxf8 { [%csl Gc6] } 4. Ne5+ { [%cal Ge5d7,Ge5g4] } 4... Kd6 { [%csl Ge5] } 5. Nxg4 *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250279999828830"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "362.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/o7o4CTtF"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3b1r2/3p2pk/bp1P3n/r4PpR/1pB1N1P1/8/PB5P/5RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge4] }
+1. Nxg5+! Bxg5 { [%csl Gh5] } 2. Rxg5 Bxc4 { [%csl Gg5] } 3. Rxg7+ { [%cal Gb2g7] } 3... Kh8 { [%csl Gg7] } 4. Rxd7+ Kg8 { [%csl Gd7] } 5. Rg7+ Kh8 { [%csl Gg7] } 6. Rc7+ { [%cal Gc7c4,Gb2h8] } 6... Kg8 { [%csl Gc7] } 7. Rxc4 *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280019653472"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "363.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/cQpCDHBK"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r4r1k/p1q3pp/1pbb4/5p2/1PP5/1BBR3P/PQ4P1/R5K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gd3] }
+1. Rxd6! Qxd6 { [%csl Gc3] } 2. Bxg7+ Kg8 { [%csl Gc4] } 3. c5+ { [%cal Gb3g8,Gc5d6] } 3... Bd5 { [%csl Gc5] } 4. cxd6 *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280039248738"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "364.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/te91q3HZ"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "rn2kbr1/pp3p1p/2p5/q2Pp3/6b1/1BN2Q2/PPP1NPPP/R3K2R w KQ - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gf3] }
+1. Qxf7+! { [%cal Gf7e8,Gf7g8] } 1... Kxf7 { [%csl Gd5] } 2. dxc6+ { [%cal Gb3f7,Gc6b7] } 2... Kg6 { [%csl Gc6] } 3. cxb7 { [%cal Gb7a8] } 3... Bb4 { [%csl Gb7] } 4. bxa8=Q *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280055010148"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "365.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/JDxNHMk3"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2r2nk1/p4q2/bp4p1/3pPp2/6p1/1P2P2R/PB3R1P/3Q2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gh3] }
+1. Rh8+! { [%cal Gh8g8] } 1... Kxh8 { [%csl Ge5] } 2. e6+ { [%cal Gb2h8,Ge6f7] } 2... Qg7 { [%csl Gb2] } 3. Bxg7+ *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280078213990"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "366.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/2uHVnklE"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b4r/ppp1kppp/q7/8/3pN3/8/PPP2PPP/R2QR1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge4] }
+1. Nc5+! { [%cal Ge1e7,Gc5a6] } 1... Be6 { [%csl Gc5] } 2. Nxa6 *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280097219432"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "367.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/J0a877gq"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3r4/r7/pp1p1bnk/2pP1RN1/P1P3QP/6P1/1qB2P1K/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gg4] }
+1. Qh5+! Kxh5 { [%csl Gg5] } 2. Nf7+ { [%csl Gh6][%cal Gf5h5] } 2... Bg5 { [%csl Gf5] } 3. Rxg5# { [%csl Gh6][%cal Gf7g5] } *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280118031210"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "368.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/b2x05KSU"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b1r1k1/ppq2p1p/3b1ppQ/2n5/8/3B2N1/PPP2PPP/R1B2RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gg3] }
+1. Nh5! { [%cal Gh6g7,Gh5g7] } 1... gxh5 { [%csl Gd3] } 2. Bxh7+ Kh8 { [%csl Gh7] } 3. Bg6+ Kg8 { [%csl Gh6] } 4. Qh7+ Kf8 { [%csl Gc1] } 5. Bh6+ Ke7 { [%csl Gh7] } 6. Qxf7+ Kd8 { [%csl Gf7] } 7. Qxe8# { [%csl Gd7,Ge7][%cal Gg6e8] } *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280142308213"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "369.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/qvQYHfnY"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b2rk1/1pq2p1p/p4Q2/1pP5/5p2/3BR3/P4PPP/5K1R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge3] }
+1. Rg3+! { [%cal Gg3g8] } 1... fxg3 { [%csl Gd3] } 2. Bxh7+ Kxh7 { [%csl Gh2] } 3. hxg3+ { [%cal Gh1h8] } 3... Kg8 { [%csl Gh1] } 4. Rh8# { [%csl Gh7][%cal Gf6h8,Gh8g8] } *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280158823287"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "370.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/9AahibiA"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r7/p1b3pk/2N4p/2pb4/8/1P1P4/PBP3PP/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge1] }
+1. Re7! { [%cal Ge7c7,Ge7g7,Gb2g7] } 1... Bxc6 { [%csl Ge7] } 2. Rxg7+ Kh8 { [%csl Gg7] } 3. Rxc7+ { [%cal Gb2h8,Gc7c6] } 3... Kg8 { [%csl Gc7] } 4. Rxc6 *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[GameId "2250280177570681"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "371.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/3hbAXMpB"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r7/2b1qr1k/2p2pRn/p1Pppp2/Pp1P1N1P/5P2/PBBQ4/2K3R1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gg6] }
+1. Rxh6+! Kxh6 { [%csl Gf4] } 2. Nxd5+ { [%cal Gd2h6,Gd5e7] } 2... f4 { [%csl Gd5] } 3. Nxe7 *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280197657467"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "372.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/k6Yle1hf"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2k2brr/1ppbqp2/2np4/1B2p1P1/Q3P3/2PPB1p1/P2N1PP1/RR4K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ga4] }
+1. Qa8+ Nb8 { [%csl Ga8] } 2. Qxb7+!! Kxb7 { [%csl Gb5] } 3. Bxd7+ { [%csl Gc8,Gc6][%cal Gb1b8] } 3... Ka8 { [%csl Gb1] } 4. Rxb8+! Kxb8 { [%csl Ga1] } 5. Rb1+ { [%csl Gc8,Gc6][%cal Gb1b8] } 5... Ka8 { [%csl Gd7] } 6. Bc6# { [%csl Ga7,Gb8][%cal Gc6a8] } *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280215520125"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "373.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/MlzZJ5xc"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "8/p5pk/1p3q2/2n2P1p/2PQ2p1/2P1Rb2/PK5P/1B6 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge3] }
+1. Re7! { [%cal Ge7g7] } 1... Qxe7 { [%csl Gf5] } 2. f6+ { [%cal Gb1h7,Gf6e7] } 2... g6 { [%csl Gf6] } 3. fxe7 *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280275288962"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "374.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/mDrrwzA2"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1q2r1k/p4b2/1p2pP2/3p3p/1P1B1P2/2PB4/P3Q2P/6RK w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge2] }
+1. Qxh5+!! Bxh5 { [%csl Gf6] } 2. f7+ { [%csl Gh7][%cal Gd4h8] } 2... e5 { [%csl Gd4] } 3. Bxe5# { [%csl Gh7][%cal Ge5h8] } *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280293409668"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "375.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/FGlryJwG"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r4k2/1b2qp1r/pp2p3/3pNPbp/3P4/2N2Q2/PPP4P/1K1RR3 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge5] }
+1. Ng6+! { [%cal Gg6e7,Gg6f8] } 1... fxg6 { [%csl Gf5] } 2. fxg6+ { [%cal Gf3f8,Gg6h7] } 2... Ke8 { [%csl Gg6] } 3. gxh7 *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280311202694"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "376.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/CMmrNizv"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r4r1k/ppb1q2p/2p1Bp2/2P2P2/n1PP4/5K1Q/P2B1P2/R6R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gh3] }
+1. Qxh7+! Qxh7 { [%csl Gh1] } 2. Rxh7+ Kxh7 { [%csl Ga1] } 3. Rh1+ Kg7 { [%csl Gd2] } 4. Bh6+ { [%cal Gh1h6,Gh6f8] } 4... Kh7 { [%csl Gh6] } 5. Bxf8+ Bh2 { [%csl Gh1] } 6. Rxh2# { [%csl Gg8,Gg7,Gg6][%cal Gh2h8] } *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280328504200"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "377.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/D9HVOMy7"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1r4kr/p2p1R1p/p2Np1nB/4p3/6PP/7N/P1PK2b1/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gf7] }
+1. Rg7+ Kf8 { [%csl Gg7] } 2. Rxd7+ { [%cal Gh6f8] } 2... Kg8 { [%csl Gd7] } 3. Rg7+ Kf8 { [%csl Gg7] } 4. Rb7+ { [%cal Gh6f8,Gb7b8] } 4... Kg8 { [%csl Gb7] } 5. Rxb8+ Nf8 { [%csl Gb8] } 6. Rxf8# { [%csl Gf7][%cal Gh6f8,Gf8g8] } *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280345809802"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "378.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/gnuJGbRY"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3r3r/pk3ppp/1ppB1q2/4p3/2B1P1n1/Q2R4/1PP1NPPP/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ga3] }
+1. Qxa7+! Kxa7 { [%csl Gd3] } 2. Ra3+ { [%cal Ga3a8] } 2... Kb7 { [%csl Gc4] } 3. Ba6+ { [%cal Ga3a6,Ga6c8] } 3... Ka7 { [%csl Ga6] } 4. Bc8# { [%csl Gb8,Gb7][%cal Ga3a8] } *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280364159884"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "379.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/HqDvIGiq"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2r1n3/p1q2krR/2bpp1pQ/1p4P1/4PP2/1PP5/2PBB3/2K4R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gh6] }
+1. Qxg6+!! Kxg6 { [%csl Ge2] } 2. Bh5+ { [%cal Gh5f7,Gh1h5] } 2... Kxh7 { [%csl Gh5] } 3. Bf7# { [%csl Gg8,Gg6][%cal Gh1h8] } *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280384316302"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "380.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/bxB7ihTe"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r5r1/p1q2p1k/1p1R2pB/3p4/6bQ/2p5/P1P1NPPP/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gh6] }
+1. Bf8+! Bh5 { [%csl Gh4] } 2. Qxh5+! gxh5 { [%csl Gd6] } 3. Rh6# { [%csl Gg6][%cal Gh6h8,Gf8h6] } *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280403121040"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "381.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/CXJm216w"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2r1q1r1/pb1n1ppk/3pNn1p/2pP1P2/2p4B/P1P4R/3Q2PP/1B3RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge6] }
+1. Nxg7! { [%cal Gg7e8] } 1... Rxg7 { [%csl Gd2] } 2. Qxh6+! Kxh6 { [%csl Gh4] } 3. Bxf6# { [%csl Gg6,Gg5][%cal Gh3h7] } *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280450868129"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "382.Los 1001 Sacrificios y Combinacione"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/LKTyN5TW"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "8/2R2Bk1/p2r3p/np2p2K/4P2P/1P2P3/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gb3] }
+1. b4! { [%cal Gb4a5] } 1... Nc6 { [%csl Gf7] } 2. Bd5+ { [%cal Gc7g7,Gd5c6] } 2... Kf8 { [%csl Gc7] } 3. Rxc6 *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280470201251"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "383.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/zFjh7oHH"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b2r2/5P1p/ppn3pk/2p1p1Nq/1bP1PQ2/3P4/PB4BP/1R3RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gg5] }
+1. Ne6+! { [%cal Gf4h6] } 1... exf4 { [%csl Gb2] } 2. Bg7# { [%csl Gg5][%cal Ge6g7,Gg7h6] } *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280490095525"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "384.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/1cvO5c9v"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r2r2k1/p2nqpp1/2b1p2p/4B1P1/2p4Q/3B4/PPP2P1P/2KR2R1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gh4] }
+1. Qxh6!! gxh6 { [%csl Gg5] } 2. gxh6+ { [%cal Gg1g8] } 2... Kf8 { [%csl Gg1] } 3. Rg8+! { [%cal Gg8e8] } 3... Kxg8 { [%csl Gh6] } 4. h7+ { [%cal Gd3h7] } 4... Kf8 { [%csl Gh7] } 5. h8=Q# { [%csl Gg7][%cal Gh8e8] } *
+
+
+[Event "Black to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280508281767"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "385.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/KHxMaGq9"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "6k1/pp3p1p/8/3pbR1r/3N4/P3p3/1PB3PP/6K1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge5] }
+1... Bxd4! 2. Rxh5 { [%csl Ge3] } 2... e2+ { [%cal Gd4g1,Ge2e1] } 3. Kh1 { [%csl Ge2] } 3... e1=Q# *
+
+
+[Event "Black to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280543015849"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "386.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/XuzfRdUt"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2k1r3/1pp2p2/p2p1B1p/3b1Nq1/1P4p1/2QB1pP1/P4R1P/7K b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gg5] }
+1... Qxf6! 2. Qxf6 { [%csl Ge8] } 2... Re1+ { [%cal Ge1h1] } 3. Bf1 { [%csl Ge1] } 3... Rxf1+ 4. Rxf1 { [%csl Gf3] } 4... f2# { [%csl Gg1][%cal Gd5h1] } *
+
+
+[Event "Black to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280559174571"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "387.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/JRzhePK5"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "7k/6pp/p7/3N4/P7/3n1NPP/2r1n2K/3R4 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge2] }
+1... Nd4+! { [%cal Gc2h2,Gd4f3] } 2. Nd2 { [%csl Gc2] } 2... Rxd2+! 3. Rxd2 { [%csl Gd4] } 3... Nf3+ { [%cal Gf3h2,Gf3d2] } 4. Kg2 { [%csl Gf3] } 4... Nxd2 *
+
+
+[Event "Black to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280578339757"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "388.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/SCmE3Gvx"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "rn2kb1r/ppp1pppp/8/8/4q3/3P1N1b/PPP1BPnP/RNBQ1K1R b kq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gg2] }
+1... Nh4+! { [%cal Gh3f1,Gh4f3] } 2. Ke1 { [%csl Gh4] } 2... Nxf3# { [%csl Gf1,Gd2][%cal Gf3e1,Ge4e1] } *
+
+
+[Event "Black to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280595420079"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "389.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/K2n5bhIB"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4rrk1/p1p3pp/3b4/1P1P4/4Npnq/3B4/PP2R1PP/5RQK b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gg4] }
+1... Nxh2! 2. Qxh2 { [%csl Gh4] } 2... Qxh2+ 3. Kxh2 { [%csl Gf4] } 3... f3+ { [%cal Gf3e2,Gd6h2] } 4. Nxd6 { [%csl Gf3] } 4... fxe2 5. Nxe8 { [%csl Ge2] } 5... exf1=Q 6. Bxf1 { [%csl Gf8] } 6... Rxe8 *
+
+
+[Event "Black to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280612815793"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "390.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/Vwkzb8vr"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bqk3/pppp1pQ1/8/2b1P2r/4nP1p/8/PPP1B1PP/RNB2R1K b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge4] }
+1... Ng3+! { [%cal Gg3h1,Gg3f1] } 2. hxg3 { [%csl Gh4] } 2... hxg3+ { [%csl Gg1][%cal Gh5h1] } 3. Bxh5 { [%csl Gd8] } 3... Qh4# { [%csl Gg1][%cal Gh4h1] } *
+
+
+[Event "Black to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280632644537"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "391.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/nHYoOfyM"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "5r1k/1b4pp/6r1/p1R5/Pp2p2q/1Q2B2P/1P3PPK/4R3 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gg6] }
+1... Rxg2+! 2. Kxg2 { [%csl Gf8] } 2... Rxf2+! { [%cal Gh4f2] } 3. Bxf2 { [%csl Ge4] } 3... e3+ { [%cal Gb7g2] } 4. Rd5 { [%csl Gh4] } 4... Qxf2+ { [%cal Gf2g2,Gf2e1,Ge3f2] } 5. Kh1 { [%csl Gf2] } 5... Qxe1+ { [%cal Gb7h1,Ge1h1] } *
+
+
+[Event "Black to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280651678651"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "392.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/e1LC46mg"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "6rk/6np/p6Q/3q4/BP6/3p4/P4PR1/6K1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gd5] }
+1... Qxg2+! 2. Kxg2 { [%csl Gg7] } 2... Nf5+ { [%cal Gf5h6,Gg8g2] } 3. Kf3 { [%csl Gf5] } 3... Nxh6 *
+
+
+[Event "Black to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280672687037"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "393.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/JjwEbVhM"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2Q5/k1p5/pb5p/6p1/3r4/p2q2BP/5PP1/2R3K1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gd3] }
+1... Qxg3! 2. fxg3 { [%csl Gd4] } 2... Rd1+ { [%cal Gd1g1,Gb6g1] } 3. Kh2 { [%csl Gb6] } 3... Bg1+ 4. Kh1 { [%csl Gd1] } 4... Rxc1 *
+
+
+[Event "Black to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280693724095"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "394.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/DN2HoSrE"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2rq1rk1/1b2bppp/p3p3/4P1P1/1n1NpP1P/2N1B3/1PP2Q2/R4R1K b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gd8] }
+1... Qxd4!! 2. Bxd4 { [%csl Ge4] } 2... e3+ { [%cal Gb7h1,Ge3f2] } 3. Qg2 { [%csl Gb7] } 3... Bxg2+ 4. Kxg2 { [%csl Gb4] } 4... Nxc2 { [%cal Gc2d4,Gc2a1] } *
+
+
+[Event "Black to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280712729537"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "395.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/ktKKwUIj"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b2rk1/ppb1n2p/4pp2/8/3qNPPN/1P2pQ2/P1P3BP/R4RK1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge3] }
+1... e2+! { [%cal Gd4g1,Ge2f1] } 2. Rf2 { [%csl Gd4] } 2... Qxa1+ *
+
+
+[Event "Black to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280730719171"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "396.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/cOHXWw8c"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "6k1/1b2qpbp/3P2p1/Q7/N3r3/6B1/PP2r1PP/3RR2K b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge2] }
+1... Rxg2 2. dxe7 { [%csl Ge4] } 2... Rxe1+ 3. Bxe1 { [%csl Gg2] } 3... Rd2+ 4. Kg1 { [%csl Gg7] } 4... Bd4+ 5. Kf1 { [%csl Gb7] } 5... Bg2# { [%csl Gg1][%cal Gd2g2,Gg2f1] } *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280771388357"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "397.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/45bGfJam"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r2rn1k1/1bqn1ppp/p7/2bpP1P1/1p1N1Q2/1P3B2/PBP1NR1P/3R2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gf4] }
+1. Qxf7+!! Kxf7 { [%csl Gf3] } 2. Bxd5+! Kg6 { [%csl Gd5] } 3. Bf7+ { [%cal Gf7h5] } 3... Kxg5 { [%csl Gb2] } 4. Bc1+ { [%cal Gc1h6] } 4... Kh4 { [%csl Gf2] } 5. Rf4+ Kg5 { [%csl Gf4] } 6. Re4# { [%csl Gf6,Gg6,Gf5,Gh5,Gh4,Gg4][%cal Gc1h6] } *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280798028743"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "398.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/WBK0iK9B"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2qrr1n1/3b1kp1/2pBpn1p/1p2PP2/p2P4/1BP5/P3Q1PP/4RRK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge2] }
+1. Qh5+! { [%cal Gh5f7] } 1... Nxh5 { [%csl Gf5] } 2. fxe6+ { [%cal Gf1f7,Ge6f7] } 2... Kg6 { [%csl Gb3] } 3. Bc2+ { [%cal Gc2g6] } 3... Kg5 { [%csl Gf1] } 4. Rf5+ { [%cal Gc2f5,Gf5g5] } 4... Kg6 { [%csl Gf5] } 5. Rf6+ { [%cal Gf6g6,Gc2g6] } 5... Kg5 { [%csl Gf6] } 6. Rg6+ { [%cal Gc2g6,Gg6g5] } 6... Kh4 { [%csl Ge1] } 7. Re4+ { [%cal Ge4h4] } 7... Nf4 { [%csl Ge4] } 8. Rxf4+ Kh5 { [%csl Gg2] } 9. g3 Ne7 { [%csl Gf4] } 10. Rh4# { [%csl Gg5,Gg4][%cal Gg3h4,Gh4h5,Gc2g6] } *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280815203273"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "399.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/MkSqNhaA"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "rn2kb1r/pp2pp1p/2p2p2/8/8/3Q1N2/qPPB1PPP/2KR3R w kq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gd3] }
+1. Qd8+! Kxd8 { [%csl Gd2] } 2. Ba5+ { [%cal Ga5d8,Gd1d8] } 2... Kc8 { [%csl Gd1] } 3. Rd8# { [%csl Gd7][%cal Ga5d8,Gd8c8] } *
+
+
+[Event "White to move & win"]
+[Date "1998.??.??"]
+[White "BLANCAS"]
+[Black "NEGRAS"]
+[Result "*"]
+[WhiteFideId "-1"]
+[WhiteFideId "-1"]
+[GameId "2250280830739403"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "8.Los 1001 Sacrificios y Combinaciones Brillantes"]
+[ChapterName "400.Los 1001 Sacrificios y Combinaciones"]
+[ChapterURL "https://lichess.org/study/nRDrwYny/pxWm5nNh"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b1knr1/pp2bp1p/1q2p3/5p2/3NN3/8/PPPQBPPP/2KRR3 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gd4] }
+1. Nxf5! exf5 { [%csl Ge4] } 2. Nf6+ { [%cal Gf6e8,Gf6g8] } 2... Qxf6 { [%csl Gd2] } 3. Qd8+!! Bxd8 { [%csl Ge2] } 4. Bb5# { [%cal Ge1e8,Gb5e8] } *
+
+

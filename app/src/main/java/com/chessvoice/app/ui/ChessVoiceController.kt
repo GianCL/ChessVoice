@@ -50,10 +50,17 @@ import com.chessvoice.core.data.AppThemeMode
 import com.chessvoice.core.data.BuiltInTacticsPack
 import com.chessvoice.core.data.CoachProgressState
 import com.chessvoice.core.data.CompletedMatchRecord
+import com.chessvoice.core.data.DinoExercise
+import com.chessvoice.core.data.DinoTacticsMode
+import com.chessvoice.core.data.DinoTacticsParser
+import com.chessvoice.core.data.DinoTacticsProgressState
+import com.chessvoice.core.data.DinoTacticsSessionState
+import com.chessvoice.core.data.DinoTaskIndexEntry
 import com.chessvoice.core.data.FileAcademyProgressStore
 import com.chessvoice.core.data.FileActiveSessionStore
 import com.chessvoice.core.data.FileAppPreferencesStore
 import com.chessvoice.core.data.FileCoachProgressStore
+import com.chessvoice.core.data.FileDinoTacticsStore
 import com.chessvoice.core.data.FileSavedGamesStore
 import com.chessvoice.core.data.FileTacticsProgressStore
 import com.chessvoice.core.data.FileUserTrainingStatsStore
@@ -127,6 +134,7 @@ import kotlin.random.Random
 enum class AppScreen {
     MENU,
     TACTICS_HUB,
+    DINO_TACTICS,
     LEARN,
     ACADEMY_LESSON,
     COORDINATES,
@@ -343,6 +351,29 @@ data class TacticsUiState(
     val progress: TacticsProgress = TacticsProgress()
 )
 
+data class DinoTacticsUiState(
+    val tasks: List<DinoTaskIndexEntry> = emptyList(),
+    val totalExercises: Int = 0,
+    val selectedMode: DinoTacticsMode = DinoTacticsMode.COMPETITIVE,
+    val activeTask: DinoTaskIndexEntry? = null,
+    val exercises: List<DinoExercise> = emptyList(),
+    val session: DinoTacticsSessionState? = null,
+    val board: ChessBoard = ChessBoard.initial(),
+    val flipped: Boolean = false,
+    val moveStepIndex: Int = 0,
+    val selectedSquare: Square? = null,
+    val legalTargets: Set<Square> = emptySet(),
+    val pendingPromotionMoves: List<Move> = emptyList(),
+    val lastMove: Move? = null,
+    val hintFromSquare: Square? = null,
+    val hintToSquare: Square? = null,
+    val leaderboardTask: DinoTaskIndexEntry? = null,
+    val leaderboardStatusText: String = ""
+) {
+    val currentExercise: DinoExercise?
+        get() = session?.let { exercises.getOrNull(it.currentIndex) }
+}
+
 data class AcademyUiState(
     val module: AcademyModule = AcademyCatalog.modules.first(),
     val lesson: AcademyLesson = AcademyCatalog.modules.first().lessons.first(),
@@ -403,6 +434,8 @@ class ChessVoiceController(
     private val statsStore = FileUserTrainingStatsStore(File(appContext.filesDir, "training_stats.json"))
     private val coachProgressStore = FileCoachProgressStore(File(appContext.filesDir, "coach_progress_v1.json"))
     private val academyProgressStore = FileAcademyProgressStore(File(appContext.filesDir, "academy_progress_v1.json"))
+    private val dinoTacticsStore = FileDinoTacticsStore(File(appContext.filesDir, "dino_tactics_progress_v1.json"))
+    private val dinoLeaderboardClient = com.chessvoice.app.core.tactics.DinoLeaderboardClient()
 
     private val initialLoadedPrefs = prefsStore.load()
     val healthMonitor = AndroidDeviceHealthMonitor(appContext)
@@ -473,6 +506,8 @@ class ChessVoiceController(
     private var analysisJob: Job? = null
     private var reviewJob: Job? = null
     private var tacticsReplyJob: Job? = null
+    private var dinoTimerJob: Job? = null
+    private var dinoReplyJob: Job? = null
     private var prefsSaveJob: Job? = null
     private var clockJob: Job? = null
     private var physicalModeEnteredAtMs: Long? = null
@@ -505,6 +540,12 @@ class ChessVoiceController(
 
     private val _academyState = MutableStateFlow(AcademyUiState())
     val academyState: StateFlow<AcademyUiState> = _academyState.asStateFlow()
+
+    private val _dinoTacticsProgress = MutableStateFlow(DinoTacticsProgressState())
+    val dinoTacticsProgress: StateFlow<DinoTacticsProgressState> = _dinoTacticsProgress.asStateFlow()
+
+    private val _dinoTacticsState = MutableStateFlow(DinoTacticsUiState())
+    val dinoTacticsState: StateFlow<DinoTacticsUiState> = _dinoTacticsState.asStateFlow()
 
     private val _gameState = MutableStateFlow(GameUiState(engineDisplayName = engineGateway.currentDiagnostics().engineIdName))
     val gameState: StateFlow<GameUiState> = _gameState.asStateFlow()
@@ -609,13 +650,15 @@ class ChessVoiceController(
                 val tacticsProg = runCatching { tacticsProgressStore.load() }.getOrDefault(TacticsProgress())
                 val coachProg = runCatching { coachProgressStore.load() }.getOrDefault(CoachProgressState())
                 val academyProg = runCatching { academyProgressStore.load() }.getOrDefault(AcademyProgressState())
+                val dinoProg = runCatching { dinoTacticsStore.load() }.getOrDefault(DinoTacticsProgressState())
                 runCatching { healthMonitor.refresh() }
-                QuadLoaded(games, stats, activeSnap, tacticsProg, coachProg, academyProg)
+                QuadLoaded(games, stats, activeSnap, tacticsProg, coachProg, academyProg, dinoProg)
             }
             _savedGames.value = loaded.games
             _stats.value = loaded.stats
             _coachProgress.value = loaded.coachProg
             _academyProgress.value = loaded.academyProg
+            _dinoTacticsProgress.value = loaded.dinoProg
             loaded.activeSnap?.let { restoreActiveSessionFromSnapshot(it) }
             initTacticsStateFromProgress(loaded.tacticsProg)
         }
@@ -627,7 +670,8 @@ class ChessVoiceController(
         val activeSnap: ActiveSessionSnapshot?,
         val tacticsProg: TacticsProgress,
         val coachProg: CoachProgressState,
-        val academyProg: AcademyProgressState
+        val academyProg: AcademyProgressState,
+        val dinoProg: DinoTacticsProgressState
     )
 
     private fun scheduleDeferredAutoUpdateCheck() {
@@ -665,6 +709,12 @@ class ChessVoiceController(
         if (target != AppScreen.TACTICS) {
             tacticsReplyJob?.cancel()
             tacticsReplyJob = null
+        }
+        if (target != AppScreen.DINO_TACTICS) {
+            dinoTimerJob?.cancel()
+            dinoTimerJob = null
+            dinoReplyJob?.cancel()
+            dinoReplyJob = null
         }
 
         _screen.value = target
@@ -1432,6 +1482,370 @@ class ChessVoiceController(
         _academyProgress.value = updated
         scope.launch(persistDispatcher) {
             runCatching { academyProgressStore.save(updated) }
+        }
+    }
+
+    // === DINO TÁCTICAS (167 TAREAS PGN · 8,434 EJERCICIOS · AUT-CHESSVOICE-20) ===
+
+    fun openDinoTacticsHub() {
+        ensureDinoTasksIndexLoaded()
+        navigateTo(AppScreen.DINO_TACTICS)
+    }
+
+    private fun ensureDinoTasksIndexLoaded() {
+        if (_dinoTacticsState.value.tasks.isNotEmpty()) return
+        scope.launch {
+            val idx = withContext(Dispatchers.IO) {
+                runCatching {
+                    val raw = appContext.assets.open("tactics/tactics_index.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    DinoTacticsParser.parseIndexJson(raw)
+                }.getOrNull()
+            }
+            if (idx != null) {
+                _dinoTacticsState.value = _dinoTacticsState.value.copy(
+                    tasks = idx.tasks,
+                    totalExercises = idx.totalExercises
+                )
+            }
+        }
+    }
+
+    fun selectDinoTacticsMode(mode: DinoTacticsMode) {
+        _dinoTacticsState.value = _dinoTacticsState.value.copy(selectedMode = mode)
+    }
+
+    fun updateDinoNickname(raw: String) {
+        val clean = DinoTacticsSessionState.sanitizeNickname(raw)
+        val updated = _dinoTacticsProgress.value.copy(nickname = clean)
+        _dinoTacticsProgress.value = updated
+        scope.launch(persistDispatcher) {
+            runCatching { dinoTacticsStore.save(updated) }
+        }
+    }
+
+    fun startDinoTask(task: DinoTaskIndexEntry) {
+        dinoTimerJob?.cancel()
+        dinoReplyJob?.cancel()
+        val mode = _dinoTacticsState.value.selectedMode
+        scope.launch {
+            val exercises = withContext(Dispatchers.IO) {
+                runCatching {
+                    val raw = appContext.assets.open(task.assetPath).bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    DinoTacticsParser.parsePgnExercises(raw)
+                }.getOrDefault(emptyList())
+            }
+            if (exercises.isEmpty()) return@launch
+            val firstEx = exercises.first()
+            val board = ChessBoard.fromFen(firstEx.fen).getOrNull() ?: ChessBoard.initial()
+            val session = DinoTacticsSessionState(
+                taskId = task.id,
+                mode = mode,
+                totalCount = exercises.size,
+                lastFeedbackEs = if (mode == DinoTacticsMode.COMPETITIVE) {
+                    "Modo Competitivo: 3 vidas · Sin pistas · El cronómetro nunca se reinicia."
+                } else {
+                    "Entrenamiento libre: usa pistas o escucha con Reina cuando lo necesites."
+                }
+            )
+            _dinoTacticsState.value = _dinoTacticsState.value.copy(
+                activeTask = task,
+                exercises = exercises,
+                session = session,
+                board = board,
+                flipped = board.sideToMove == Color.BLACK,
+                moveStepIndex = 0,
+                selectedSquare = null,
+                legalTargets = emptySet(),
+                pendingPromotionMoves = emptyList(),
+                lastMove = null,
+                hintFromSquare = null,
+                hintToSquare = null,
+                leaderboardTask = null
+            )
+            startDinoTimerLoop()
+        }
+    }
+
+    fun restartActiveDinoTask() {
+        val task = _dinoTacticsState.value.activeTask ?: return
+        startDinoTask(task)
+    }
+
+    fun exitDinoTaskToList() {
+        dinoTimerJob?.cancel()
+        dinoTimerJob = null
+        dinoReplyJob?.cancel()
+        dinoReplyJob = null
+        _dinoTacticsState.value = _dinoTacticsState.value.copy(
+            activeTask = null,
+            exercises = emptyList(),
+            session = null,
+            leaderboardTask = null
+        )
+    }
+
+    private fun startDinoTimerLoop() {
+        dinoTimerJob?.cancel()
+        dinoTimerJob = scope.launch {
+            while (true) {
+                delay(1_000L)
+                val st = _dinoTacticsState.value
+                val sess = st.session ?: break
+                if (sess.finished) break
+                _dinoTacticsState.value = st.copy(session = sess.addElapsed(1_000L))
+            }
+        }
+    }
+
+    fun onDinoSquareClicked(square: Square) {
+        val st = _dinoTacticsState.value
+        val sess = st.session ?: return
+        if (sess.finished) return
+        val sel = st.selectedSquare
+        if (sel != null && square in st.legalTargets) {
+            attemptDinoMove(sel, square)
+            return
+        }
+        val p = st.board.pieceAt(square)
+        if (p != null && p.color == st.board.sideToMove) {
+            val targets = st.board.legalMovesFrom(square).map { it.to }.toSet()
+            _dinoTacticsState.value = st.copy(selectedSquare = square, legalTargets = targets, pendingPromotionMoves = emptyList())
+        } else {
+            _dinoTacticsState.value = st.copy(selectedSquare = null, legalTargets = emptySet())
+        }
+    }
+
+    fun onDinoMoveDragged(from: Square, to: Square) {
+        attemptDinoMove(from, to)
+    }
+
+    fun onDinoPromotionSelected(pieceType: PieceType) {
+        val st = _dinoTacticsState.value
+        val match = st.pendingPromotionMoves.firstOrNull { it.promotion == pieceType } ?: return
+        applyDinoMove(match)
+    }
+
+    fun dismissDinoPromotion() {
+        _dinoTacticsState.value = _dinoTacticsState.value.copy(pendingPromotionMoves = emptyList())
+    }
+
+    private fun attemptDinoMove(from: Square, to: Square) {
+        val st = _dinoTacticsState.value
+        val sess = st.session ?: return
+        if (sess.finished) return
+        val matching = st.board.legalMoves().filter { it.from == from && it.to == to }
+        if (matching.isEmpty()) return
+        if (matching.size > 1) {
+            _dinoTacticsState.value = st.copy(pendingPromotionMoves = matching)
+            return
+        }
+        applyDinoMove(matching.first())
+    }
+
+    private fun applyDinoMove(move: Move) {
+        val st = _dinoTacticsState.value
+        val sess = st.session ?: return
+        val ex = st.currentExercise ?: return
+        val expected = ex.solutionUci.getOrNull(st.moveStepIndex) ?: return
+
+        if (!move.toUci().equals(expected, ignoreCase = true)) {
+            soundManager.play(BoardSoundEffect.ILLEGAL)
+            val nextSess = sess.onWrongMove()
+            val targetEx = st.exercises.getOrNull(nextSess.currentIndex) ?: ex
+            val targetBoard = if (nextSess.errorResetTriggered) {
+                ChessBoard.fromFen(targetEx.fen).getOrNull() ?: st.board
+            } else {
+                ChessBoard.fromFen(ex.fen).getOrNull() ?: st.board
+            }
+            _dinoTacticsState.value = st.copy(
+                session = nextSess,
+                board = targetBoard,
+                flipped = targetBoard.sideToMove == Color.BLACK,
+                moveStepIndex = 0,
+                selectedSquare = null,
+                legalTargets = emptySet(),
+                pendingPromotionMoves = emptyList(),
+                lastMove = null,
+                hintFromSquare = null,
+                hintToSquare = null
+            )
+            if (nextSess.finished && nextSess.mode == DinoTacticsMode.COMPETITIVE) {
+                finalizeCompetitiveDinoRun(nextSess)
+            }
+            return
+        }
+
+        val nextBoard = st.board.copy()
+        if (!nextBoard.makeMove(move)) return
+        val nextStep = st.moveStepIndex + 1
+
+        if (nextStep >= ex.solutionUci.size) {
+            val nextSess = sess.onExerciseSolved()
+            soundManager.play(if (nextSess.finished) BoardSoundEffect.VICTORY else BoardSoundEffect.MOVE)
+            val nextEx = st.exercises.getOrNull(nextSess.currentIndex)
+            val nextExBoard = if (nextSess.finished || nextEx == null) nextBoard else {
+                ChessBoard.fromFen(nextEx.fen).getOrNull() ?: nextBoard
+            }
+            _dinoTacticsState.value = st.copy(
+                session = nextSess,
+                board = nextExBoard,
+                flipped = if (nextSess.finished) st.flipped else nextExBoard.sideToMove == Color.BLACK,
+                moveStepIndex = 0,
+                selectedSquare = null,
+                legalTargets = emptySet(),
+                pendingPromotionMoves = emptyList(),
+                lastMove = if (nextSess.finished) move else null,
+                hintFromSquare = null,
+                hintToSquare = null
+            )
+            if (nextSess.finished && nextSess.mode == DinoTacticsMode.COMPETITIVE) {
+                finalizeCompetitiveDinoRun(nextSess)
+            }
+            return
+        }
+
+        // Jugada intermedia correcta: ejecutar respuesta automática del rival
+        soundManager.play(BoardSoundEffect.MOVE)
+        _dinoTacticsState.value = st.copy(
+            board = nextBoard,
+            moveStepIndex = nextStep,
+            selectedSquare = null,
+            legalTargets = emptySet(),
+            pendingPromotionMoves = emptyList(),
+            lastMove = move,
+            hintFromSquare = null,
+            hintToSquare = null
+        )
+        dinoReplyJob?.cancel()
+        val expectedExIdx = sess.currentIndex
+        dinoReplyJob = scope.launch {
+            delay(380L)
+            val cur = _dinoTacticsState.value
+            val curSess = cur.session ?: return@launch
+            if (curSess.finished || curSess.currentIndex != expectedExIdx) return@launch
+            val curEx = cur.currentExercise ?: return@launch
+            val replyUci = curEx.solutionUci.getOrNull(nextStep) ?: return@launch
+            val replyBoard = cur.board.copy()
+            val replyMove = replyBoard.legalMoves().firstOrNull { it.toUci().equals(replyUci, ignoreCase = true) } ?: return@launch
+            if (!replyBoard.makeMove(replyMove)) return@launch
+            val afterReplyStep = nextStep + 1
+            if (afterReplyStep >= curEx.solutionUci.size) {
+                val solvedSess = curSess.onExerciseSolved()
+                val nextEx = cur.exercises.getOrNull(solvedSess.currentIndex)
+                val nextExBoard = if (solvedSess.finished || nextEx == null) replyBoard else {
+                    ChessBoard.fromFen(nextEx.fen).getOrNull() ?: replyBoard
+                }
+                _dinoTacticsState.value = cur.copy(
+                    session = solvedSess,
+                    board = nextExBoard,
+                    flipped = if (solvedSess.finished) cur.flipped else nextExBoard.sideToMove == Color.BLACK,
+                    moveStepIndex = 0,
+                    lastMove = if (solvedSess.finished) replyMove else null
+                )
+                if (solvedSess.finished && solvedSess.mode == DinoTacticsMode.COMPETITIVE) {
+                    finalizeCompetitiveDinoRun(solvedSess)
+                }
+            } else {
+                _dinoTacticsState.value = cur.copy(
+                    board = replyBoard,
+                    moveStepIndex = afterReplyStep,
+                    lastMove = replyMove
+                )
+            }
+        }
+    }
+
+    private fun finalizeCompetitiveDinoRun(session: DinoTacticsSessionState) {
+        dinoTimerJob?.cancel()
+        dinoTimerJob = null
+        val record = session.toTaskRecord(_dinoTacticsProgress.value.nickname)
+        val updated = _dinoTacticsProgress.value.recordCompetitiveAttempt(record)
+        _dinoTacticsProgress.value = updated
+        scope.launch(persistDispatcher) {
+            runCatching { dinoTacticsStore.save(updated) }
+            if (dinoLeaderboardClient.isConfigured) {
+                val ok = dinoLeaderboardClient.uploadScore(record)
+                if (ok) {
+                    val synced = _dinoTacticsProgress.value.markUploaded(record.taskId, record.recordedAtEpochMs)
+                    _dinoTacticsProgress.value = synced
+                    runCatching { dinoTacticsStore.save(synced) }
+                }
+            }
+        }
+    }
+
+    fun requestDinoHint() {
+        val st = _dinoTacticsState.value
+        val sess = st.session ?: return
+        // BLOQUEO ESTRICTO: jamás dar pistas en modo Competitivo
+        if (!sess.canRequestHint()) return
+        val ex = st.currentExercise ?: return
+        val expected = ex.solutionUci.getOrNull(st.moveStepIndex) ?: return
+        val legal = st.board.legalMoves().firstOrNull { it.toUci().equals(expected, ignoreCase = true) } ?: return
+        _dinoTacticsState.value = st.copy(
+            hintFromSquare = legal.from,
+            hintToSquare = legal.to,
+            session = sess.copy(lastFeedbackEs = "Pista: mueve de ${legal.from.algebraic} a ${legal.to.algebraic}.")
+        )
+    }
+
+    fun speakDinoExercise() {
+        val st = _dinoTacticsState.value
+        val sess = st.session ?: return
+        if (!sess.hintsAllowed) return
+        val ex = st.currentExercise ?: return
+        val side = if (st.board.sideToMove == Color.WHITE) "Juegan blancas." else "Juegan negras."
+        val comment = ex.commentEs.take(180)
+        val text = if (comment.isNotBlank()) "${ex.title}. $side $comment" else "${ex.title}. $side"
+        voiceBridge.ensureTtsReadyIfNeeded()
+        voiceBridge.speak(text, forceEvenIfDisabled = true)
+    }
+
+    fun openDinoLeaderboard(task: DinoTaskIndexEntry) {
+        dinoTimerJob?.cancel()
+        dinoTimerJob = null
+        _dinoTacticsState.value = _dinoTacticsState.value.copy(
+            leaderboardTask = task,
+            leaderboardStatusText = if (dinoLeaderboardClient.isConfigured) {
+                "Cargando ranking mundial…"
+            } else {
+                "Ranking online pendiente de desplegar Worker gratuito de Cloudflare (tu mejor marca se conserva offline)."
+            }
+        )
+        refreshDinoLeaderboard()
+    }
+
+    fun closeDinoLeaderboard() {
+        _dinoTacticsState.value = _dinoTacticsState.value.copy(leaderboardTask = null)
+        if (_dinoTacticsState.value.session?.finished == false) {
+            startDinoTimerLoop()
+        }
+    }
+
+    fun refreshDinoLeaderboard() {
+        val task = _dinoTacticsState.value.leaderboardTask ?: return
+        if (!dinoLeaderboardClient.isConfigured) return
+        scope.launch {
+            // Reintentar subidas pendientes primero
+            val pending = _dinoTacticsProgress.value.pendingUploads
+            for (rec in pending) {
+                if (dinoLeaderboardClient.uploadScore(rec)) {
+                    val synced = _dinoTacticsProgress.value.markUploaded(rec.taskId, rec.recordedAtEpochMs)
+                    _dinoTacticsProgress.value = synced
+                    withContext(persistDispatcher) { runCatching { dinoTacticsStore.save(synced) } }
+                }
+            }
+            val entries = dinoLeaderboardClient.fetchLeaderboard(task.id)
+            if (entries != null) {
+                val cached = _dinoTacticsProgress.value.updateLeaderboardCache(task.id, entries)
+                _dinoTacticsProgress.value = cached
+                withContext(persistDispatcher) { runCatching { dinoTacticsStore.save(cached) } }
+                _dinoTacticsState.value = _dinoTacticsState.value.copy(leaderboardStatusText = "")
+            } else {
+                _dinoTacticsState.value = _dinoTacticsState.value.copy(
+                    leaderboardStatusText = "Sin conexión. Mostrando último ranking guardado en caché."
+                )
+            }
         }
     }
 
@@ -2959,7 +3373,7 @@ class ChessVoiceController(
         val scopeName = if (onlyLastSession) "Última partida" else "Historial completo"
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-19")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-20")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
@@ -2976,7 +3390,7 @@ class ChessVoiceController(
         )
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-19")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-20")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }

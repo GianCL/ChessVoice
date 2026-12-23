@@ -1,0 +1,850 @@
+[Event "School of Chess Tactics I (65-128): Capítulo 37 (101)"]
+[Date "2023.10.24"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 101"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/T4QshkrF"]
+[FEN "5Rqk/6b1/5R2/8/8/8/8/B6K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rh6# *
+
+
+[Event "School of Chess Tactics I (65-128): Capítulo 38 (102)"]
+[Date "2023.10.24"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 102"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/5wUmZOCO"]
+[FEN "7k/6bq/5R1R/8/8/8/8/B6K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rf8# *
+
+
+[Event "School of Chess Tactics I (65-128): Capítulo 39 (103) Mate in 2"]
+[Date "2023.10.24"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 103"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/A75jwhze"]
+[FEN "2r3k1/5ppp/3Q4/8/2q5/8/PPP5/2KR4 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Qd8+ Rxd8 2. Rxd8# *
+
+
+[Event "School of Chess Tactics I (65-128): Capítulo 40 (104)"]
+[Date "2023.10.24"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 104"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/diVaUb8j"]
+[FEN "3r2k1/5ppp/5q2/8/8/1P6/P1PQ4/2KR4 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Qxd8+ Qxd8 2. Rxd8# *
+
+
+[Event "School of Chess Tactics I (65-128): Capítulo 41 (105)"]
+[Date "2023.10.24"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 105"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/Mw3G4qvU"]
+[FEN "6k1/5p1p/5npP/8/8/4QP2/r1q3P1/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Qe8+ Nxe8 2. Rxe8# *
+
+
+[Event "School of Chess Tactics I (65-128): Capítulo 42 (106)"]
+[Date "2023.10.24"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 106"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/A3mxz1n7"]
+[FEN "6k1/5p1p/2b2Pp1/8/8/4QP2/rq4P1/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Qe8+ Bxe8 2. Rxe8# *
+
+
+[Event "School of Chess Tactics I (65-128): Capítulo 43 (107)"]
+[Date "2023.10.24"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 107"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/L47kimx1"]
+[FEN "2R1r2k/6pp/8/5Q2/5P1P/6K1/4q3/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Qf8+ Rxf8 2. Rxf8# *
+
+
+[Event "School of Chess Tactics I (65-128): Capítulo 44 (108)"]
+[Date "2023.10.24"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 108"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/xtKWlSQC"]
+[FEN "1R2r2k/6p1/6P1/4q2p/1Q6/5K2/6P1/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Qf8+ Rxf8+ 2. Rxf8# *
+
+
+[Event "School of Chess Tactics I (65-128): Capítulo 45 (109)"]
+[Date "2023.10.24"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 109"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/ZHQekzah"]
+[FEN "7r/7k/1R6/R7/7r/8/8/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Ra7+ Kg8 2. Rb8# *
+
+
+[Event "School of Chess Tactics I (65-128): Capítulo 46 (110)"]
+[Date "2023.10.24"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 110"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/P2AWonxw"]
+[FEN "r7/k7/6R1/7R/r7/8/8/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rh7+ Kb8 2. Rg8# *
+
+
+[Event "School of Chess Tactics I (65-128): Capítulo 47 (111)"]
+[Date "2023.10.24"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 111"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/4gsymj5M"]
+[FEN "3r2kr/8/8/8/8/5R2/4R3/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rg2+ Kh7 2. Rh3# *
+
+
+[Event "School of Chess Tactics I (65-128): Capítulo 48 (112)"]
+[Date "2023.10.24"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 112"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/aDYYyzQI"]
+[FEN "rk2r3/8/8/8/8/2R5/3R4/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rb2+ Ka7 2. Ra3# *
+
+
+[Event "School of Chess Tactics I (65-128): Capítulo 49 (113)"]
+[Date "2023.10.24"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 113"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/2oO7fnBu"]
+[FEN "5r1k/2RR3p/5r2/8/8/6Pp/7P/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rxh7+ Kg8 2. Rcg7# *
+
+
+[Event "School of Chess Tactics I (65-128): Capítulo 50 (114)"]
+[Date "2023.10.24"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 114"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/g0xuNLuN"]
+[FEN "rr4k1/2R4R/5p1P/5p2/8/P7/8/K7 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rcg7+ Kf8 2. Rh8# *
+
+
+[Event "School of Chess Tactics I (65-128): Capítulo 51 (115)"]
+[Date "2023.10.25"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 115"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/RYymwgJa"]
+[FEN "r4bk1/3R3p/6p1/3N4/8/8/6PP/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Nf6+ Kh8 2. Rxh7# *
+
+
+[Event "School of Chess Tactics I (65-128): Capítulo 52 (116)"]
+[Date "2023.10.25"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 116"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/FUnPddlY"]
+[FEN "4r1kb/3R3p/6p1/8/6N1/8/6PP/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Nh6+ Kf8 2. Rf7# *
+
+
+[Event "School of Chess Tactics I (65-128): Capítulo 53 (117)"]
+[Date "2023.10.25"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 117"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/9AYGf2hU"]
+[FEN "5rk1/5pp1/8/8/6N1/5P2/5K2/6R1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Nf6+ Kh8 2. Rh1# *
+
+
+[Event "School of Chess Tactics I (65-128): Capítulo 54 (118)"]
+[Date "2023.10.25"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 118"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/vnA78mhj"]
+[FEN "R3N1k1/5p2/6p1/3b2P1/8/5r2/7P/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Nf6+ Kg7 2. Rg8# *
+
+
+[Event "School of Chess Tactics I (65-128): Capítulo 55 (119)"]
+[Date "2023.10.25"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 119"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/YKpo5YTZ"]
+[FEN "6k1/3R2p1/5pNp/5P2/3b4/3r4/6PP/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rd8+ Kf7 2. Rf8# *
+
+
+[Event "School of Chess Tactics I (65-128): Capítulo 56 (120)"]
+[Date "2023.10.25"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 120"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/uPFGpEaO"]
+[FEN "r5k1/3R3p/4P1pb/3N1p2/8/8/6PP/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Nf6+ Kf8 2. Rf7# *
+
+
+[Event "School of Chess Tactics I (65-128): Capítulo 57 (121)"]
+[Date "2023.10.25"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 121"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/UVIOfprY"]
+[FEN "6k1/5p2/5B2/3R3P/8/5n2/5r2/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rd8+ Kh7 2. Rh8# *
+
+
+[Event "School of Chess Tactics I (65-128): Capítulo 58 (122)"]
+[Date "2023.10.25"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 122"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/jKfGavsw"]
+[FEN "8/7k/4PBp1/8/3R4/5p1n/5r1P/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rh4+ Kg8 2. Rh8# *
+
+
+[Event "School of Chess Tactics I (65-128): Capítulo 59 (123)"]
+[Date "2023.10.25"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 123"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/7qQu342c"]
+[FEN "4k3/3r2p1/8/2B2K2/8/8/8/7R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rh8+ Kf7 2. Rf8# *
+
+
+[Event "School of Chess Tactics I (65-128): Capítulo 60 (124)"]
+[Date "2023.10.25"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 124"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/2rOcqk5e"]
+[FEN "7b/4r1k1/7p/3Bp2K/4P3/8/8/5R2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rg1+ Kh7 2. Bg8# *
+
+
+[Event "School of Chess Tactics I (65-128): Capítulo 61 (125)"]
+[Date "2023.10.25"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 125"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/6XFwRjau"]
+[FEN "2R5/5pkr/6b1/2B5/5PK1/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Bf8+ Kf6 2. Rc6# *
+
+
+[Event "School of Chess Tactics I (65-128): Capítulo 62 (126)"]
+[Date "2023.10.25"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 126"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/0FvvpoMn"]
+[FEN "8/4K1pk/2B5/6p1/8/5R2/8/6r1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rh3+ Kg6 2. Be4# *
+
+
+[Event "School of Chess Tactics I (65-128): Capítulo 63 (127)"]
+[Date "2023.10.25"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 127"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/Y6nMK3nH"]
+[FEN "6k1/8/6KB/8/6N1/8/8/7q w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Nf6+ Kh8 2. Bg7# *
+
+
+[Event "School of Chess Tactics I (65-128): Capítulo 64 (128)"]
+[Date "2023.10.25"]
+[Result "*"]
+[Annotator "https://lichess.org/@/carltausig67"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 128"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/qCxf4i28"]
+[FEN "7k/8/6KB/8/6N1/8/8/5q2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Bg7+ Kg8 2. Nh6# *
+
+
+[Event "School of Chess Tactics I (129-192): Capítulo 1 (129)"]
+[Date "2024.01.05"]
+[Result "*"]
+[Annotator "https://lichess.org/@/MoltoVivace"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 129"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/vBhQ984g"]
+[FEN "5r2/5pkp/6p1/6B1/6N1/8/6K1/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Bf6+ Kg8 2. Nh6# *
+
+
+[Event "School of Chess Tactics I (129-192): Capítulo 2 (130)"]
+[Date "2024.01.05"]
+[Result "*"]
+[Annotator "https://lichess.org/@/MoltoVivace"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 130"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/TQV0lH41"]
+[FEN "7r/5pkp/6p1/6B1/6N1/8/6K1/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Bh6+ Kg8 2. Nf6# *
+
+
+[Event "School of Chess Tactics I (129-192): Capítulo 3 (131)"]
+[Date "2024.01.06"]
+[Result "*"]
+[Annotator "https://lichess.org/@/MoltoVivace"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 131"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/fIRqpfCb"]
+[FEN "5n1k/7p/8/5NB1/8/8/6K1/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Bf6+ Kg8 2. Nh6# *
+
+
+[Event "School of Chess Tactics I (129-192): Capítulo 4 (132)"]
+[Date "2024.01.06"]
+[Result "*"]
+[Annotator "https://lichess.org/@/MoltoVivace"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 132"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/W7aaSaxI"]
+[FEN "4r1k1/4p3/7K/4NB2/8/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Be6+ Kf8 2. Ng6# *
+
+
+[Event "School of Chess Tactics I (129-192): Capítulo 5 (133)"]
+[Date "2024.01.06"]
+[Result "*"]
+[Annotator "https://lichess.org/@/MoltoVivace"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 133"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/TAaByJJ8"]
+[FEN "4B1kr/4K2p/8/8/8/4N3/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Bf7+ Kg7 2. Nf5# *
+
+
+[Event "School of Chess Tactics I (129-192): Capítulo 6 (134)"]
+[Date "2024.01.06"]
+[Result "*"]
+[Annotator "https://lichess.org/@/MoltoVivace"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 134"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/PE24nfIN"]
+[FEN "7k/3B2pn/8/4N3/5K2/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Ng6+ Kg8 2. Be6# *
+
+
+[Event "School of Chess Tactics I (129-192): Capítulo 7 (135)"]
+[Date "2024.01.06"]
+[Result "*"]
+[Annotator "https://lichess.org/@/MoltoVivace"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 135"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/JcV2KpES"]
+[FEN "3K1kb1/8/5rp1/8/8/5N2/8/2B5 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Bh6+ Kf7 2. Ng5# *
+
+
+[Event "School of Chess Tactics I (129-192): Capítulo 8 (136)"]
+[Date "2024.01.06"]
+[Result "*"]
+[Annotator "https://lichess.org/@/MoltoVivace"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 136"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/QFnbJT9H"]
+[FEN "4bk1K/8/4pr2/8/8/5N2/8/2B5 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Ba3+ Kf7 2. Ne5# *
+
+
+[Event "School of Chess Tactics I (129-192): Capítulo 9 (137)"]
+[Date "2024.01.06"]
+[Result "*"]
+[Annotator "https://lichess.org/@/MoltoVivace"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 137"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/lQZhbOFz"]
+[FEN "4rr2/5pkp/6p1/8/3N4/8/1B4K1/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Nf5+ Kg8 2. Nh6# *
+
+
+[Event "School of Chess Tactics I (129-192): Capítulo 10 (138)"]
+[Date "2024.01.06"]
+[Result "*"]
+[Annotator "https://lichess.org/@/MoltoVivace"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 138"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/EiBdILxI"]
+[FEN "5r2/5nkp/6p1/8/3N4/8/1B4K1/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Nf5+ Kg8 2. Ne7# *
+
+
+[Event "School of Chess Tactics I (129-192): Capítulo 11 (139)"]
+[Date "2024.01.06"]
+[Result "*"]
+[Annotator "https://lichess.org/@/MoltoVivace"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 139"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/AlTaOI3t"]
+[FEN "4k3/8/8/3Qp3/8/4Bp1P/7q/5K2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Qe6+ Kd8 2. Bb6# *
+
+
+[Event "School of Chess Tactics I (129-192): Capítulo 12 (140)"]
+[Date "2024.01.06"]
+[Result "*"]
+[Annotator "https://lichess.org/@/MoltoVivace"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 140"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/QLzHXYlI"]
+[FEN "5Q2/8/p7/7k/qB6/8/8/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Qf5+ Kh6 2. Bf8# *
+
+
+[Event "School of Chess Tactics I (129-192): Capítulo 13 (141)"]
+[Date "2024.01.06"]
+[Result "*"]
+[Annotator "https://lichess.org/@/MoltoVivace"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 141"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/OzBSu56O"]
+[FEN "5q2/6k1/7p/7Q/8/8/7P/1B5K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Qg6+ Kh8 2. Qh7# *
+
+
+[Event "School of Chess Tactics I (129-192): Capítulo 14 (142)"]
+[Date "2024.01.06"]
+[Result "*"]
+[Annotator "https://lichess.org/@/MoltoVivace"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 142"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/bwbbQwP7"]
+[FEN "r7/6kp/3b1p2/7Q/6P1/8/B3q2P/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Qf7+ Kh8 2. Qxf6# *
+
+
+[Event "School of Chess Tactics I (129-192): Capítulo 15 (143)"]
+[Date "2024.01.06"]
+[Result "*"]
+[Annotator "https://lichess.org/@/MoltoVivace"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 143"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/TEqfAvdc"]
+[FEN "7k/7B/7Q/8/4K3/8/8/6q1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Bf5+ Kg8 2. Be6# *
+
+
+[Event "School of Chess Tactics I (129-192): Capítulo 16 (144)"]
+[Date "2024.01.06"]
+[Result "*"]
+[Annotator "https://lichess.org/@/MoltoVivace"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 144"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/HyRP4S8J"]
+[FEN "7Q/7p/7q/6k1/B6b/8/7K/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Qe5+ Kg4 2. Bd1# *
+
+
+[Event "School of Chess Tactics I (129-192): Capítulo 17 (145)"]
+[Date "2024.01.06"]
+[Result "*"]
+[Annotator "https://lichess.org/@/MoltoVivace"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 145"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/AhcFhcvK"]
+[FEN "6k1/1Q3p2/7p/4N1p1/8/8/4q2P/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Qxf7+ Kh8 2. Ng6# *
+
+
+[Event "School of Chess Tactics I (129-192): Capítulo 18 (146)"]
+[Date "2024.01.06"]
+[Result "*"]
+[Annotator "https://lichess.org/@/MoltoVivace"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 146"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/CgOtIr8C"]
+[FEN "8/6k1/6p1/4N2p/7q/8/2Q3PP/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Qxg6+ Kf8 2. Qf7# *
+
+
+[Event "School of Chess Tactics I (129-192): Capítulo 19 (147)"]
+[Date "2024.01.06"]
+[Result "*"]
+[Annotator "https://lichess.org/@/MoltoVivace"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 147"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/pZZ1Izvk"]
+[FEN "6k1/1Q6/3K2pp/6N1/8/8/7P/5q2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Qh7+ Kf8 2. Qh8# *
+
+
+[Event "School of Chess Tactics I (129-192): Capítulo 20 (148)"]
+[Date "2024.01.06"]
+[Result "*"]
+[Annotator "https://lichess.org/@/MoltoVivace"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 148"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/hmTZdbP5"]
+[FEN "6k1/pQ6/7p/6N1/8/3q4/7P/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Qf7+ Kh8 2. Qf8# *
+
+
+[Event "School of Chess Tactics I (129-192): Capítulo 21 (149)"]
+[Date "2024.01.06"]
+[Result "*"]
+[Annotator "https://lichess.org/@/MoltoVivace"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 149"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/ukLhsAsb"]
+[FEN "5k2/3K4/8/7p/3Q4/5N2/8/7q w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Qh8+ Kf7 2. Ne5# *
+
+
+[Event "School of Chess Tactics I (129-192): Capítulo 22 (150)"]
+[Date "2024.01.06"]
+[Result "*"]
+[Annotator "https://lichess.org/@/MoltoVivace"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 3"]
+[ChapterName "Problema 150"]
+[ChapterURL "https://lichess.org/study/OFXMxQ7Z/D98psnCy"]
+[FEN "2q4k/8/5N2/4Q2K/8/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Ne8+ Kh7 2. Qg7# *
+
+
