@@ -27,6 +27,11 @@ import com.chessvoice.core.voice.AsrPipelineOutcomeKind
 import com.chessvoice.core.voice.AsrPipelineTraceEntry
 import com.chessvoice.core.voice.AudioPipelineDiagnostics
 import com.chessvoice.core.voice.HalfDuplexVoiceCoordinator
+import com.chessvoice.core.voice.NeuralOfflineTtsEngine
+import com.chessvoice.core.voice.NeuralVoiceCatalog
+import com.chessvoice.core.voice.NeuralVoicePackManager
+import com.chessvoice.core.voice.NeuralVoicePackState
+import com.chessvoice.core.voice.ReinaSpeechEngineMode
 import com.chessvoice.core.voice.ReinaVoiceReadinessSpec
 import com.chessvoice.core.voice.SpanishChessGrammar
 import com.chessvoice.core.voice.VoiceFailureReportLog
@@ -171,6 +176,9 @@ class AndroidVoiceBridge(
     private var calibrationHypothesisCallback: ((List<AsrHypothesis>, Long) -> Unit)? = null
 
     private val androidTts: AndroidSystemTtsSynthesizer
+    val neuralVoicePackManager: NeuralVoicePackManager
+    val neuralOfflineTtsEngine: NeuralOfflineTtsEngine
+    val neuralPackState: StateFlow<NeuralVoicePackState>
     val synthesizer: ReinaReadyVoiceSynthesizer
 
     /** Callback para disparar el earcon suave de «ya puedes hablar» (120 ms) al reanudar la escucha tras TTS (AUT-12R). */
@@ -214,11 +222,44 @@ class AndroidVoiceBridge(
                 availableSpanishVoices = voices
             )
         }
+        neuralVoicePackManager = NeuralVoicePackManager(
+            baseDir = File(appContext.filesDir, "neural_tts"),
+            spec = NeuralVoiceCatalog.defaultPack
+        )
+        neuralPackState = neuralVoicePackManager.state
+        neuralOfflineTtsEngine = NeuralOfflineTtsEngine(
+            packManager = neuralVoicePackManager,
+            fallbackEngine = androidTts
+        )
         synthesizer = ReinaReadyVoiceSynthesizer(fallbackSynthesizer = androidTts)
         audioManagerForCallback = appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
         registerAudioRecordingCallbackIfSupported()
         // AUT-CHESSVOICE-12C: NO cargar Vosk ni vincular TTS al abrir Inicio. Carga estrictamente bajo demanda.
         resourceManager?.reportState(ManagedSubsystemId.VOSK_ASR, ResourceLifecycleState.OFF)
+    }
+
+    fun setPreferredSpeechEngineMode(modeKey: String) {
+        val mode = ReinaSpeechEngineMode.fromKey(modeKey)
+        if (mode == ReinaSpeechEngineMode.REINA_NEURAL_OFFLINE && neuralOfflineTtsEngine.isNeuralRuntimeActive) {
+            synthesizer.attachNeuralSynthesizer(neuralOfflineTtsEngine)
+        } else {
+            synthesizer.attachNeuralSynthesizer(null)
+        }
+        _state.value = _state.value.copy(ttsBackendLabel = synthesizer.displayName)
+    }
+
+    fun startNeuralVoiceDownload() {
+        neuralVoicePackManager.startDownloadAsync()
+    }
+
+    fun cancelNeuralVoiceDownload() {
+        neuralVoicePackManager.cancelDownload()
+    }
+
+    fun deleteNeuralVoicePack() {
+        synthesizer.attachNeuralSynthesizer(null)
+        neuralVoicePackManager.deletePack()
+        _state.value = _state.value.copy(ttsBackendLabel = synthesizer.displayName)
     }
 
     fun setBackgroundContinuityActive(active: Boolean) {
@@ -766,6 +807,7 @@ class AndroidVoiceBridge(
         androidRecognizer = null
         runCatching { voskModel?.close() }
         voskModel = null
+        runCatching { neuralVoicePackManager.shutdown() }
         runCatching { synthesizer.shutdown() }
         scope.cancel()
     }

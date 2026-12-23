@@ -72,6 +72,9 @@ import com.chessvoice.core.data.BoardThemeId
 import com.chessvoice.core.data.PerformanceMode
 import com.chessvoice.core.data.PieceSetId
 import com.chessvoice.core.voice.LearnedPronunciationEntry
+import com.chessvoice.core.voice.NeuralVoiceCatalog
+import com.chessvoice.core.voice.NeuralVoicePackState
+import com.chessvoice.core.voice.ReinaSpeechEngineMode
 import com.chessvoice.core.voice.RecurringConfusionSummary
 import com.chessvoice.core.voice.VoiceCalibrationProfile
 import com.chessvoice.core.voice.VoiceConfirmationMode
@@ -94,6 +97,10 @@ fun SettingsScreen(
     onTestBoardSound: () -> Unit = {},
     onTestRepeatCue: () -> Unit = {},
     onTestListenReadyCue: () -> Unit = {},
+    neuralPackState: NeuralVoicePackState = NeuralVoicePackState.NotDownloaded,
+    onStartNeuralDownload: () -> Unit = {},
+    onCancelNeuralDownload: () -> Unit = {},
+    onDeleteNeuralPack: () -> Unit = {},
     learnedPronunciationsCount: Int = 0,
     learnedEntries: List<LearnedPronunciationEntry> = emptyList(),
     recurringConfusions: List<RecurringConfusionSummary> = emptyList(),
@@ -427,6 +434,106 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.labelSmall,
                     color = ChessVoiceColors.TextSecondary
                 )
+
+                // === VOZ DE REINA: ANDROID TTS VS NEURONAL OFFLINE DESCARGABLE (AUT-13, COSTE $0) ===
+                Text("Voz de Reina", style = MaterialTheme.typography.labelMedium)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    for (mode in ReinaSpeechEngineMode.entries) {
+                        FilterChip(
+                            selected = preferences.reinaSpeechEngineModeKey == mode.key,
+                            onClick = { onUpdatePreferences { it.copy(reinaSpeechEngineModeKey = mode.key) } },
+                            label = { Text(mode.displayName, fontSize = 11.sp) }
+                        )
+                    }
+                }
+                Surface(
+                    color = ChessVoiceColors.SurfaceElevated,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        val packSpec = NeuralVoiceCatalog.defaultPack
+                        val statusLabel = when (neuralPackState) {
+                            NeuralVoicePackState.NotDownloaded -> "No descargada"
+                            is NeuralVoicePackState.Downloading -> "Descargando ${neuralPackState.progressPercent} %"
+                            NeuralVoicePackState.Verifying -> "Verificando SHA-256…"
+                            is NeuralVoicePackState.Ready -> "Lista en local (${String.format(Locale.US, "%.1f", neuralPackState.sizeBytes / (1024.0 * 1024.0))} MB)"
+                            is NeuralVoicePackState.Error -> "Error: ${neuralPackState.message}"
+                        }
+                        Text(
+                            text = "${packSpec.displayName} · $statusLabel",
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = when (neuralPackState) {
+                                is NeuralVoicePackState.Ready -> ChessVoiceColors.AccentEmerald
+                                is NeuralVoicePackState.Error -> ChessVoiceColors.ErrorCoral
+                                else -> ChessVoiceColors.AccentGold
+                            }
+                        )
+                        Text(
+                            text = "Licencia abierta (${packSpec.licenseLabel} / ${packSpec.datasetLicenseLabel}) · ~60.2 MB · \$0. Si no está activa o falla la carga, usa Android TTS automáticamente.",
+                            fontSize = 9.sp,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            when (neuralPackState) {
+                                is NeuralVoicePackState.Downloading -> {
+                                    OutlinedButton(
+                                        onClick = onCancelNeuralDownload,
+                                        modifier = Modifier.weight(1f).height(36.dp),
+                                        shape = RoundedCornerShape(8.dp)
+                                    ) {
+                                        Text("Cancelar", fontSize = 10.sp)
+                                    }
+                                }
+                                is NeuralVoicePackState.Ready -> {
+                                    OutlinedButton(
+                                        onClick = onTestVoice,
+                                        modifier = Modifier.weight(1f).height(36.dp),
+                                        shape = RoundedCornerShape(8.dp)
+                                    ) {
+                                        Text("Probar voz", fontSize = 10.sp)
+                                    }
+                                    OutlinedButton(
+                                        onClick = onDeleteNeuralPack,
+                                        modifier = Modifier.height(36.dp),
+                                        shape = RoundedCornerShape(8.dp)
+                                    ) {
+                                        Text("Eliminar", fontSize = 10.sp)
+                                    }
+                                }
+                                else -> {
+                                    OutlinedButton(
+                                        onClick = onStartNeuralDownload,
+                                        modifier = Modifier.weight(1f).height(36.dp),
+                                        shape = RoundedCornerShape(8.dp)
+                                    ) {
+                                        Text("Descargar", fontSize = 10.sp)
+                                    }
+                                    OutlinedButton(
+                                        onClick = onTestVoice,
+                                        modifier = Modifier.height(36.dp),
+                                        shape = RoundedCornerShape(8.dp)
+                                    ) {
+                                        Text("Probar voz", fontSize = 10.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Velocidad de pronunciación", style = MaterialTheme.typography.labelMedium)

@@ -419,6 +419,7 @@ class MainActivity : ComponentActivity() {
                                 val voiceFailureCount by controller.voiceFailureCount.collectAsState()
                                 val voiceFailureSummary by controller.voiceFailureSessionSummary.collectAsState()
                                 val calibrationProfile by controller.calibrationProfile.collectAsState()
+                                val neuralPackState by controller.neuralPackState.collectAsState()
                                 SettingsScreen(
                                     preferences = preferences,
                                     voiceState = voiceState,
@@ -431,6 +432,10 @@ class MainActivity : ComponentActivity() {
                                     onTestBoardSound = { controller.testBoardSound() },
                                     onTestRepeatCue = { controller.testRepeatCue() },
                                     onTestListenReadyCue = { controller.testListenReadyCue() },
+                                    neuralPackState = neuralPackState,
+                                    onStartNeuralDownload = { controller.startNeuralVoiceDownload() },
+                                    onCancelNeuralDownload = { controller.cancelNeuralVoiceDownload() },
+                                    onDeleteNeuralPack = { controller.deleteNeuralVoicePack() },
                                     learnedPronunciationsCount = learnedEntries.size,
                                     learnedEntries = learnedEntries,
                                     recurringConfusions = recurringConfusions,

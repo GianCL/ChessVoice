@@ -7,6 +7,8 @@ import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import com.chessvoice.core.voice.ChessVoiceSynthesizer
+import com.chessvoice.core.voice.ReinaSpeechEngine
+import com.chessvoice.core.voice.ReinaSpeechEngineMode
 import com.chessvoice.core.voice.ReinaVoiceReadinessSpec
 import java.util.Locale
 import java.util.UUID
@@ -24,8 +26,9 @@ class AndroidSystemTtsSynthesizer(
     context: Context,
     eagerInit: Boolean = false,
     private val onReadyStateChanged: (ready: Boolean, offlineAvailable: Boolean, voices: List<String>) -> Unit = { _, _, _ -> }
-) : ChessVoiceSynthesizer {
+) : ReinaSpeechEngine {
 
+    override val engineMode: ReinaSpeechEngineMode = ReinaSpeechEngineMode.ANDROID_SYSTEM_TTS
     override val backendId: String = "android-system-tts"
     override val displayName: String = "TTS local Android (respaldo activo)"
     override val supportsNeuralVoice: Boolean = false

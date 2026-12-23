@@ -84,6 +84,11 @@ data class AppPreferences(
      * al terminar de hablar el TTS y abrir/reanudar el turno de escucha.
      */
     val playListenReadyCue: Boolean = true,
+    /**
+     * AUT-CHESSVOICE-13: motor TTS preferido para Reina (`android_tts` o `reina_neural`).
+     * Si el paquete neuronal no está descargado o falla, siempre respalda con Android TTS.
+     */
+    val reinaSpeechEngineModeKey: String = "android_tts",
     val ttsSpeechRate: Float = 1.0f,
     val ttsPitch: Float = 1.0f,
     val ttsVoiceName: String? = null,
