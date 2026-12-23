@@ -72,9 +72,13 @@ import com.chessvoice.core.voice.SpanishChessVoiceParser
 import com.chessvoice.core.voice.VoiceCalibrationItem
 import com.chessvoice.core.voice.VoiceCalibrationPrompts
 import com.chessvoice.core.voice.VoiceCommand
+import com.chessvoice.core.voice.CalibrationSampleObservation
+import com.chessvoice.core.voice.FileVoiceCalibrationProfileStore
+import com.chessvoice.core.voice.VoiceCalibrationProfile
 import com.chessvoice.core.voice.VoiceErrorCategory
 import com.chessvoice.core.voice.VoiceFailureEntry
 import com.chessvoice.core.voice.VoiceFailureKind
+import com.chessvoice.core.voice.VoiceFailureSessionSummary
 import com.chessvoice.core.voice.VoiceInputMode
 import com.chessvoice.core.voice.VoiceUtteranceOutcome
 import android.os.SystemClock
@@ -132,6 +136,7 @@ data class VoiceLabUiState(
 )
 
 enum class VoiceCalibrationMode(val label: String, val subtitle: String) {
+    PIECES_AND_LETTERS("Piezas y letras (30 s)", "6 piezas y 8 columnas · 2 repeticiones cada una"),
     QUICK("Rápida (10)", "Casillas críticas, confirmación y retroceso"),
     ADVANCED("Avanzada (24)", "Columnas a–h, piezas, capturas, enroques y comandos"),
     PRACTICE_ERRORS("Practicar errores", "Repasa únicamente las frases que fallaron"),
@@ -366,6 +371,10 @@ class ChessVoiceController(
         openingRepository = openingRepository
     )
     val pronunciationLearner = LocalPronunciationLearner(File(appContext.filesDir, "voice_pronunciation_profile.json"))
+    val calibrationProfileStore = FileVoiceCalibrationProfileStore(File(appContext.filesDir, "voice_calibration_profile_v1.tsv"))
+    private val _calibrationProfile = MutableStateFlow(calibrationProfileStore.load())
+    val calibrationProfile: StateFlow<VoiceCalibrationProfile> = _calibrationProfile.asStateFlow()
+    private val guidedCalibrationObservations = ArrayList<CalibrationSampleObservation>(28)
     val updater = GitHubReleaseUpdater(appContext)
     val voiceBridge = AndroidVoiceBridge(
         context = appContext,
@@ -453,6 +462,7 @@ class ChessVoiceController(
 
     val pipelineTraces: StateFlow<List<AsrPipelineTraceEntry>> = voiceBridge.pipelineTraces
     val voiceFailureCount: StateFlow<Int> = voiceBridge.voiceFailureCount
+    val voiceFailureSessionSummary: StateFlow<VoiceFailureSessionSummary> = voiceBridge.voiceFailureSessionSummary
     private var voiceLabBenchmarkJob: Job? = null
 
     private val _learnedEntries = MutableStateFlow(pronunciationLearner.allEntries())
@@ -714,6 +724,7 @@ class ChessVoiceController(
         lastHeardBeforeUndoOrCorrection = null
         lastUserMoveSpokenByVoice = false
         voiceBridge.clearDuplicateGuard()
+        voiceBridge.failureReportLog.startNewSession()
         voiceBridge.setInputMode(voiceMode)
         soundManager.ensurePreloadedAsync()
         voiceCuePlayer.ensurePreloadedAsync()
@@ -2166,6 +2177,10 @@ class ChessVoiceController(
         previousFailed: List<VoiceCalibrationItem>
     ): VoiceCalibrationUiState {
         val items = when (mode) {
+            VoiceCalibrationMode.PIECES_AND_LETTERS -> {
+                guidedCalibrationObservations.clear()
+                VoiceCalibrationProfile.buildGuidedCalibrationItems()
+            }
             VoiceCalibrationMode.QUICK -> VoiceCalibrationPrompts.quickItems
             VoiceCalibrationMode.ADVANCED -> VoiceCalibrationPrompts.advancedItems
             VoiceCalibrationMode.PRACTICE_ERRORS -> previousFailed.ifEmpty {
@@ -2174,6 +2189,8 @@ class ChessVoiceController(
             VoiceCalibrationMode.VERIFICATION_HELD_OUT -> VoiceCalibrationPrompts.heldOutVerificationItems
         }
         val intro = when (mode) {
+            VoiceCalibrationMode.PIECES_AND_LETTERS ->
+                "Calibración guiada (28 tomas, ~30 s): pronuncia cada pieza o columna 2 veces con tu voz natural."
             VoiceCalibrationMode.VERIFICATION_HELD_OUT ->
                 "Verificación separada: estas 10 frases miden tu precisión real sin modificar tu perfil aprendido."
             VoiceCalibrationMode.PRACTICE_ERRORS ->
@@ -2304,22 +2321,20 @@ class ChessVoiceController(
         )
         if (kind == AsrPipelineOutcomeKind.AMBIGUOUS || kind == AsrPipelineOutcomeKind.UNRECOGNIZED) {
             val vadMs = voiceBridge.lastVadLatencyMs
-            voiceBridge.failureReportLog.record(
-                VoiceFailureEntry(
-                    kind = if (kind == AsrPipelineOutcomeKind.AMBIGUOUS) VoiceFailureKind.AMBIGUOUS else VoiceFailureKind.UNRECOGNIZED,
-                    modality = "Laboratorio",
-                    screenState = "Encendida",
-                    fen = board.toFen(),
-                    rawText = rawText,
-                    normalizedText = norm,
-                    nBestSummary = if (hasNativeConfidence) {
-                        hypotheses.take(5).joinToString(" | ") { "\"${it.text}\"=${"%.2f".format(it.confidence)}" }
-                    } else rawText,
-                    rejectionReason = rej.ifBlank { "Sin coincidencia en parser/gramática" },
-                    vadMs = vadMs,
-                    decMs = latencyMs,
-                    totMs = vadMs + latencyMs
-                )
+            voiceBridge.failureReportLog.recordInCurrentSession(
+                kind = if (kind == AsrPipelineOutcomeKind.AMBIGUOUS) VoiceFailureKind.AMBIGUOUS else VoiceFailureKind.UNRECOGNIZED,
+                modality = "Laboratorio",
+                screenState = "Encendida",
+                fen = board.toFen(),
+                rawText = rawText,
+                normalizedText = norm,
+                nBestSummary = if (hasNativeConfidence) {
+                    hypotheses.take(5).joinToString(" | ") { "\"${it.text}\"=${"%.2f".format(it.confidence)}" }
+                } else rawText,
+                rejectionReason = rej.ifBlank { "Sin coincidencia en parser/gramática" },
+                vadMs = vadMs,
+                decMs = latencyMs,
+                totMs = vadMs + latencyMs
             )
         }
         return LabEvalDisplay(
@@ -2391,21 +2406,31 @@ class ChessVoiceController(
         }
     }
 
+    fun resetGuidedCalibrationProfile() {
+        guidedCalibrationObservations.clear()
+        _calibrationProfile.value = calibrationProfileStore.reset()
+        _calibrationState.value = _calibrationState.value.copy(
+            lastFeedback = "Calibración restablecida al perfil estándar."
+        )
+    }
+
     fun clearVoiceFailureReport() {
         voiceBridge.failureReportLog.clear()
     }
 
-    fun buildShareVoiceFailureReportIntent(): Intent {
+    fun buildShareVoiceFailureReportIntent(onlyLastSession: Boolean = false): Intent {
         val perm = _permissionStatus.value
         val rt = voiceBridge.runtimeDiagnostics.value
         val txt = voiceBridge.failureReportLog.exportTxtReport(
             deviceSummary = "${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE}, SDK ${Build.VERSION.SDK_INT})",
             permissionSummary = "mic=${perm.micPermissionGranted} notif=${perm.notificationsGranted} batSinRestr=${perm.batteryUnrestricted}",
-            runtimeSummary = "salud=${rt.signalHealthLabel} pcm=${rt.pcmFramesReceived} rms=${rt.lastRmsDb.toInt()}dB err=${rt.audioReadErrors} rec=${rt.recoveryAttempts}"
+            runtimeSummary = "salud=${rt.signalHealthLabel} pcm=${rt.pcmFramesReceived} rms=${rt.lastRmsDb.toInt()}dB err=${rt.audioReadErrors} rec=${rt.recoveryAttempts}",
+            onlyLastSession = onlyLastSession
         )
+        val scopeName = if (onlyLastSession) "Última partida" else "Historial completo"
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos de voz AUT-12O")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-12P")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
@@ -2422,7 +2447,7 @@ class ChessVoiceController(
         )
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-12O")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-12P")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
@@ -2497,12 +2522,58 @@ class ChessVoiceController(
         latencyMs: Long
     ) {
         val topText = hypotheses.firstOrNull()?.text.orEmpty()
+        val st = _calibrationState.value
+        // AUT-CHESSVOICE-12P: Flujo guiado rápido de 6 piezas + 8 columnas (2 repeticiones = 28 tomas)
+        if (st.mode == VoiceCalibrationMode.PIECES_AND_LETTERS) {
+            voiceCuePlayer.ensurePreloadedAsync()
+            voiceCuePlayer.playRepeatCue()
+            val expectedTok = SpanishChessVoiceParser.normalizeText(item.promptPhrase)
+            val obs = CalibrationSampleObservation(
+                expectedToken = expectedTok,
+                hypotheses = hypotheses,
+                avgRmsDb = voiceBridge.runtimeDiagnostics.value.lastRmsDb
+            )
+            guidedCalibrationObservations.add(obs)
+            val heardNorm = SpanishChessVoiceParser.normalizeText(topText)
+            val exact = heardNorm == expectedTok ||
+                (expectedTok == "a" && heardNorm == "ah") ||
+                (expectedTok == "e" && heardNorm == "eh") ||
+                (expectedTok == "ge" && heardNorm == "je") ||
+                (expectedTok == "hache" && heardNorm in setOf("ache", "che", "a che"))
+            val sampleResult = VoiceCalibrationSampleResult(
+                item = item,
+                heardText = topText,
+                alternatives = hypotheses.drop(1).map { it.text },
+                matchedFirstTry = exact,
+                neededConfirmation = false,
+                latencyMs = latencyMs
+            )
+            val nextIdx = (st.currentIndex + 1).coerceAtMost(st.items.size)
+            val nextResults = st.results.filterNot { it.item.id == item.id } + sampleResult
+            val feedback = if (nextIdx >= st.items.size) {
+                val built = VoiceCalibrationProfile.buildFromObservations(guidedCalibrationObservations)
+                calibrationProfileStore.save(built)
+                _calibrationProfile.value = built
+                "Calibración completada: ${built.summaryLabel()}."
+            } else {
+                "Toma guardada (${nextIdx}/${st.items.size}): escuché «$topText» (${latencyMs} ms)."
+            }
+            _calibrationState.value = st.copy(
+                currentIndex = nextIdx,
+                listening = false,
+                results = nextResults,
+                lastFeedback = feedback
+            )
+            return
+        }
+
         val board = ChessBoard.fromFen(item.testFen).getOrElse { ChessBoard.initial() }
         val outcome = SpanishChessVoiceParser.parseWithAlternatives(
             board = board,
             hypotheses = hypotheses,
             moveNumber = 1,
-            learner = pronunciationLearner
+            learner = pronunciationLearner,
+            calibrationProfile = _calibrationProfile.value
         )
         // Separar estrictamente acierto exacto al 1.er intento vs necesidad de confirmación (Sección 8 y 17)
         val matchedExactFirstTry = when (outcome) {
@@ -2523,7 +2594,6 @@ class ChessVoiceController(
             neededConfirmation = matchedViaConfirmation,
             latencyMs = latencyMs
         )
-        val st = _calibrationState.value
         val nextResults = st.results.filterNot { it.item.id == item.id } + sampleResult
         val nextFailedHistory = if (!matchedExactFirstTry) {
             (st.failedItemsHistory.filterNot { it.id == item.id } + item)
@@ -2794,7 +2864,8 @@ class ChessVoiceController(
             board = activeGame.currentBoard,
             hypotheses = hypotheses,
             moveNumber = moveNumber,
-            learner = pronunciationLearner
+            learner = pronunciationLearner,
+            calibrationProfile = _calibrationProfile.value
         )
         val traceEngineId = voiceBridge.lastDecodeEngineId
         val traceHasConf = voiceBridge.lastDecodeHasNativeConfidence
@@ -2819,20 +2890,18 @@ class ChessVoiceController(
         } else "No provista"
         fun logFailure(kind: VoiceFailureKind, reason: String) {
             val enrichedReason = if (traceRt.digitalSilenceDetected) "$reason (silencio digital)" else reason
-            voiceBridge.failureReportLog.record(
-                VoiceFailureEntry(
-                    kind = kind,
-                    modality = traceModality,
-                    screenState = traceRt.screenStateLabel,
-                    fen = traceFen,
-                    rawText = rawText,
-                    normalizedText = traceNorm,
-                    nBestSummary = traceNBest,
-                    rejectionReason = enrichedReason,
-                    vadMs = traceVadMs,
-                    decMs = traceDecMs,
-                    totMs = traceTotMs
-                )
+            voiceBridge.failureReportLog.recordInCurrentSession(
+                kind = kind,
+                modality = traceModality,
+                screenState = traceRt.screenStateLabel,
+                fen = traceFen,
+                rawText = rawText,
+                normalizedText = traceNorm,
+                nBestSummary = traceNBest,
+                rejectionReason = enrichedReason,
+                vadMs = traceVadMs,
+                decMs = traceDecMs,
+                totMs = traceTotMs
             )
         }
         fun logTrace(kind: AsrPipelineOutcomeKind, candidates: String = "", reason: String = "") {

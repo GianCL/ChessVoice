@@ -18,7 +18,7 @@ class Aut12mFailureReportAndGFileTest {
         val tempDir = createTempDirectory("aut12m_failure_log").toFile()
         try {
             val file = File(tempDir, "voice_failures_v1.tsv")
-            val log = VoiceFailureReportLog(storageFile = file, maxEntries = 200, persistAsync = false)
+            val log = VoiceFailureReportLog(storageFile = file, maxSessions = 100, maxTotalEntries = 200, persistAsync = false)
 
             // Jugada exitosa NO contamina el reporte de fallos (solo fallos se registran)
             val good = SpanishChessVoiceParser.parse(initialBoard, "caballo efe tres")
@@ -64,7 +64,7 @@ class Aut12mFailureReportAndGFileTest {
             assertTrue("El archivo de 200 fallos debe ser ligero (< 80 KB), actual=${file.length()}", file.length() < 80_000L)
 
             // Recargar desde disco y comprobar que sobreviven los últimos 200 y el escape TSV
-            val reloaded = VoiceFailureReportLog(storageFile = file, maxEntries = 200, persistAsync = false)
+            val reloaded = VoiceFailureReportLog(storageFile = file, maxSessions = 100, maxTotalEntries = 200, persistAsync = false)
             assertEquals(200, reloaded.count.value)
             assertEquals("de cuatro\tcon salto\nlinea", reloaded.entries.value.first().rawText)
             assertFalse("caso_0 debió descartarse por buffer circular", reloaded.entries.value.any { it.rawText == "caso_0" })
@@ -75,8 +75,8 @@ class Aut12mFailureReportAndGFileTest {
                 permissionSummary = "mic=true notif=false batSinRestr=false",
                 runtimeSummary = "salud=Audio real pcm=50"
             )
-            assertTrue(txt.contains("=== REYES DEL AJEDREZ — REPORTE DE FALLOS DE VOZ (AUT-12O) ==="))
-            assertTrue(txt.contains("total=200 (max=200)"))
+            assertTrue(txt.contains("=== REYES DEL AJEDREZ — REPORTE DE FALLOS DE VOZ (AUT-12P) ==="))
+            assertTrue(txt.contains("total=200 | partidas="))
             assertTrue(txt.contains("Ambigua"))
             assertTrue(txt.contains("Repite"))
             assertTrue(txt.contains("No reconocida"))

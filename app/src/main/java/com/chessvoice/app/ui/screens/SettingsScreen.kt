@@ -73,7 +73,9 @@ import com.chessvoice.core.data.PerformanceMode
 import com.chessvoice.core.data.PieceSetId
 import com.chessvoice.core.voice.LearnedPronunciationEntry
 import com.chessvoice.core.voice.RecurringConfusionSummary
+import com.chessvoice.core.voice.VoiceCalibrationProfile
 import com.chessvoice.core.voice.VoiceConfirmationMode
+import com.chessvoice.core.voice.VoiceFailureSessionSummary
 import com.chessvoice.core.voice.VoiceInputMode
 import com.chessvoice.core.voice.VoiceRuntimeDiagnostics
 import java.util.Locale
@@ -103,9 +105,14 @@ fun SettingsScreen(
     onDeleteLearnedPronunciation: (String) -> Unit = {},
     onClearLearnedPronunciations: () -> Unit = {},
     onOpenVoiceCalibration: () -> Unit = {},
+    onOpenGuidedCalibration: () -> Unit = {},
+    onResetGuidedCalibration: () -> Unit = {},
+    calibrationProfile: VoiceCalibrationProfile = VoiceCalibrationProfile(),
     onOpenVoiceLab: () -> Unit = {},
     voiceFailureCount: Int = 0,
+    voiceFailureSummary: VoiceFailureSessionSummary = VoiceFailureSessionSummary(),
     onExportFailureReport: () -> Unit = {},
+    onExportLastSessionReport: () -> Unit = {},
     onClearFailureReport: () -> Unit = {},
     onCheckUpdates: () -> Unit,
     onDownloadUpdate: () -> Unit,
@@ -649,29 +656,62 @@ fun SettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "Fallos registrados: $voiceFailureCount",
+                            text = voiceFailureSummary.toUiLabel(),
                             fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = if (voiceFailureCount > 0) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentEmerald
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             OutlinedButton(
-                                onClick = onExportFailureReport,
-                                modifier = Modifier.weight(1f).height(38.dp),
+                                onClick = onExportLastSessionReport,
+                                modifier = Modifier.weight(1f).height(36.dp),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
-                                Text("Exportar reporte de fallos (.txt)", fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("Exportar última partida (.txt)", fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             OutlinedButton(
-                                onClick = onClearFailureReport,
-                                modifier = Modifier.height(38.dp),
+                                onClick = onExportFailureReport,
+                                modifier = Modifier.weight(1f).height(36.dp),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
-                                Text("Limpiar fallos", fontSize = 10.sp, maxLines = 1)
+                                Text("Exportar historial (.txt)", fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = onClearFailureReport,
+                            modifier = Modifier.fillMaxWidth().height(34.dp),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text("Limpiar fallos", fontSize = 10.sp, maxLines = 1)
+                        }
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = calibrationProfile.summaryLabel(),
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.sp,
+                            color = if (calibrationProfile.isCalibrated) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = onOpenGuidedCalibration,
+                                modifier = Modifier.weight(1f).height(36.dp),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("Calibrar mi voz (30 s)", fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            OutlinedButton(
+                                onClick = onResetGuidedCalibration,
+                                modifier = Modifier.height(36.dp),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("Restablecer calibración", fontSize = 9.sp, maxLines = 1)
                             }
                         }
                     }

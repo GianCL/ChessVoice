@@ -635,7 +635,8 @@ object SpanishChessVoiceParser {
         board: ChessBoard,
         hypotheses: List<AsrHypothesis>,
         moveNumber: Int = 1,
-        learner: LocalPronunciationLearner? = null
+        learner: LocalPronunciationLearner? = null,
+        calibrationProfile: VoiceCalibrationProfile? = null
     ): VoiceUtteranceOutcome {
         val cleaned = hypotheses
             .map { it.copy(text = it.text.trim()) }
@@ -736,7 +737,7 @@ object SpanishChessVoiceParser {
         if (topOutcome is VoiceUtteranceOutcome.MoveAttempt && topOutcome.resolution is MoveResolution.Invalid) {
             val topSig = extractConfusableTargetSig(board, top.text)
             if (topSig != null && cleaned.size > 1 && top.confidence < 0.55f) {
-                val (massByMove, _) = aggregateMoveConfidenceMass(board, cleaned, moveNumber)
+                val (massByMove, _) = aggregateMoveConfidenceMass(board, cleaned, moveNumber, calibrationProfile)
                 val ranked = massByMove.entries.sortedByDescending { it.value }
                 if (ranked.isNotEmpty()) {
                     val best = ranked[0]
@@ -746,6 +747,33 @@ object SpanishChessVoiceParser {
                     val matchesTopConfusableGroup = moveMatchesConfusableSig(board, bestMove, topSig)
                     if (matchesTopConfusableGroup && best.value >= 0.55f && gap >= 0.15f) {
                         return VoiceUtteranceOutcome.MoveAttempt(MoveResolution.Resolved(bestMove))
+                    }
+                }
+            }
+            // AUT-CHESSVOICE-12P: Desempate seguro guiado por VoiceCalibrationProfile cuando la hipótesis #1
+            // ilegal coincide con un alias confusable calibrado por el usuario y existe EXACTAMENTE una jugada
+            // legal compatible en el tablero dentro de ese grupo confusable.
+            if (topSig != null && calibrationProfile?.isCalibrated == true && calibrationProfile.aliasMap.isNotEmpty()) {
+                val topFileTok = mergeMultiWordLetters(normalizeText(top.text))
+                    .split(Regex("\\s+")).filter { it.isNotBlank() }
+                    .let { it.getOrNull(it.size - 2) }
+                val calibratedTargetTok = topFileTok?.let { calibrationProfile.resolveConfusableFileAlias(it) }
+                val calibratedFileIdx = calibratedTargetTok?.let { FILE_MAP[it] }
+                if (calibratedFileIdx != null && areFilesConfusable(topSig.targetFile, calibratedFileIdx)) {
+                    val legalMatches = board.legalMoves().filter { m ->
+                        val p = board.pieceAt(m.from)?.type ?: return@filter false
+                        val isCap = board.pieceAt(m.to) != null || m.isEnPassant
+                        p == topSig.pieceType && isCap == topSig.isCapture &&
+                            m.to.rank == topSig.targetRank && m.to.file == calibratedFileIdx
+                    }
+                    if (legalMatches.size == 1 && cleaned.size > 1) {
+                        val (massByMove, _) = aggregateMoveConfidenceMass(board, cleaned, moveNumber, calibrationProfile)
+                        val m = legalMatches[0]
+                        val mMass = massByMove[m] ?: 0f
+                        val rival = massByMove.entries.filter { it.key != m }.maxOfOrNull { it.value } ?: 0f
+                        if (mMass >= 0.55f && (mMass - rival) >= 0.15f) {
+                            return VoiceUtteranceOutcome.MoveAttempt(MoveResolution.Resolved(m))
+                        }
                     }
                 }
             }
@@ -994,7 +1022,8 @@ object SpanishChessVoiceParser {
     internal fun aggregateMoveConfidenceMass(
         board: ChessBoard,
         hypotheses: List<AsrHypothesis>,
-        moveNumber: Int = 1
+        moveNumber: Int = 1,
+        calibrationProfile: VoiceCalibrationProfile? = null
     ): Pair<Map<Move, Float>, Map<Move, Int>> {
         val massByMove = LinkedHashMap<Move, Float>()
         val countByMove = LinkedHashMap<Move, Int>()
@@ -1039,15 +1068,25 @@ object SpanishChessVoiceParser {
                 }
             }
         }
-        // Paso 2b (AUT-12O): reasignar masa de hipótesis ilegales confusables SOLO si hay exactamente
+        // Paso 2b (AUT-12O / AUT-12P): reasignar masa de hipótesis ilegales confusables SOLO si hay exactamente
         // UNA jugada legal ya presente en el N-best que coincida en pieza/captura/fila y columna confusable.
+        // Si el perfil calibrado (`VoiceCalibrationProfile`) mapea explícitamente esa columna ilegal hacia la
+        // columna de esa única jugada legal, refuerza la evidencia sin alterar el umbral 0.55f / gap 0.15f.
         if (massByMove.isNotEmpty() && invalidCandidates.isNotEmpty()) {
             val literalLegalMoves = massByMove.keys.toList()
             for ((hyp, sig) in invalidCandidates) {
                 val matching = literalLegalMoves.filter { move -> moveMatchesConfusableSig(board, move, sig) }
                 if (matching.size == 1) {
                     val target = matching[0]
-                    massByMove[target] = (massByMove[target] ?: 0f) + hyp.confidence
+                    val fileTok = mergeMultiWordLetters(normalizeText(hyp.text))
+                        .split(Regex("\\s+")).filter { it.isNotBlank() }
+                        .let { it.getOrNull(it.size - 2) }
+                    val aliasBoost = if (calibrationProfile?.isCalibrated == true && fileTok != null) {
+                        val mappedTok = calibrationProfile.resolveConfusableFileAlias(fileTok)
+                        val mappedIdx = mappedTok?.let { FILE_MAP[it] }
+                        if (mappedIdx == target.to.file) 0.08f else 0f
+                    } else 0f
+                    massByMove[target] = (massByMove[target] ?: 0f) + hyp.confidence + aliasBoost
                     countByMove[target] = (countByMove[target] ?: 0) + 1
                 }
             }

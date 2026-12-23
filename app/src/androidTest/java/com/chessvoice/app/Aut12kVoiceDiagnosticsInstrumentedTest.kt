@@ -13,9 +13,12 @@ import com.chessvoice.core.chess.ChessBoard
 import com.chessvoice.core.chess.MoveResolution
 import com.chessvoice.core.voice.AsrEngineId
 import com.chessvoice.core.voice.AsrHypothesis
+import com.chessvoice.core.voice.CalibrationSampleObservation
+import com.chessvoice.core.voice.FileVoiceCalibrationProfileStore
 import com.chessvoice.core.voice.HalfDuplexVoiceCoordinator
 import com.chessvoice.core.voice.SpanishChessGrammar
 import com.chessvoice.core.voice.SpanishChessVoiceParser
+import com.chessvoice.core.voice.VoiceCalibrationProfile
 import com.chessvoice.core.voice.VoiceFailureEntry
 import com.chessvoice.core.voice.VoiceFailureKind
 import com.chessvoice.core.voice.VoiceFailureReportLog
@@ -41,9 +44,9 @@ class Aut12kVoiceDiagnosticsInstrumentedTest {
             runtimeSummary = "salud=Audio real pcm=10",
             benchmarks = emptyList()
         )
-        assertTrue("La cabecera debe decir AUT-12O: $txt", txt.contains("(AUT-12O)"))
+        assertTrue("La cabecera debe decir AUT-12P: $txt", txt.contains("(AUT-12P)"))
         assertTrue("Debe incluir aviso cuando notif=false / batSinRestr=false", txt.contains("Aviso permisos:"))
-        assertTrue(!txt.contains("(AUT-12N)"))
+        assertTrue(!txt.contains("(AUT-12O)"))
 
         // Consenso N-best de columna g intacto
         val hyps = listOf(
@@ -77,39 +80,58 @@ class Aut12kVoiceDiagnosticsInstrumentedTest {
             model.close()
         }
 
-        // Persistencia real de VoiceFailureReportLog en filesDir + cabecera (AUT-12M) + limpieza
+        // Persistencia real de VoiceFailureReportLog por partida en filesDir + cabecera (AUT-12P) + VoiceCalibrationProfile
         val tempFile = File(app.filesDir, "voice_failures_inst_test.tsv")
+        val seqFile = File(app.filesDir, "voice_failures_inst_test.tsv.seq")
+        val calFile = File(app.filesDir, "voice_cal_inst_test.tsv")
         try {
-            val failLog = VoiceFailureReportLog(storageFile = tempFile, maxEntries = 200, persistAsync = false)
+            val failLog = VoiceFailureReportLog(storageFile = tempFile, maxSessions = 100, persistAsync = false)
             failLog.clear()
-            failLog.record(
-                VoiceFailureEntry(
-                    kind = VoiceFailureKind.REPEAT,
-                    modality = "Tablero físico",
-                    screenState = "Encendida",
-                    fen = ChessBoard.initial().toFen(),
-                    rawText = "ge cuatro",
-                    normalizedText = "ge cuatro",
-                    nBestSummary = "\"ge cuatro\"=0.44 | \"efe cuatro\"=0.41",
-                    rejectionReason = "brecha insuficiente",
-                    vadMs = 240L,
-                    decMs = 3L,
-                    totMs = 243L
-                )
+            failLog.startNewSession()
+            failLog.recordInCurrentSession(
+                kind = VoiceFailureKind.REPEAT,
+                modality = "Tablero físico",
+                screenState = "Encendida",
+                fen = ChessBoard.initial().toFen(),
+                rawText = "ge cuatro",
+                normalizedText = "ge cuatro",
+                nBestSummary = "\"ge cuatro\"=0.44 | \"efe cuatro\"=0.41",
+                rejectionReason = "brecha insuficiente",
+                vadMs = 240L,
+                decMs = 3L,
+                totMs = 243L
             )
-            val reloaded = VoiceFailureReportLog(storageFile = tempFile, maxEntries = 200, persistAsync = false)
+            val reloaded = VoiceFailureReportLog(storageFile = tempFile, maxSessions = 100, persistAsync = false)
             assertEquals(1, reloaded.count.value)
             val failTxt = reloaded.exportTxtReport(
                 deviceSummary = "Android 17 Emulator",
                 permissionSummary = "mic=true notif=true batSinRestr=true",
-                runtimeSummary = "salud=Audio real"
+                runtimeSummary = "salud=Audio real",
+                onlyLastSession = true
             )
-            assertTrue(failTxt.contains("REPORTE DE FALLOS DE VOZ (AUT-12O)"))
+            assertTrue(failTxt.contains("REPORTE DE FALLOS DE VOZ (AUT-12P)"))
+            assertTrue(failTxt.contains("PARTIDA 1 [AUT-12P]"))
             assertTrue(failTxt.contains("ge cuatro"))
             reloaded.clear()
             assertEquals(0, reloaded.count.value)
+
+            val calStore = FileVoiceCalibrationProfileStore(calFile)
+            val profile = VoiceCalibrationProfile.buildFromObservations(
+                listOf(
+                    CalibrationSampleObservation("de", listOf(AsrHypothesis("be", 0.65f)), -38f),
+                    CalibrationSampleObservation("de", listOf(AsrHypothesis("be", 0.55f)), -40f)
+                )
+            )
+            calStore.save(profile)
+            val calReloaded = calStore.load()
+            assertTrue(calReloaded.isCalibrated)
+            assertEquals("de", calReloaded.resolveConfusableFileAlias("be"))
+            calStore.reset()
+            assertTrue(!calStore.load().isCalibrated)
         } finally {
             if (tempFile.exists()) tempFile.delete()
+            if (seqFile.exists()) seqFile.delete()
+            if (calFile.exists()) calFile.delete()
         }
 
         // Recurso corto sintetizado voice_repeat_cue.wav + carga REAL en SoundPool + guardia half-duplex (AUT-12N)

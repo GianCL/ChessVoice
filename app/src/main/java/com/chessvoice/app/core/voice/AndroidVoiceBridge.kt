@@ -30,6 +30,7 @@ import com.chessvoice.core.voice.HalfDuplexVoiceCoordinator
 import com.chessvoice.core.voice.ReinaVoiceReadinessSpec
 import com.chessvoice.core.voice.SpanishChessGrammar
 import com.chessvoice.core.voice.VoiceFailureReportLog
+import com.chessvoice.core.voice.VoiceFailureSessionSummary
 import com.chessvoice.core.voice.VoiceInputMode
 import com.chessvoice.core.voice.VoicePipelineState
 import com.chessvoice.core.voice.VoiceRuntimeDiagnostics
@@ -143,12 +144,13 @@ class AndroidVoiceBridge(
     val traceLog = VoicePipelineDiagnosticsLog(maxEntries = 150)
     val pipelineTraces: StateFlow<List<AsrPipelineTraceEntry>> = traceLog.entries
 
-    /** Reporte automático persistente de fallos de voz (Repite / No reconocida / Ambigua, max 200) — AUT-CHESSVOICE-12M. */
+    /** Reporte automático persistente de fallos de voz agrupado por partida (FIFO 100 partidas) — AUT-CHESSVOICE-12P. */
     val failureReportLog = VoiceFailureReportLog(
         storageFile = File(appContext.filesDir, "voice_failures_v1.tsv"),
-        maxEntries = VoiceFailureReportLog.DEFAULT_MAX_ENTRIES
+        maxSessions = VoiceFailureReportLog.DEFAULT_MAX_SESSIONS
     )
     val voiceFailureCount: StateFlow<Int> = failureReportLog.count
+    val voiceFailureSessionSummary: StateFlow<VoiceFailureSessionSummary> = failureReportLog.sessionSummary
 
     val lastVadLatencyMs: Long
         get() = voskAudioEngine?.lastVadDurationMs ?: 0L

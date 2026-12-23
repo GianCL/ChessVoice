@@ -417,6 +417,8 @@ class MainActivity : ComponentActivity() {
                                 val permissionStatus by controller.permissionStatus.collectAsState()
                                 val runtimeDiagnostics by controller.voiceRuntimeDiagnostics.collectAsState()
                                 val voiceFailureCount by controller.voiceFailureCount.collectAsState()
+                                val voiceFailureSummary by controller.voiceFailureSessionSummary.collectAsState()
+                                val calibrationProfile by controller.calibrationProfile.collectAsState()
                                 SettingsScreen(
                                     preferences = preferences,
                                     voiceState = voiceState,
@@ -449,13 +451,27 @@ class MainActivity : ComponentActivity() {
                                     onDeleteLearnedPronunciation = { controller.deleteLearnedPronunciation(it) },
                                     onClearLearnedPronunciations = { controller.clearLearnedPronunciations() },
                                     onOpenVoiceCalibration = { controller.openVoiceCalibration() },
+                                    onOpenGuidedCalibration = {
+                                        controller.openVoiceCalibration(com.chessvoice.app.ui.VoiceCalibrationMode.PIECES_AND_LETTERS)
+                                    },
+                                    onResetGuidedCalibration = { controller.resetGuidedCalibrationProfile() },
+                                    calibrationProfile = calibrationProfile,
                                     onOpenVoiceLab = { controller.openVoiceLab() },
                                     voiceFailureCount = voiceFailureCount,
+                                    voiceFailureSummary = voiceFailureSummary,
                                     onExportFailureReport = {
                                         startActivity(
                                             Intent.createChooser(
-                                                controller.buildShareVoiceFailureReportIntent(),
-                                                "Exportar reporte de fallos (.txt)"
+                                                controller.buildShareVoiceFailureReportIntent(onlyLastSession = false),
+                                                "Exportar historial de fallos (.txt)"
+                                            )
+                                        )
+                                    },
+                                    onExportLastSessionReport = {
+                                        startActivity(
+                                            Intent.createChooser(
+                                                controller.buildShareVoiceFailureReportIntent(onlyLastSession = true),
+                                                "Exportar última partida (.txt)"
                                             )
                                         )
                                     },
@@ -500,6 +516,8 @@ class MainActivity : ComponentActivity() {
                                 val traces by controller.pipelineTraces.collectAsState()
                                 val permissionStatus by controller.permissionStatus.collectAsState()
                                 val voiceFailureCount by controller.voiceFailureCount.collectAsState()
+                                val voiceFailureSummary by controller.voiceFailureSessionSummary.collectAsState()
+                                val calibrationProfile by controller.calibrationProfile.collectAsState()
                                 VoiceLabScreen(
                                     labState = labState,
                                     traces = traces,
@@ -525,15 +543,29 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onClearTraces = { controller.clearVoiceTraces() },
                                     voiceFailureCount = voiceFailureCount,
+                                    voiceFailureSummary = voiceFailureSummary,
+                                    calibrationProfile = calibrationProfile,
                                     onExportFailureReport = {
                                         startActivity(
                                             Intent.createChooser(
-                                                controller.buildShareVoiceFailureReportIntent(),
-                                                "Exportar reporte de fallos (.txt)"
+                                                controller.buildShareVoiceFailureReportIntent(onlyLastSession = false),
+                                                "Exportar historial de fallos (.txt)"
                                             )
                                         )
                                     },
-                                    onClearFailureReport = { controller.clearVoiceFailureReport() }
+                                    onExportLastSessionReport = {
+                                        startActivity(
+                                            Intent.createChooser(
+                                                controller.buildShareVoiceFailureReportIntent(onlyLastSession = true),
+                                                "Exportar última partida (.txt)"
+                                            )
+                                        )
+                                    },
+                                    onClearFailureReport = { controller.clearVoiceFailureReport() },
+                                    onOpenGuidedCalibration = {
+                                        controller.openVoiceCalibration(com.chessvoice.app.ui.VoiceCalibrationMode.PIECES_AND_LETTERS)
+                                    },
+                                    onResetGuidedCalibration = { controller.resetGuidedCalibrationProfile() }
                                 )
                             }
                         }
