@@ -5,6 +5,7 @@ import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import android.util.Log
 import com.chessvoice.core.voice.NeuralAudioSynthesizerBackend
 import com.chessvoice.core.voice.NeuralTtsArchitecture
@@ -26,10 +27,9 @@ import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Backend nativo real de Reina neuronal sobre **sherpa-onnx v1.13.8** (Apache-2.0, $0, 16 KiB ELF).
- * Soporta **Piper VITS** (`es_MX-claude-high`, `es_ES-sharvard-medium-f`, `es_ES-carlfm-x_low`),
- * **Kokoro-82M INT8** (`kokoro-int8-multi-lang-v1_0-em_alex`, `sid=29`, `lang="es"`) y
- * **Supertonic 3 INT8** (`supertonic-3-int8-es-f1`, `sid=0`, `lang="es"`, 44.1 kHz)
- * con reproducción `AudioTrack` y drenado real antes del earcon `120 ms` (AUT-CHESSVOICE-13D).
+ * Configurado en AUT-CHESSVOICE-13E con **Supertonic 3 Femenina F1 (`44.1 kHz`, MIT)** sobre un
+ * hilo dedicado con prioridad `THREAD_PRIORITY_AUDIO` y buffer `AudioTrack` `3x` para evitar
+ * *underruns* y entrecortado durante la reproducción.
  */
 class SherpaOnnxNeuralSynthesizerBackend(
     private val defaultPackManager: NeuralVoicePackManager
@@ -39,11 +39,20 @@ class SherpaOnnxNeuralSynthesizerBackend(
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor { r ->
-        Thread(r, "reina-sherpa-tts").apply { isDaemon = true }
+        Thread({
+            runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO) }
+            r.run()
+        }, "reina-sherpa-tts").apply {
+            isDaemon = true
+            priority = Thread.MAX_PRIORITY
+        }
     }
     private val stopRequested = AtomicBoolean(false)
+    private val busyFlag = AtomicBoolean(false)
     private val activeTrackRef = AtomicReference<AudioTrack?>(null)
     private val stateLock = Any()
+
+    val isBusy: Boolean get() = busyFlag.get()
 
     @Volatile private var loadedVoiceKey: String? = null
     @Volatile private var offlineTts: OfflineTts? = null
@@ -110,6 +119,7 @@ class SherpaOnnxNeuralSynthesizerBackend(
 
         stopCurrentPlayback()
         stopRequested.set(false)
+        busyFlag.set(true)
 
         worker.execute {
             try {
@@ -133,7 +143,7 @@ class SherpaOnnxNeuralSynthesizerBackend(
                             silenceScale = 0.2f,
                             speed = speed,
                             sid = speakerId,
-                            numSteps = 5,
+                            numSteps = SUPERTONIC_NUM_STEPS,
                             extra = mapOf("lang" to lang.ifBlank { "es" })
                         )
                     )
@@ -157,6 +167,7 @@ class SherpaOnnxNeuralSynthesizerBackend(
                     nativeLoadFailed = true
                 }
             } finally {
+                busyFlag.set(false)
                 mainHandler.post { if (!isShutdown) onUtteranceFinished() }
             }
         }
@@ -171,6 +182,7 @@ class SherpaOnnxNeuralSynthesizerBackend(
         if (isShutdown || !wavFile.isFile || wavFile.length() <= WAV_HEADER_SIZE) return false
         stopCurrentPlayback()
         stopRequested.set(false)
+        busyFlag.set(true)
 
         worker.execute {
             try {
@@ -182,6 +194,7 @@ class SherpaOnnxNeuralSynthesizerBackend(
             } catch (t: Throwable) {
                 Log.e(TAG, "Error reproduciendo WAV cacheado: ${t.message}", t)
             } finally {
+                busyFlag.set(false)
                 mainHandler.post { if (!isShutdown) onUtteranceFinished() }
             }
         }
@@ -308,7 +321,10 @@ class SherpaOnnxNeuralSynthesizerBackend(
             AudioFormat.CHANNEL_OUT_MONO,
             AudioFormat.ENCODING_PCM_16BIT
         ).coerceAtLeast(4096)
-        val bufferSize = minBuf.coerceAtLeast(pcmBytes.size.coerceAtMost(minBuf * 4))
+        // AUT-13E: 3x minBuf (mín. 24 KB) para salida 44.1 kHz de Supertonic 3 -> evita underruns.
+        val targetMin = if (sampleRateHz >= 44_100) (minBuf * 3).coerceAtLeast(24_576) else minBuf * 2
+        val maxBuf = if (sampleRateHz >= 44_100) minBuf * 6 else minBuf * 4
+        val bufferSize = targetMin.coerceAtLeast(pcmBytes.size.coerceAtMost(maxBuf))
 
         val track = AudioTrack.Builder()
             .setAudioAttributes(
@@ -366,6 +382,7 @@ class SherpaOnnxNeuralSynthesizerBackend(
     companion object {
         const val BACKEND_ID = "sherpa-onnx-v1.13.8"
         const val DEFAULT_SAMPLE_RATE_HZ = 22_050
+        const val SUPERTONIC_NUM_STEPS = 5
         private const val WAV_HEADER_SIZE = 44
         private const val TAG = "SherpaOnnxTTS"
 

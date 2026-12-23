@@ -2477,7 +2477,7 @@ class ChessVoiceController(
         val scopeName = if (onlyLastSession) "Última partida" else "Historial completo"
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-14E")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-13E")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
@@ -2494,7 +2494,7 @@ class ChessVoiceController(
         )
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-14E")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-13E")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
@@ -3628,13 +3628,13 @@ class ChessVoiceController(
             soundManager.playGameOver(outcome)
             recordCompletedMatchIfNeeded(outcome)
             if (speakAllowed) {
-                voiceBridge.speak(userConfirmationSpoken)
+                voiceBridge.speak(userConfirmationSpoken, initialDelayMs = MOVE_SFX_TO_VOICE_GAP_MS)
             }
         } else {
             soundManager.playForAppliedMove(boardBefore, played.move, statusAfter)
             notifyBackgroundServiceIfRunning()
             if (shouldAnnounceUserMove) {
-                voiceBridge.speak(userConfirmationSpoken, queueAdd = false)
+                voiceBridge.speak(userConfirmationSpoken, queueAdd = false, initialDelayMs = MOVE_SFX_TO_VOICE_GAP_MS)
             }
             triggerEngineMove()
         }
@@ -3653,6 +3653,11 @@ class ChessVoiceController(
         syncVoiceContextForCurrentScreen()
 
         engineJob = scope.launch {
+            // AUT-13E: serializar voz y cálculo (half-duplex estricto) para que Stockfish/Rodent
+            // NO compitan por CPU mientras Supertonic 3 sintetiza o drena AudioTrack.
+            voiceBridge.awaitSpeechIdle(postSilenceMs = ENGINE_AFTER_SPEECH_GAP_MS)
+            ensureActive()
+            if (_gameState.value.gameId != st.gameId || _gameState.value.isGameOver) return@launch
             val fen = activeGame.toFen()
             val uciHistory = activeGame.history.map { it.move.toUci() }
             val initialFen = activeGame.initialFen
@@ -3752,14 +3757,14 @@ class ChessVoiceController(
                 soundManager.playGameOver(outcome)
                 recordCompletedMatchIfNeeded(outcome)
                 if (willSpeakReply) {
-                    voiceBridge.speak(spokenMove, queueAdd = queueAfterUser)
+                    voiceBridge.speak(spokenMove, queueAdd = queueAfterUser, initialDelayMs = MOVE_SFX_TO_VOICE_GAP_MS)
                 }
             } else {
                 soundManager.playForAppliedMove(boardBefore, played.move, statusAfter)
                 resourceManager.onUserTurnStarted()
                 notifyBackgroundServiceIfRunning()
                 if (willSpeakReply) {
-                    voiceBridge.speak(spokenMove, queueAdd = queueAfterUser)
+                    voiceBridge.speak(spokenMove, queueAdd = queueAfterUser, initialDelayMs = MOVE_SFX_TO_VOICE_GAP_MS)
                 }
             }
         }
@@ -4162,5 +4167,10 @@ class ChessVoiceController(
         GameStatus.DrawThreefoldRepetition,
         GameStatus.DrawInsufficientMaterial -> "Tablas."
         is GameStatus.Ongoing -> ""
+    }
+
+    companion object {
+        private const val ENGINE_AFTER_SPEECH_GAP_MS = 100L
+        private const val MOVE_SFX_TO_VOICE_GAP_MS = 95L
     }
 }

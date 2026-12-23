@@ -439,7 +439,7 @@ fun SettingsScreen(
                     color = ChessVoiceColors.TextSecondary
                 )
 
-                // === VOZ DE REINA: VOZ BASE + NUEVAS CANDIDATAS (AUT-13D, SHERPA-ONNX, COSTE $0) ===
+                // === VOZ DE REINA: SUPERTONIC 3 FEMENINA F1 (AUT-13E, SHERPA-ONNX, COSTE $0) ===
                 Text("Voz de Reina (Offline \$0 · sherpa-onnx v1.13.8)", style = MaterialTheme.typography.labelMedium)
                 Row(
                     modifier = Modifier
@@ -456,52 +456,31 @@ fun SettingsScreen(
                     }
                 }
                 Text(
-                    text = "Frase común de comparación: \"${NeuralVoiceCatalog.COMPARISON_TEST_PHRASE}\" · Respaldo automático a Android TTS si ninguna voz está activa.",
+                    text = "Voz neuronal oficial única · Frase de prueba: \"${NeuralVoiceCatalog.COMPARISON_TEST_PHRASE}\" · Respaldo automático a Android TTS si no está descargada.",
                     fontSize = 9.sp,
                     color = ChessVoiceColors.TextSecondary
                 )
                 val isNeuralMode = preferences.reinaSpeechEngineModeKey == ReinaSpeechEngineMode.REINA_NEURAL_OFFLINE.key
-                val baseVoiceId = NeuralVoiceCatalog.defaultPack.id
-                for ((idx, spec) in NeuralVoiceCatalog.availablePacks.withIndex()) {
-                    if (idx == 0) {
-                        Text(
-                            text = "Voz base actual",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = ChessVoiceColors.AccentEmerald
-                        )
-                    } else if (idx == 1) {
-                        Text(
-                            text = "Nuevas voces candidatas para comparar",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = ChessVoiceColors.AccentGold
-                        )
-                    }
-                    val isBaseVoice = spec.id == baseVoiceId
-                    val vState = neuralPackStates[spec.id] ?: if (isBaseVoice) neuralPackState else NeuralVoicePackState.NotDownloaded
+                for (spec in NeuralVoiceCatalog.availablePacks) {
+                    val vState = neuralPackStates[spec.id] ?: neuralPackState
                     val isSelectedVoice = activeNeuralVoiceId == spec.id
                     val isActive = isNeuralMode && isSelectedVoice && vState is NeuralVoicePackState.Ready
                     val statusText = when {
-                        isActive -> "Activa (sherpa-onnx)"
+                        isActive -> "Activa (44.1 kHz · sherpa-onnx)"
                         vState is NeuralVoicePackState.Ready -> "Lista (${String.format(Locale.US, "%.1f", vState.sizeBytes / (1024.0 * 1024.0))} MB)"
                         vState is NeuralVoicePackState.Downloading -> "Descargando ${vState.progressPercent} %"
                         vState is NeuralVoicePackState.Verifying -> "Verificando SHA-256…"
                         vState is NeuralVoicePackState.Error -> "Error: ${vState.message}"
-                        else -> "No descargada"
+                        else -> "No descargada (respaldo Android TTS)"
                     }
                     Surface(
-                        color = if (isBaseVoice) ChessVoiceColors.AccentEmeraldSoft else ChessVoiceColors.SurfaceElevated,
+                        color = ChessVoiceColors.AccentEmeraldSoft,
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .border(
-                                width = if (isActive || isBaseVoice) 1.5.dp else 1.dp,
-                                color = when {
-                                    isActive -> ChessVoiceColors.AccentEmerald
-                                    isBaseVoice -> ChessVoiceColors.AccentGold
-                                    else -> ChessVoiceColors.Divider
-                                },
+                                width = 1.5.dp,
+                                color = if (isActive) ChessVoiceColors.AccentEmerald else ChessVoiceColors.AccentGold,
                                 shape = RoundedCornerShape(10.dp)
                             )
                     ) {

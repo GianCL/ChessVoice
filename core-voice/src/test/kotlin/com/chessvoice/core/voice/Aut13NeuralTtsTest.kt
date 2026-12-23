@@ -38,71 +38,42 @@ class Aut13NeuralTtsTest {
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     @Test
-    fun `catalog keeps claude-high removes discarded voices and adds new free Spanish voices`() {
+    fun `catalog keeps only supertonic-3-int8-es-f1 and redirects removed voices cleanly`() {
         val packs = NeuralVoiceCatalog.availablePacks
-        assertEquals("El catálogo AUT-13D debe exponer 5 voces (claude-high + 4 nuevas)", 5, packs.size)
-        val ids = packs.map { it.id }.toSet()
-        // Voz base conservada
-        assertTrue(ids.contains("es_MX-claude-high"))
-        // 4 voces nuevas gratuitas y distintas
-        assertTrue(ids.contains("es_ES-sharvard-medium-f"))
-        assertTrue(ids.contains("es_ES-carlfm-x_low"))
-        assertTrue(ids.contains("kokoro-int8-multi-lang-v1_0-em_alex"))
-        assertTrue(ids.contains("supertonic-3-int8-es-f1"))
+        assertEquals("El catálogo AUT-13E debe exponer únicamente Supertonic 3 F1", 1, packs.size)
+        val spec = packs.single()
+        assertEquals("supertonic-3-int8-es-f1", spec.id)
+        assertEquals("supertonic-3-int8-es-f1", NeuralVoiceCatalog.defaultPack.id)
+        assertEquals(NeuralTtsArchitecture.SUPERTONIC, spec.architecture)
+        assertEquals(44_100, spec.sampleRateHz)
+        assertEquals(0, spec.speakerId)
+        assertEquals("es", spec.languageTagForBackend)
+        assertTrue(spec.licenseLabel.contains("MIT", ignoreCase = true))
+        assertTrue(spec.modelUrl.startsWith("https://"))
+        assertTrue(spec.expectedModelBytes > 10_000_000L)
+        assertEquals(64, spec.expectedModelSha256.length)
+        assertEquals(6, spec.extraFiles.size)
+        spec.extraFiles.forEach { extra ->
+            assertTrue(extra.url.startsWith("https://"))
+            assertTrue(extra.expectedBytes > 0L)
+            assertEquals(64, extra.expectedSha256.length)
+        }
 
-        // 4 voces descartadas de AUT-13C retiradas por completo
+        // Las 4 voces retiradas en AUT-13E + las 4 de AUT-13C deben redirigir a Supertonic 3 F1
         val removedIds = listOf(
+            "es_MX-claude-high",
+            "es_ES-sharvard-medium-f",
+            "es_ES-carlfm-x_low",
+            "kokoro-int8-multi-lang-v1_0-em_alex",
             "es_AR-daniela-high",
             "es_ES-davefx-medium",
             "es_MX-ald-medium",
             "kokoro-int8-multi-lang-v1_0-es"
         )
         for (removed in removedIds) {
-            assertFalse("La voz descartada $removed no debe estar en el catálogo", ids.contains(removed))
-            assertEquals("Preferencia persistida $removed debe caer a es_MX-claude-high", "es_MX-claude-high", NeuralVoiceCatalog.sanitizeVoiceId(removed))
-            assertEquals("findById($removed) debe devolver es_MX-claude-high", "es_MX-claude-high", NeuralVoiceCatalog.findById(removed).id)
+            assertEquals("Preferencia persistida $removed debe redirigir a supertonic-3-int8-es-f1", "supertonic-3-int8-es-f1", NeuralVoiceCatalog.sanitizeVoiceId(removed))
+            assertEquals("findById($removed) debe devolver supertonic-3-int8-es-f1", "supertonic-3-int8-es-f1", NeuralVoiceCatalog.findById(removed).id)
         }
-
-        // Verificar que es_MX-claude-high conserva hash y configuración intactos
-        assertEquals("f5eceb904655a60141037d957f21e6257efa93b8c8b7b818c0c57396217bcb1c", NeuralVoiceCatalog.ES_MX_CLAUDE_HIGH.expectedModelSha256)
-        assertEquals(63_122_441L, NeuralVoiceCatalog.ES_MX_CLAUDE_HIGH.expectedModelBytes)
-
-        packs.forEach { spec ->
-            assertTrue(spec.modelUrl.startsWith("https://"))
-            assertTrue(spec.expectedModelBytes > 10_000_000L)
-            assertEquals(64, spec.expectedModelSha256.length)
-            assertTrue(spec.styleAccentLabel.isNotBlank())
-            when (spec.architecture) {
-                NeuralTtsArchitecture.PIPER_VITS -> {
-                    assertTrue(spec.tokensUrl.startsWith("https://"))
-                    assertTrue(spec.espeakDataZipUrl.startsWith("https://"))
-                    assertEquals(64, spec.expectedEspeakDataZipSha256.length)
-                    assertTrue(spec.configUrl.startsWith("https://"))
-                    assertTrue(spec.licenseLabel.contains("MIT", ignoreCase = true))
-                }
-                NeuralTtsArchitecture.KOKORO -> {
-                    assertTrue(spec.tokensUrl.startsWith("https://"))
-                    assertTrue(spec.espeakDataZipUrl.startsWith("https://"))
-                    assertTrue(spec.voicesUrl.startsWith("https://"))
-                    assertEquals(64, spec.expectedVoicesSha256.length)
-                    assertEquals(29, spec.speakerId)
-                    assertEquals("es", spec.languageTagForBackend)
-                    assertTrue(spec.licenseLabel.contains("Apache-2.0", ignoreCase = true))
-                }
-                NeuralTtsArchitecture.SUPERTONIC -> {
-                    assertEquals(6, spec.extraFiles.size)
-                    spec.extraFiles.forEach { extra ->
-                        assertTrue(extra.url.startsWith("https://"))
-                        assertTrue(extra.expectedBytes > 0L)
-                        assertEquals(64, extra.expectedSha256.length)
-                    }
-                    assertEquals(0, spec.speakerId)
-                    assertEquals("es", spec.languageTagForBackend)
-                    assertTrue(spec.licenseLabel.contains("MIT", ignoreCase = true))
-                }
-            }
-        }
-        assertEquals("es_MX-claude-high", NeuralVoiceCatalog.defaultPack.id)
     }
 
     @Test
@@ -111,15 +82,17 @@ class Aut13NeuralTtsTest {
         try {
             val payloadA = "modelo-piper-a".toByteArray(Charsets.UTF_8)
             val payloadB = "modelo-piper-b".toByteArray(Charsets.UTF_8)
-            val specA = NeuralVoiceCatalog.ES_MX_CLAUDE_HIGH.copy(
+            val specA = NeuralVoiceCatalog.SUPERTONIC_3_INT8_ES_F1.copy(
                 id = "voice_a",
                 expectedModelBytes = payloadA.size.toLong(),
-                expectedModelSha256 = sha256Hex(payloadA)
+                expectedModelSha256 = sha256Hex(payloadA),
+                extraFiles = emptyList()
             )
-            val specB = NeuralVoiceCatalog.ES_ES_SHARVARD_MEDIUM_F.copy(
+            val specB = NeuralVoiceCatalog.SUPERTONIC_3_INT8_ES_F1.copy(
                 id = "voice_b",
                 expectedModelBytes = payloadB.size.toLong(),
-                expectedModelSha256 = sha256Hex(payloadB)
+                expectedModelSha256 = sha256Hex(payloadB),
+                extraFiles = emptyList()
             )
             val mgrA = NeuralVoicePackManager(File(root, specA.id), specA)
             val mgrB = NeuralVoicePackManager(File(root, specB.id), specB)
@@ -217,8 +190,14 @@ class Aut13NeuralTtsTest {
         val dir = createTempDirectory("aut13c_cache").toFile()
         try {
             val cache = ShortChessPhraseCache(dir, maxBytes = 200L)
-            val fa = cache.cacheFileFor("e cuatro", voiceId = "es_MX-claude-high")
-            val fb = cache.cacheFileFor("e cuatro", voiceId = "es_ES-sharvard-medium-f")
+            assertTrue(cache.isFrequentChessPhrase("tu turno"))
+            assertTrue(cache.isFrequentChessPhrase("jaque"))
+            assertTrue(cache.isFrequentChessPhrase("jaque mate"))
+            assertTrue(cache.isFrequentChessPhrase("enroque corto"))
+            assertTrue(cache.isFrequentChessPhrase("enroque largo"))
+            assertTrue(cache.isFrequentChessPhrase("captura"))
+            val fa = cache.cacheFileFor("e cuatro", voiceId = "supertonic-3-int8-es-f1")
+            val fb = cache.cacheFileFor("e cuatro", voiceId = "legacy-voice")
             assertNotEquals("Las claves de caché deben diferir por voiceId", fa.name, fb.name)
 
             fa.apply { parentFile?.mkdirs(); writeBytes(ByteArray(120)) }
@@ -226,8 +205,8 @@ class Aut13NeuralTtsTest {
             fb.writeBytes(ByteArray(120))
             fb.setLastModified(2_000L)
             cache.enforceSizeLimit()
-            assertNull("La entrada más antigua debe ser desalojada al superar 200 B", cache.getIfPresent("e cuatro", "es_MX-claude-high"))
-            assertNotNull("La entrada más reciente debe conservarse", cache.getIfPresent("e cuatro", "es_ES-sharvard-medium-f"))
+            assertNull("La entrada más antigua debe ser desalojada al superar 200 B", cache.getIfPresent("e cuatro", "supertonic-3-int8-es-f1"))
+            assertNotNull("La entrada más reciente debe conservarse", cache.getIfPresent("e cuatro", "legacy-voice"))
         } finally {
             dir.deleteRecursively()
         }

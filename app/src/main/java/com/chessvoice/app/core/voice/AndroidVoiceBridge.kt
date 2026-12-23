@@ -197,6 +197,7 @@ class AndroidVoiceBridge(
     private var currentUserTurnActive: Boolean = false
     private var ttsEnabled: Boolean = true
     private var echoGuardJob: Job? = null
+    private var delayedSpeakJob: Job? = null
     private var ttsWatchdogJob: Job? = null
     private var deferredListenSafetyJob: Job? = null
     private var audioRecoveryJob: Job? = null
@@ -766,13 +767,30 @@ class AndroidVoiceBridge(
         )
     }
 
+    val isSpeechOrSynthesisActive: Boolean
+        get() = coordinator.isSpeakingTts || sherpaBackend.isBusy || (delayedSpeakJob?.isActive == true)
+
+    suspend fun awaitSpeechIdle(postSilenceMs: Long = 100L, maxWaitMs: Long = 8_000L) {
+        if (!isSpeechOrSynthesisActive) return
+        val deadline = SystemClock.elapsedRealtime() + maxWaitMs
+        while (isSpeechOrSynthesisActive && SystemClock.elapsedRealtime() < deadline) {
+            delay(25L)
+        }
+        if (postSilenceMs > 0L) {
+            delay(postSilenceMs)
+        }
+    }
+
     fun speak(
         text: String,
         forceEvenIfDisabled: Boolean = false,
-        queueAdd: Boolean = false
+        queueAdd: Boolean = false,
+        initialDelayMs: Long = 0L
     ) {
         deferredListenSafetyJob?.cancel()
         deferredListenSafetyJob = null
+        delayedSpeakJob?.cancel()
+        delayedSpeakJob = null
         val trimmed = text.trim()
         if (trimmed.isBlank()) {
             recoverListenIfContinuousAndIdle()
@@ -805,7 +823,7 @@ class AndroidVoiceBridge(
 
         // Watchdog de seguridad TTS: evita bloqueo permanente en SPEAKING_TTS si el motor OEM
         // omite onDone()/onError() al tener la pantalla apagada o al hacer QUEUE_FLUSH.
-        val watchdogMs = (trimmed.length * 115L + 3_500L).coerceIn(4_500L, 12_000L)
+        val watchdogMs = (trimmed.length * 115L + initialDelayMs + 3_500L).coerceIn(4_500L, 12_000L)
         ttsWatchdogJob?.cancel()
         ttsWatchdogJob = scope.launch {
             delay(watchdogMs)
@@ -824,20 +842,35 @@ class AndroidVoiceBridge(
             }
         }
 
-        val accepted = synthesizer.speak(
-            text = trimmed,
-            flushQueue = !queueAdd,
-            onUtteranceStarted = {
-                if (isDestroyed) return@speak
-                stopListeningInternal()
-                _state.value = _state.value.copy(pipelineState = coordinator.state)
-            },
-            onUtteranceFinished = {
-                onTtsFinishedInternal()
+        val dispatchSpeak = {
+            if (!isDestroyed) {
+                val accepted = synthesizer.speak(
+                    text = trimmed,
+                    flushQueue = !queueAdd,
+                    onUtteranceStarted = {
+                        if (isDestroyed) return@speak
+                        stopListeningInternal()
+                        _state.value = _state.value.copy(pipelineState = coordinator.state)
+                    },
+                    onUtteranceFinished = {
+                        onTtsFinishedInternal()
+                    }
+                )
+                if (!accepted) {
+                    onTtsFinishedInternal()
+                }
             }
-        )
-        if (!accepted) {
-            onTtsFinishedInternal()
+        }
+
+        // AUT-13E: si se solicita separación respecto al SFX de SoundPool (~95 ms), diferir sin bloquear UI.
+        if (initialDelayMs > 0L) {
+            delayedSpeakJob = scope.launch {
+                delay(initialDelayMs)
+                if (isDestroyed) return@launch
+                dispatchSpeak()
+            }
+        } else {
+            dispatchSpeak()
         }
     }
 
@@ -854,6 +887,7 @@ class AndroidVoiceBridge(
         isDestroyed = true
         listenGeneration.incrementAndGet()
         echoGuardJob?.cancel()
+        delayedSpeakJob?.cancel()
         ttsWatchdogJob?.cancel()
         deferredListenSafetyJob?.cancel()
         audioRecoveryJob?.cancel()

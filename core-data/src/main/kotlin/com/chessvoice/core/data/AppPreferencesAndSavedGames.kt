@@ -90,9 +90,9 @@ data class AppPreferences(
      */
     val reinaSpeechEngineModeKey: String = "android_tts",
     /**
-     * AUT-CHESSVOICE-13C: identificador de la voz neuronal activa seleccionada en el comparador.
+     * AUT-CHESSVOICE-13E: voz neuronal única oficial (`supertonic-3-int8-es-f1`).
      */
-    val activeNeuralVoiceId: String = "es_MX-claude-high",
+    val activeNeuralVoiceId: String = "supertonic-3-int8-es-f1",
     val ttsSpeechRate: Float = 1.0f,
     val ttsPitch: Float = 1.0f,
     val ttsVoiceName: String? = null,

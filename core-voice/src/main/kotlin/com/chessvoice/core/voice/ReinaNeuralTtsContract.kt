@@ -88,8 +88,9 @@ data class NeuralVoicePackSpec(
 }
 
 /**
- * Catálogo oficial gratuito ($0) de voces neuronales en español compatibles con **sherpa-onnx v1.13.8**.
- * Verificadas contra Hugging Face API y GitHub Releases. NO se incrustan los pesos en el APK base.
+ * Catálogo oficial gratuito ($0) de voz neuronal en español para **sherpa-onnx v1.13.8** (AUT-13E).
+ * Conserva exclusivamente `supertonic-3-int8-es-f1` (MIT, 44.1 kHz, descargable bajo demanda).
+ * NO se incrustan los pesos en el APK base; si no está descargada, respalda en Android TTS.
  */
 object NeuralVoiceCatalog {
     const val COMPARISON_TEST_PHRASE = "Caballo efe tres. Jaque al rey. Tu turno."
@@ -99,97 +100,6 @@ object NeuralVoiceCatalog {
     const val OFFICIAL_ESPEAK_DATA_ZIP_BYTES = 9_037_020L
     const val OFFICIAL_ESPEAK_DATA_ZIP_SHA256 =
         "bc4525eafe31b4e3f5e43aea495f3169e97dd2544f1bbfe95514ce8a61baee39"
-
-    val ES_MX_CLAUDE_HIGH = NeuralVoicePackSpec(
-        id = "es_MX-claude-high",
-        displayName = "Claude High (Piper)",
-        localeTag = "es-MX",
-        qualityLabel = "Alta (22.05 kHz)",
-        styleAccentLabel = "Femenina · México · Alta",
-        modelUrl = "https://huggingface.co/csukuangfj/vits-piper-es_MX-claude-high/resolve/main/es_MX-claude-high.onnx",
-        configUrl = "https://huggingface.co/csukuangfj/vits-piper-es_MX-claude-high/resolve/main/es_MX-claude-high.onnx.json",
-        expectedModelBytes = 63_122_441L,
-        expectedModelSha256 = "f5eceb904655a60141037d957f21e6257efa93b8c8b7b818c0c57396217bcb1c",
-        expectedConfigBytes = 4_963L,
-        licenseLabel = "MIT (rhasspy/piper-voices · sherpa-onnx)",
-        datasetLicenseLabel = "Apache-2.0",
-        sampleRateHz = 22_050,
-        tokensUrl = "https://huggingface.co/csukuangfj/vits-piper-es_MX-claude-high/resolve/main/tokens.txt",
-        expectedTokensBytes = 940L,
-        espeakDataZipUrl = OFFICIAL_ESPEAK_DATA_ZIP_URL,
-        expectedEspeakDataZipBytes = OFFICIAL_ESPEAK_DATA_ZIP_BYTES,
-        expectedEspeakDataZipSha256 = OFFICIAL_ESPEAK_DATA_ZIP_SHA256
-    )
-
-    val ES_ES_SHARVARD_MEDIUM_F = NeuralVoicePackSpec(
-        id = "es_ES-sharvard-medium-f",
-        displayName = "Sharvard Femenina (Piper)",
-        localeTag = "es-ES",
-        qualityLabel = "Media (22.05 kHz)",
-        styleAccentLabel = "Femenina · España · Media",
-        modelUrl = "https://huggingface.co/csukuangfj/vits-piper-es_ES-sharvard-medium/resolve/main/es_ES-sharvard-medium.onnx",
-        configUrl = "https://huggingface.co/csukuangfj/vits-piper-es_ES-sharvard-medium/resolve/main/es_ES-sharvard-medium.onnx.json",
-        expectedModelBytes = 76_733_743L,
-        expectedModelSha256 = "f26006cd03e2d558966fa3c49cfa9361dfa22d72197d74b6b50437cb02b8faaf",
-        expectedConfigBytes = 4_903L,
-        licenseLabel = "MIT (rhasspy/piper-voices · sherpa-onnx)",
-        datasetLicenseLabel = "CC BY 3.0 (Sharvard)",
-        sampleRateHz = 22_050,
-        tokensUrl = "https://huggingface.co/csukuangfj/vits-piper-es_ES-sharvard-medium/resolve/main/tokens.txt",
-        expectedTokensBytes = 921L,
-        espeakDataZipUrl = OFFICIAL_ESPEAK_DATA_ZIP_URL,
-        expectedEspeakDataZipBytes = OFFICIAL_ESPEAK_DATA_ZIP_BYTES,
-        expectedEspeakDataZipSha256 = OFFICIAL_ESPEAK_DATA_ZIP_SHA256,
-        speakerId = 1 // speaker_id_map: {'M': 0, 'F': 1}
-    )
-
-    val ES_ES_CARLFM_XLOW = NeuralVoicePackSpec(
-        id = "es_ES-carlfm-x_low",
-        displayName = "Carlfm Ligera (Piper)",
-        localeTag = "es-ES",
-        qualityLabel = "Ultraligera (16 kHz)",
-        styleAccentLabel = "Masculina · España · 27 MB (gama baja)",
-        modelUrl = "https://huggingface.co/csukuangfj/vits-piper-es_ES-carlfm-x_low/resolve/main/es_ES-carlfm-x_low.onnx",
-        configUrl = "https://huggingface.co/csukuangfj/vits-piper-es_ES-carlfm-x_low/resolve/main/es_ES-carlfm-x_low.onnx.json",
-        expectedModelBytes = 28_130_919L,
-        expectedModelSha256 = "8a68b21d6133886129f057d0c568d342db4890113495f84d2e25bbcb7b1a37ce",
-        expectedConfigBytes = 4_159L,
-        licenseLabel = "MIT (rhasspy/piper-voices · sherpa-onnx)",
-        datasetLicenseLabel = "Public Domain",
-        sampleRateHz = 16_000,
-        tokensUrl = "https://huggingface.co/csukuangfj/vits-piper-es_ES-carlfm-x_low/resolve/main/tokens.txt",
-        expectedTokensBytes = 763L,
-        espeakDataZipUrl = OFFICIAL_ESPEAK_DATA_ZIP_URL,
-        expectedEspeakDataZipBytes = OFFICIAL_ESPEAK_DATA_ZIP_BYTES,
-        expectedEspeakDataZipSha256 = OFFICIAL_ESPEAK_DATA_ZIP_SHA256
-    )
-
-    val KOKORO_MULTI_LANG_V1_0_EM_ALEX = NeuralVoicePackSpec(
-        id = "kokoro-int8-multi-lang-v1_0-em_alex",
-        displayName = "Kokoro-82M Alex (INT8)",
-        localeTag = "es-419",
-        qualityLabel = "Neuronal 82M (24 kHz)",
-        styleAccentLabel = "Masculina em_alex · Español · Kokoro-82M",
-        modelUrl = "https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_0/resolve/main/model.int8.onnx",
-        configUrl = "",
-        expectedModelBytes = 114_202_993L,
-        expectedModelSha256 = "75635ea3b85a32d00094dcdd61a258aba87c160f7c264c304a7b3ae9d734195e",
-        expectedConfigBytes = 0L,
-        licenseLabel = "Apache-2.0 (Kokoro-82M · sherpa-onnx)",
-        datasetLicenseLabel = "Apache-2.0",
-        sampleRateHz = 24_000,
-        tokensUrl = "https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_0/resolve/main/tokens.txt",
-        expectedTokensBytes = 687L,
-        espeakDataZipUrl = OFFICIAL_ESPEAK_DATA_ZIP_URL,
-        expectedEspeakDataZipBytes = OFFICIAL_ESPEAK_DATA_ZIP_BYTES,
-        expectedEspeakDataZipSha256 = OFFICIAL_ESPEAK_DATA_ZIP_SHA256,
-        architecture = NeuralTtsArchitecture.KOKORO,
-        speakerId = 29, // em_alex (Spanish male)
-        languageTagForBackend = "es",
-        voicesUrl = "https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_0/resolve/main/voices.bin",
-        expectedVoicesBytes = 28_200_960L,
-        expectedVoicesSha256 = "1c5a5b983d3d50d8586d437a51f3faa2da7919ce76a013c081e65671a3447c29"
-    )
 
     val SUPERTONIC_3_INT8_ES_F1 = NeuralVoicePackSpec(
         id = "supertonic-3-int8-es-f1",
@@ -248,14 +158,8 @@ object NeuralVoiceCatalog {
         )
     )
 
-    val defaultPack: NeuralVoicePackSpec = ES_MX_CLAUDE_HIGH
-    val availablePacks: List<NeuralVoicePackSpec> = listOf(
-        ES_MX_CLAUDE_HIGH,
-        ES_ES_SHARVARD_MEDIUM_F,
-        ES_ES_CARLFM_XLOW,
-        KOKORO_MULTI_LANG_V1_0_EM_ALEX,
-        SUPERTONIC_3_INT8_ES_F1
-    )
+    val defaultPack: NeuralVoicePackSpec = SUPERTONIC_3_INT8_ES_F1
+    val availablePacks: List<NeuralVoicePackSpec> = listOf(SUPERTONIC_3_INT8_ES_F1)
 
     fun sanitizeVoiceId(id: String?): String =
         if (id != null && availablePacks.any { it.id == id }) id else defaultPack.id
@@ -374,7 +278,7 @@ class ShortChessPhraseCache(
         private val FREQUENT_PHRASES = setOf(
             "e cuatro", "de cuatro", "ce cuatro", "e tres", "ge tres", "hache cuatro",
             "enroque corto", "enroque largo", "jaque", "jaque mate", "tablas",
-            "tu turno", "repite", "listo", "pausa", "jugada ilegal"
+            "captura", "tu turno", "repite", "listo", "pausa", "jugada ilegal"
         )
     }
 }
