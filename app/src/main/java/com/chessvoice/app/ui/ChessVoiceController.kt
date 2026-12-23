@@ -53,6 +53,8 @@ import com.chessvoice.core.data.BuiltInTacticsPack
 import com.chessvoice.core.data.CoachProgressState
 import com.chessvoice.core.data.CompletedMatchRecord
 import com.chessvoice.core.data.DinoExercise
+import com.chessvoice.core.data.DinoRankingComparator
+import com.chessvoice.core.data.DinoRankingScope
 import com.chessvoice.core.data.DinoTacticsMode
 import com.chessvoice.core.data.DinoTacticsParser
 import com.chessvoice.core.data.DinoTacticsProgressState
@@ -370,6 +372,7 @@ data class DinoTacticsUiState(
     val hintFromSquare: Square? = null,
     val hintToSquare: Square? = null,
     val leaderboardTask: DinoTaskIndexEntry? = null,
+    val leaderboardScope: DinoRankingScope = DinoRankingScope.GLOBAL,
     val leaderboardStatusText: String = ""
 ) {
     val currentExercise: DinoExercise?
@@ -1538,9 +1541,12 @@ class ChessVoiceController(
         _dinoTacticsState.value = _dinoTacticsState.value.copy(selectedMode = mode)
     }
 
-    fun updateDinoNickname(raw: String) {
-        val clean = DinoTacticsSessionState.sanitizeNickname(raw)
-        val updated = _dinoTacticsProgress.value.copy(nickname = clean)
+    fun updateDinoProfile(rawNickname: String, rawCountryCode: String, rawCity: String) {
+        val updated = _dinoTacticsProgress.value.ensurePlayerId().copy(
+            nickname = DinoTacticsSessionState.sanitizeNickname(rawNickname),
+            countryCode = DinoRankingComparator.normalizeCountryCode(rawCountryCode),
+            city = DinoRankingComparator.cleanCityDisplay(rawCity)
+        )
         _dinoTacticsProgress.value = updated
         scope.launch(persistDispatcher) {
             runCatching { dinoTacticsStore.save(updated) }
@@ -1805,15 +1811,21 @@ class ChessVoiceController(
     private fun finalizeCompetitiveDinoRun(session: DinoTacticsSessionState) {
         dinoTimerJob?.cancel()
         dinoTimerJob = null
-        val record = session.toTaskRecord(_dinoTacticsProgress.value.nickname)
-        val updated = _dinoTacticsProgress.value.recordCompetitiveAttempt(record)
+        val curProg = _dinoTacticsProgress.value.ensurePlayerId()
+        val record = session.toTaskRecord(
+            nickname = curProg.nickname,
+            playerId = curProg.playerId,
+            countryCode = curProg.countryCode,
+            city = curProg.city
+        )
+        val updated = curProg.recordCompetitiveAttempt(record)
         _dinoTacticsProgress.value = updated
         scope.launch(persistDispatcher) {
             runCatching { dinoTacticsStore.save(updated) }
             if (dinoLeaderboardClient.isConfigured) {
-                val ok = dinoLeaderboardClient.uploadScore(record)
-                if (ok) {
-                    val synced = _dinoTacticsProgress.value.markUploaded(record.taskId, record.recordedAtEpochMs)
+                val res = dinoLeaderboardClient.submitScore(record)
+                if (res != null && res.ok) {
+                    val synced = _dinoTacticsProgress.value.markUploaded(record.taskId, record.recordedAtEpochMs, res)
                     _dinoTacticsProgress.value = synced
                     runCatching { dinoTacticsStore.save(synced) }
                 }
@@ -1851,15 +1863,28 @@ class ChessVoiceController(
     fun openDinoLeaderboard(task: DinoTaskIndexEntry) {
         dinoTimerJob?.cancel()
         dinoTimerJob = null
+        val scopeSel = _dinoTacticsState.value.leaderboardScope
         _dinoTacticsState.value = _dinoTacticsState.value.copy(
             leaderboardTask = task,
-            leaderboardStatusText = if (dinoLeaderboardClient.isConfigured) {
-                "Cargando ranking mundial…"
+            leaderboardStatusText = if (scopeSel == DinoRankingScope.LOCAL) "" else if (dinoLeaderboardClient.isConfigured) {
+                "Cargando Top 100 (${scopeSel.labelEs})…"
             } else {
-                "Ranking online pendiente de desplegar Worker gratuito de Cloudflare (tu mejor marca se conserva offline)."
+                "Ranking online pendiente de desplegar Worker gratuito de Cloudflare (tu mejor marca se conserva en Local)."
             }
         )
         refreshDinoLeaderboard()
+    }
+
+    fun selectDinoLeaderboardScope(scopeSel: DinoRankingScope) {
+        _dinoTacticsState.value = _dinoTacticsState.value.copy(
+            leaderboardScope = scopeSel,
+            leaderboardStatusText = if (scopeSel == DinoRankingScope.LOCAL) "" else if (dinoLeaderboardClient.isConfigured) {
+                "Cargando Top 100 (${scopeSel.labelEs})…"
+            } else {
+                "Ranking online pendiente de desplegar Worker gratuito de Cloudflare (tu mejor marca se conserva en Local)."
+            }
+        )
+        if (scopeSel != DinoRankingScope.LOCAL) refreshDinoLeaderboard()
     }
 
     fun closeDinoLeaderboard() {
@@ -1871,26 +1896,35 @@ class ChessVoiceController(
 
     fun refreshDinoLeaderboard() {
         val task = _dinoTacticsState.value.leaderboardTask ?: return
-        if (!dinoLeaderboardClient.isConfigured) return
+        val scopeSel = _dinoTacticsState.value.leaderboardScope
+        if (scopeSel == DinoRankingScope.LOCAL || !dinoLeaderboardClient.isConfigured) return
         scope.launch {
+            val curProg = _dinoTacticsProgress.value.ensurePlayerId()
             // Reintentar subidas pendientes primero
-            val pending = _dinoTacticsProgress.value.pendingUploads
-            for (rec in pending) {
-                if (dinoLeaderboardClient.uploadScore(rec)) {
-                    val synced = _dinoTacticsProgress.value.markUploaded(rec.taskId, rec.recordedAtEpochMs)
+            for (rec in curProg.pendingUploads) {
+                val res = dinoLeaderboardClient.submitScore(rec)
+                if (res != null && res.ok) {
+                    val synced = _dinoTacticsProgress.value.markUploaded(rec.taskId, rec.recordedAtEpochMs, res)
                     _dinoTacticsProgress.value = synced
                     withContext(persistDispatcher) { runCatching { dinoTacticsStore.save(synced) } }
                 }
             }
-            val entries = dinoLeaderboardClient.fetchLeaderboard(task.id)
+            val latestProg = _dinoTacticsProgress.value.ensurePlayerId()
+            val entries = dinoLeaderboardClient.fetchLeaderboard(
+                taskId = task.id,
+                scope = scopeSel,
+                countryCode = latestProg.countryCode,
+                city = latestProg.city,
+                limit = DinoRankingComparator.MAX_TOP_RANK
+            )
             if (entries != null) {
-                val cached = _dinoTacticsProgress.value.updateLeaderboardCache(task.id, entries)
+                val cached = _dinoTacticsProgress.value.updateLeaderboardCache(task.id, scopeSel, entries)
                 _dinoTacticsProgress.value = cached
                 withContext(persistDispatcher) { runCatching { dinoTacticsStore.save(cached) } }
                 _dinoTacticsState.value = _dinoTacticsState.value.copy(leaderboardStatusText = "")
             } else {
                 _dinoTacticsState.value = _dinoTacticsState.value.copy(
-                    leaderboardStatusText = "Sin conexión. Mostrando último ranking guardado en caché."
+                    leaderboardStatusText = "Sin conexión. Mostrando último Top 100 guardado en caché."
                 )
             }
         }
@@ -3478,7 +3512,7 @@ class ChessVoiceController(
         val scopeName = if (onlyLastSession) "Última partida" else "Historial completo"
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-21")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-22")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
@@ -3495,7 +3529,7 @@ class ChessVoiceController(
         )
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-21")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-22")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }

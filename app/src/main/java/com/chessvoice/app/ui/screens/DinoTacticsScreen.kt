@@ -58,6 +58,7 @@ import com.chessvoice.app.ui.theme.toBoardPalette
 import com.chessvoice.core.chess.PieceType
 import com.chessvoice.core.chess.Square
 import com.chessvoice.core.data.AppPreferences
+import com.chessvoice.core.data.DinoRankingScope
 import com.chessvoice.core.data.DinoTacticsMode
 import com.chessvoice.core.data.DinoTacticsProgressState
 import com.chessvoice.core.data.DinoTaskIndexEntry
@@ -69,10 +70,11 @@ fun DinoTacticsScreen(
     preferences: AppPreferences,
     onBack: () -> Unit,
     onSelectMode: (DinoTacticsMode) -> Unit,
-    onUpdateNickname: (String) -> Unit,
+    onUpdateProfile: (String, String, String) -> Unit,
     onStartTask: (DinoTaskIndexEntry) -> Unit,
     onExitTaskToList: () -> Unit,
     onOpenLeaderboard: (DinoTaskIndexEntry) -> Unit,
+    onSelectLeaderboardScope: (DinoRankingScope) -> Unit,
     onRefreshLeaderboard: () -> Unit,
     onCloseLeaderboard: () -> Unit,
     onSquareClick: (Square) -> Unit,
@@ -91,6 +93,7 @@ fun DinoTacticsScreen(
             task = leaderboardTask,
             state = state,
             progress = progress,
+            onSelectScope = onSelectLeaderboardScope,
             onBack = onCloseLeaderboard,
             onRefresh = onRefreshLeaderboard
         )
@@ -113,7 +116,7 @@ fun DinoTacticsScreen(
             progress = progress,
             onBack = onBack,
             onSelectMode = onSelectMode,
-            onUpdateNickname = onUpdateNickname,
+            onUpdateProfile = onUpdateProfile,
             onStartTask = onStartTask,
             onOpenLeaderboard = onOpenLeaderboard
         )
@@ -126,12 +129,14 @@ private fun DinoTaskBrowserView(
     progress: DinoTacticsProgressState,
     onBack: () -> Unit,
     onSelectMode: (DinoTacticsMode) -> Unit,
-    onUpdateNickname: (String) -> Unit,
+    onUpdateProfile: (String, String, String) -> Unit,
     onStartTask: (DinoTaskIndexEntry) -> Unit,
     onOpenLeaderboard: (DinoTaskIndexEntry) -> Unit
 ) {
     var selectedCategory by remember { mutableStateOf<String?>(null) }
     var nicknameDraft by remember(progress.nickname) { mutableStateOf(progress.nickname) }
+    var countryDraft by remember(progress.countryCode) { mutableStateOf(progress.countryCode) }
+    var cityDraft by remember(progress.city) { mutableStateOf(progress.city) }
     val categories = remember(state.tasks) { state.tasks.map { it.category }.distinct().sorted() }
     val filtered = remember(state.tasks, selectedCategory) {
         if (selectedCategory == null) state.tasks else state.tasks.filter { it.category == selectedCategory }
@@ -196,17 +201,35 @@ private fun DinoTaskBrowserView(
                         style = MaterialTheme.typography.bodySmall,
                         color = ChessVoiceColors.TextSecondary
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         OutlinedTextField(
                             value = nicknameDraft,
                             onValueChange = { nicknameDraft = it.take(20) },
-                            label = { Text("Alias ranking", fontSize = 11.sp) },
+                            label = { Text("Alias", fontSize = 11.sp) },
                             singleLine = true,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1.3f)
                         )
-                        OutlinedButton(onClick = { onUpdateNickname(nicknameDraft) }, shape = RoundedCornerShape(8.dp)) {
-                            Text("Guardar", fontSize = 11.sp)
-                        }
+                        OutlinedTextField(
+                            value = countryDraft,
+                            onValueChange = { countryDraft = it.uppercase().filter { c -> c in 'A'..'Z' }.take(2) },
+                            label = { Text("País", fontSize = 11.sp) },
+                            singleLine = true,
+                            modifier = Modifier.weight(0.65f)
+                        )
+                        OutlinedTextField(
+                            value = cityDraft,
+                            onValueChange = { cityDraft = it.take(40) },
+                            label = { Text("Ciudad", fontSize = 11.sp) },
+                            singleLine = true,
+                            modifier = Modifier.weight(1.1f)
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { onUpdateProfile(nicknameDraft, countryDraft, cityDraft) },
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Guardar perfil anónimo (sin GPS ni datos personales)", fontSize = 11.sp)
                     }
                 }
             }
@@ -469,11 +492,33 @@ private fun DinoLeaderboardView(
     task: DinoTaskIndexEntry,
     state: DinoTacticsUiState,
     progress: DinoTacticsProgressState,
+    onSelectScope: (DinoRankingScope) -> Unit,
     onBack: () -> Unit,
     onRefresh: () -> Unit
 ) {
-    val entries = progress.leaderboardCache[task.id].orEmpty()
+    val scope = state.leaderboardScope
     val localBest = progress.bestByTask[task.id]
+    val lastSubmit = progress.lastSubmitResultByTask[task.id]
+    val entries = if (scope == DinoRankingScope.LOCAL) {
+        if (localBest != null) {
+            listOf(
+                com.chessvoice.core.data.DinoLeaderboardEntry(
+                    rank = 1,
+                    nickname = localBest.nickname,
+                    completedCount = localBest.completedCount,
+                    totalCount = localBest.totalCount,
+                    livesLeft = localBest.livesLeft,
+                    elapsedMs = localBest.elapsedMs,
+                    updatedAtEpochMs = localBest.recordedAtEpochMs,
+                    playerId = localBest.playerId,
+                    countryCode = localBest.countryCode,
+                    city = localBest.city
+                )
+            )
+        } else emptyList()
+    } else {
+        progress.cachedEntriesFor(task.id, scope)
+    }
 
     Column(
         modifier = Modifier
@@ -490,7 +535,8 @@ private fun DinoLeaderboardView(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = ChessVoiceColors.TextPrimary)
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text("Ranking mundial", style = MaterialTheme.typography.titleMedium, color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.Bold)
+                val scopeLabel = if (scope == DinoRankingScope.LOCAL) "Ranking Local" else "Ranking ${scope.labelEs} · Top 100"
+                Text(scopeLabel, style = MaterialTheme.typography.titleMedium, color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.Bold)
                 Text(task.title, style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.AccentGold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             IconButton(onClick = onRefresh) {
@@ -502,27 +548,64 @@ private fun DinoLeaderboardView(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            // 4 ámbitos oficiales: Local · Ciudad · País · Mundial
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                DinoRankingScope.entries.forEach { s ->
+                    FilterChip(
+                        selected = scope == s,
+                        onClick = { onSelectScope(s) },
+                        label = {
+                            Text(
+                                text = when (s) {
+                                    DinoRankingScope.LOCAL -> "Local"
+                                    DinoRankingScope.CITY -> "Ciudad (${progress.city})"
+                                    DinoRankingScope.COUNTRY -> "País (${progress.countryCode})"
+                                    DinoRankingScope.GLOBAL -> "Mundial"
+                                },
+                                fontSize = 11.sp,
+                                maxLines = 1
+                            )
+                        }
+                    )
+                }
+            }
+
             if (localBest != null) {
                 Surface(
                     color = ChessVoiceColors.AccentBlueSoft,
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = "Tu mejor marca: ${localBest.nickname} · ${localBest.completedCount}/${localBest.totalCount} · ${localBest.livesLeft} vidas · ${formatDinoTime(localBest.elapsedMs)}",
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
-                        color = ChessVoiceColors.TextPrimary,
-                        modifier = Modifier.padding(10.dp)
-                    )
+                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "Tu mejor marca: ${localBest.nickname} (${localBest.city}, ${localBest.countryCode}) · ${localBest.completedCount}/${localBest.totalCount} · ${localBest.livesLeft} vidas · ${formatDinoTime(localBest.elapsedMs)}",
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.sp,
+                            color = ChessVoiceColors.TextPrimary
+                        )
+                        if (lastSubmit != null && !lastSubmit.inAnyTop100) {
+                            Text(
+                                text = "Fuera del Top 100 online — tu marca sigue guardada en Local.",
+                                fontSize = 10.sp,
+                                color = ChessVoiceColors.AccentGold
+                            )
+                        }
+                    }
                 }
             }
 
             if (entries.isEmpty()) {
                 Surface(color = ChessVoiceColors.Surface, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = state.leaderboardStatusText.ifBlank {
-                            "Modo 100 % offline: el Worker de Cloudflare aún no está configurado en esta compilación. Tus mejores marcas se guardan localmente y se subirán cuando actives el servidor gratuito."
+                        text = if (scope == DinoRankingScope.LOCAL) {
+                            "Aún no tienes una marca competitiva local en esta tarea. ¡Juega un intento en modo Competitivo!"
+                        } else {
+                            state.leaderboardStatusText.ifBlank {
+                                "Top 100 online (${scope.labelEs}): el Worker de Cloudflare aún no está configurado en esta compilación. Tus marcas se conservan en Local y se sincronizarán al desplegarlo."
+                            }
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = ChessVoiceColors.TextSecondary,
@@ -545,8 +628,10 @@ private fun DinoLeaderboardView(
                         3 -> "🥉"
                         else -> "#${e.rank}"
                     }
+                    val isMe = (e.playerId.isNotBlank() && e.playerId == progress.playerId) ||
+                        (e.playerId.isBlank() && e.nickname.equals(progress.nickname, ignoreCase = true))
                     Surface(
-                        color = if (e.nickname.equals(progress.nickname, ignoreCase = true)) ChessVoiceColors.AccentGoldSoft else ChessVoiceColors.Surface,
+                        color = if (isMe) ChessVoiceColors.AccentGoldSoft else ChessVoiceColors.Surface,
                         shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -555,7 +640,12 @@ private fun DinoLeaderboardView(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(medal, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ChessVoiceColors.TextPrimary, modifier = Modifier.width(36.dp))
-                            Text(e.nickname, fontSize = 12.sp, color = ChessVoiceColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(e.nickname, fontSize = 12.sp, color = ChessVoiceColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                if (e.city.isNotBlank() || e.countryCode.isNotBlank()) {
+                                    Text("${e.city} · ${e.countryCode}", fontSize = 9.sp, color = ChessVoiceColors.TextSecondary, maxLines = 1)
+                                }
+                            }
                             Text("${e.completedCount}/${e.totalCount}", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = ChessVoiceColors.AccentEmerald, modifier = Modifier.width(56.dp))
                             Text("${e.livesLeft}", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = ChessVoiceColors.ErrorCoral, modifier = Modifier.width(40.dp))
                             Text(formatDinoTime(e.elapsedMs), fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = ChessVoiceColors.AccentGold, modifier = Modifier.width(52.dp))
@@ -563,6 +653,7 @@ private fun DinoLeaderboardView(
                     }
                 }
             }
+            Spacer(modifier = Modifier.height(10.dp))
         }
     }
 }

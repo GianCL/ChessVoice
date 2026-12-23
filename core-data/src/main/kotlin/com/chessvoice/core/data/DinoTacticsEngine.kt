@@ -1,6 +1,7 @@
 package com.chessvoice.core.data
 
 import kotlinx.serialization.Serializable
+import java.text.Normalizer
 
 /**
  * Modos oficiales de **Dino Tácticas** (AUT-CHESSVOICE-20).
@@ -11,7 +12,17 @@ enum class DinoTacticsMode(val labelEs: String) {
 }
 
 /**
- * Registro oficial de un resultado en una tarea (local o ranking mundial).
+ * 4 ámbitos oficiales del Ranking de Dino Tácticas (AUT-CHESSVOICE-22).
+ */
+enum class DinoRankingScope(val apiKey: String, val labelEs: String) {
+    LOCAL("local", "Local"),
+    CITY("city", "Ciudad"),
+    COUNTRY("country", "País"),
+    GLOBAL("global", "Mundial")
+}
+
+/**
+ * Registro oficial de un resultado en una tarea (local o ranking online).
  */
 @Serializable
 data class DinoTaskRecord(
@@ -21,31 +32,88 @@ data class DinoTaskRecord(
     val totalCount: Int,
     val livesLeft: Int,
     val elapsedMs: Long,
-    val recordedAtEpochMs: Long = System.currentTimeMillis()
+    val recordedAtEpochMs: Long = System.currentTimeMillis(),
+    val playerId: String = "",
+    val countryCode: String = "PE",
+    val city: String = "Lima"
 ) {
     val isPerfectRun: Boolean
         get() = totalCount > 0 && completedCount >= totalCount && livesLeft == 3
+
+    val cityNorm: String
+        get() = DinoRankingComparator.normalizeCity(city)
 }
 
 /**
- * Comparador oficial e innegociable del Ranking mundial de Dino Tácticas:
+ * Comparador oficial e innegociable del Ranking de Dino Tácticas:
  * 1. Mayor progreso (`completedCount` DESC).
  * 2. Mayor cantidad de vidas restantes (`livesLeft` DESC).
  * 3. Menor tiempo acumulado (`elapsedMs` ASC).
+ * 4. Desempate estable (`recordedAtEpochMs` ASC: quien logró primero la marca).
  */
 object DinoRankingComparator : Comparator<DinoTaskRecord> {
+    const val MAX_TOP_RANK = 100
+
     override fun compare(a: DinoTaskRecord, b: DinoTaskRecord): Int {
         val byProgress = b.completedCount.compareTo(a.completedCount)
         if (byProgress != 0) return byProgress
         val byLives = b.livesLeft.compareTo(a.livesLeft)
         if (byLives != 0) return byLives
-        return a.elapsedMs.compareTo(b.elapsedMs)
+        val byTime = a.elapsedMs.compareTo(b.elapsedMs)
+        if (byTime != 0) return byTime
+        return a.recordedAtEpochMs.compareTo(b.recordedAtEpochMs)
     }
 
     /** Devuelve `true` si `candidate` supera estrictamente a `existing`. */
     fun isBetter(candidate: DinoTaskRecord, existing: DinoTaskRecord?): Boolean {
         if (existing == null) return true
         return compare(candidate, existing) < 0
+    }
+
+    fun normalizeCity(raw: String): String {
+        val nfd = Normalizer.normalize(raw, Normalizer.Form.NFD)
+        return nfd
+            .replace(Regex("""\p{InCombiningDiacriticalMarks}+"""), "")
+            .lowercase()
+            .replace(Regex("""\s+"""), " ")
+            .trim()
+    }
+
+    fun normalizeCountryCode(raw: String): String {
+        val cleaned = raw.trim().uppercase().filter { it in 'A'..'Z' }.take(2)
+        return if (cleaned.length == 2) cleaned else "PE"
+    }
+
+    fun cleanCityDisplay(raw: String): String {
+        val cleaned = raw.trim().replace(Regex("""\s+"""), " ").take(40)
+        return if (cleaned.length >= 2) cleaned else "Lima"
+    }
+
+    /**
+     * Lógica pura equivalente a la poda automática del Worker Cloudflare D1:
+     * conserva únicamente las filas que estén dentro del Top 100 de **Mundial**,
+     * **su País** o **su Ciudad** (el #101+ desaparece automáticamente).
+     */
+    fun pruneOutsideAllTop100(records: List<DinoTaskRecord>): List<DinoTaskRecord> {
+        val sortedAll = records.sortedWith(this)
+        val keepKeys = HashSet<String>()
+
+        fun keyOf(r: DinoTaskRecord): String = "${r.taskId}|${r.playerId.ifBlank { r.nickname }}"
+
+        // Top 100 Mundial por tarea
+        sortedAll.groupBy { it.taskId }.values.forEach { taskRows ->
+            taskRows.take(MAX_TOP_RANK).forEach { keepKeys.add(keyOf(it)) }
+        }
+        // Top 100 País por (tarea, país)
+        sortedAll.groupBy { it.taskId to normalizeCountryCode(it.countryCode) }.values.forEach { rows ->
+            rows.take(MAX_TOP_RANK).forEach { keepKeys.add(keyOf(it)) }
+        }
+        // Top 100 Ciudad por (tarea, país, ciudad normalizada)
+        sortedAll.groupBy { Triple(it.taskId, normalizeCountryCode(it.countryCode), normalizeCity(it.city)) }.values.forEach { rows ->
+            rows.take(MAX_TOP_RANK).forEach { keepKeys.add(keyOf(it)) }
+        }
+
+        return sortedAll.filter { keyOf(it) in keepKeys }
     }
 }
 
@@ -127,7 +195,13 @@ data class DinoTacticsSessionState(
 
     fun canRequestHint(): Boolean = hintsAllowed && !finished
 
-    fun toTaskRecord(nickname: String, timestampMs: Long = System.currentTimeMillis()): DinoTaskRecord =
+    fun toTaskRecord(
+        nickname: String,
+        playerId: String = "",
+        countryCode: String = "PE",
+        city: String = "Lima",
+        timestampMs: Long = System.currentTimeMillis()
+    ): DinoTaskRecord =
         DinoTaskRecord(
             taskId = taskId,
             nickname = sanitizeNickname(nickname),
@@ -135,7 +209,10 @@ data class DinoTacticsSessionState(
             totalCount = totalCount,
             livesLeft = livesLeft.coerceIn(0, MAX_LIVES),
             elapsedMs = elapsedMs.coerceAtLeast(1L),
-            recordedAtEpochMs = timestampMs
+            recordedAtEpochMs = timestampMs,
+            playerId = playerId,
+            countryCode = DinoRankingComparator.normalizeCountryCode(countryCode),
+            city = DinoRankingComparator.cleanCityDisplay(city)
         )
 
     companion object {
