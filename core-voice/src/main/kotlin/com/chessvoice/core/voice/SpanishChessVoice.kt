@@ -153,7 +153,7 @@ object SpanishChessGrammar {
                 "deshacer", "deshacer jugada", "deshacer la jugada",
                 "adelanta", "adelantar", "adelanta la jugada", "rehacer", "rehacer jugada", "siguiente jugada",
                 "corrige", "corregir", "corregir jugada", "me equivoqué",
-                "repite", "repetir", "repetir jugada", "repite la jugada",
+                "repite", "repetir", "repetir jugada", "repite jugada", "repite la jugada",
                 "repite la última jugada", "repite tu jugada", "última jugada",
                 "pausa", "pausar", "pausar partida",
                 "continúa", "continuar", "reanuda", "reanudar", "sigue",
@@ -363,6 +363,7 @@ object SpanishChessGrammar {
                 "repite",
                 "repetir",
                 "repetir jugada",
+                "repite jugada",
                 "repite la jugada",
                 "repite la última jugada",
                 "repite tu jugada",
@@ -632,6 +633,9 @@ object SpanishChessVoiceParser {
         val topOutcome = parseSingle(board, top.text, moveNumber, allowPhoneticPrompts = true)
 
         // 2) Aplicar perfil local con protección no-global (AUT-CHESSVOICE-12D Sección 7)
+        //    AUT-CHESSVOICE-12J: NUNCA dejar que una preferencia aprendida previa degrade una jugada
+        //    legal inequívoca cuando la certeza de Vosk es alta (>= 0.90f sin rival cercano) ni cuando
+        //    múltiples variantes fonéticas equivalentes en N-best ya dominan el umbral estricto (0.55f / gap 0.15f).
         val learnedRewrite = learner?.applyLearnedCorrection(top.text)
         if (learnedRewrite != null) {
             val learnedOutcome = parseSingle(board, learnedRewrite, moveNumber, allowPhoneticPrompts = false)
@@ -645,22 +649,38 @@ object SpanishChessVoiceParser {
                     }
                 }
                 // Si la hipótesis #1 ya era una jugada legal distinta a la aprendida (p. ej. ce tres vs hache tres),
-                // NUNCA sustituir silenciosamente: ofrecer confirmación segura con la preferencia aprendida primero.
+                // respetar la evidencia acústica clara; solo pedir confirmación si existe duda real.
                 topOutcome is VoiceUtteranceOutcome.MoveAttempt &&
                     topOutcome.resolution is MoveResolution.Resolved &&
                     learnedOutcome is VoiceUtteranceOutcome.MoveAttempt &&
                     learnedOutcome.resolution is MoveResolution.Resolved &&
                     topOutcome.resolution.move != learnedOutcome.resolution.move -> {
-                    val preferredMove = learnedOutcome.resolution.move
                     val literalMove = topOutcome.resolution.move
-                    val pPref = ChessMoveSpeechFormatter.formatNaturalMovePhrase(board, preferredMove)
-                    val pLit = ChessMoveSpeechFormatter.formatNaturalMovePhrase(board, literalMove)
-                    return VoiceUtteranceOutcome.NeedsConfirmation(
-                        spokenInput = top.text,
-                        candidates = listOf(preferredMove, literalMove),
-                        confirmationPrompt = "¿${pPref.replaceFirstChar { it.uppercaseChar() }} o $pLit?",
-                        confusionTag = "learned_preference_confirm"
+                    val (aggregatedMass, agreeingCount) = aggregateMoveConfidenceMass(board, cleaned, moveNumber)
+                    val literalMass = aggregatedMass[literalMove] ?: top.confidence
+                    val bestRivalMass = aggregatedMass.entries
+                        .filter { it.key != literalMove }
+                        .maxOfOrNull { it.value } ?: 0f
+                    val literalAgreeing = agreeingCount[literalMove] ?: 1
+                    val highCertaintyUnique = NaturalChessIntentResolver.isHighConfidenceUniqueMatch(
+                        topConfidence = top.confidence,
+                        aggregatedMassByMove = aggregatedMass,
+                        primaryMove = literalMove
                     )
+                    val nBestConsensusDominates = literalAgreeing >= 2 &&
+                        literalMass >= 0.55f &&
+                        (literalMass - bestRivalMass) >= 0.15f
+                    if (!highCertaintyUnique && !nBestConsensusDominates) {
+                        val preferredMove = learnedOutcome.resolution.move
+                        val pPref = ChessMoveSpeechFormatter.formatNaturalMovePhrase(board, preferredMove)
+                        val pLit = ChessMoveSpeechFormatter.formatNaturalMovePhrase(board, literalMove)
+                        return VoiceUtteranceOutcome.NeedsConfirmation(
+                            spokenInput = top.text,
+                            candidates = listOf(preferredMove, literalMove),
+                            confirmationPrompt = "¿${pPref.replaceFirstChar { it.uppercaseChar() }} o $pLit?",
+                            confusionTag = "learned_preference_confirm"
+                        )
+                    }
                 }
             }
         }
@@ -876,6 +896,30 @@ object SpanishChessVoiceParser {
         }
     }
 
+    /**
+     * AUT-CHESSVOICE-12J: Agrega la masa probabilística N-best por jugada legal canónica,
+     * sumando variantes fonéticamente equivalentes (p. ej. "e tres" 0.34 + "eh tres" 0.32 = 0.66 -> e2e3)
+     * e ignorando fragmentos incompletos sin columna ni pieza (p. ej. "tres" 0.34 -> Unrecognized).
+     */
+    internal fun aggregateMoveConfidenceMass(
+        board: ChessBoard,
+        hypotheses: List<AsrHypothesis>,
+        moveNumber: Int = 1
+    ): Pair<Map<Move, Float>, Map<Move, Int>> {
+        val massByMove = LinkedHashMap<Move, Float>()
+        val countByMove = LinkedHashMap<Move, Int>()
+        for (hyp in hypotheses.take(5)) {
+            if (hyp.text.isBlank() || hyp.text == "[unk]") continue
+            val out = parseSingle(board, hyp.text, moveNumber, allowPhoneticPrompts = false)
+            if (out is VoiceUtteranceOutcome.MoveAttempt && out.resolution is MoveResolution.Resolved) {
+                val m = out.resolution.move
+                massByMove[m] = (massByMove[m] ?: 0f) + hyp.confidence
+                countByMove[m] = (countByMove[m] ?: 0) + 1
+            }
+        }
+        return massByMove to countByMove
+    }
+
     private fun computeMoveConfidenceMass(
         board: ChessBoard?,
         resolvedMove: Move,
@@ -888,15 +932,7 @@ object SpanishChessVoiceParser {
             val second = cleaned.getOrNull(1)?.confidence ?: 0f
             return top to second
         }
-        val massByMove = LinkedHashMap<Move, Float>()
-        massByMove[resolvedMove] = cleaned.first().confidence
-        for (alt in cleaned.drop(1).take(4)) {
-            val out = parseSingle(board, alt.text, moveNumber = 1, allowPhoneticPrompts = false)
-            if (out is VoiceUtteranceOutcome.MoveAttempt && out.resolution is MoveResolution.Resolved) {
-                val m = out.resolution.move
-                massByMove[m] = (massByMove[m] ?: 0f) + alt.confidence
-            }
-        }
+        val (massByMove, _) = aggregateMoveConfidenceMass(board, cleaned, moveNumber = 1)
         val myMass = (massByMove[resolvedMove] ?: cleaned.first().confidence).coerceAtMost(1.0f)
         val rivalMass = massByMove.entries
             .filter { it.key != resolvedMove }
@@ -1378,7 +1414,7 @@ object SpanishChessVoiceParser {
 
         // 1. Repetir última jugada
         norm == "repetir" || norm == "repite" ||
-            norm.contains("repetir jugada") || norm.contains("repite la jugada") ||
+            norm.contains("repetir jugada") || norm.contains("repite jugada") || norm.contains("repite la jugada") ||
             norm.contains("repite la ultima jugada") || norm.contains("repetir la ultima jugada") ||
             norm.contains("repite tu jugada") || norm.contains("repiteme") ||
             norm.contains("que jugo") || norm.contains("que jugaste") ||

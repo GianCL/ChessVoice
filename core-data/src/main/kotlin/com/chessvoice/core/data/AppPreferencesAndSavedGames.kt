@@ -108,7 +108,7 @@ class FileAppPreferencesStore(
         return runCatching {
             val loaded = json.decodeFromString<AppPreferences>(file.readText(Charsets.UTF_8))
             // Migración única hacia AUT-12F (schemaVersion < 5) -> Modo directo por defecto + eco rápido 280 ms
-            if (loaded.schemaVersion < 5) {
+            val migrated = if (loaded.schemaVersion < 5) {
                 loaded.copy(
                     schemaVersion = 5,
                     voiceConfirmationMode = VoiceConfirmationMode.DIRECT_MODE,
@@ -116,6 +116,13 @@ class FileAppPreferencesStore(
                 )
             } else {
                 loaded
+            }
+            // AUT-CHESSVOICE-12J: si el usuario había seleccionado un motor descartado (Moonshine/Android)
+            // en AUT-12I, revertir limpiamente a `vosk_small_es` conservando todas sus demás preferencias.
+            if (migrated.selectedAsrEngineKey != "vosk_small_es") {
+                migrated.copy(selectedAsrEngineKey = "vosk_small_es")
+            } else {
+                migrated
             }
         }.getOrElse { AppPreferences() }
     }

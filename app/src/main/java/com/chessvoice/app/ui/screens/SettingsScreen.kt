@@ -601,7 +601,7 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth().height(42.dp),
                     shape = RoundedCornerShape(10.dp)
                 ) {
-                    Text("Abrir Laboratorio de voz (experimental)", fontSize = 12.sp, color = ChessVoiceColors.AccentGold)
+                    Text("Abrir diagnóstico y trazas de voz", fontSize = 12.sp, color = ChessVoiceColors.AccentEmerald)
                 }
             }
 

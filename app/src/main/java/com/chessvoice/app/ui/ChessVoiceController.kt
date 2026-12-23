@@ -115,19 +115,8 @@ enum class AppScreen {
     VOICE_LAB
 }
 
-data class VoiceLabEngineCardState(
-    val engineId: AsrEngineId,
-    val installState: AsrModelInstallState,
-    val installedMbLabel: String = "",
-    val selected: Boolean = false
-)
-
 data class VoiceLabUiState(
     val selectedEngineId: AsrEngineId = AsrEngineId.VOSK_SMALL_ES,
-    val engines: List<VoiceLabEngineCardState> = emptyList(),
-    val downloadingEngineId: AsrEngineId? = null,
-    val downloadProgressPercent: Int = 0,
-    val downloadDetail: String = "",
     val testingMic: Boolean = false,
     val benchmarkRunning: Boolean = false,
     val benchmarkProgressText: String = "",
@@ -136,8 +125,7 @@ data class VoiceLabUiState(
     val lastTestMeta: String = "",
     val lastTestInterpretation: String = "",
     val lastTestError: String = "",
-    val moonshineNativeVersion: String = "Sin comprobar",
-    val statusBanner: String = "Laboratorio offline experimental. Vosk permanece como referencia estable."
+    val statusBanner: String = "Vosk Small ES 0.42 activo · 100 % offline con gramática cerrada y N-best."
 )
 
 enum class VoiceCalibrationMode(val label: String, val subtitle: String) {
@@ -459,7 +447,6 @@ class ChessVoiceController(
 
     val pipelineTraces: StateFlow<List<AsrPipelineTraceEntry>> = voiceBridge.pipelineTraces
     private var voiceLabBenchmarkJob: Job? = null
-    private var voiceLabDownloadJob: Job? = null
 
     private val _learnedEntries = MutableStateFlow(pronunciationLearner.allEntries())
     val learnedEntries: StateFlow<List<LearnedPronunciationEntry>> = _learnedEntries.asStateFlow()
@@ -512,8 +499,10 @@ class ChessVoiceController(
         // AUT-CHESSVOICE-12C (low-end first): arranque frío instantáneo en hilo principal (< 16 ms).
         // NO arrancar Stockfish 19, Rodent IV, SHA-256 NNUE ni Vosk al abrir Inicio.
         // Cargar discos locales y sensores térmicos/batería de forma asíncrona en Dispatchers.IO.
-        // AUT-CHESSVOICE-12I: restaurar identificador de motor ASR seleccionado (sin precargar modelos).
-        voiceBridge.setActiveAsrEngine(AsrEngineId.fromStorageKey(_preferences.value.selectedAsrEngineKey), preload = false)
+        // AUT-CHESSVOICE-12J: si la preferencia anterior apuntaba a Moonshine, normalizar a Vosk.
+        if (_preferences.value.selectedAsrEngineKey != AsrEngineId.VOSK_SMALL_ES.storageKey) {
+            updatePreferences { it.copy(selectedAsrEngineKey = AsrEngineId.VOSK_SMALL_ES.storageKey) }
+        }
         hydrateLocalStateAsync()
         scheduleDeferredAutoUpdateCheck()
     }
@@ -2201,17 +2190,14 @@ class ChessVoiceController(
         navigateTo(AppScreen.SETTINGS)
     }
 
-    // === LABORATORIO DE VOZ EXPERIMENTAL (AUT-CHESSVOICE-12I) ===
+    // === LABORATORIO DE VOZ Y DIAGNÓSTICO N-BEST (AUT-CHESSVOICE-12J: VOSK ÚNICO) ===
 
     fun openVoiceLab() {
         voiceBridge.stopListening()
-        val nativeVer = voiceBridge.moonshineAdapter.probeNativeLibraryVersion()
-            .fold(onSuccess = { "OK (ABI v$it)" }, onFailure = { "Error: ${it.message}" })
         _voiceLabState.value = _voiceLabState.value.copy(
-            moonshineNativeVersion = nativeVer,
+            selectedEngineId = AsrEngineId.VOSK_SMALL_ES,
             testingMic = false
         )
-        refreshVoiceLabEngines()
         _screen.value = AppScreen.VOICE_LAB
     }
 
@@ -2221,96 +2207,11 @@ class ChessVoiceController(
         navigateTo(AppScreen.SETTINGS)
     }
 
-    fun refreshVoiceLabEngines() {
-        val selected = voiceBridge.getSelectedAsrEngine()
-        val cards = AsrEngineId.entries.map { id ->
-            val st = if (_voiceLabState.value.downloadingEngineId == id) {
-                AsrModelInstallState.DOWNLOADING
-            } else {
-                voiceBridge.getEngineInstallState(id)
-            }
-            val sizeLabel = if (id == AsrEngineId.MOONSHINE_TINY_STREAMING_ES || id == AsrEngineId.MOONSHINE_SMALL_STREAMING_ES) {
-                val bytes = voiceBridge.moonshineAdapter.installedModelBytes(id)
-                if (bytes > 0L) "%.1f MB local".format(bytes / (1024.0 * 1024.0)) else ""
-            } else ""
-            VoiceLabEngineCardState(
-                engineId = id,
-                installState = st,
-                installedMbLabel = sizeLabel,
-                selected = id == selected
-            )
-        }
-        _voiceLabState.value = _voiceLabState.value.copy(
-            selectedEngineId = selected,
-            engines = cards
-        )
-    }
-
-    fun selectLabEngine(engineId: AsrEngineId) {
-        val state = voiceBridge.getEngineInstallState(engineId)
-        if ((engineId == AsrEngineId.MOONSHINE_TINY_STREAMING_ES || engineId == AsrEngineId.MOONSHINE_SMALL_STREAMING_ES) &&
-            state != AsrModelInstallState.DOWNLOADED_READY
-        ) {
-            _voiceLabState.value = _voiceLabState.value.copy(
-                statusBanner = "Descarga primero el modelo opcional ${engineId.shortName} (MIT) para activarlo."
-            )
-            return
-        }
-        voiceBridge.setActiveAsrEngine(engineId, preload = false)
-        updatePreferences { it.copy(selectedAsrEngineKey = engineId.storageKey) }
-        refreshVoiceLabEngines()
-        _voiceLabState.value = _voiceLabState.value.copy(
-            statusBanner = "Motor activo: ${engineId.displayName}. El motor anterior será liberado de RAM."
-        )
-    }
-
-    fun downloadLabModel(engineId: AsrEngineId) {
-        if (voiceLabDownloadJob?.isActive == true) return
-        _voiceLabState.value = _voiceLabState.value.copy(
-            downloadingEngineId = engineId,
-            downloadProgressPercent = 0,
-            downloadDetail = "Conectando con fuente oficial MIT de Moonshine AI…",
-            statusBanner = "Descargando ${engineId.shortName} (opcional, 100 % offline tras instalar)…"
-        )
-        refreshVoiceLabEngines()
-        voiceLabDownloadJob = scope.launch {
-            val res = voiceBridge.moonshineAdapter.downloadModel(engineId) { pct, detail ->
-                _voiceLabState.value = _voiceLabState.value.copy(
-                    downloadProgressPercent = pct,
-                    downloadDetail = detail
-                )
-            }
-            _voiceLabState.value = _voiceLabState.value.copy(
-                downloadingEngineId = null,
-                downloadProgressPercent = if (res.isSuccess) 100 else 0,
-                downloadDetail = if (res.isSuccess) "Instalado y listo offline." else "Error: ${res.exceptionOrNull()?.message}",
-                statusBanner = if (res.isSuccess) {
-                    "${engineId.shortName} descargado. Pulsa «Usar este motor» o ejecuta la batería Golden."
-                } else {
-                    "No se pudo descargar ${engineId.shortName}: ${res.exceptionOrNull()?.message}"
-                }
-            )
-            refreshVoiceLabEngines()
-        }
-    }
-
-    fun deleteLabModel(engineId: AsrEngineId) {
-        if (voiceBridge.getSelectedAsrEngine() == engineId) {
-            selectLabEngine(AsrEngineId.VOSK_SMALL_ES)
-        }
-        voiceBridge.moonshineAdapter.deleteModel(engineId)
-        refreshVoiceLabEngines()
-        _voiceLabState.value = _voiceLabState.value.copy(
-            statusBanner = "Modelo ${engineId.shortName} eliminado del almacenamiento local."
-        )
-    }
-
     fun testLabCommandWithMic() {
-        val activeEngine = voiceBridge.getSelectedAsrEngine()
+        val activeEngine = AsrEngineId.VOSK_SMALL_ES
         val started = voiceBridge.startCalibrationSampleListen { hypotheses, latencyMs ->
             val top = hypotheses.firstOrNull()?.text.orEmpty()
-            val hasConf = voiceBridge.lastDecodeHasNativeConfidence
-            val evalResult = evaluateLabTextResult(activeEngine, top, hypotheses, hasConf, latencyMs)
+            val evalResult = evaluateLabTextResult(activeEngine, top, hypotheses, hasNativeConfidence = true, latencyMs = latencyMs)
             _voiceLabState.value = _voiceLabState.value.copy(
                 testingMic = false,
                 lastTestRaw = top,
@@ -2322,8 +2223,8 @@ class ChessVoiceController(
         }
         _voiceLabState.value = _voiceLabState.value.copy(
             testingMic = started,
-            statusBanner = if (started) "Habla ahora (ej. «E cuatro») — probando ${activeEngine.shortName}…"
-            else "Concede permiso de micrófono o descarga el modelo para probar."
+            statusBanner = if (started) "Habla ahora (ej. «E cuatro» o «Repite jugada»)…"
+            else "Concede permiso de micrófono para probar."
         )
     }
 
@@ -2335,12 +2236,11 @@ class ChessVoiceController(
     fun testLabPhraseText(phrase: String) {
         val trimmed = phrase.trim()
         if (trimmed.isBlank()) return
-        val activeEngine = voiceBridge.getSelectedAsrEngine()
         val eval = evaluateLabTextResult(
-            engineId = activeEngine,
+            engineId = AsrEngineId.VOSK_SMALL_ES,
             rawText = trimmed,
             hypotheses = listOf(AsrHypothesis(trimmed, 1.0f)),
-            hasNativeConfidence = false,
+            hasNativeConfidence = true,
             latencyMs = 0L
         )
         _voiceLabState.value = _voiceLabState.value.copy(
@@ -2403,27 +2303,16 @@ class ChessVoiceController(
     fun runGoldenAudioBenchmark(includeAll64: Boolean = false) {
         if (voiceLabBenchmarkJob?.isActive == true) return
         val cases = if (includeAll64) GoldenAudioSuite.fullSuite else GoldenAudioSuite.coreEvaluationCases
-        val enginesToTest = buildList {
-            add(AsrEngineId.VOSK_SMALL_ES)
-            if (voiceBridge.moonshineAdapter.resolveLocalModelDir(AsrEngineId.MOONSHINE_TINY_STREAMING_ES) != null) {
-                add(AsrEngineId.MOONSHINE_TINY_STREAMING_ES)
-            }
-            if (voiceBridge.moonshineAdapter.resolveLocalModelDir(AsrEngineId.MOONSHINE_SMALL_STREAMING_ES) != null) {
-                add(AsrEngineId.MOONSHINE_SMALL_STREAMING_ES)
-            }
-        }
         _voiceLabState.value = _voiceLabState.value.copy(
             benchmarkRunning = true,
-            benchmarkProgressText = "Iniciando batería Golden (${cases.size} frases, ${enginesToTest.size} motor/es)…",
-            statusBanner = "Ejecutando comparativa reproducible con WAV sintéticos TTS ES…"
+            benchmarkProgressText = "Iniciando batería Golden Vosk (${cases.size} frases)…",
+            statusBanner = "Ejecutando verificación reproducible con WAV sintéticos TTS ES…"
         )
         voiceLabBenchmarkJob = scope.launch {
             voiceBridge.stopListening()
             val results = VoiceLabBenchmarkRunner.runBenchmark(
                 context = appContext,
                 cases = cases,
-                engines = enginesToTest,
-                moonshineAdapter = voiceBridge.moonshineAdapter,
                 parseVoskHypotheses = { raw -> voiceBridge.parseVoskHypotheses(raw) },
                 voskModelDirProvider = { voiceBridge.ensureVoskModelExtractedForLab() },
                 onProgress = { msg ->
@@ -2432,7 +2321,7 @@ class ChessVoiceController(
             )
             _voiceLabState.value = _voiceLabState.value.copy(
                 benchmarkRunning = false,
-                benchmarkProgressText = if (results.isEmpty()) "No se pudo sintetizar WAV TTS español en este dispositivo." else "Comparativa finalizada (${results.size} motor/es).",
+                benchmarkProgressText = if (results.isEmpty()) "No se pudo sintetizar WAV TTS español en este dispositivo." else "Batería Vosk finalizada.",
                 benchmarks = results,
                 statusBanner = "Resultados listos (WAV sintéticos TTS — NO sustituye voz humana física)."
             )

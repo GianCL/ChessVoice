@@ -490,9 +490,6 @@ class MainActivity : ComponentActivity() {
                                     labState = labState,
                                     traces = traces,
                                     onBack = { controller.closeVoiceLab() },
-                                    onSelectEngine = { controller.selectLabEngine(it) },
-                                    onDownloadModel = { controller.downloadLabModel(it) },
-                                    onDeleteModel = { controller.deleteLabModel(it) },
                                     onTestMicStart = {
                                         if (controller.voiceBridge.hasRecordAudioPermission()) {
                                             controller.testLabCommandWithMic()

@@ -128,6 +128,27 @@ object NaturalChessIntentResolver {
         return null
     }
 
+    /**
+     * AUT-CHESSVOICE-12J: Verifica si la hipótesis principal del N-best de Vosk corresponde
+     * a una única jugada legal con certeza muy alta (`>= 0.92f`) y sin un competidor real cercano,
+     * evitando que un historial/preferencia previa degrade expresiones inequívocas como «de cuatro» = 1.00,
+     * preservando a la vez el test AUT-12D de seguridad no-global cuando hay confianza intermedia (0.90f).
+     */
+    fun isHighConfidenceUniqueMatch(
+        topConfidence: Float,
+        aggregatedMassByMove: Map<Move, Float>,
+        primaryMove: Move,
+        minTopConfidence: Float = 0.92f,
+        minLeadGap: Float = 0.16f
+    ): Boolean {
+        if (topConfidence < minTopConfidence) return false
+        val primaryMass = aggregatedMassByMove[primaryMove] ?: topConfidence
+        val bestRivalMass = aggregatedMassByMove.entries
+            .filter { it.key != primaryMove }
+            .maxOfOrNull { it.value } ?: 0f
+        return (primaryMass - bestRivalMass) >= minLeadGap
+    }
+
     private fun tryResolveBareCastling(
         board: ChessBoard,
         tokens: List<String>,

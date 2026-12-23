@@ -19,8 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Science
@@ -46,13 +44,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.chessvoice.app.ui.VoiceLabEngineCardState
 import com.chessvoice.app.ui.VoiceLabUiState
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.core.voice.AsrEngineId
-import com.chessvoice.core.voice.AsrModelInstallState
 import com.chessvoice.core.voice.AsrPipelineOutcomeKind
 import com.chessvoice.core.voice.AsrPipelineTraceEntry
 import com.chessvoice.core.voice.GoldenEngineBenchmarkSummary
@@ -62,9 +59,6 @@ fun VoiceLabScreen(
     labState: VoiceLabUiState,
     traces: List<AsrPipelineTraceEntry>,
     onBack: () -> Unit,
-    onSelectEngine: (AsrEngineId) -> Unit,
-    onDownloadModel: (AsrEngineId) -> Unit,
-    onDeleteModel: (AsrEngineId) -> Unit,
     onTestMicStart: () -> Unit,
     onTestMicStop: () -> Unit,
     onTestPhraseText: (String) -> Unit,
@@ -87,19 +81,23 @@ fun VoiceLabScreen(
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = ChessVoiceColors.TextPrimary)
                 }
-                Icon(Icons.Filled.Science, contentDescription = null, tint = ChessVoiceColors.AccentGold, modifier = Modifier.size(20.dp))
+                Icon(Icons.Filled.Science, contentDescription = null, tint = ChessVoiceColors.AccentEmerald, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Laboratorio de voz",
+                        text = "Diagnóstico de voz",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = ChessVoiceColors.TextPrimary
+                        color = ChessVoiceColors.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Experimental · AUT-12I · Sin alterar partidas",
+                        text = "Vosk Small ES 0.42 · Trazas N-best · Sin alterar partidas",
                         fontSize = 11.sp,
-                        color = ChessVoiceColors.AccentGold
+                        color = ChessVoiceColors.AccentEmerald,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 IconButton(onClick = onExportDiagnostics) {
@@ -116,55 +114,60 @@ fun VoiceLabScreen(
         ) {
             item { Spacer(Modifier.height(4.dp)) }
 
-            // Estado general + ABI nativa
+            // Tarjeta única de motor activo (Vosk Small ES 0.42 — motores pesados retirados en AUT-12J)
             item {
+                val id = AsrEngineId.VOSK_SMALL_ES
                 Surface(
                     color = ChessVoiceColors.SurfaceElevated,
                     shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, ChessVoiceColors.Divider),
+                    border = BorderStroke(1.5.dp, ChessVoiceColors.AccentEmerald),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = id.displayName,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ChessVoiceColors.TextPrimary
+                                )
+                                Text(
+                                    text = "${id.licenseLabel} · ${id.paramsLabel} · ${id.approxModelSizeLabel}",
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 10.sp,
+                                    color = ChessVoiceColors.AccentGold
+                                )
+                            }
+                            Icon(
+                                Icons.Filled.CheckCircle,
+                                contentDescription = "Motor activo",
+                                tint = ChessVoiceColors.AccentEmerald,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                         Text(
                             text = labState.statusBanner,
                             style = MaterialTheme.typography.bodySmall,
                             color = ChessVoiceColors.TextPrimary
                         )
                         Text(
-                            text = "Nativo Moonshine: ${labState.moonshineNativeVersion} · Motor activo: ${labState.selectedEngineId.shortName}",
+                            text = id.description,
+                            fontSize = 11.sp,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                        Text(
+                            text = "Estado: Incluido en APK · Confianza nativa: Sí · Sin Moonshine/ONNX (APK ligero)",
                             fontFamily = FontFamily.Monospace,
                             fontSize = 10.sp,
                             color = ChessVoiceColors.AccentEmerald
                         )
-                        Text(
-                            text = "Los modelos Moonshine (MIT) NO van dentro del APK: se descargan opcionalmente y funcionan 100 % offline.",
-                            fontSize = 10.sp,
-                            color = ChessVoiceColors.TextSecondary
-                        )
                     }
                 }
-            }
-
-            // Sección motores ASR
-            item {
-                Text(
-                    text = "Motores ASR intercambiables (1 activo a la vez)",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = ChessVoiceColors.TextPrimary,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-
-            items(labState.engines, key = { it.engineId.storageKey }) { card ->
-                EngineLabCard(
-                    state = card,
-                    isDownloading = labState.downloadingEngineId == card.engineId,
-                    downloadProgressPercent = labState.downloadProgressPercent,
-                    downloadDetail = labState.downloadDetail,
-                    onSelect = { onSelectEngine(card.engineId) },
-                    onDownload = { onDownloadModel(card.engineId) },
-                    onDelete = { onDeleteModel(card.engineId) }
-                )
             }
 
             // Prueba rápida de comando aislado (NO modifica partidas)
@@ -182,37 +185,30 @@ fun VoiceLabScreen(
                             fontWeight = FontWeight.SemiBold,
                             color = ChessVoiceColors.TextPrimary
                         )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                        Button(
+                            onClick = { if (labState.testingMic) onTestMicStop() else onTestMicStart() },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (labState.testingMic) ChessVoiceColors.ErrorCoral else ChessVoiceColors.AccentEmerald
+                            ),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth().height(44.dp)
                         ) {
-                            Button(
-                                onClick = { if (labState.testingMic) onTestMicStop() else onTestMicStart() },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (labState.testingMic) ChessVoiceColors.ErrorCoral else ChessVoiceColors.AccentEmerald
-                                ),
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.weight(1f).height(44.dp)
-                            ) {
-                                Icon(
-                                    if (labState.testingMic) Icons.Filled.Stop else Icons.Filled.Mic,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(if (labState.testingMic) "Detener escucha" else "Probar con micrófono", fontSize = 12.sp)
-                            }
+                            Icon(
+                                if (labState.testingMic) Icons.Filled.Stop else Icons.Filled.Mic,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (labState.testingMic) "Detener escucha" else "Probar con micrófono", fontSize = 12.sp)
                         }
 
-                        // Chips rápidos de prueba de parser
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            listOf("E cuatro", "E tres", "De cuatro", "Caballo efe tres", "Enroque corto", "Retrocede", "Nueva partida")
+                            listOf("E cuatro", "E tres", "De cuatro", "Caballo efe tres", "Enroque corto", "Repite jugada", "Retrocede", "Nueva partida")
                                 .forEach { sample ->
                                     FilterChip(
                                         selected = false,
@@ -284,7 +280,7 @@ fun VoiceLabScreen(
                 }
             }
 
-            // Golden Audio Suite comparativa
+            // Golden Audio Suite reproducible (Vosk)
             item {
                 Surface(
                     color = ChessVoiceColors.Surface,
@@ -305,7 +301,7 @@ fun VoiceLabScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = "Nota honesta: usa WAV sintéticos TTS español generados al vuelo (borrados al terminar). Permite comparar motores lado a lado sobre el mismo audio, pero NO sustituye pruebas de voz humana física.",
+                                text = "Usa WAV sintéticos TTS español generados al vuelo (borrados al terminar). Permite detectar regresiones de Vosk/parser, pero NO sustituye voz humana física.",
                                 fontSize = 10.sp,
                                 color = ChessVoiceColors.AccentGold,
                                 modifier = Modifier.padding(8.dp)
@@ -323,7 +319,7 @@ fun VoiceLabScreen(
                             ) {
                                 Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Comparar (23)", fontSize = 12.sp)
+                                Text("Probar (23)", fontSize = 12.sp)
                             }
                             OutlinedButton(
                                 onClick = { onRunBenchmark(true) },
@@ -403,7 +399,7 @@ fun VoiceLabScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "Sin trazas aún. Usa «Probar con micrófono», «Comparar (23)» o habla en una partida.",
+                            text = "Sin trazas aún. Usa «Probar con micrófono», «Probar (23)» o habla en una partida.",
                             fontSize = 11.sp,
                             color = ChessVoiceColors.TextSecondary,
                             modifier = Modifier.padding(12.dp)
@@ -412,47 +408,7 @@ fun VoiceLabScreen(
                 }
             } else {
                 items(traces.take(40)) { entry ->
-                    val badgeColor = when (entry.outcomeKind) {
-                        AsrPipelineOutcomeKind.EXECUTED, AsrPipelineOutcomeKind.LAB_PREVIEW -> ChessVoiceColors.AccentEmerald
-                        AsrPipelineOutcomeKind.AMBIGUOUS, AsrPipelineOutcomeKind.REPEAT -> ChessVoiceColors.AccentGold
-                        AsrPipelineOutcomeKind.ILLEGAL, AsrPipelineOutcomeKind.UNRECOGNIZED -> ChessVoiceColors.ErrorCoral
-                        AsrPipelineOutcomeKind.SELF_ECHO -> ChessVoiceColors.TextSecondary
-                    }
-                    Surface(
-                        color = ChessVoiceColors.Surface,
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(
-                                    text = "${entry.engineId.shortName} · ${entry.outcomeKind.label}",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = badgeColor
-                                )
-                                Text(
-                                    text = "${entry.decodeLatencyMs} ms · ${entry.scoreSummary}",
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 9.sp,
-                                    color = ChessVoiceColors.TextSecondary
-                                )
-                            }
-                            Text(
-                                text = "Crudo: \"${entry.rawText}\" → ${entry.chessCandidates.ifBlank { entry.normalizedText }}",
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 10.sp,
-                                color = ChessVoiceColors.TextPrimary
-                            )
-                            if (entry.rejectionReason.isNotBlank()) {
-                                Text(
-                                    text = "Rechazo: ${entry.rejectionReason}",
-                                    fontSize = 9.sp,
-                                    color = ChessVoiceColors.AccentGold
-                                )
-                            }
-                        }
-                    }
+                    VoiceTraceRowCard(entry = entry)
                 }
             }
 
@@ -462,112 +418,65 @@ fun VoiceLabScreen(
 }
 
 @Composable
-private fun EngineLabCard(
-    state: VoiceLabEngineCardState,
-    isDownloading: Boolean,
-    downloadProgressPercent: Int,
-    downloadDetail: String,
-    onSelect: () -> Unit,
-    onDownload: () -> Unit,
-    onDelete: () -> Unit
-) {
-    val id = state.engineId
-    val statusText = when (state.installState) {
-        AsrModelInstallState.BUNDLED_READY -> "Incluido en APK"
-        AsrModelInstallState.DOWNLOADED_READY -> "Instalado offline${if (state.installedMbLabel.isNotBlank()) " (${state.installedMbLabel})" else ""}"
-        AsrModelInstallState.DOWNLOADING -> "Descargando ($downloadProgressPercent %)…"
-        AsrModelInstallState.NOT_DOWNLOADED -> "No descargado (opcional)"
-        AsrModelInstallState.SYSTEM_AVAILABLE -> "Disponible (revisar paquete ES en OS)"
-        AsrModelInstallState.SYSTEM_UNAVAILABLE -> "No disponible en este Android"
-        AsrModelInstallState.ERROR -> "Error"
+private fun VoiceTraceRowCard(entry: AsrPipelineTraceEntry) {
+    val badgeColor = when (entry.outcomeKind) {
+        AsrPipelineOutcomeKind.EXECUTED, AsrPipelineOutcomeKind.LAB_PREVIEW -> ChessVoiceColors.AccentEmerald
+        AsrPipelineOutcomeKind.AMBIGUOUS, AsrPipelineOutcomeKind.REPEAT -> ChessVoiceColors.AccentGold
+        AsrPipelineOutcomeKind.ILLEGAL, AsrPipelineOutcomeKind.UNRECOGNIZED -> ChessVoiceColors.ErrorCoral
+        AsrPipelineOutcomeKind.SELF_ECHO -> ChessVoiceColors.TextSecondary
     }
-    val canSelect = when (state.installState) {
-        AsrModelInstallState.BUNDLED_READY,
-        AsrModelInstallState.DOWNLOADED_READY,
-        AsrModelInstallState.SYSTEM_AVAILABLE -> true
-        else -> false
-    }
-
     Surface(
-        color = if (state.selected) ChessVoiceColors.SurfaceElevated else ChessVoiceColors.Surface,
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(
-            width = if (state.selected) 1.5.dp else 1.dp,
-            color = if (state.selected) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider
-        ),
+        color = ChessVoiceColors.Surface,
+        shape = RoundedCornerShape(8.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = id.displayName,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = ChessVoiceColors.TextPrimary
-                    )
-                    Text(
-                        text = "${id.licenseLabel} · ${id.paramsLabel} · ${id.approxModelSizeLabel}",
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 10.sp,
-                        color = ChessVoiceColors.AccentGold
-                    )
-                }
-                if (state.selected) {
-                    Icon(Icons.Filled.CheckCircle, contentDescription = "Activo", tint = ChessVoiceColors.AccentEmerald, modifier = Modifier.size(20.dp))
-                }
-            }
-            Text(
-                text = id.description,
-                fontSize = 11.sp,
-                color = ChessVoiceColors.TextSecondary
-            )
-            Text(
-                text = "Estado: $statusText · Confianza nativa: ${if (id.providesNativeConfidence) "Sí" else "No"}",
-                fontFamily = FontFamily.Monospace,
-                fontSize = 10.sp,
-                color = if (canSelect) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary
-            )
-            if (isDownloading) {
-                LinearProgressIndicator(
-                    progress = { (downloadProgressPercent / 100f).coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth()
+        Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            // AUT-CHESSVOICE-12J: espaciado explícito + weight(1f) + ellipsis para evitar solapamiento ("Ambigua9 ms")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "${entry.engineId.shortName} · ${entry.outcomeKind.label}",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = badgeColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
                 Text(
-                    text = downloadDetail,
+                    text = "${entry.decodeLatencyMs} ms",
                     fontFamily = FontFamily.Monospace,
                     fontSize = 9.sp,
-                    color = ChessVoiceColors.TextSecondary
+                    color = ChessVoiceColors.TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if ((id == AsrEngineId.MOONSHINE_TINY_STREAMING_ES || id == AsrEngineId.MOONSHINE_SMALL_STREAMING_ES) &&
-                    state.installState == AsrModelInstallState.NOT_DOWNLOADED && !isDownloading
-                ) {
-                    OutlinedButton(
-                        onClick = onDownload,
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.weight(1f).height(38.dp)
-                    ) {
-                        Icon(Icons.Filled.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Descargar", fontSize = 11.sp)
-                    }
-                }
-                if (canSelect && !state.selected) {
-                    Button(
-                        onClick = onSelect,
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.weight(1f).height(38.dp)
-                    ) {
-                        Text(if (id == AsrEngineId.VOSK_SMALL_ES) "Volver a Vosk" else "Usar este motor", fontSize = 11.sp)
-                    }
-                }
-                if (state.installState == AsrModelInstallState.DOWNLOADED_READY) {
-                    IconButton(onClick = onDelete, modifier = Modifier.size(38.dp)) {
-                        Icon(Icons.Filled.DeleteOutline, contentDescription = "Eliminar modelo", tint = ChessVoiceColors.TextSecondary)
-                    }
-                }
+            if (entry.scoreSummary.isNotBlank() && entry.scoreSummary != "No provista") {
+                Text(
+                    text = "N-best: ${entry.scoreSummary}",
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 9.sp,
+                    color = ChessVoiceColors.TextSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Text(
+                text = "Crudo: \"${entry.rawText}\" → ${entry.chessCandidates.ifBlank { entry.normalizedText }}",
+                fontFamily = FontFamily.Monospace,
+                fontSize = 10.sp,
+                color = ChessVoiceColors.TextPrimary
+            )
+            if (entry.rejectionReason.isNotBlank()) {
+                Text(
+                    text = "Rechazo: ${entry.rejectionReason}",
+                    fontSize = 9.sp,
+                    color = ChessVoiceColors.AccentGold
+                )
             }
         }
     }
@@ -586,19 +495,27 @@ private fun BenchmarkResultCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
                     text = summary.engineId.shortName,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp,
-                    color = ChessVoiceColors.TextPrimary
+                    color = ChessVoiceColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
                 Text(
                     text = "${"%.1f".format(summary.accuracyPercent)} % exactas",
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     fontSize = 11.sp,
-                    color = ChessVoiceColors.AccentEmerald
+                    color = ChessVoiceColors.AccentEmerald,
+                    maxLines = 1
                 )
             }
             Text(

@@ -10,6 +10,7 @@ import com.chessvoice.core.voice.AsrDecodeResult
 import com.chessvoice.core.voice.AsrEngineId
 import com.chessvoice.core.voice.AsrHypothesis
 import com.chessvoice.core.voice.GoldenAudioCase
+import com.chessvoice.core.voice.GoldenAudioSuite
 import com.chessvoice.core.voice.GoldenEngineBenchmarkSummary
 import com.chessvoice.core.voice.GoldenEngineCaseResult
 import com.chessvoice.core.voice.SpanishChessGrammar
@@ -26,13 +27,11 @@ import java.util.Locale
 import kotlin.coroutines.resume
 
 /**
- * Ejecutor reproducible de la Golden Audio Suite en el dispositivo (AUT-CHESSVOICE-12I).
+ * Ejecutor reproducible de la Golden Audio Suite para Vosk Small ES 0.42 (AUT-CHESSVOICE-12J).
  *
- * IMPORTANTE (honestidad metodológica):
- * - Los WAV generados por `TextToSpeech.synthesizeToFile` son **audio sintético TTS ES**,
- *   ÚTILES para comparar motores lado a lado sobre las MISMAS ondas sonoras y FENs,
- *   pero **NO sustituyen grabaciones de voz humana física en el teléfono real**.
- * - Los WAV temporales se guardan en `cacheDir/voice_lab_tmp/` y se eliminan automáticamente al terminar.
+ * Los WAV generados por `TextToSpeech.synthesizeToFile` son **audio sintético TTS ES**,
+ * útiles para detectar regresiones del parser/gramática de forma reproducible,
+ * pero **NO sustituyen grabaciones de voz humana física en el teléfono real**.
  */
 object VoiceLabBenchmarkRunner {
     const val TTS_SOURCE_LABEL = "WAV sintético TTS ES (NO voz humana física)"
@@ -40,8 +39,6 @@ object VoiceLabBenchmarkRunner {
     suspend fun runBenchmark(
         context: Context,
         cases: List<GoldenAudioCase>,
-        engines: List<AsrEngineId>,
-        moonshineAdapter: MoonshineVoiceEngineAdapter,
         parseVoskHypotheses: (String?) -> List<AsrHypothesis>,
         voskModelDirProvider: () -> File,
         onProgress: (String) -> Unit = {}
@@ -55,9 +52,7 @@ object VoiceLabBenchmarkRunner {
             val tts = initSpanishTts(context)
             val pcmByCase = LinkedHashMap<String, ShortArray>()
             try {
-                if (tts == null) {
-                    return@withContext emptyList()
-                }
+                if (tts == null) return@withContext emptyList()
                 for ((idx, c) in cases.withIndex()) {
                     onProgress("Generando WAV sintético ${idx + 1}/${cases.size}: «${c.spokenText}»")
                     val wavFile = File(tmpDir, "${c.id}.wav")
@@ -65,7 +60,6 @@ object VoiceLabBenchmarkRunner {
                     if (ok && wavFile.exists() && wavFile.length() > 44L) {
                         val pcm = decodeWavToPcm16kMono(wavFile)
                         if (pcm.isNotEmpty()) {
-                            // Añadir 250 ms de silencio inicial/final para simular respiración natural.
                             pcmByCase[c.id] = padSilence(pcm, 16_000, leadMs = 200, trailMs = 300)
                         }
                     }
@@ -74,43 +68,17 @@ object VoiceLabBenchmarkRunner {
             } finally {
                 runCatching { tts?.stop(); tts?.shutdown() }
             }
-
             if (pcmByCase.isEmpty()) return@withContext emptyList()
 
-            val summaries = mutableListOf<GoldenEngineBenchmarkSummary>()
-            for (engineId in engines) {
-                when (engineId) {
-                    AsrEngineId.VOSK_SMALL_ES -> {
-                        onProgress("Evaluando ${engineId.shortName} sobre ${pcmByCase.size} WAVs…")
-                        summaries.add(
-                            benchmarkVosk(
-                                cases = cases,
-                                pcmByCase = pcmByCase,
-                                voskModelDir = voskModelDirProvider(),
-                                parseVoskHypotheses = parseVoskHypotheses
-                            )
-                        )
-                    }
-                    AsrEngineId.MOONSHINE_TINY_STREAMING_ES,
-                    AsrEngineId.MOONSHINE_SMALL_STREAMING_ES -> {
-                        if (moonshineAdapter.resolveLocalModelDir(engineId) != null) {
-                            onProgress("Evaluando ${engineId.shortName} sobre ${pcmByCase.size} WAVs…")
-                            summaries.add(
-                                benchmarkMoonshine(
-                                    engineId = engineId,
-                                    cases = cases,
-                                    pcmByCase = pcmByCase,
-                                    adapter = moonshineAdapter
-                                )
-                            )
-                            // Liberar el handle nativo inmediatamente después del benchmark
-                            moonshineAdapter.close()
-                        }
-                    }
-                    AsrEngineId.ANDROID_ON_DEVICE -> Unit // No acepta WAV offline sin micrófono en Android API.
-                }
-            }
-            summaries
+            onProgress("Evaluando Vosk Small ES 0.42 sobre ${pcmByCase.size} WAVs…")
+            listOf(
+                benchmarkVosk(
+                    cases = cases,
+                    pcmByCase = pcmByCase,
+                    voskModelDir = voskModelDirProvider(),
+                    parseVoskHypotheses = parseVoskHypotheses
+                )
+            )
         } finally {
             runCatching { tmpDir.deleteRecursively() }
         }
@@ -138,7 +106,6 @@ object VoiceLabBenchmarkRunner {
                 val t0 = SystemClock.elapsedRealtime()
                 recognizer.reset()
                 val bytes = shortsToLittleEndianBytes(pcm)
-                // Alimentar en bloques de 4096 bytes (~128 ms)
                 var offset = 0
                 while (offset < bytes.size) {
                     val end = (offset + 4096).coerceAtMost(bytes.size)
@@ -156,36 +123,14 @@ object VoiceLabBenchmarkRunner {
                     hasNativeConfidence = true,
                     decodeLatencyMs = decMs
                 )
-                results.add(com.chessvoice.core.voice.GoldenAudioSuite.evaluateDecodedCase(c, decoded))
+                results.add(GoldenAudioSuite.evaluateDecodedCase(c, decoded))
             }
         } finally {
             runCatching { recognizer?.close() }
             runCatching { model?.close() }
         }
-        return com.chessvoice.core.voice.GoldenAudioSuite.summarize(
+        return GoldenAudioSuite.summarize(
             engineId = AsrEngineId.VOSK_SMALL_ES,
-            audioSourceLabel = TTS_SOURCE_LABEL,
-            loadLatencyMs = loadMs,
-            cases = cases,
-            results = results
-        )
-    }
-
-    private fun benchmarkMoonshine(
-        engineId: AsrEngineId,
-        cases: List<GoldenAudioCase>,
-        pcmByCase: Map<String, ShortArray>,
-        adapter: MoonshineVoiceEngineAdapter
-    ): GoldenEngineBenchmarkSummary {
-        val loadMs = adapter.ensureLoaded(engineId).getOrDefault(0L)
-        val results = mutableListOf<GoldenEngineCaseResult>()
-        for (c in cases) {
-            val pcm = pcmByCase[c.id] ?: continue
-            val decoded = adapter.transcribePcm16(engineId, pcm, 16_000)
-            results.add(com.chessvoice.core.voice.GoldenAudioSuite.evaluateDecodedCase(c, decoded))
-        }
-        return com.chessvoice.core.voice.GoldenAudioSuite.summarize(
-            engineId = engineId,
             audioSourceLabel = TTS_SOURCE_LABEL,
             loadLatencyMs = loadMs,
             cases = cases,
@@ -207,8 +152,7 @@ object VoiceLabBenchmarkRunner {
                             Locale.forLanguageTag("es-ES")
                         )
                         for (loc in locales) {
-                            val avail = tts.isLanguageAvailable(loc)
-                            if (avail >= TextToSpeech.LANG_AVAILABLE) {
+                            if (tts.isLanguageAvailable(loc) >= TextToSpeech.LANG_AVAILABLE) {
                                 tts.language = loc
                                 break
                             }
@@ -245,9 +189,7 @@ object VoiceLabBenchmarkRunner {
                 } else {
                     TextToSpeech.ERROR
                 }
-                if (rc != TextToSpeech.SUCCESS && cont.isActive) {
-                    cont.resume(false)
-                }
+                if (rc != TextToSpeech.SUCCESS && cont.isActive) cont.resume(false)
             }
         } ?: false
 
@@ -287,14 +229,11 @@ object VoiceLabBenchmarkRunner {
         for (i in 0 until frameCount) {
             val base = dataStart + i * 2 * channels
             var acc = 0
-            for (c in 0 until channels) {
-                acc += bb.getShort(base + c * 2).toInt()
-            }
+            for (c in 0 until channels) acc += bb.getShort(base + c * 2).toInt()
             mono[i] = (acc / channels).coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
         }
         if (sampleRate == 16_000) return mono
 
-        // Remuestreo lineal determinista a 16 kHz para comparación justa entre motores.
         val outLen = ((mono.size.toLong() * 16_000L) / sampleRate.toLong()).toInt().coerceAtLeast(1)
         val resampled = ShortArray(outLen)
         val ratio = sampleRate.toDouble() / 16_000.0
@@ -303,8 +242,8 @@ object VoiceLabBenchmarkRunner {
             val idx0 = srcPos.toInt().coerceIn(0, mono.size - 1)
             val idx1 = (idx0 + 1).coerceIn(0, mono.size - 1)
             val frac = srcPos - idx0
-            val sample = mono[idx0] * (1.0 - frac) + mono[idx1] * frac
-            resampled[i] = sample.toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+            resampled[i] = (mono[idx0] * (1.0 - frac) + mono[idx1] * frac)
+                .toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
         }
         return resampled
     }

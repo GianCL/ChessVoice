@@ -8,21 +8,17 @@ import org.junit.Test
 class Aut12iAsrArchitectureAndGoldenSuiteTest {
 
     @Test
-    fun `asr engine metadata enforces MIT streaming Moonshine and keeps Vosk as default`() {
+    fun `asr engine metadata keeps only Vosk Small ES and migrates legacy keys cleanly`() {
+        assertEquals(listOf(AsrEngineId.VOSK_SMALL_ES), AsrEngineId.entries)
         assertEquals(AsrEngineId.VOSK_SMALL_ES, AsrEngineId.fromStorageKey(null))
         assertEquals(AsrEngineId.VOSK_SMALL_ES, AsrEngineId.fromStorageKey("unknown_key"))
-        assertEquals(AsrEngineId.MOONSHINE_TINY_STREAMING_ES, AsrEngineId.fromStorageKey("moonshine_tiny_streaming_es"))
+        assertEquals(AsrEngineId.VOSK_SMALL_ES, AsrEngineId.fromStorageKey("moonshine_tiny_streaming_es"))
+        assertEquals(AsrEngineId.VOSK_SMALL_ES, AsrEngineId.fromStorageKey("moonshine_small_streaming_es"))
+        assertEquals(AsrEngineId.VOSK_SMALL_ES, AsrEngineId.fromStorageKey("android_on_device"))
 
         assertTrue(AsrEngineId.VOSK_SMALL_ES.isBundledInApk)
         assertTrue(AsrEngineId.VOSK_SMALL_ES.providesNativeConfidence)
-
-        listOf(AsrEngineId.MOONSHINE_TINY_STREAMING_ES, AsrEngineId.MOONSHINE_SMALL_STREAMING_ES).forEach { id ->
-            assertFalse("Modelo pesado Moonshine no debe embeberse en el APK", id.isBundledInApk)
-            assertFalse("Moonshine no expone confianza nativa; no inventar scores", id.providesNativeConfidence)
-            assertTrue("Solo usar pesos MIT streaming en Moonshine", id.licenseLabel.contains("MIT"))
-            assertTrue(id.supportsKeyterms)
-            assertTrue(id.experimental)
-        }
+        assertTrue(AsrEngineId.VOSK_SMALL_ES.supportsGrammar)
     }
 
     @Test
@@ -48,52 +44,38 @@ class Aut12iAsrArchitectureAndGoldenSuiteTest {
     }
 
     @Test
-    fun `evaluateDecodedCase never converts de cuatro into e cuatro and calibrates non-confidence engines`() {
+    fun `evaluateDecodedCase never converts de cuatro into e cuatro and rejects ambient negatives`() {
         val e4Case = GoldenAudioSuite.coreEvaluationCases.first { it.id == "crit_e4" }
         val wrongD4 = AsrDecodeResult(
-            engineId = AsrEngineId.MOONSHINE_TINY_STREAMING_ES,
+            engineId = AsrEngineId.VOSK_SMALL_ES,
             rawText = "de cuatro",
             hypotheses = listOf(AsrHypothesis("de cuatro", 1.0f)),
-            hasNativeConfidence = false,
-            decodeLatencyMs = 85L
+            hasNativeConfidence = true,
+            decodeLatencyMs = 6L
         )
         val wrongEval = GoldenAudioSuite.evaluateDecodedCase(e4Case, wrongD4)
         assertFalse(wrongEval.correct)
         assertTrue("Ejecutar d2d4 ante objetivo e2e4 debe marcarse como jugada incorrecta", wrongEval.wrongMoveExecuted)
 
         val exactE4 = AsrDecodeResult(
-            engineId = AsrEngineId.MOONSHINE_TINY_STREAMING_ES,
+            engineId = AsrEngineId.VOSK_SMALL_ES,
             rawText = "e cuatro",
             hypotheses = listOf(AsrHypothesis("e cuatro", 1.0f)),
-            hasNativeConfidence = false,
-            decodeLatencyMs = 64L
+            hasNativeConfidence = true,
+            decodeLatencyMs = 9L
         )
         val exactEval = GoldenAudioSuite.evaluateDecodedCase(e4Case, exactE4)
         assertTrue(exactEval.correct)
         assertFalse(exactEval.wrongMoveExecuted)
         assertFalse(exactEval.askedRepeat)
 
-        // Motor sin confianza nativa: palabras aisladas ("corto") deben pedir repetir por guardia anti-ruido.
-        val castleCase = GoldenAudioSuite.coreEvaluationCases.first { it.id == "crit_oo" }
-        val bareCorto = AsrDecodeResult(
-            engineId = AsrEngineId.MOONSHINE_TINY_STREAMING_ES,
-            rawText = "corto",
-            hypotheses = listOf(AsrHypothesis("corto", 1.0f)),
-            hasNativeConfidence = false,
-            decodeLatencyMs = 42L
-        )
-        val bareEval = GoldenAudioSuite.evaluateDecodedCase(castleCase, bareCorto)
-        assertFalse(bareEval.correct)
-        assertTrue(bareEval.askedRepeat)
-
-        // Negativos ambientales nunca deben ejecutar jugada ni comando.
         val negCase = GoldenAudioSuite.coreEvaluationCases.first { it.id == "neg_chat1" }
         val negDecoded = AsrDecodeResult(
-            engineId = AsrEngineId.MOONSHINE_TINY_STREAMING_ES,
+            engineId = AsrEngineId.VOSK_SMALL_ES,
             rawText = "hola cómo estás hoy",
-            hypotheses = listOf(AsrHypothesis("hola cómo estás hoy", 1.0f)),
-            hasNativeConfidence = false,
-            decodeLatencyMs = 55L
+            hypotheses = listOf(AsrHypothesis("hola cómo estás hoy", 0.9f)),
+            hasNativeConfidence = true,
+            decodeLatencyMs = 11L
         )
         val negEval = GoldenAudioSuite.evaluateDecodedCase(negCase, negDecoded)
         assertTrue(negEval.correct)
@@ -103,25 +85,24 @@ class Aut12iAsrArchitectureAndGoldenSuiteTest {
     @Test
     fun `trace entry log line formats all required fields without leaking audio`() {
         val entry = AsrPipelineTraceEntry(
-            engineId = AsrEngineId.MOONSHINE_TINY_STREAMING_ES,
-            rawText = "e cuatro",
-            alternativesSummary = "e cuatro",
-            hasNativeConfidence = false,
-            scoreSummary = "No provista",
-            normalizedText = "e cuatro",
-            chessCandidates = "e2e4",
+            engineId = AsrEngineId.VOSK_SMALL_ES,
+            rawText = "de cuatro",
+            alternativesSummary = "de cuatro",
+            hasNativeConfidence = true,
+            scoreSummary = "\"de cuatro\"=1.00",
+            normalizedText = "de cuatro",
+            chessCandidates = "d2d4",
             outcomeKind = AsrPipelineOutcomeKind.EXECUTED,
             rejectionReason = "",
             captureState = "Audio real",
             screenState = "Encendida",
-            decodeLatencyMs = 77L,
-            totalLatencyMs = 140L
+            decodeLatencyMs = 6L,
+            totalLatencyMs = 6L
         )
         val line = entry.toLogLine()
-        assertTrue(line.contains("Moonshine Tiny ES"))
-        assertTrue(line.contains("crudo=\"e cuatro\""))
-        assertTrue(line.contains("punt=No provista"))
-        assertTrue(line.contains("dec=77ms"))
-        assertTrue(line.contains("tot=140ms"))
+        assertTrue(line.contains("Vosk ES"))
+        assertTrue(line.contains("crudo=\"de cuatro\""))
+        assertTrue(line.contains("dec=6ms"))
+        assertTrue(line.contains("tot=6ms"))
     }
 }

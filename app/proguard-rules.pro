@@ -18,24 +18,6 @@
 # 2. Vosk offline ASR (JNI / JNA bridge to libvosk.so)
 -keep class org.vosk.** { *; }
 
-# 2b. Moonshine Voice experimental ASR (MIT, JNI + ONNX Runtime)
--dontwarn ai.moonshine.voice.**
--dontwarn okhttp3.**
--dontwarn okio.**
--keep class ai.moonshine.voice.** { *; }
-
-# 2c. Room & WorkManager (included transitively by moonshine-voice AAR)
--keep class * extends androidx.room.RoomDatabase {
-    <init>();
-}
--keep class androidx.work.impl.WorkDatabase { *; }
--keep class androidx.work.impl.WorkDatabase_Impl { *; }
--keep class * extends androidx.work.ListenableWorker {
-    public <init>(android.content.Context, androidx.work.WorkerParameters);
-}
--keep class * extends androidx.work.InputMerger
--keep class androidx.startup.** { *; }
-
 # 3. Kotlinx Serialization (JSON persistence & GitHub Releases updater manifest)
 -keepattributes *Annotation*, InnerClasses
 -dontnote kotlinx.serialization.AnnotationsKt
