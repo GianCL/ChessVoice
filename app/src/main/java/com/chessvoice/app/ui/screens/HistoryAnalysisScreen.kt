@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FirstPage
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -89,6 +90,8 @@ fun HistoryAnalysisScreen(
     onStartGameReview: () -> Unit = {},
     onCancelGameReview: () -> Unit = {},
     onSpeakReviewSummary: () -> Unit = {},
+    onExplainWithCoach: () -> Unit = {},
+    onSpeakCoachExplanation: () -> Unit = {},
     onShareAnnotatedPgn: () -> Unit = {},
     onSharePgn: (String, String) -> Unit,
     onNavigateTab: (AppScreen) -> Unit
@@ -377,6 +380,94 @@ fun HistoryAnalysisScreen(
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontFamily = FontFamily.Monospace,
                                                 color = ChessVoiceColors.AccentEmerald
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            // === PROFESOR DE AJEDREZ (AUT-CHESSVOICE-18) ===
+                            val isCoachTarget = currentEntry.classification in setOf(
+                                MoveClassification.INACCURACY,
+                                MoveClassification.MISTAKE,
+                                MoveClassification.BLUNDER,
+                                MoveClassification.MISS
+                            )
+                            val activeExpl = analysisState.coachExplanation?.takeIf {
+                                analysisState.coachExplanationPly == currentEntry.ply
+                            }
+                            if (isCoachTarget) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    OutlinedButton(
+                                        onClick = onExplainWithCoach,
+                                        modifier = Modifier.weight(1f).height(38.dp),
+                                        shape = RoundedCornerShape(10.dp)
+                                    ) {
+                                        Icon(Icons.Default.School, contentDescription = null, tint = ChessVoiceColors.AccentGold, modifier = Modifier.size(15.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            if (activeExpl != null) "Actualizar explicación" else "Explicar con Profesor",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    OutlinedButton(
+                                        onClick = onSpeakCoachExplanation,
+                                        modifier = Modifier.height(38.dp),
+                                        shape = RoundedCornerShape(10.dp)
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "Escuchar explicación", tint = ChessVoiceColors.AccentEmerald, modifier = Modifier.size(15.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Escuchar", fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                            if (activeExpl != null) {
+                                Surface(
+                                    color = ChessVoiceColors.AccentBlueSoft,
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .border(1.dp, ChessVoiceColors.AccentBlue.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Icon(Icons.Default.School, contentDescription = null, tint = ChessVoiceColors.AccentGold, modifier = Modifier.size(16.dp))
+                                            Text(
+                                                text = "Profesor · ${activeExpl.motif.labelEs} (${activeExpl.phase.labelEs})",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = ChessVoiceColors.TextPrimary
+                                            )
+                                        }
+                                        Text(
+                                            text = activeExpl.reasonEs,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = ChessVoiceColors.TextPrimary
+                                        )
+                                        val verifiedBest = activeExpl.bestMoveSan
+                                        if (activeExpl.isVerifiedLegalBestMove && !verifiedBest.isNullOrBlank()) {
+                                            Text(
+                                                text = "Alternativa legal recomendada: $verifiedBest",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontFamily = FontFamily.Monospace,
+                                                color = ChessVoiceColors.AccentEmerald
+                                            )
+                                        }
+                                        val q = activeExpl.comprehensionQuestionEs
+                                        if (!q.isNullOrBlank()) {
+                                            Text(
+                                                text = "Pregunta: $q",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = ChessVoiceColors.AccentGold
                                             )
                                         }
                                     }

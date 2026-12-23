@@ -1,6 +1,7 @@
 package com.chessvoice.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -11,18 +12,28 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,6 +44,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,8 +62,12 @@ import com.chessvoice.app.ui.components.OpponentPortrait
 import com.chessvoice.app.ui.learn.LearningModuleRegistry
 import com.chessvoice.app.ui.learn.LearningTrackId
 import com.chessvoice.app.ui.theme.ChessVoiceColors
+import com.chessvoice.core.data.CoachProgressState
+import com.chessvoice.core.engine.CoachRecommendation
+import com.chessvoice.core.engine.DifficultyLevels30
 import com.chessvoice.core.personalities.BuiltInPersonalities
 import com.chessvoice.core.personalities.PersonalityProfile
+import java.util.Locale
 
 /**
  * Pestaña «Aprender» inspirada en Lichess Mobile:
@@ -66,7 +83,11 @@ fun LearnScreen(
     onOpenOpponents: () -> Unit,
     onSelectOpponentForStudy: (PersonalityProfile) -> Unit,
     onNavigateTab: (AppScreen) -> Unit,
-    openingGuideEntries: List<OpeningGuideEntry> = emptyList()
+    openingGuideEntries: List<OpeningGuideEntry> = emptyList(),
+    coachProgress: CoachProgressState = CoachProgressState(),
+    coachRecommendation: CoachRecommendation? = null,
+    onSelectRecommendedDino: (Int) -> Unit = {},
+    onSpeakCoachSummary: () -> Unit = {}
 ) {
     val operational = remember { LearningModuleRegistry.operationalModules() }
     var showOpeningsBrowser by remember { mutableStateOf(true) }
@@ -119,6 +140,138 @@ fun LearnScreen(
                 .padding(horizontal = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            // Tarjeta destacada «Profesor de ajedrez» (100 % offline, AUT-CHESSVOICE-18)
+            if (coachRecommendation != null) {
+                val recDino = DifficultyLevels30.byLevel(coachRecommendation.recommendedDinoLevel)
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = ChessVoiceColors.Surface),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, ChessVoiceColors.AccentBlue.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Icon(Icons.Default.School, contentDescription = null, tint = ChessVoiceColors.AccentGold, modifier = Modifier.size(20.dp))
+                                Column {
+                                    Text(
+                                        text = "Profesor de ajedrez (offline)",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = ChessVoiceColors.TextPrimary,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = if (coachProgress.totalReviewedGames == 0) {
+                                            "Sin partidas revisadas aún"
+                                        } else {
+                                            "${coachProgress.totalReviewedGames} partida${if (coachProgress.totalReviewedGames == 1) "" else "s"} · ${coachProgress.totalUserMovesReviewed} jugadas analizadas"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = ChessVoiceColors.TextSecondary
+                                    )
+                                }
+                            }
+                            OutlinedButton(
+                                onClick = onSpeakCoachSummary,
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "Escuchar diagnóstico", tint = ChessVoiceColors.AccentEmerald, modifier = Modifier.size(15.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Voz", fontSize = 11.sp)
+                            }
+                        }
+
+                        // Precisión media y desglose por fase
+                        val avgAcc = coachProgress.overallAccuracy
+                        if (avgAcc != null) {
+                            val accColor = when {
+                                avgAcc >= 85.0 -> ChessVoiceColors.AccentEmerald
+                                avgAcc >= 65.0 -> ChessVoiceColors.AccentGold
+                                else -> ChessVoiceColors.ErrorCoral
+                            }
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Precisión media acumulada", style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.TextSecondary)
+                                Text(String.format(Locale.US, "%.1f%%", avgAcc), fontFamily = FontFamily.Monospace, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = accColor)
+                            }
+                            LinearProgressIndicator(
+                                progress = { (avgAcc / 100.0).toFloat().coerceIn(0f, 1f) },
+                                color = accColor,
+                                modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp))
+                            )
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                CoachPhaseChip("Apertura", coachProgress.openingAccuracy, Modifier.weight(1f))
+                                CoachPhaseChip("Medio juego", coachProgress.middlegameAccuracy, Modifier.weight(1f))
+                                CoachPhaseChip("Final", coachProgress.endgameAccuracy, Modifier.weight(1f))
+                            }
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(
+                                    text = "?! ${coachProgress.inaccuracyCount} · ? ${coachProgress.mistakeCount} · ?? ${coachProgress.blunderCount} · × ${coachProgress.missCount}",
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 11.sp,
+                                    color = ChessVoiceColors.TextSecondary
+                                )
+                                coachProgress.recentTrendDelta?.let { delta ->
+                                    Text(
+                                        text = String.format(Locale.US, "Tendencia %+.1f%%", delta),
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 11.sp,
+                                        color = if (delta >= 0.0) ChessVoiceColors.AccentEmerald else ChessVoiceColors.ErrorCoral
+                                    )
+                                }
+                            }
+                        }
+
+                        Surface(
+                            color = ChessVoiceColors.SurfaceElevated,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text("Fortaleza: ${coachRecommendation.strengthEs}", style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.AccentEmerald)
+                                Text("Debilidad principal: ${coachRecommendation.weaknessEs}", style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.AccentGold)
+                                Text(coachRecommendation.focusTipEs, style = MaterialTheme.typography.bodySmall, color = ChessVoiceColors.TextPrimary)
+                            }
+                        }
+
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = { onSelectRecommendedDino(recDino.level) },
+                                modifier = Modifier.weight(1f).height(38.dp),
+                                shape = RoundedCornerShape(9.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald)
+                            ) {
+                                Text(
+                                    "Retar: ${recDino.avatarName} (${recDino.displayElo})",
+                                    color = Color.White,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    showOpeningsBrowser = true
+                                    openingQuery = coachRecommendation.recommendedOpeningKeyword
+                                },
+                                modifier = Modifier.height(38.dp),
+                                shape = RoundedCornerShape(9.dp)
+                            ) {
+                                Text("Repasar", fontSize = 11.sp)
+                            }
+                        }
+                    }
+                }
+            }
+
             // Módulos de entrenamiento activos hoy
             LichessListSection {
                 operational.forEachIndexed { idx, mod ->
@@ -308,5 +461,28 @@ fun LearnScreen(
             currentScreen = AppScreen.LEARN,
             onNavigate = onNavigateTab
         )
+    }
+}
+
+@Composable
+private fun CoachPhaseChip(label: String, accuracy: Double?, modifier: Modifier = Modifier) {
+    Surface(
+        color = ChessVoiceColors.SurfaceElevated,
+        shape = RoundedCornerShape(8.dp),
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(label, fontSize = 10.sp, color = ChessVoiceColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                text = accuracy?.let { String.format(Locale.US, "%.0f%%", it) } ?: "—",
+                fontFamily = FontFamily.Monospace,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = ChessVoiceColors.TextPrimary
+            )
+        }
     }
 }

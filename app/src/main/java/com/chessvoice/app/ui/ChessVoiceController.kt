@@ -44,9 +44,11 @@ import com.chessvoice.core.data.ActiveSessionSnapshot
 import com.chessvoice.core.data.AppPreferences
 import com.chessvoice.core.data.AppThemeMode
 import com.chessvoice.core.data.BuiltInTacticsPack
+import com.chessvoice.core.data.CoachProgressState
 import com.chessvoice.core.data.CompletedMatchRecord
 import com.chessvoice.core.data.FileActiveSessionStore
 import com.chessvoice.core.data.FileAppPreferencesStore
+import com.chessvoice.core.data.FileCoachProgressStore
 import com.chessvoice.core.data.FileSavedGamesStore
 import com.chessvoice.core.data.FileTacticsProgressStore
 import com.chessvoice.core.data.FileUserTrainingStatsStore
@@ -87,10 +89,16 @@ import com.chessvoice.core.voice.VoiceFailureSessionSummary
 import com.chessvoice.core.voice.VoiceInputMode
 import com.chessvoice.core.voice.VoiceUtteranceOutcome
 import android.os.SystemClock
+import com.chessvoice.core.engine.ChessCoachEngine
+import com.chessvoice.core.engine.CoachErrorExplanation
+import com.chessvoice.core.engine.CoachRecommendation
 import com.chessvoice.core.engine.EngineSearchConfig
+import com.chessvoice.core.engine.GamePhase
 import com.chessvoice.core.engine.GameReviewAnalyzer
 import com.chessvoice.core.engine.GameReviewSummary
+import com.chessvoice.core.engine.HintLevel
 import com.chessvoice.core.engine.KOTLIN_ENGINE_ID
+import com.chessvoice.core.engine.MoveClassification
 import com.chessvoice.core.engine.MoveReviewEntry
 import com.chessvoice.core.engine.STOCKFISH_ID
 import com.chessvoice.core.personalities.sourceDisplayName
@@ -286,6 +294,8 @@ data class GameUiState(
     val hasActiveGame: Boolean = false,
     val hintFromSquare: Square? = null,
     val hintToSquare: Square? = null,
+    val hintLevel: Int = 0,
+    val hintMessage: String = "",
     val isGamePaused: Boolean = false,
     val pendingConfirmationPrompt: String? = null,
     val sessionChessErrors: Int = 0,
@@ -340,7 +350,9 @@ data class AnalysisUiState(
     val reviewSummary: GameReviewSummary? = null,
     val reviewing: Boolean = false,
     val reviewProgressCurrent: Int = 0,
-    val reviewProgressTotal: Int = 0
+    val reviewProgressTotal: Int = 0,
+    val coachExplanation: CoachErrorExplanation? = null,
+    val coachExplanationPly: Int? = null
 )
 
 data class UpdaterUiState(
@@ -365,6 +377,7 @@ class ChessVoiceController(
     private val savedGamesStore = FileSavedGamesStore(File(appContext.filesDir, "saved_games.json"))
     private val tacticsProgressStore = FileTacticsProgressStore(File(appContext.filesDir, "tactics_progress.json"))
     private val statsStore = FileUserTrainingStatsStore(File(appContext.filesDir, "training_stats.json"))
+    private val coachProgressStore = FileCoachProgressStore(File(appContext.filesDir, "coach_progress_v1.json"))
 
     private val initialLoadedPrefs = prefsStore.load()
     val healthMonitor = AndroidDeviceHealthMonitor(appContext)
@@ -458,6 +471,9 @@ class ChessVoiceController(
 
     private val _stats = MutableStateFlow(UserTrainingStats())
     val stats: StateFlow<UserTrainingStats> = _stats.asStateFlow()
+
+    private val _coachProgress = MutableStateFlow(CoachProgressState())
+    val coachProgress: StateFlow<CoachProgressState> = _coachProgress.asStateFlow()
 
     private val _gameState = MutableStateFlow(GameUiState(engineDisplayName = engineGateway.currentDiagnostics().engineIdName))
     val gameState: StateFlow<GameUiState> = _gameState.asStateFlow()
@@ -560,11 +576,13 @@ class ChessVoiceController(
                 val stats = runCatching { statsStore.load() }.getOrDefault(UserTrainingStats())
                 val activeSnap = runCatching { activeSessionStore.load() }.getOrNull()
                 val tacticsProg = runCatching { tacticsProgressStore.load() }.getOrDefault(TacticsProgress())
+                val coachProg = runCatching { coachProgressStore.load() }.getOrDefault(CoachProgressState())
                 runCatching { healthMonitor.refresh() }
-                QuadLoaded(games, stats, activeSnap, tacticsProg)
+                QuadLoaded(games, stats, activeSnap, tacticsProg, coachProg)
             }
             _savedGames.value = loaded.games
             _stats.value = loaded.stats
+            _coachProgress.value = loaded.coachProg
             loaded.activeSnap?.let { restoreActiveSessionFromSnapshot(it) }
             initTacticsStateFromProgress(loaded.tacticsProg)
         }
@@ -574,7 +592,8 @@ class ChessVoiceController(
         val games: List<SavedGameRecord>,
         val stats: UserTrainingStats,
         val activeSnap: ActiveSessionSnapshot?,
-        val tacticsProg: TacticsProgress
+        val tacticsProg: TacticsProgress,
+        val coachProg: CoachProgressState
     )
 
     private fun scheduleDeferredAutoUpdateCheck() {
@@ -1121,9 +1140,99 @@ class ChessVoiceController(
             _analysisState.value = _analysisState.value.copy(
                 reviewing = false,
                 reviewProgressCurrent = total,
-                reviewSummary = summary
+                reviewSummary = summary,
+                coachExplanation = null,
+                coachExplanationPly = null
             )
+
+            // AUT-CHESSVOICE-18: actualizar memoria persistente del Profesor de forma idempotente
+            val userIsWhite = rec.snapshot.userColor == Color.WHITE
+            val phaseReplay = ChessGame.newGame(full.initialFen).getOrNull()
+            val phaseByPly = HashMap<Int, GamePhase>()
+            val motifByPly = HashMap<Int, String>()
+            if (phaseReplay != null) {
+                for (i in 0 until summary.entries.size) {
+                    val boardBefore = phaseReplay.currentBoard.copy()
+                    val playedMove = full.history.getOrNull(i)?.move ?: break
+                    val entry = summary.entries[i]
+                    val phase = ChessCoachEngine.detectGamePhase(boardBefore, entry.moveNumber)
+                    phaseByPly[entry.ply] = phase
+                    if (entry.isWhite == userIsWhite && entry.classification in setOf(
+                            MoveClassification.INACCURACY,
+                            MoveClassification.MISTAKE,
+                            MoveClassification.BLUNDER,
+                            MoveClassification.MISS
+                        )
+                    ) {
+                        val expl = ChessCoachEngine.explainMoveError(boardBefore, playedMove, entry)
+                        motifByPly[entry.ply] = expl.motif.name
+                    }
+                    phaseReplay.playMove(playedMove)
+                }
+            }
+            val userEntries = summary.entries.filter { it.isWhite == userIsWhite }
+            val updatedCoach = _coachProgress.value.recordReviewedGame(
+                gameId = rec.id,
+                userEntries = userEntries,
+                phaseByPly = phaseByPly,
+                motifByPly = motifByPly
+            )
+            if (updatedCoach != _coachProgress.value) {
+                _coachProgress.value = updatedCoach
+                scope.launch(persistDispatcher) {
+                    runCatching { coachProgressStore.save(updatedCoach) }
+                }
+            }
         }
+    }
+
+    fun explainCurrentAnalysisMoveWithCoach() {
+        val full = analysisFullGame ?: return
+        val st = _analysisState.value
+        val summary = st.reviewSummary ?: return
+        val ply = st.currentPly
+        val entry = summary.entryForPly(ply) ?: return
+        val idx = ply - 1
+        if (idx !in full.history.indices) return
+        val replay = ChessGame.newGame(full.initialFen).getOrNull() ?: return
+        for (i in 0 until idx) {
+            replay.playMove(full.history[i].move) ?: return
+        }
+        val boardBefore = replay.currentBoard.copy()
+        val playedMove = full.history[idx].move
+        val explanation = ChessCoachEngine.explainMoveError(boardBefore, playedMove, entry)
+        _analysisState.value = st.copy(
+            coachExplanation = explanation,
+            coachExplanationPly = ply
+        )
+    }
+
+    fun speakCurrentCoachExplanation() {
+        val st = _analysisState.value
+        if (st.coachExplanation == null || st.coachExplanationPly != st.currentPly) {
+            explainCurrentAnalysisMoveWithCoach()
+        }
+        val explanation = _analysisState.value.coachExplanation ?: return
+        voiceBridge.ensureTtsReadyIfNeeded()
+        voiceBridge.speak(explanation.voiceScriptEs, forceEvenIfDisabled = true)
+    }
+
+    fun buildCoachRecommendation(): CoachRecommendation {
+        val prog = _coachProgress.value
+        return ChessCoachEngine.buildRecommendation(
+            overallAccuracy = prog.overallAccuracy,
+            openingAccuracy = prog.openingAccuracy,
+            middlegameAccuracy = prog.middlegameAccuracy,
+            endgameAccuracy = prog.endgameAccuracy,
+            topWeaknessMotifName = prog.topWeaknessMotifName,
+            currentEstimatedElo = _stats.value.currentEstimatedElo
+        )
+    }
+
+    fun speakCoachSummary() {
+        val rec = buildCoachRecommendation()
+        voiceBridge.ensureTtsReadyIfNeeded()
+        voiceBridge.speak(rec.voiceSummaryEs, forceEvenIfDisabled = true)
     }
 
     fun speakGameReviewSummary() {
@@ -1167,7 +1276,9 @@ class ChessVoiceController(
             lastMove = lastM,
             evalCentipawnsWhite = null,
             evalMateWhite = null,
-            evalBestMoveSan = null
+            evalBestMoveSan = null,
+            coachExplanation = if (_analysisState.value.coachExplanationPly == clamped) _analysisState.value.coachExplanation else null,
+            coachExplanationPly = if (_analysisState.value.coachExplanationPly == clamped) clamped else null
         )
         evaluateCurrentAnalysisPosition()
     }
@@ -1503,6 +1614,8 @@ class ChessVoiceController(
             timeoutWinner = null,
             hintFromSquare = null,
             hintToSquare = null,
+            hintLevel = 0,
+            hintMessage = "",
             canRedo = redoStack.isNotEmpty(),
             feedbackBanner = banner,
             isFeedbackError = false
@@ -1556,6 +1669,10 @@ class ChessVoiceController(
             legalTargets = emptySet(),
             ambiguousCandidates = emptyList(),
             pendingConfirmationPrompt = null,
+            hintFromSquare = null,
+            hintToSquare = null,
+            hintLevel = 0,
+            hintMessage = "",
             canRedo = redoStack.isNotEmpty(),
             feedbackBanner = "Jugada adelantada (jugada $moveNum).",
             isFeedbackError = false
@@ -1868,9 +1985,14 @@ class ChessVoiceController(
     fun requestGameHint() {
         val st = _gameState.value
         if (!st.isUserTurn) return
+        val nextLevel = when (st.hintLevel) {
+            0 -> HintLevel.LEVEL_1_CONCEPTUAL
+            1 -> HintLevel.LEVEL_2_PIECE_OR_SECTOR
+            else -> HintLevel.LEVEL_3_EXACT_MOVE
+        }
         hintJob?.cancel()
         hintJob = scope.launch {
-            _gameState.value = st.copy(feedbackBanner = "Calculando pista…", isFeedbackError = false)
+            _gameState.value = st.copy(feedbackBanner = "Profesor analizando pista ${nextLevel.step}/3…", isFeedbackError = false)
             val boardBefore = activeGame.currentBoard.copy()
             val budget = resourceManager.currentBudget()
             val hintTimeMs = if (budget.maxAnalysisTimeMs > 0L) minOf(350L, budget.maxAnalysisTimeMs) else 200L
@@ -1887,20 +2009,17 @@ class ChessVoiceController(
             if (activeGame.toFen() != boardBefore.toFen() || _gameState.value.gameId != st.gameId ||
                 !_gameState.value.isUserTurn) return@launch
             val best = lines.firstOrNull()?.move ?: return@launch
-            val nextBoard = boardBefore.copy().apply { makeMove(best) }
-            val spoken = ChessMoveSpeechFormatter.formatSpokenMove(
-                boardBefore = boardBefore,
-                move = best,
-                statusAfter = nextBoard.gameStatus(),
-                verboseFullAnnouncement = _preferences.value.verboseMoveAnnouncement
-            )
+            val hint = ChessCoachEngine.generateProgressiveHint(boardBefore, best, nextLevel)
             _gameState.value = _gameState.value.copy(
-                hintFromSquare = best.from,
-                hintToSquare = best.to,
-                feedbackBanner = "Pista sugerida: $spoken",
+                hintFromSquare = hint.fromSquare,
+                hintToSquare = hint.toSquare,
+                hintLevel = nextLevel.step,
+                hintMessage = hint.messageEs,
+                feedbackBanner = "${hint.titleEs}: ${hint.messageEs}",
                 isFeedbackError = false
             )
-            voiceBridge.speak("Pista: $spoken")
+            voiceBridge.ensureTtsReadyIfNeeded()
+            voiceBridge.speak(hint.voiceScriptEs)
         }
     }
 
@@ -2640,7 +2759,7 @@ class ChessVoiceController(
         val scopeName = if (onlyLastSession) "Última partida" else "Historial completo"
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-17")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-18")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
@@ -2657,7 +2776,7 @@ class ChessVoiceController(
         )
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-17")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-18")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
@@ -3769,6 +3888,8 @@ class ChessVoiceController(
             pendingConfirmationPrompt = null,
             hintFromSquare = null,
             hintToSquare = null,
+            hintLevel = 0,
+            hintMessage = "",
             whiteRemainingMs = nextWhiteMs,
             blackRemainingMs = nextBlackMs,
             learnedCorrectionsCount = pronunciationLearner.allEntries().size,
@@ -3899,6 +4020,10 @@ class ChessVoiceController(
                 lastMachineMoveSan = played.san,
                 engineThinking = false,
                 engineDisplayName = sourceDisplayName(decision.sourceId),
+                hintFromSquare = null,
+                hintToSquare = null,
+                hintLevel = 0,
+                hintMessage = "",
                 whiteRemainingMs = nextWhiteMs,
                 blackRemainingMs = nextBlackMs,
                 feedbackBanner = "${cur.difficultyTier.avatarName}: $spokenMove (${played.san})",

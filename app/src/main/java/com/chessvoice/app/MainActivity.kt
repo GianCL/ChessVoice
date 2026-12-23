@@ -190,6 +190,8 @@ class MainActivity : ComponentActivity() {
 
                             AppScreen.LEARN -> {
                                 val openingGuide = remember { controller.loadOpeningGuideOffline() }
+                                val coachProgress by controller.coachProgress.collectAsState()
+                                val coachRec = remember(coachProgress) { controller.buildCoachRecommendation() }
                                 LearnScreen(
                                     onOpenCoordinates = { controller.navigateTo(AppScreen.COORDINATES) },
                                     onOpenPhysicalBoard = { controller.openMatchSetup(physicalBoardMode = true) },
@@ -197,7 +199,15 @@ class MainActivity : ComponentActivity() {
                                     onOpenOpponents = { controller.navigateTo(AppScreen.OPPONENTS) },
                                     onSelectOpponentForStudy = { controller.selectOpponentAndOpenSetup(it) },
                                     onNavigateTab = { controller.navigateTo(it) },
-                                    openingGuideEntries = openingGuide
+                                    openingGuideEntries = openingGuide,
+                                    coachProgress = coachProgress,
+                                    coachRecommendation = coachRec,
+                                    onSelectRecommendedDino = { level ->
+                                        controller.selectOpponentTierAndOpenSetup(
+                                            com.chessvoice.core.engine.DifficultyLevels30.byLevel(level)
+                                        )
+                                    },
+                                    onSpeakCoachSummary = { controller.speakCoachSummary() }
                                 )
                             }
 
@@ -397,6 +407,8 @@ class MainActivity : ComponentActivity() {
                                     onStartGameReview = { controller.startFullGameReview() },
                                     onCancelGameReview = { controller.cancelGameReview() },
                                     onSpeakReviewSummary = { controller.speakGameReviewSummary() },
+                                    onExplainWithCoach = { controller.explainCurrentAnalysisMoveWithCoach() },
+                                    onSpeakCoachExplanation = { controller.speakCurrentCoachExplanation() },
                                     onShareAnnotatedPgn = {
                                         controller.buildAnnotatedReviewPgn()?.let { (pgn, title) ->
                                             startActivity(Intent.createChooser(controller.buildSharePgnIntent(pgn, title), "Exportar PGN anotado"))

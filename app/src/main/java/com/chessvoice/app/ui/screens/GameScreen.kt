@@ -356,6 +356,56 @@ fun GameScreen(
                 }
             }
 
+            // 6b. Pista progresiva del Profesor (Niveles 1 -> 2 -> 3)
+            if (gameState.hintLevel > 0 && gameState.hintMessage.isNotBlank()) {
+                Surface(
+                    color = ChessVoiceColors.AccentBlueSoft,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Lightbulb,
+                            contentDescription = null,
+                            tint = ChessVoiceColors.AccentGold,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            val stepTitle = when (gameState.hintLevel) {
+                                1 -> "Profesor · Pista 1/3 (Idea)"
+                                2 -> "Profesor · Pista 2/3 (Pieza y zona)"
+                                else -> "Profesor · Pista 3/3 (Jugada exacta)"
+                            }
+                            Text(
+                                text = stepTitle,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = ChessVoiceColors.AccentGold
+                            )
+                            Text(
+                                text = gameState.hintMessage,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ChessVoiceColors.TextPrimary
+                            )
+                        }
+                        if (gameState.hintLevel < 3 && gameState.isUserTurn) {
+                            OutlinedButton(
+                                onClick = onHint,
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("Más (${gameState.hintLevel + 1}/3)", fontSize = 11.sp)
+                            }
+                        }
+                    }
+                }
+            }
+
             // 7. Integración discreta y clara de voz (4 estados + micrófono + Manual/Continua)
             val detailBanner = when {
                 voiceState.partialTranscript.isNotBlank() -> "«${voiceState.partialTranscript}»"
@@ -489,7 +539,8 @@ fun GameScreen(
                 GameToolbarAction(Icons.Default.FlipCameraAndroid, "Girar", onFlipBoard)
                 GameToolbarAction(Icons.Default.BookmarkBorder, "Guardar", onClick = { onSaveGame(null) })
                 GameToolbarAction(Icons.Default.History, "PGN", onClick = { showHistoryDialog = true })
-                GameToolbarAction(Icons.Default.Lightbulb, "Pista", onHint, tint = ChessVoiceColors.AccentGold)
+                val hintLabel = if (gameState.hintLevel in 1..3) "Pista ${gameState.hintLevel}/3" else "Pista"
+                GameToolbarAction(Icons.Default.Lightbulb, hintLabel, onHint, tint = ChessVoiceColors.AccentGold)
             }
         }
     }
