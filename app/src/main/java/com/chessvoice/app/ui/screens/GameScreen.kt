@@ -63,8 +63,8 @@ import com.chessvoice.app.core.voice.VoiceBridgeState
 import com.chessvoice.app.ui.ClockUiState
 import com.chessvoice.app.ui.GameUiState
 import com.chessvoice.app.ui.components.ChessBoardView
+import com.chessvoice.app.ui.components.DinosaurAvatar
 import com.chessvoice.app.ui.components.NewGameProtectionDialog
-import com.chessvoice.app.ui.components.OpponentPortrait
 import com.chessvoice.app.ui.components.Voice4StatePillRow
 import com.chessvoice.app.ui.components.VoiceDisplayPhase
 import com.chessvoice.app.ui.components.resolveVoiceDisplayPhase
@@ -75,6 +75,7 @@ import com.chessvoice.core.chess.Move
 import com.chessvoice.core.chess.PieceType
 import com.chessvoice.core.chess.Square
 import com.chessvoice.core.data.AppPreferences
+import com.chessvoice.core.engine.DifficultyLevels30
 import com.chessvoice.core.voice.VoiceInputMode
 import kotlinx.coroutines.flow.StateFlow
 
@@ -519,8 +520,9 @@ private fun PlayerStripRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (profile != null) {
-            OpponentPortrait(profile = profile, size = 32.dp, circular = true, highlighted = isActiveTurn)
-            Spacer(modifier = Modifier.width(10.dp))
+            val tier = DifficultyLevels30.closestForElo(profile.targetElo)
+            DinosaurAvatar(tier = tier, size = 36.dp)
+            Spacer(modifier = Modifier.width(8.dp))
         } else {
             Box(
                 modifier = Modifier

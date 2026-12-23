@@ -48,6 +48,7 @@ import com.chessvoice.app.ui.AppScreen
 import com.chessvoice.app.ui.ColorChoice
 import com.chessvoice.app.ui.NewGameConfig
 import com.chessvoice.app.ui.components.ChessVoiceBottomNavBar
+import com.chessvoice.app.ui.components.DinosaurAvatar
 import com.chessvoice.app.ui.components.LichessSectionHeader
 import com.chessvoice.app.ui.components.OpponentPortrait
 import com.chessvoice.app.ui.theme.ChessVoiceColors
@@ -226,27 +227,45 @@ fun MatchSetupScreen(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text(
-                            text = currentTier.displayLabel,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = ChessVoiceColors.AccentEmerald
-                        )
-                        Text(
-                            text = currentTier.tierNameEs,
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = ChessVoiceColors.AccentGold
-                        )
+                        DinosaurAvatar(tier = currentTier, size = 56.dp)
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = currentTier.displayLabel,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ChessVoiceColors.AccentEmerald
+                                )
+                                Text(
+                                    text = currentTier.tierNameEs,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = ChessVoiceColors.AccentGold
+                                )
+                            }
+                            Text(
+                                text = currentTier.avatarName,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = ChessVoiceColors.TextPrimary
+                            )
+                            Text(
+                                text = currentTier.descriptionEs,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ChessVoiceColors.TextSecondary
+                            )
+                        }
                     }
-                    Text(
-                        text = currentTier.descriptionEs,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = ChessVoiceColors.TextSecondary
-                    )
                     Slider(
                         value = currentTier.level.toFloat(),
                         onValueChange = { raw ->

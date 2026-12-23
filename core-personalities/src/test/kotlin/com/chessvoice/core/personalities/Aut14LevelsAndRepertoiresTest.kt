@@ -76,6 +76,15 @@ class Aut14LevelsAndRepertoiresTest {
 
         assertEquals(400, levels.first().approximateElo)
         assertEquals(3190, levels.last().approximateElo)
+        assertEquals("Todos los avatares deben ser únicos", 30, levels.map { it.avatarResKey }.toSet().size)
+        assertEquals("Todos los nombres de dinosaurio deben ser únicos", 30, levels.map { it.avatarName }.toSet().size)
+        val drawableDir = java.io.File("../app/src/main/res/drawable-nodpi")
+        for (tier in levels) {
+            assertTrue("avatarName vacío en nivel ${tier.level}", tier.avatarName.isNotBlank())
+            assertTrue("avatarResKey debe iniciar con dino_ en nivel ${tier.level}", tier.avatarResKey.startsWith("dino_"))
+            val webp = java.io.File(drawableDir, "${tier.avatarResKey}.webp")
+            assertTrue("Falta recurso WebP real: ${webp.path}", webp.isFile && webp.length() > 1_000L)
+        }
     }
 
     @Test
