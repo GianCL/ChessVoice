@@ -116,7 +116,9 @@ object SpanishChessGrammar {
                 "a", "en", "por", "equis", "x", "con", "captura", "come", "toma", "mata", "mueve", "mover", "el", "la",
                 "corona", "coronar", "coronación", "promociona", "promocionar", "promueve", "promover", "igual",
                 "enroque", "enrocar", "enroque corto", "enroque largo", "enrocar corto", "enrocar largo",
-                "enroque pequeño", "enroque grande", "cero cero", "cero cero cero", "al paso", "captura al paso",
+                "enroque pequeño", "enroque grande", "cero cero", "cero cero cero",
+                "al paso", "peón al paso", "captura al paso", "come al paso", "toma al paso",
+                "peón come al paso", "peón captura al paso", "en passant",
                 // Expresiones naturales pieza-por-pieza, elípticas y orden invertido (AUT-12G / AUT-12H)
                 "peón por peón", "peón come peón", "peón captura peón", "peón por", "por peón",
                 "por torre", "por caballo", "por alfil", "por dama",
@@ -368,7 +370,10 @@ object SpanishChessGrammar {
 
         if (hasEnPassant) {
             phrases.add("al paso")
+            phrases.add("peón al paso")
             phrases.add("captura al paso")
+            phrases.add("come al paso")
+            phrases.add("toma al paso")
         }
 
         // Comandos de control completos (AUT-CHESSVOICE-12 / AUT-12D / AUT-12F)
@@ -1243,14 +1248,60 @@ object SpanishChessVoiceParser {
             return VoiceUtteranceOutcome.MoveAttempt(res, explanation)
         }
 
-        // 2b. Captura al paso explícita
-        if (norm == "al paso" || norm == "captura al paso" || norm == "comer al paso") {
+        // 2b. Captura al paso explícita (AUT-CHESSVOICE-15)
+        val isExplicitEnPassantPhrase =
+            norm == "al paso" ||
+                norm == "peon al paso" ||
+                norm == "captura al paso" ||
+                norm == "capturar al paso" ||
+                norm == "come al paso" ||
+                norm == "comer al paso" ||
+                norm == "toma al paso" ||
+                norm == "tomar al paso" ||
+                norm == "peon come al paso" ||
+                norm == "peon captura al paso" ||
+                norm == "peon por peon al paso" ||
+                norm == "en passant" ||
+                norm == "peon en passant"
+        if (isExplicitEnPassantPhrase) {
             val epMoves = board.legalMoves().filter { it.isEnPassant }
             return when (epMoves.size) {
                 0 -> VoiceUtteranceOutcome.MoveAttempt(
                     MoveResolution.Invalid,
                     "Jugada $moveNumber: no hay ninguna captura al paso disponible ahora. Di una nueva jugada."
                 )
+                1 -> VoiceUtteranceOutcome.MoveAttempt(MoveResolution.Resolved(epMoves.first()))
+                else -> VoiceUtteranceOutcome.MoveAttempt(MoveResolution.Ambiguous(epMoves))
+            }
+        }
+        if (norm.endsWith(" al paso") || norm.endsWith(" en passant")) {
+            val stripped = norm
+                .removeSuffix(" al paso")
+                .removeSuffix(" en passant")
+                .trim()
+            val epMoves = board.legalMoves().filter { it.isEnPassant }
+            if (epMoves.isEmpty()) {
+                return VoiceUtteranceOutcome.MoveAttempt(
+                    MoveResolution.Invalid,
+                    "Jugada $moveNumber: no hay ninguna captura al paso disponible ahora. Di una nueva jugada."
+                )
+            }
+            val toksEp = expandSquareTokens(mergeMultiWordLetters(stripped).split(Regex("\\s+")).filter { it.isNotBlank() })
+            val firstFile = toksEp.firstOrNull { it != "peon" && it != "come" && it != "captura" && it != "toma" }?.let { FILE_MAP[it] }
+            if (firstFile != null) {
+                val filteredEp = epMoves.filter { it.from.file == firstFile }
+                if (filteredEp.size == 1) {
+                    return VoiceUtteranceOutcome.MoveAttempt(MoveResolution.Resolved(filteredEp.first()))
+                }
+            }
+            val delegated = parseSingle(board, stripped, moveNumber, allowPhoneticPrompts = false)
+            if (delegated is VoiceUtteranceOutcome.MoveAttempt &&
+                delegated.resolution is MoveResolution.Resolved &&
+                delegated.resolution.move.isEnPassant
+            ) {
+                return delegated
+            }
+            return when (epMoves.size) {
                 1 -> VoiceUtteranceOutcome.MoveAttempt(MoveResolution.Resolved(epMoves.first()))
                 else -> VoiceUtteranceOutcome.MoveAttempt(MoveResolution.Ambiguous(epMoves))
             }
@@ -1856,9 +1907,65 @@ object ChessMoveSpeechFormatter {
     }
 
     /**
+     * Determina la frase de desambiguación (columna, fila o casilla completa) para jugadas como
+     * `Tfe1` -> `"de efe"`, `Cbd2` -> `"de be"`, `T1e3` -> `"de uno"`, `Dh4e1` -> `"de hache cuatro"`.
+     * Prioriza la comprobación real de jugadas legales en `boardBefore` y también respeta `sanHint`
+     * en español (`T`/`C`/`A`/`D`/`R`) o inglés (`R`/`N`/`B`/`Q`/`K`). (AUT-CHESSVOICE-15)
+     */
+    private fun resolveDisambiguationPhrase(
+        boardBefore: ChessBoard,
+        move: Move,
+        sanHint: String? = null
+    ): String? {
+        val piece = boardBefore.pieceAt(move.from) ?: return null
+        if (piece.type == PieceType.PAWN || piece.type == PieceType.KING) return null
+
+        // 1) Detección exacta sobre las jugadas legales de la posición real
+        val rivals = boardBefore.legalMoves().filter { other ->
+            other != move &&
+                other.to == move.to &&
+                boardBefore.pieceAt(other.from)?.type == piece.type
+        }
+        if (rivals.isNotEmpty()) {
+            val sameFile = rivals.any { it.from.file == move.from.file }
+            val sameRank = rivals.any { it.from.rank == move.from.rank }
+            return when {
+                !sameFile -> "de ${SpanishChessGrammar.fileWord(move.from.file)}"
+                !sameRank -> "de ${SpanishChessGrammar.rankWord(move.from.rank)}"
+                else -> "de ${SpanishChessGrammar.squarePhrase(move.from)}"
+            }
+        }
+
+        // 2) Respaldo mediante prefijo de desambiguación en `sanHint` (p. ej. "Tfe1", "Cbd2", "T1e3", "Rfxe1")
+        if (!sanHint.isNullOrBlank()) {
+            val core = sanHint.trim()
+                .replace("+", "")
+                .replace("#", "")
+                .substringBefore('=')
+            if (core.length >= 4 && core[0] in charArrayOf('T', 'C', 'A', 'D', 'R', 'N', 'B', 'Q', 'K')) {
+                val body = core.substring(1).replace("x", "")
+                // Sin desambiguación, body tiene longitud 2 (p. ej. "e1"). Con columna o fila tiene 3; con casilla completa, 4.
+                if (body.length == 3) {
+                    val dis = body[0]
+                    if (dis in 'a'..'h') {
+                        return "de ${SpanishChessGrammar.fileWord(dis - 'a')}"
+                    }
+                    if (dis in '1'..'8') {
+                        return "de ${SpanishChessGrammar.rankWord(dis - '1')}"
+                    }
+                } else if (body.length == 4 && body[0] in 'a'..'h' && body[1] in '1'..'8') {
+                    return "de ${SpanishChessGrammar.squarePhrase(Square.of(body[0] - 'a', body[1] - '1'))}"
+                }
+            }
+        }
+        return null
+    }
+
+    /**
      * Frase natural y corta en español ajedrecístico SIN preposición "a" innecesaria (AUT-12D Sección 4):
      * p. ej. "caballo efe tres", "peón de cinco", "alfil por ce cuatro", "enroque corto".
      * AUT-12R: solo pronuncia "por" cuando la jugada es realmente una captura (`isRealCapture`).
+     * AUT-15: incluye desambiguación de columna/fila cuando aplica (p. ej. `Tfe1` -> "torre de efe e uno").
      */
     fun formatNaturalMovePhrase(
         boardBefore: ChessBoard,
@@ -1871,8 +1978,10 @@ object ChessMoveSpeechFormatter {
             val piece = boardBefore.pieceAt(move.from)
             val pieceName = piece?.let { SpanishChessGrammar.pieceWord(it.type) } ?: "pieza"
             val isCapture = isRealCapture(boardBefore, move, sanHint)
+            val disambiguation = resolveDisambiguationPhrase(boardBefore, move, sanHint)
+            val subject = if (disambiguation != null) "$pieceName $disambiguation" else pieceName
             val toText = SpanishChessGrammar.squarePhrase(move.to)
-            val core = if (isCapture) "$pieceName por $toText" else "$pieceName $toText"
+            val core = if (isCapture) "$subject por $toText" else "$subject $toText"
             if (move.promotion != null) {
                 "$core corona ${SpanishChessGrammar.pieceWord(move.promotion!!)}"
             } else {
@@ -1966,7 +2075,9 @@ object ChessMoveSpeechFormatter {
                         "$pieceWithColor de $fromText $toText"
                     }
                 } else {
-                    if (isCapture) "$pieceName por $toText" else "$pieceName $toText"
+                    val disambiguation = resolveDisambiguationPhrase(boardBefore, move, sanHint)
+                    val subject = if (disambiguation != null) "$pieceName $disambiguation" else pieceName
+                    if (isCapture) "$subject por $toText" else "$subject $toText"
                 }
                 if (move.promotion != null) {
                     "$action, corona ${spanishPieceName(move.promotion!!).lowercase(Locale.ROOT)}"

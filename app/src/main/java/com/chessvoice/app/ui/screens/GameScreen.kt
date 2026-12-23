@@ -63,6 +63,7 @@ import com.chessvoice.app.core.voice.VoiceBridgeState
 import com.chessvoice.app.ui.ClockUiState
 import com.chessvoice.app.ui.GameUiState
 import com.chessvoice.app.ui.components.ChessBoardView
+import com.chessvoice.app.ui.components.KeepScreenOnEffect
 import com.chessvoice.app.ui.components.DinosaurAvatar
 import com.chessvoice.app.ui.components.NewGameProtectionDialog
 import com.chessvoice.app.ui.components.Voice4StatePillRow
@@ -131,6 +132,7 @@ fun GameScreen(
         (gameState.flipped && gameState.userColor == ChessColor.BLACK)
 
     val moveRibbonScroll = rememberScrollState()
+    KeepScreenOnEffect()
     LaunchedEffect(gameState.moveHistorySan.size) {
         moveRibbonScroll.animateScrollTo(moveRibbonScroll.maxValue)
     }

@@ -61,6 +61,7 @@ import com.chessvoice.app.core.voice.VoiceBridgeState
 import com.chessvoice.app.ui.ClockUiState
 import com.chessvoice.app.ui.GameUiState
 import com.chessvoice.app.ui.components.BackgroundContinuityCard
+import com.chessvoice.app.ui.components.KeepScreenOnEffect
 import com.chessvoice.app.ui.components.ChessBoardView
 import com.chessvoice.app.ui.components.NewGameProtectionDialog
 import com.chessvoice.app.ui.components.OpponentPortrait
@@ -113,6 +114,7 @@ fun BlindfoldGameScreen(
     )
     val isContinuous = voiceState.inputMode == VoiceInputMode.AUTO_ON_USER_TURN
     val moveNumber = (gameState.moveHistorySan.size / 2) + 1
+    KeepScreenOnEffect()
     val phaseAccent = when {
         gameState.isGamePaused -> ChessVoiceColors.AccentGold
         phase == VoiceDisplayPhase.PREPARING -> ChessVoiceColors.AccentGold

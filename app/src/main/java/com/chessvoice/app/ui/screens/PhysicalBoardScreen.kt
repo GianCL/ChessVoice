@@ -62,6 +62,7 @@ import com.chessvoice.app.core.voice.VoiceBridgeState
 import com.chessvoice.app.ui.ClockUiState
 import com.chessvoice.app.ui.GameUiState
 import com.chessvoice.app.ui.components.BackgroundContinuityCard
+import com.chessvoice.app.ui.components.KeepScreenOnEffect
 import com.chessvoice.app.ui.components.ChessBoardView
 import com.chessvoice.app.ui.components.NewGameProtectionDialog
 import com.chessvoice.app.ui.components.OpponentPortrait
@@ -113,6 +114,7 @@ fun PhysicalBoardScreen(
 ) {
     val showVerifyBoard = gameState.showPositionOverlay
     var showNewGameDialog by remember { mutableStateOf(false) }
+    KeepScreenOnEffect()
 
     val phase = resolveVoiceDisplayPhase(
         pipelineState = voiceState.pipelineState,

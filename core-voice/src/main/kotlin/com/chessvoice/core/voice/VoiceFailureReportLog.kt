@@ -475,7 +475,7 @@ class VoiceFailureReportLog(
     }
 
     companion object {
-        const val BUILD_TAG = "AUT-13E"
+        const val BUILD_TAG = "AUT-15"
         const val DEFAULT_MAX_SESSIONS = 100
         const val DEFAULT_MAX_TOTAL_ENTRIES = 1_000
         const val DEFAULT_MAX_DISK_BYTES = 200_000L
