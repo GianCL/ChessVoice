@@ -107,6 +107,45 @@ data class PersonalityDecision(
     val openingEco: String? = null
 )
 
+/**
+ * Aplica de forma exacta los parámetros de un nivel (1..30) de [DifficultyLevels30] sobre un
+ * [PersonalityProfile] base, evitando que niveles que comparten `recommendedPersonalityId`
+ * (especialmente 26..30 con `"maestro"`) colapsen al nivel 26 en la UI o en el motor (AUT-14E).
+ */
+fun com.chessvoice.core.engine.DifficultyTier30.toPersonalityProfile(
+    base: PersonalityProfile
+): PersonalityProfile {
+    val targetEngineId = if (level >= 26) STOCKFISH_ID else base.engineId
+    return base.copy(
+        targetElo = approximateElo,
+        skillLevel = skillLevel,
+        uciEloLimit = uciLimitStrengthElo,
+        searchDepthCap = searchDepth,
+        multiPvBreadth = multiPv,
+        humanNoiseCp = softmaxTemperatureCp.toInt(),
+        levelTier = tierNameEs,
+        engineId = targetEngineId,
+        searchNodesBudget = if (level >= 26) null else base.searchNodesBudget
+    )
+}
+
+/**
+ * Resuelve el escalón exacto `1..30` conservando el `selectedLevel` elegido explícitamente.
+ * Solo recurre a [com.chessvoice.core.engine.DifficultyLevels30.closestForElo] si `selectedLevel`
+ * es nulo (por ejemplo, partidas guardadas antes de AUT-14E).
+ */
+fun resolveDifficultyTier(
+    selectedLevel: Int?,
+    personalityId: String
+): com.chessvoice.core.engine.DifficultyTier30 =
+    if (selectedLevel != null) {
+        com.chessvoice.core.engine.DifficultyLevels30.byLevel(selectedLevel)
+    } else {
+        com.chessvoice.core.engine.DifficultyLevels30.closestForElo(
+            BuiltInPersonalities.findById(personalityId).targetElo
+        )
+    }
+
 fun sourceDisplayName(sourceId: String): String = when (sourceId) {
     HUMANIZED_BEGINNER_ID -> "Motor educativo Kotlin"
     KOTLIN_ENGINE_ID -> "Motor selectivo Kotlin"

@@ -51,20 +51,18 @@ import com.chessvoice.core.personalities.BuiltInPersonalities
 import com.chessvoice.core.personalities.PersonalityProfile
 
 /**
- * Pantalla de selección exclusiva de los **30 oponentes dinosaurio** (AUT-CHESSVOICE-14D).
+ * Pantalla de selección exclusiva de los **30 oponentes dinosaurio** (AUT-CHESSVOICE-14D / 14E).
  * Todos los avatares humanos han sido retirados de la interfaz; cada dinosaurio corresponde
  * exactamente a un nivel (`Nivel 1 · 100 — Dino Bebé` hasta `Nivel 30 · 3000 — Indominus Rex`).
  */
 @Composable
 fun OpponentsScreen(
-    selectedPersonalityId: String,
+    selectedLevel: Int,
     onBack: () -> Unit,
-    onSelectOpponent: (PersonalityProfile) -> Unit,
+    onSelectOpponentTier: (DifficultyTier30) -> Unit,
     onNavigateTab: (AppScreen) -> Unit
 ) {
     val allDinos = remember { DifficultyLevels30.all }
-    val selectedProfile = remember(selectedPersonalityId) { BuiltInPersonalities.findById(selectedPersonalityId) }
-    val selectedLevel = remember(selectedProfile) { DifficultyLevels30.closestForElo(selectedProfile.targetElo).level }
     var searchQuery by remember { mutableStateOf("") }
     var selectedGroup by remember { mutableStateOf("Todos") }
     val groups = listOf("Todos", "Iniciación", "Aficionado", "Club", "Avanzado", "Maestro")
@@ -157,7 +155,7 @@ fun OpponentsScreen(
                     tier = tier,
                     selected = tier.level == selectedLevel,
                     onSelect = {
-                        onSelectOpponent(BuiltInPersonalities.findById(tier.recommendedPersonalityId))
+                        onSelectOpponentTier(tier)
                     }
                 )
             }

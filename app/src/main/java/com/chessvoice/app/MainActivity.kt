@@ -220,9 +220,9 @@ class MainActivity : ComponentActivity() {
                             AppScreen.OPPONENTS -> {
                                 val setupConfig by controller.setupConfig.collectAsState()
                                 OpponentsScreen(
-                                    selectedPersonalityId = setupConfig.personalityId,
+                                    selectedLevel = setupConfig.resolvedTier.level,
                                     onBack = { controller.navigateTo(AppScreen.MATCH_SETUP) },
-                                    onSelectOpponent = { controller.selectOpponentAndOpenSetup(it) },
+                                    onSelectOpponentTier = { controller.selectOpponentTierAndOpenSetup(it) },
                                     onNavigateTab = { controller.navigateTo(it) }
                                 )
                             }

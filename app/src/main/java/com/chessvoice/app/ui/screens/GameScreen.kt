@@ -151,7 +151,7 @@ fun GameScreen(
             IconButton(onClick = onBack, modifier = Modifier.size(38.dp)) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Menú", tint = ChessVoiceColors.TextPrimary, modifier = Modifier.size(20.dp))
             }
-            val topTier = DifficultyLevels30.closestForElo(gameState.personality.targetElo)
+            val topTier = gameState.difficultyTier
             Text(
                 text = "${topTier.avatarName} · ${topTier.displayLabel}",
                 style = MaterialTheme.typography.titleMedium,
@@ -227,7 +227,7 @@ fun GameScreen(
 
             // 3. Franja superior de jugador (reloj aislado para evitar recomposiciones del tablero)
             if (topIsMachine) {
-                val oppTier = DifficultyLevels30.closestForElo(gameState.personality.targetElo)
+                val oppTier = gameState.difficultyTier
                 PlayerStripRow(
                     name = oppTier.avatarName,
                     subtitle = oppTier.displayLabel,
@@ -283,7 +283,7 @@ fun GameScreen(
                     clockIsWhite = !machineIsWhite
                 )
             } else {
-                val oppTier = DifficultyLevels30.closestForElo(gameState.personality.targetElo)
+                val oppTier = gameState.difficultyTier
                 PlayerStripRow(
                     name = oppTier.avatarName,
                     subtitle = oppTier.displayLabel,

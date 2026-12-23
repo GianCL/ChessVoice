@@ -61,6 +61,10 @@ import com.chessvoice.core.data.UserTrainingStats
 import com.chessvoice.core.personalities.BuiltInPersonalities
 import com.chessvoice.core.personalities.EngineBackedPersonalitySelector
 import com.chessvoice.core.personalities.PersonalityProfile
+import com.chessvoice.core.personalities.resolveDifficultyTier
+import com.chessvoice.core.personalities.toPersonalityProfile
+import com.chessvoice.core.engine.DifficultyLevels30
+import com.chessvoice.core.engine.DifficultyTier30
 import com.chessvoice.core.voice.AsrHypothesis
 import com.chessvoice.core.voice.AudioPipelineDiagnostics
 import com.chessvoice.core.voice.ChessMoveSpeechFormatter
@@ -214,6 +218,7 @@ enum class ColorChoice(val displayName: String) {
 
 data class NewGameConfig(
     val personalityId: String = BuiltInPersonalities.ATACANTE.id,
+    val selectedLevel: Int? = null,
     val colorChoice: ColorChoice = ColorChoice.WHITE,
     val thinkingTimeMs: Long = 600L,
     val timeControlEnabled: Boolean = false,
@@ -223,6 +228,9 @@ data class NewGameConfig(
     val physicalBoardMode: Boolean = false,
     val blindfoldMode: Boolean = false
 ) {
+    val resolvedTier: DifficultyTier30
+        get() = resolveDifficultyTier(selectedLevel, personalityId)
+
     val selectedModality: TrainingModality
         get() = when {
             blindfoldMode -> TrainingModality.BLINDFOLD_VOICE
@@ -256,6 +264,7 @@ data class GameUiState(
     val userColor: Color = Color.WHITE,
     val flipped: Boolean = false,
     val personality: PersonalityProfile = BuiltInPersonalities.ATACANTE,
+    val difficultyTier: DifficultyTier30 = DifficultyLevels30.closestForElo(personality.targetElo),
     val thinkingTimeMs: Long = 600L,
     val engineThinking: Boolean = false,
     val engineDisplayName: String = "Stockfish NNUE (verificando…)",
@@ -696,7 +705,20 @@ class ChessVoiceController(
     }
 
     fun selectOpponentAndOpenSetup(profile: PersonalityProfile) {
-        _setupConfig.value = _setupConfig.value.copy(personalityId = profile.id)
+        val tier = DifficultyLevels30.closestForElo(profile.targetElo)
+        _setupConfig.value = _setupConfig.value.copy(
+            personalityId = profile.id,
+            selectedLevel = tier.level
+        )
+        navigateTo(AppScreen.MATCH_SETUP)
+    }
+
+    fun selectOpponentTierAndOpenSetup(tier: DifficultyTier30) {
+        _setupConfig.value = _setupConfig.value.copy(
+            selectedLevel = tier.level,
+            personalityId = tier.recommendedPersonalityId,
+            thinkingTimeMs = tier.moveTimeMs
+        )
         navigateTo(AppScreen.MATCH_SETUP)
     }
 
@@ -715,7 +737,8 @@ class ChessVoiceController(
         engineGateway.stopSearch()
         stopClock()
 
-        val personality = BuiltInPersonalities.findById(config.personalityId)
+        val chosenTier = config.resolvedTier
+        val personality = chosenTier.toPersonalityProfile(BuiltInPersonalities.findById(config.personalityId))
         val resolvedColor = when (config.colorChoice) {
             ColorChoice.WHITE -> Color.WHITE
             ColorChoice.BLACK -> Color.BLACK
@@ -751,13 +774,13 @@ class ChessVoiceController(
         val keepBgContinuity = _gameState.value.backgroundContinuityActive &&
             (modality == TrainingModality.PHYSICAL_BOARD_VOICE || modality == TrainingModality.BLINDFOLD_VOICE)
 
-        _setupConfig.value = config
+        _setupConfig.value = config.copy(selectedLevel = chosenTier.level)
         val startClock = ClockUiState(initialMs, initialMs)
         clockSnapshotsByPly[0] = startClock
         _clockState.value = startClock
         _gameState.value = GameUiState(
             gameId = newId,
-            title = "Contra ${com.chessvoice.core.engine.DifficultyLevels30.closestForElo(personality.targetElo).avatarName}",
+            title = "Contra ${chosenTier.avatarName}",
             board = activeGame.currentBoard.copy(),
             fen = activeGame.toFen(),
             status = activeGame.status(),
@@ -769,6 +792,7 @@ class ChessVoiceController(
             userColor = resolvedColor,
             flipped = resolvedColor == Color.BLACK,
             personality = personality,
+            difficultyTier = chosenTier,
             thinkingTimeMs = config.thinkingTimeMs.coerceIn(150L, 4000L),
             engineThinking = false,
             engineDisplayName = engineGateway.engineDisplayName,
@@ -792,7 +816,7 @@ class ChessVoiceController(
                 resolvedColor == Color.WHITE ->
                     "Tu turno con blancas. Toca el tablero o pulsa el micrófono."
                 else ->
-                    "Juegas con negras. ${com.chessvoice.core.engine.DifficultyLevels30.closestForElo(personality.targetElo).avatarName} realiza la primera jugada…"
+                    "Juegas con negras. ${chosenTier.avatarName} realiza la primera jugada…"
             }
         )
         if (keepBgContinuity) {
@@ -908,8 +932,8 @@ class ChessVoiceController(
         val finalTitle = customTitle?.takeIf { it.isNotBlank() } ?: st.title
         val pgn = activeGame.toPgn(
             PgnHeaders(
-                white = if (st.userColor == Color.WHITE) "Usuario" else com.chessvoice.core.engine.DifficultyLevels30.closestForElo(st.personality.targetElo).avatarName,
-                black = if (st.userColor == Color.BLACK) "Usuario" else com.chessvoice.core.engine.DifficultyLevels30.closestForElo(st.personality.targetElo).avatarName
+                white = if (st.userColor == Color.WHITE) "Usuario" else st.difficultyTier.avatarName,
+                black = if (st.userColor == Color.BLACK) "Usuario" else st.difficultyTier.avatarName
             )
         )
         val resultLabel = when {
@@ -921,7 +945,7 @@ class ChessVoiceController(
         val record = SavedGameRecord(
             id = st.gameId,
             title = finalTitle,
-            personalityName = com.chessvoice.core.engine.DifficultyLevels30.closestForElo(st.personality.targetElo).let { "${it.avatarName} · ${it.displayLabel}" },
+            personalityName = st.difficultyTier.let { "${it.avatarName} · ${it.displayLabel}" },
             snapshot = snap.copy(title = finalTitle),
             pgn = pgn,
             moveCount = activeGame.history.size,
@@ -1424,6 +1448,7 @@ class ChessVoiceController(
         }
         return NewGameConfig(
             personalityId = st.personality.id,
+            selectedLevel = st.difficultyTier.level,
             colorChoice = resolvedColorChoice,
             thinkingTimeMs = st.thinkingTimeMs,
             timeControlEnabled = st.timeControlEnabled,
@@ -2452,7 +2477,7 @@ class ChessVoiceController(
         val scopeName = if (onlyLastSession) "Última partida" else "Historial completo"
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-13D")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-14E")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
@@ -2469,7 +2494,7 @@ class ChessVoiceController(
         )
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-13D")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-14E")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
@@ -2745,7 +2770,7 @@ class ChessVoiceController(
         val record = CompletedMatchRecord(
             id = st.gameId,
             personalityId = st.personality.id,
-            personalityName = com.chessvoice.core.engine.DifficultyLevels30.closestForElo(st.personality.targetElo).avatarName,
+            personalityName = st.difficultyTier.avatarName,
             opponentEstimatedElo = st.personality.targetElo,
             outcome = outcome,
             movesCount = activeGame.history.size,
@@ -3622,7 +3647,7 @@ class ChessVoiceController(
 
         _gameState.value = st.copy(
             engineThinking = true,
-            feedbackBanner = "${com.chessvoice.core.engine.DifficultyLevels30.closestForElo(st.personality.targetElo).avatarName} está pensando…",
+            feedbackBanner = "${st.difficultyTier.avatarName} está pensando…",
             isFeedbackError = false
         )
         syncVoiceContextForCurrentScreen()
@@ -3708,7 +3733,7 @@ class ChessVoiceController(
                 engineDisplayName = sourceDisplayName(decision.sourceId),
                 whiteRemainingMs = nextWhiteMs,
                 blackRemainingMs = nextBlackMs,
-                feedbackBanner = "${com.chessvoice.core.engine.DifficultyLevels30.closestForElo(cur.personality.targetElo).avatarName}: $spokenMove (${played.san})",
+                feedbackBanner = "${cur.difficultyTier.avatarName}: $spokenMove (${played.san})",
                 isFeedbackError = false
             )
 
@@ -3893,7 +3918,8 @@ class ChessVoiceController(
         val restored = snap.restoreGame().getOrNull() ?: return
         activeGame = restored
         engineByPly = snap.engineByPly
-        val personality = BuiltInPersonalities.findById(snap.personalityId)
+        val restoredTier = resolveDifficultyTier(snap.selectedLevel, snap.personalityId)
+        val personality = restoredTier.toPersonalityProfile(BuiltInPersonalities.findById(snap.personalityId))
         voiceBridge.setInputMode(snap.voiceInputMode)
         _clockState.value = ClockUiState(snap.whiteRemainingMs, snap.blackRemainingMs)
         val (reconstructedText, reconstructedSan) = reconstructLastMachineMove(activeGame, snap.userColor)
@@ -3911,6 +3937,7 @@ class ChessVoiceController(
             userColor = snap.userColor,
             flipped = snap.boardFlipped,
             personality = personality,
+            difficultyTier = restoredTier,
             thinkingTimeMs = snap.thinkingTimeMs,
             engineDisplayName = lastSourceName(),
             timeControlEnabled = snap.timeControlEnabled,
@@ -3931,6 +3958,7 @@ class ChessVoiceController(
             modality = st.modality,
             userColor = st.userColor,
             personalityId = st.personality.id,
+            selectedLevel = st.difficultyTier.level,
             thinkingTimeMs = st.thinkingTimeMs,
             voiceInputMode = voiceBridge.state.value.inputMode,
             announceComputerMoves = _preferences.value.ttsEnabled,

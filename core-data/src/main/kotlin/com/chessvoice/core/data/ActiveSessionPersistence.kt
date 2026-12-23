@@ -26,6 +26,7 @@ data class ActiveSessionSnapshot(
     val userColor: Color = Color.WHITE,
     val difficultyId: String = DifficultyLevel.AFICIONADO_1150.id,
     val personalityId: String = "equilibrado",
+    val selectedLevel: Int? = null,
     val thinkingTimeMs: Long = 550L,
     val voiceInputMode: VoiceInputMode = VoiceInputMode.MANUAL_PUSH_TO_TALK,
     val announceComputerMoves: Boolean = true,

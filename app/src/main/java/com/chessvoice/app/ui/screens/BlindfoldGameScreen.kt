@@ -151,7 +151,7 @@ fun BlindfoldGameScreen(
                     color = ChessVoiceColors.TextPrimary,
                     fontWeight = FontWeight.SemiBold
                 )
-                val oppTier = com.chessvoice.core.engine.DifficultyLevels30.closestForElo(gameState.personality.targetElo)
+                val oppTier = gameState.difficultyTier
                 Text(
                     text = "Contra ${oppTier.avatarName} · Jugada $moveNumber · Sin tablero",
                     style = MaterialTheme.typography.labelSmall,
@@ -198,7 +198,7 @@ fun BlindfoldGameScreen(
                         circular = true,
                         highlighted = true
                     )
-                    val oppTier = com.chessvoice.core.engine.DifficultyLevels30.closestForElo(gameState.personality.targetElo)
+                    val oppTier = gameState.difficultyTier
                     Text(
                         text = "${oppTier.avatarName} · ${oppTier.displayLabel}",
                         style = MaterialTheme.typography.titleMedium,

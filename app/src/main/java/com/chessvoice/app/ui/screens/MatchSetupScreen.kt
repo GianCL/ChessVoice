@@ -104,7 +104,7 @@ fun MatchSetupScreen(
                 .padding(horizontal = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            val currentTier = DifficultyLevels30.closestForElo(profile.targetElo)
+            val currentTier = config.resolvedTier
             // Oponente dinosaurio seleccionado (acceso rápido a la lista completa de 30)
             Surface(
                 color = ChessVoiceColors.Surface,
@@ -272,6 +272,7 @@ fun MatchSetupScreen(
                             val picked = DifficultyLevels30.byLevel(raw.roundToInt())
                             onUpdateConfig {
                                 it.copy(
+                                    selectedLevel = picked.level,
                                     personalityId = picked.recommendedPersonalityId,
                                     thinkingTimeMs = picked.moveTimeMs
                                 )

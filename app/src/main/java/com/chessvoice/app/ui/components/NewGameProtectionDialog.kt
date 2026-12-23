@@ -99,7 +99,7 @@ fun NewGameProtectionDialog(
                             style = MaterialTheme.typography.labelSmall,
                             color = ChessVoiceColors.TextSecondary
                         )
-                        val oppTier = com.chessvoice.core.engine.DifficultyLevels30.closestForElo(gameState.personality.targetElo)
+                        val oppTier = gameState.difficultyTier
                         Text(
                             text = "${oppTier.avatarName} (${oppTier.displayLabel}) · $colorText · $clockText",
                             style = MaterialTheme.typography.bodySmall,

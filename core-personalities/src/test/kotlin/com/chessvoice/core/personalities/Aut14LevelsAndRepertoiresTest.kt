@@ -156,4 +156,46 @@ class Aut14LevelsAndRepertoiresTest {
             )
         }
     }
+
+    @Test
+    fun `all 30 levels including 27 to 30 preserve exact dinosaur and engine config without capping at 26`() {
+        val expectedTop5 = mapOf(
+            26 to "Tyrannosaurus rex",
+            27 to "Mosasaurus",
+            28 to "Quetzalcoatlus",
+            29 to "Indoraptor",
+            30 to "Indominus Rex"
+        )
+        for ((lvl, expectedName) in expectedTop5) {
+            val tier = DifficultyLevels30.byLevel(lvl)
+            assertEquals("Nombre incorrecto para nivel $lvl", expectedName, tier.avatarName)
+            assertEquals(lvl, resolveDifficultyTier(lvl, tier.recommendedPersonalityId).level)
+            val profile = tier.toPersonalityProfile(BuiltInPersonalities.findById(tier.recommendedPersonalityId))
+            assertEquals("targetElo debe preservar el nivel $lvl", tier.approximateElo, profile.targetElo)
+            assertEquals("skillLevel debe preservar el nivel $lvl", tier.skillLevel, profile.skillLevel)
+            assertEquals("uciEloLimit debe preservar el nivel $lvl", tier.uciLimitStrengthElo, profile.uciEloLimit)
+            assertEquals("closestForElo debe volver al mismo nivel $lvl", lvl, DifficultyLevels30.closestForElo(profile.targetElo).level)
+            assertEquals("El motor debe ser Stockfish en nivel $lvl", com.chessvoice.core.engine.STOCKFISH_ID, profile.engineId)
+            val cfg = profile.toEngineSearchConfig(baseMoveTimeMs = tier.moveTimeMs)
+            assertEquals("targetElo UCI incorrecto en nivel $lvl", tier.uciLimitStrengthElo, cfg.targetElo)
+            assertEquals("skillLevel UCI incorrecto en nivel $lvl", tier.skillLevel, cfg.skillLevel)
+            assertNull("searchNodesBudget no debe recortar el nivel $lvl", cfg.nodesLimit)
+        }
+
+        // Verificar que los 30 niveles sobreviven íntegros al round-trip por resolveDifficultyTier y toPersonalityProfile
+        for (lvl in 1..30) {
+            val tier = DifficultyLevels30.byLevel(lvl)
+            val resolved = resolveDifficultyTier(lvl, tier.recommendedPersonalityId)
+            assertEquals("El nivel $lvl no debe colapsar a otro escalón", lvl, resolved.level)
+            val mapped = resolved.toPersonalityProfile(BuiltInPersonalities.findById(resolved.recommendedPersonalityId))
+            assertEquals("Elo exacto en round-trip nivel $lvl", tier.approximateElo, mapped.targetElo)
+            assertEquals("Dinosaurio exacto en round-trip nivel $lvl", tier.avatarName, DifficultyLevels30.closestForElo(mapped.targetElo).avatarName)
+        }
+
+        // Confirmar específicamente que Indominus Rex (30) juega a fuerza máxima sin UCI_Elo
+        val indominus = DifficultyLevels30.byLevel(30)
+        val indominusCmds = indominus.toUciConfigureCommands()
+        assertTrue(indominusCmds.contains("setoption name UCI_LimitStrength value false"))
+        assertTrue(indominusCmds.contains("setoption name Skill Level value 20"))
+    }
 }

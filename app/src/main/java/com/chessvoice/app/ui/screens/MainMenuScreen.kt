@@ -245,7 +245,7 @@ fun MainMenuScreen(
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                val oppTier = com.chessvoice.core.engine.DifficultyLevels30.closestForElo(gameState.personality.targetElo)
+                                val oppTier = gameState.difficultyTier
                                 Text(
                                     text = oppTier.avatarName,
                                     style = MaterialTheme.typography.titleMedium,
