@@ -151,9 +151,12 @@ class MainActivity : ComponentActivity() {
                             AppScreen.PLAYER_ONBOARDING -> {
                                 val prof by controller.playerProfile.collectAsState()
                                 val editing by controller.editingExistingProfile.collectAsState()
+                                val dinoProgress by controller.dinoTacticsProgress.collectAsState()
+                                val trophySummary = remember(dinoProgress) { dinoProgress.computeTrophySummary() }
                                 PlayerOnboardingScreen(
                                     initialProfile = prof,
                                     isEditingExisting = editing,
+                                    trophySummary = trophySummary,
                                     onBack = { controller.navigateTo(AppScreen.SETTINGS) },
                                     onSaveProfile = { email, fullName, age, academy, cc, city ->
                                         controller.savePlayerProfile(email, fullName, age, academy, cc, city)
@@ -522,9 +525,12 @@ class MainActivity : ComponentActivity() {
                                 val neuralPackStates by controller.neuralPackStates.collectAsState()
                                 val activeNeuralVoiceId by controller.activeNeuralVoiceId.collectAsState()
                                 val playerProfile by controller.playerProfile.collectAsState()
+                                val dinoProgress by controller.dinoTacticsProgress.collectAsState()
+                                val trophySummary = remember(dinoProgress) { dinoProgress.computeTrophySummary() }
                                 SettingsScreen(
                                     preferences = preferences,
                                     playerProfile = playerProfile,
+                                    trophySummary = trophySummary,
                                     onOpenPlayerProfile = { controller.openPlayerProfileEditor() },
                                     voiceState = voiceState,
                                     engineDiagnostics = engineDiagnostics,

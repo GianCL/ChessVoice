@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -164,7 +165,7 @@ fun GameScreen(
                 modifier = Modifier.weight(1f)
             )
             IconButton(onClick = { showNewGameDialog = true }, modifier = Modifier.size(38.dp)) {
-                Icon(Icons.Default.AddCircleOutline, contentDescription = "Nueva partida", tint = ChessVoiceColors.AccentBlue, modifier = Modifier.size(20.dp))
+                Icon(Icons.Default.Refresh, contentDescription = "Volver a empezar", tint = ChessVoiceColors.AccentBlue, modifier = Modifier.size(20.dp))
             }
             IconButton(onClick = onOpenPhysicalMode, modifier = Modifier.size(38.dp)) {
                 Icon(Icons.Default.GraphicEq, contentDescription = "Modo tablero físico", tint = ChessVoiceColors.AccentEmerald, modifier = Modifier.size(20.dp))
@@ -515,7 +516,7 @@ fun GameScreen(
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald)
                     ) {
-                        Text("Nueva partida", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text("Volver a empezar", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     }
                 }
             }

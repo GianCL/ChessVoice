@@ -71,7 +71,7 @@ fun NewGameProtectionDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = if (activeWithMoves) "¿Iniciar nueva partida?" else "Nueva partida",
+                text = if (activeWithMoves) "¿Volver a empezar?" else "Volver a empezar",
                 style = MaterialTheme.typography.titleLarge,
                 color = ChessVoiceColors.TextPrimary
             )
@@ -119,7 +119,7 @@ fun NewGameProtectionDialog(
                 ) {
                     Icon(Icons.Default.Refresh, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Misma configuración", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text("Volver a empezar", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 }
                 OutlinedButton(
                     onClick = {

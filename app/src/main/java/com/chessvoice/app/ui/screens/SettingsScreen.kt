@@ -62,6 +62,7 @@ import com.chessvoice.app.core.voice.VoicePermissionStatus
 import com.chessvoice.app.ui.AppScreen
 import com.chessvoice.app.ui.UpdaterUiState
 import com.chessvoice.app.ui.components.ChessVoiceBottomNavBar
+import com.chessvoice.app.ui.components.TrophyShowcaseCard
 import com.chessvoice.app.ui.components.toDrawableRes
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.app.ui.theme.toBoardPalette
@@ -69,6 +70,7 @@ import com.chessvoice.core.chess.Piece
 import com.chessvoice.core.data.AppPreferences
 import com.chessvoice.core.data.AppThemeMode
 import com.chessvoice.core.data.BoardThemeId
+import com.chessvoice.core.data.DinoTrophySummary
 import com.chessvoice.core.data.PerformanceMode
 import com.chessvoice.core.data.PieceSetId
 import com.chessvoice.core.data.PlayerProfileState
@@ -120,6 +122,7 @@ fun SettingsScreen(
     onOpenVoiceCalibration: () -> Unit = {},
     onOpenGuidedCalibration: () -> Unit = {},
     playerProfile: PlayerProfileState = PlayerProfileState(),
+    trophySummary: DinoTrophySummary = DinoTrophySummary(),
     onOpenPlayerProfile: () -> Unit = {},
     onResetGuidedCalibration: () -> Unit = {},
     calibrationProfile: VoiceCalibrationProfile = VoiceCalibrationProfile(),
@@ -189,6 +192,7 @@ fun SettingsScreen(
                         Text("Editar", fontSize = 11.sp)
                     }
                 }
+                TrophyShowcaseCard(summary = trophySummary)
             }
 
             // === 1. APARIENCIA, TEMA CLARO/OSCURO, PIEZAS Y TABLEROS CON VISTA PREVIA ===

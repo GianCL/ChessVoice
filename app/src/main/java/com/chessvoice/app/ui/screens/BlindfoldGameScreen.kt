@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
@@ -169,7 +170,7 @@ fun BlindfoldGameScreen(
                 )
             }
             IconButton(onClick = { showNewGameDialog = true }) {
-                Icon(Icons.Default.AddCircleOutline, contentDescription = "Nueva partida", tint = ChessVoiceColors.AccentEmerald)
+                Icon(Icons.Default.Refresh, contentDescription = "Volver a empezar", tint = ChessVoiceColors.AccentEmerald)
             }
         }
 
@@ -489,13 +490,13 @@ fun BlindfoldGameScreen(
                 }
                 OutlinedButton(
                     onClick = { showNewGameDialog = true },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1.3f),
                     shape = RoundedCornerShape(10.dp),
                     contentPadding = compactPadding
                 ) {
-                    Icon(Icons.Default.AddCircleOutline, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(3.dp))
-                    Text("Nueva", fontSize = 11.sp, maxLines = 1, softWrap = false)
+                    Text("Volver a empezar", fontSize = 10.sp, maxLines = 1, softWrap = false)
                 }
             }
 

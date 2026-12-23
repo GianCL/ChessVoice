@@ -308,28 +308,33 @@ fun AcademyLessonScreen(
                 ) {
                     OutlinedButton(
                         onClick = onHintClick,
-                        modifier = Modifier.weight(1f).height(40.dp),
-                        shape = RoundedCornerShape(10.dp)
+                        modifier = Modifier.weight(0.85f).height(40.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp)
                     ) {
-                        Icon(Icons.Default.Lightbulb, contentDescription = null, tint = ChessVoiceColors.AccentGold, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Pista", fontSize = 12.sp)
+                        Icon(Icons.Default.Lightbulb, contentDescription = null, tint = ChessVoiceColors.AccentGold, modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text("Pista", fontSize = 11.sp, maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = onSpeakLesson,
-                        modifier = Modifier.weight(1f).height(40.dp),
-                        shape = RoundedCornerShape(10.dp)
+                        modifier = Modifier.weight(0.95f).height(40.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp)
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = ChessVoiceColors.AccentEmerald, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Escuchar", fontSize = 12.sp)
+                        Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = ChessVoiceColors.AccentEmerald, modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text("Escuchar", fontSize = 11.sp, maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = onResetClick,
-                        modifier = Modifier.height(40.dp),
-                        shape = RoundedCornerShape(10.dp)
+                        modifier = Modifier.weight(1.3f).height(40.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp)
                     ) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Reiniciar", modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.Refresh, contentDescription = "Volver a empezar", modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text("Volver a empezar", fontSize = 10.sp, maxLines = 1)
                     }
                 }
 

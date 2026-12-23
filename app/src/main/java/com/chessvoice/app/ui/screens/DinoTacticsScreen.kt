@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -38,6 +39,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,6 +60,7 @@ import com.chessvoice.app.ui.theme.toBoardPalette
 import com.chessvoice.core.chess.PieceType
 import com.chessvoice.core.chess.Square
 import com.chessvoice.core.data.AppPreferences
+import com.chessvoice.core.data.DinoLeaderboardEntry
 import com.chessvoice.core.data.DinoRankingScope
 import com.chessvoice.core.data.DinoTacticsMode
 import com.chessvoice.core.data.DinoTacticsProgressState
@@ -309,6 +312,42 @@ private fun DinoActiveTaskView(
     val session = state.session ?: return
     val isComp = session.mode == DinoTacticsMode.COMPETITIVE
     val boardPalette = remember(preferences.boardTheme) { preferences.boardTheme.toBoardPalette() }
+    var showRestartDialog by remember { mutableStateOf(false) }
+
+    if (showRestartDialog) {
+        AlertDialog(
+            onDismissRequest = { showRestartDialog = false },
+            title = { Text("¿Volver a empezar?", color = ChessVoiceColors.TextPrimary) },
+            text = {
+                Text(
+                    text = if (isComp) {
+                        "Se reiniciará este intento competitivo desde el ejercicio 1 con 3 vidas nuevas y un nuevo orden aleatorio."
+                    } else {
+                        "Se reiniciará esta tarea desde el ejercicio 1 con un nuevo orden aleatorio."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ChessVoiceColors.TextSecondary
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showRestartDialog = false
+                        onRestartTask()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald)
+                ) {
+                    Text("Volver a empezar", color = Color.White, fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRestartDialog = false }) {
+                    Text("Cancelar", color = ChessVoiceColors.TextSecondary)
+                }
+            },
+            containerColor = ChessVoiceColors.Surface
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -331,6 +370,12 @@ private fun DinoActiveTaskView(
                     style = MaterialTheme.typography.labelSmall,
                     color = if (isComp) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentEmerald
                 )
+            }
+            IconButton(
+                onClick = { if (session.finished) onRestartTask() else showRestartDialog = true },
+                modifier = Modifier.size(38.dp)
+            ) {
+                Icon(Icons.Default.Refresh, contentDescription = "Volver a empezar", tint = ChessVoiceColors.AccentEmerald)
             }
             IconButton(onClick = onOpenLeaderboard, modifier = Modifier.size(38.dp)) {
                 Icon(Icons.Default.EmojiEvents, contentDescription = "Ranking", tint = ChessVoiceColors.AccentGold)
@@ -467,7 +512,7 @@ private fun DinoActiveTaskView(
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald)
                     ) {
-                        Text("Reintentar", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text("Volver a empezar", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1)
                     }
                 }
             }
@@ -602,6 +647,9 @@ private fun DinoLeaderboardView(
                     )
                 }
             } else {
+                // Mini-podio visual: 2.º 🥈 | 1.º 🏆 (elevado) | 3.º 🥉
+                DinoPodiumCard(topEntries = entries.take(3))
+
                 // Cabecera oficial: Pos. | Jugador | Progreso | Vidas | Tiempo
                 Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
                     Text("Pos.", fontSize = 10.sp, color = ChessVoiceColors.TextSecondary, modifier = Modifier.width(36.dp))
@@ -612,7 +660,7 @@ private fun DinoLeaderboardView(
                 }
                 entries.forEach { e ->
                     val medal = when (e.rank) {
-                        1 -> "🥇"
+                        1 -> "🏆"
                         2 -> "🥈"
                         3 -> "🥉"
                         else -> "#${e.rank}"
@@ -652,6 +700,118 @@ private fun DinoLeaderboardView(
                 }
             }
             Spacer(modifier = Modifier.height(10.dp))
+        }
+    }
+}
+
+@Composable
+private fun DinoPodiumCard(topEntries: List<DinoLeaderboardEntry>) {
+    val first = topEntries.firstOrNull { it.rank == 1 } ?: topEntries.getOrNull(0) ?: return
+    val second = topEntries.firstOrNull { it.rank == 2 } ?: topEntries.getOrNull(1)
+    val third = topEntries.firstOrNull { it.rank == 3 } ?: topEntries.getOrNull(2)
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = ChessVoiceColors.Surface),
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, ChessVoiceColors.AccentGold.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "Podio",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = ChessVoiceColors.AccentGold
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.Bottom
+            ) {
+                DinoPodiumStep(
+                    entry = second,
+                    badge = "🥈",
+                    placeLabel = "2.º",
+                    accent = Color(0xFFB0BEC5),
+                    stepHeight = 76.dp,
+                    modifier = Modifier.weight(1f)
+                )
+                DinoPodiumStep(
+                    entry = first,
+                    badge = "🏆",
+                    placeLabel = "1.º",
+                    accent = ChessVoiceColors.AccentGold,
+                    stepHeight = 96.dp,
+                    modifier = Modifier.weight(1.1f)
+                )
+                DinoPodiumStep(
+                    entry = third,
+                    badge = "🥉",
+                    placeLabel = "3.º",
+                    accent = Color(0xFFCD7F32),
+                    stepHeight = 68.dp,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DinoPodiumStep(
+    entry: DinoLeaderboardEntry?,
+    badge: String,
+    placeLabel: String,
+    accent: Color,
+    stepHeight: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .height(stepHeight)
+            .background(
+                color = if (entry != null) accent.copy(alpha = 0.14f) else ChessVoiceColors.SurfaceElevated,
+                shape = RoundedCornerShape(10.dp)
+            )
+            .border(
+                width = 1.dp,
+                color = if (entry != null) accent.copy(alpha = 0.55f) else ChessVoiceColors.Divider,
+                shape = RoundedCornerShape(10.dp)
+            )
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(text = badge, fontSize = if (placeLabel == "1.º") 20.sp else 16.sp)
+        Text(
+            text = entry?.publicLabel ?: "—",
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (entry != null) ChessVoiceColors.TextPrimary else ChessVoiceColors.TextSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (entry != null) {
+            Text(
+                text = "${entry.completedCount}/${entry.totalCount} · ${entry.livesLeft}❤",
+                fontFamily = FontFamily.Monospace,
+                fontSize = 9.sp,
+                color = ChessVoiceColors.AccentEmerald,
+                maxLines = 1
+            )
+            Text(
+                text = formatDinoTime(entry.elapsedMs),
+                fontFamily = FontFamily.Monospace,
+                fontSize = 9.sp,
+                color = accent,
+                maxLines = 1
+            )
+        } else {
+            Text(text = placeLabel, fontSize = 9.sp, color = ChessVoiceColors.TextSecondary)
         }
     }
 }

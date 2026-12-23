@@ -49,8 +49,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chessvoice.app.R
+import com.chessvoice.app.ui.components.TrophyShowcaseCard
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.core.data.DinoRankingComparator
+import com.chessvoice.core.data.DinoTrophySummary
 import com.chessvoice.core.data.PlayerProfileState
 
 /**
@@ -62,6 +64,7 @@ import com.chessvoice.core.data.PlayerProfileState
 fun PlayerOnboardingScreen(
     initialProfile: PlayerProfileState,
     isEditingExisting: Boolean,
+    trophySummary: DinoTrophySummary = DinoTrophySummary(),
     onBack: () -> Unit,
     onSaveProfile: (email: String, fullName: String, age: Int, academy: String, countryCode: String, city: String) -> Unit,
     onContinueOffline: () -> Unit
@@ -131,6 +134,10 @@ fun PlayerOnboardingScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = ChessVoiceColors.TextSecondary
                 )
+            }
+
+            if (isEditingExisting) {
+                TrophyShowcaseCard(summary = trophySummary)
             }
 
             // Botón oficial Google (Gmail) con hook listo para Credential Manager / WEB_CLIENT_ID

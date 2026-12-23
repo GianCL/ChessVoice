@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
@@ -160,7 +161,7 @@ fun PhysicalBoardScreen(
                 )
             }
             IconButton(onClick = { showNewGameDialog = true }) {
-                Icon(Icons.Default.AddCircleOutline, contentDescription = "Nueva partida", tint = ChessVoiceColors.AccentEmerald)
+                Icon(Icons.Default.Refresh, contentDescription = "Volver a empezar", tint = ChessVoiceColors.AccentEmerald)
             }
             IconButton(onClick = onSwitchToDigitalBoard) {
                 Icon(Icons.Default.GridOn, contentDescription = "Ver tablero digital", tint = ChessVoiceColors.AccentBlue)
@@ -435,7 +436,7 @@ fun PhysicalBoardScreen(
                     modifier = Modifier.weight(1f)
                 )
                 PhysicalActionTile(Icons.Default.Lightbulb, "Pista", ChessVoiceColors.AccentGold, onHint, Modifier.weight(1f))
-                PhysicalActionTile(Icons.Default.AddCircleOutline, "Nueva", ChessVoiceColors.AccentEmerald, { showNewGameDialog = true }, Modifier.weight(1f))
+                PhysicalActionTile(Icons.Default.Refresh, "Volver a empezar", ChessVoiceColors.AccentEmerald, { showNewGameDialog = true }, Modifier.weight(1.25f))
             }
 
             // Continuidad opcional con pantalla apagada / minimizada
@@ -523,7 +524,7 @@ private fun PhysicalActionTile(icon: ImageVector, label: String, tint: Color, on
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(19.dp))
-            Text(label, style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.TextPrimary)
+            Text(label, style = MaterialTheme.typography.labelSmall, fontSize = 10.sp, color = ChessVoiceColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

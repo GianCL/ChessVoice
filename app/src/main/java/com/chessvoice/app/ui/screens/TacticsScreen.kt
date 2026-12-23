@@ -276,7 +276,7 @@ fun TacticsScreen(
                 ) {
                     Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(15.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Reintentar", fontSize = 12.sp, maxLines = 1)
+                    Text("Volver a empezar", fontSize = 10.sp, maxLines = 1)
                 }
                 Button(
                     onClick = onNextClick,

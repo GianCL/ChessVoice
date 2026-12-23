@@ -36,6 +36,16 @@ data class DinoScoreSubmitResult(
     val inAnyTop100: Boolean = false
 )
 
+@Serializable
+data class DinoTrophySummary(
+    val goldTrophies: Int = 0,
+    val silverMedals: Int = 0,
+    val bronzeMedals: Int = 0,
+    val perfectRuns: Int = 0
+) {
+    val totalPodiums: Int get() = goldTrophies + silverMedals + bronzeMedals
+}
+
 /**
  * Estado persistente y retrocompatible de **Dino Tácticas** (`dino_tactics_progress_v1.json`).
  * Identidad 100 % anónima (sin datos personales ni GPS).
@@ -54,6 +64,31 @@ data class DinoTacticsProgressState(
 ) {
     fun ensurePlayerId(): DinoTacticsProgressState =
         if (playerId.length >= 8) this else copy(playerId = UUID.randomUUID().toString())
+
+    /**
+     * Vitrina real de premios calculada únicamente a partir de resultados verificados (AUT-CHESSVOICE-24).
+     * Cuenta el mejor puesto alcanzado en Mundial / País / Ciudad por tarea (`1.º = 🏆`, `2.º = 🥈`, `3.º = 🥉`).
+     */
+    fun computeTrophySummary(): DinoTrophySummary {
+        var gold = 0
+        var silver = 0
+        var bronze = 0
+        for (res in lastSubmitResultByTask.values) {
+            val bestRank = listOfNotNull(res.rankGlobal, res.rankCountry, res.rankCity).minOrNull()
+            when (bestRank) {
+                1 -> gold++
+                2 -> silver++
+                3 -> bronze++
+            }
+        }
+        val perfect = bestByTask.values.count { it.isPerfectRun }
+        return DinoTrophySummary(
+            goldTrophies = gold,
+            silverMedals = silver,
+            bronzeMedals = bronze,
+            perfectRuns = perfect
+        )
+    }
 
     fun recordCompetitiveAttempt(attempt: DinoTaskRecord): DinoTacticsProgressState {
         val currentBest = bestByTask[attempt.taskId]

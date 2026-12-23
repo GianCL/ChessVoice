@@ -1,6 +1,6 @@
 # Registro Maestro — Reyes del Ajedrez (Chess Voice)
 
-Última actualización: **2026-12-23** · Fase activa: **AUT-CHESSVOICE-23 (Registro Google/Gmail, perfil completo sin alias, nombre abreviado en Ranking y categoría automática)**
+Última actualización: **2026-12-23** · Fase activa: **AUT-CHESSVOICE-24 (Migración D1 en vivo, «Volver a empezar» universal, mini-podio y vitrina real de premios)**
 
 ---
 
@@ -11,7 +11,8 @@
 | Repositorio principal | `E:\Proyectos\ChessVoice` (`main @ 39c7cc4`) | VERIFICADO (intacto, v1.1 publicada en GitHub) |
 | Worktree AUT-21 | `E:\Proyectos\ChessVoice-AUT21` (`2b54ff4`) | VERIFICADO (intacto) |
 | Worktree AUT-22C | `E:\Proyectos\ChessVoice-AUT22` (`f157c63`) | VERIFICADO (intacto, icono 3D + Worker en vivo) |
-| **Worktree AUT-23** | **`E:\Proyectos\ChessVoice-AUT23`** (`release/reyes-del-ajedrez-1.3-perfil-gmail`) | **VERIFICADO (activo)** |
+| Worktree AUT-23 | `E:\Proyectos\ChessVoice-AUT23` (`d363afb`, `release/reyes-del-ajedrez-1.3-perfil-gmail`) | VERIFICADO (intacto) |
+| **Worktree AUT-24** | **`E:\Proyectos\ChessVoice-AUT24`** (`release/reyes-del-ajedrez-1.3-reinicio-y-podio`) | **VERIFICADO (activo)** |
 | Aplicación / `applicationId` | **Reyes del Ajedrez** (`com.chessvoice.app`) | VERIFICADO |
 | Versión / `versionCode` | `1.2` / `versionCode = 3` (`minSdk = 26`, `targetSdk = 37`) | VERIFICADO |
 | Certificado oficial | `CN=Chess Voice, OU=Android, O=Chess Voice, L=Local, C=ES` (`4d0de234d4422ed2f869bf362d8fab77a2edc708b10f811a02ffca4afbc222f1`) | VERIFICADO |
@@ -38,7 +39,9 @@
 | `ReyesDelAjedrez-1.3-ACADEMIA-CANDIDATO.apk` | AUT-19 | 141.97 | `28dd0cdb8dda9676…` | Academia 100 % offline (7 módulos, 21 lecciones, 7 evaluaciones, logros, recomendación Profesor), TXT `(AUT-19)` |
 | `ReyesDelAjedrez-1.3-DINO-TACTICAS-CANDIDATO.apk` | AUT-20 | 142.75 | `c2f45fd4da597309…` | Dino Tácticas (`167` PGN / `8,402` ejercicios), Competitivo 3 vidas, Ranking + Worker D1, TXT `(AUT-20)` |
 | `ReyesDelAjedrez-1.3-ALEATORIO-TOQUE-CANDIDATO.apk` | AUT-21 | 142.76 | `3365b9299b5e4bea…` | Orden aleatorio en Dino Tácticas + Toque directo (*One-Tap Move*) + interruptor Ajustes, TXT `(AUT-21)` |
-| **`ReyesDelAjedrez-1.3-RANKING-COMPLETO-CANDIDATO.apk`** | **AUT-22** | **142.76** | **`1fabd9855121cf15…`** | **Ranking 4 ámbitos (Local/Ciudad/País/Mundial), Top 100 + poda automática D1, UUID anónimo, TXT `(AUT-22)`** |
+| `ReyesDelAjedrez-1.3-RANKING-COMPLETO-CANDIDATO.apk` | AUT-22 | 142.76 | `1fabd9855121cf15…` | Ranking 4 ámbitos (Local/Ciudad/País/Mundial), Top 100 + poda automática D1, UUID anónimo, TXT `(AUT-22)` |
+| `ReyesDelAjedrez-1.3-PERFIL-GMAIL-CANDIDATO.apk` | AUT-23 | 143.42 | `418ddcdbb88076c4…` | Perfil Google/Gmail sin alias, nombre abreviado (`Mateo G.`), categoría auto, `app_logo_3d.png` raster |
+| **`ReyesDelAjedrez-1.3-REINICIO-PODIO-CANDIDATO.apk`** | **AUT-24** | **143.42** | **`b97d790d4c530a53…`** | **D1 migrado en vivo, «Volver a empezar» en todos los modos, mini-podio `🏆/🥈/🥉`, vitrina real, TXT `(AUT-24)`** |
 
 ---
 
@@ -52,7 +55,7 @@
 
 ## 4. Pendientes explícitos
 
-- **EN VIVO (Cloudflare Workers + D1, coste $0):** `https://dino-tactics-leaderboard.gifer64.workers.dev` (D1 `dino_tactics_db` / `44f8d1da-9ab5-4d71-aabb-e9a4eb19fa37`). Migración `migration_aut23.sql` lista para aplicar antes de activar campos privados de perfil en D1.
-- **AUT-23 (Perfil Gmail):** `PlayerProfileStore` (`player_profile_v1.json`), `PlayerOnboardingScreen` (sin alias, `Mateo G.` / `Sub-12`, academia, país, ciudad, botón offline), `app_logo_3d.png` raster en `drawable-nodpi` (corrigió crash XML adaptativo en Compose).
-- **PENDIENTE (prueba física):** instalar encima `ReyesDelAjedrez-1.3-PERFIL-GMAIL-CANDIDATO.apk` en el Redmi Note 10 Pro y probar onboarding, edición desde Ajustes y vista previa de Ranking.
+- **EN VIVO (Cloudflare Workers + D1, coste $0):** `https://dino-tactics-leaderboard.gifer64.workers.dev` (Version ID `030537f5-03f4-4102-8fb6-de4c959af091`, D1 `dino_tactics_db` / `44f8d1da-9ab5-4d71-aabb-e9a4eb19fa37`). Migración `migration_aut23.sql` aplicada y verificada sin filtración de privacidad (`PRIVACY_LEAKED=False`).
+- **AUT-24 (Reinicio universal + Podio + Vitrina real):** **`207` tests JVM** (`0` fallos, `0` errores, `3` omitidos), **`lintRelease`: `0` errores** (`57` avisos), **`9/9` tests instrumentados Android 17** (`5.091 s`), upgrade `23 → 24` **`UPGRADE_CRASHES=0`**, arranque en frío `1,819 ms`, **`6/6` `.so` `arm64-v8a` en `0x4000`**, `zipalign -c -P 16 4` `RC=0`.
+- **PENDIENTE (prueba física):** instalar encima `ReyesDelAjedrez-1.3-REINICIO-PODIO-CANDIDATO.apk` en el Redmi Note 10 Pro y probar «Volver a empezar» en todos los modos, el mini-podio conectado a D1 y la vitrina de premios.
 - **No autorizado todavía:** fusión a `main`, publicación en GitHub Releases ni incremento de versión.
