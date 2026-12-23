@@ -315,7 +315,7 @@ private fun DinoActiveTaskView(
             Column(modifier = Modifier.weight(1f)) {
                 Text(task.title, style = MaterialTheme.typography.titleMedium, color = ChessVoiceColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    text = if (isComp) "Competitivo · Sin pistas" else "Entrenamiento libre",
+                    text = if (isComp) "Competitivo · Aleatorio · Sin pistas" else "Entrenamiento libre · Aleatorio",
                     style = MaterialTheme.typography.labelSmall,
                     color = if (isComp) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentEmerald
                 )

@@ -141,6 +141,15 @@ data class DinoTacticsSessionState(
     companion object {
         const val MAX_LIVES = 3
 
+        /**
+         * Baraja el orden de los ejercicios de una tarea PGN para una nueva sesión (AUT-CHESSVOICE-21).
+         * Mantiene el conteo total exacto `N` sin duplicar ni omitir ejercicios.
+         */
+        fun shuffleExercises(
+            exercises: List<DinoExercise>,
+            random: kotlin.random.Random = kotlin.random.Random.Default
+        ): List<DinoExercise> = exercises.shuffled(random)
+
         fun sanitizeNickname(raw: String): String {
             val cleaned = raw.trim().replace(Regex("""[^A-Za-z0-9ÁÉÍÓÚáéíóúÑñ_\- ]"""), "").take(20).trim()
             return if (cleaned.length >= 3) cleaned else "Jugador"

@@ -313,6 +313,11 @@ fun SettingsScreen(
                     checked = preferences.showLegalMoveHints,
                     onCheckedChange = { on -> onUpdatePreferences { it.copy(showLegalMoveHints = on) } }
                 )
+                SettingSwitchRow(
+                    title = "Toque directo (si solo una pieza puede ir a la casilla, muévela)",
+                    checked = preferences.oneTapSmartMove,
+                    onCheckedChange = { on -> onUpdatePreferences { it.copy(oneTapSmartMove = on) } }
+                )
             }
 
             // === 2. TECNOLOGÍA CHESS VOICE (100 % OFFLINE) ===

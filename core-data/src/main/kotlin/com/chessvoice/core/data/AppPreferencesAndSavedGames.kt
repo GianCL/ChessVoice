@@ -54,6 +54,11 @@ data class AppPreferences(
     val pieceSet: PieceSetId = PieceSetId.CBURNETT,
     val showCoordinates: Boolean = true,
     val showLegalMoveHints: Boolean = true,
+    /**
+     * AUT-CHESSVOICE-21: Toque directo (*One-Tap Move*).
+     * Si el usuario toca una casilla destino y solo una pieza legal puede llegar allí, se mueve automáticamente.
+     */
+    val oneTapSmartMove: Boolean = true,
     val defaultVoiceInputMode: VoiceInputMode = VoiceInputMode.MANUAL_PUSH_TO_TALK,
     /**
      * AUT-CHESSVOICE-12F: Modo directo como opción predeterminada.

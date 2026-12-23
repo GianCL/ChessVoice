@@ -37,6 +37,8 @@ import com.chessvoice.core.chess.Color
 import com.chessvoice.core.chess.GameStatus
 import com.chessvoice.core.chess.Move
 import com.chessvoice.core.chess.MoveResolution
+import com.chessvoice.core.chess.OneTapMoveResolver
+import com.chessvoice.core.chess.OneTapMoveResult
 import com.chessvoice.core.chess.PgnHeaders
 import com.chessvoice.core.chess.PieceType
 import com.chessvoice.core.chess.Square
@@ -1362,9 +1364,31 @@ class ChessVoiceController(
                 legalTargets = targets,
                 pendingPromotionMoves = emptyList()
             )
-        } else {
-            _academyState.value = st.copy(selectedSquare = null, legalTargets = emptySet())
+            return
         }
+        if (_preferences.value.oneTapSmartMove) {
+            when (val res = OneTapMoveResolver.resolve(st.board, square)) {
+                is OneTapMoveResult.SingleMove -> {
+                    applyAcademyMove(res.move)
+                    return
+                }
+                is OneTapMoveResult.Promotion -> {
+                    _academyState.value = st.copy(pendingPromotionMoves = res.moves, selectedSquare = null, legalTargets = emptySet())
+                    return
+                }
+                is OneTapMoveResult.Ambiguous -> {
+                    _academyState.value = st.copy(
+                        selectedSquare = null,
+                        legalTargets = emptySet(),
+                        feedbackMessage = "${res.candidateOrigins.size} piezas pueden ir a ${square.algebraic}: toca primero la pieza.",
+                        isError = false
+                    )
+                    return
+                }
+                OneTapMoveResult.None -> {}
+            }
+        }
+        _academyState.value = st.copy(selectedSquare = null, legalTargets = emptySet())
     }
 
     fun onAcademyMoveDragged(from: Square, to: Square) {
@@ -1531,7 +1555,7 @@ class ChessVoiceController(
             val exercises = withContext(Dispatchers.IO) {
                 runCatching {
                     val raw = appContext.assets.open(task.assetPath).bufferedReader(Charsets.UTF_8).use { it.readText() }
-                    DinoTacticsParser.parsePgnExercises(raw)
+                    DinoTacticsSessionState.shuffleExercises(DinoTacticsParser.parsePgnExercises(raw))
                 }.getOrDefault(emptyList())
             }
             if (exercises.isEmpty()) return@launch
@@ -1610,9 +1634,32 @@ class ChessVoiceController(
         if (p != null && p.color == st.board.sideToMove) {
             val targets = st.board.legalMovesFrom(square).map { it.to }.toSet()
             _dinoTacticsState.value = st.copy(selectedSquare = square, legalTargets = targets, pendingPromotionMoves = emptyList())
-        } else {
-            _dinoTacticsState.value = st.copy(selectedSquare = null, legalTargets = emptySet())
+            return
         }
+        if (_preferences.value.oneTapSmartMove) {
+            when (val res = OneTapMoveResolver.resolve(st.board, square)) {
+                is OneTapMoveResult.SingleMove -> {
+                    applyDinoMove(res.move)
+                    return
+                }
+                is OneTapMoveResult.Promotion -> {
+                    _dinoTacticsState.value = st.copy(pendingPromotionMoves = res.moves, selectedSquare = null, legalTargets = emptySet())
+                    return
+                }
+                is OneTapMoveResult.Ambiguous -> {
+                    _dinoTacticsState.value = st.copy(
+                        selectedSquare = null,
+                        legalTargets = emptySet(),
+                        session = sess.copy(
+                            lastFeedbackEs = "${res.candidateOrigins.size} piezas pueden ir a ${square.algebraic}: toca primero la pieza."
+                        )
+                    )
+                    return
+                }
+                OneTapMoveResult.None -> {}
+            }
+        }
+        _dinoTacticsState.value = st.copy(selectedSquare = null, legalTargets = emptySet())
     }
 
     fun onDinoMoveDragged(from: Square, to: Square) {
@@ -1978,9 +2025,41 @@ class ChessVoiceController(
                 legalTargets = moves.map { it.to }.toSet(),
                 ambiguousCandidates = emptyList()
             )
-        } else {
-            _gameState.value = st.copy(selectedSquare = null, legalTargets = emptySet())
+            return
         }
+        if (_preferences.value.oneTapSmartMove) {
+            when (val res = OneTapMoveResolver.resolve(activeGame.currentBoard, square)) {
+                is OneTapMoveResult.SingleMove -> {
+                    invalidatePendingConfirmation()
+                    applyUserMoveInGame(res.move, spokenByVoice = false)
+                    return
+                }
+                is OneTapMoveResult.Promotion -> {
+                    invalidatePendingConfirmation()
+                    _gameState.value = st.copy(
+                        pendingPromotionMoves = res.moves,
+                        pendingConfirmationPrompt = null,
+                        ambiguousCandidates = emptyList(),
+                        selectedSquare = null,
+                        legalTargets = emptySet()
+                    )
+                    return
+                }
+                is OneTapMoveResult.Ambiguous -> {
+                    val ambMoves = activeGame.currentBoard.legalMoves().filter { it.to == square }
+                    _gameState.value = st.copy(
+                        selectedSquare = null,
+                        legalTargets = emptySet(),
+                        ambiguousCandidates = ambMoves,
+                        feedbackBanner = "${res.candidateOrigins.size} piezas pueden ir a ${square.algebraic}: elige cuál mover.",
+                        isFeedbackError = false
+                    )
+                    return
+                }
+                OneTapMoveResult.None -> {}
+            }
+        }
+        _gameState.value = st.copy(selectedSquare = null, legalTargets = emptySet())
     }
 
     fun onGameMoveDragged(from: Square, to: Square) {
@@ -2782,9 +2861,35 @@ class ChessVoiceController(
                 selectedSquare = square,
                 legalTargets = moves.map { it.to }.toSet()
             )
-        } else {
-            _tacticsState.value = st.copy(selectedSquare = null, legalTargets = emptySet())
+            return
         }
+        if (_preferences.value.oneTapSmartMove) {
+            when (val res = OneTapMoveResolver.resolve(tacticsGame.currentBoard, square)) {
+                is OneTapMoveResult.SingleMove -> {
+                    applyTacticsUserMove(res.move)
+                    return
+                }
+                is OneTapMoveResult.Promotion -> {
+                    _tacticsState.value = st.copy(
+                        pendingPromotionMoves = res.moves,
+                        selectedSquare = null,
+                        legalTargets = emptySet()
+                    )
+                    return
+                }
+                is OneTapMoveResult.Ambiguous -> {
+                    _tacticsState.value = st.copy(
+                        selectedSquare = null,
+                        legalTargets = emptySet(),
+                        feedbackMessage = "${res.candidateOrigins.size} piezas pueden ir a ${square.algebraic}: toca primero la pieza.",
+                        isErrorFeedback = false
+                    )
+                    return
+                }
+                OneTapMoveResult.None -> {}
+            }
+        }
+        _tacticsState.value = st.copy(selectedSquare = null, legalTargets = emptySet())
     }
 
     fun openTacticsPuzzleById(puzzleId: String) {
@@ -3373,7 +3478,7 @@ class ChessVoiceController(
         val scopeName = if (onlyLastSession) "Última partida" else "Historial completo"
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-20")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-21")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
@@ -3390,7 +3495,7 @@ class ChessVoiceController(
         )
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-20")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-21")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
