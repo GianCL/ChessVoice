@@ -90,6 +90,7 @@ fun SettingsScreen(
     onUpdatePreferences: ((AppPreferences) -> AppPreferences) -> Unit,
     onTestVoice: () -> Unit,
     onTestBoardSound: () -> Unit = {},
+    onTestRepeatCue: () -> Unit = {},
     learnedPronunciationsCount: Int = 0,
     learnedEntries: List<LearnedPronunciationEntry> = emptyList(),
     recurringConfusions: List<RecurringConfusionSummary> = emptyList(),
@@ -371,6 +372,36 @@ fun SettingsScreen(
                             "Opcional: ejecuta directo las jugadas seguras y pide confirmación Sí/No solo ante incertidumbre o ambigüedad."
                         VoiceConfirmationMode.ALWAYS_CONFIRM ->
                             "Opcional: pregunta antes de ejecutar cada jugada por voz (p. ej. «¿Caballo efe tres?»)."
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChessVoiceColors.TextSecondary
+                )
+
+                // === AVISO ANTE JUGADA NO ENTENDIDA (AUT-12N: SONIDO CORTO O VOZ «REPITE») ===
+                Text("Aviso cuando no se entiende la jugada", style = MaterialTheme.typography.labelMedium)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = preferences.useSoundCueForRepeat,
+                        onClick = {
+                            onUpdatePreferences { it.copy(useSoundCueForRepeat = true) }
+                            onTestRepeatCue()
+                        },
+                        label = { Text("Sonido corto", fontSize = 11.sp) }
+                    )
+                    FilterChip(
+                        selected = !preferences.useSoundCueForRepeat,
+                        onClick = { onUpdatePreferences { it.copy(useSoundCueForRepeat = false) } },
+                        label = { Text("Voz «Repite»", fontSize = 11.sp) }
+                    )
+                }
+                Text(
+                    text = if (preferences.useSoundCueForRepeat) {
+                        "Predeterminado: reproduce un earcon breve (180 ms, sin demoras ni eco del TTS) y mantiene la pausa automática del micrófono."
+                    } else {
+                        "Respaldo: pronuncia «Repite.» mediante síntesis de voz local."
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = ChessVoiceColors.TextSecondary

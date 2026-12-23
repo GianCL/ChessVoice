@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import com.chessvoice.app.core.audio.BoardSoundEffect
 import com.chessvoice.app.core.audio.BoardSoundManager
+import com.chessvoice.app.core.audio.VoiceCuePlayer
 import com.chessvoice.app.core.engine.EngineRuntimeDiagnostics
 import com.chessvoice.app.core.engine.HybridAndroidEngineGateway
 import com.chessvoice.app.core.personalities.AndroidSqliteOpeningRepository
@@ -375,6 +376,9 @@ class ChessVoiceController(
     val soundManager = BoardSoundManager(appContext) { guardMs ->
         voiceBridge.notifyBoardSoundPlayed(guardMs)
     }
+    val voiceCuePlayer = VoiceCuePlayer(appContext) { cueMs ->
+        voiceBridge.notifyBoardSoundPlayed(cueMs)
+    }
 
     private var engineByPly: Map<Int, String> = emptyMap()
     private val clockSnapshotsByPly = HashMap<Int, ClockUiState>()
@@ -712,6 +716,7 @@ class ChessVoiceController(
         voiceBridge.clearDuplicateGuard()
         voiceBridge.setInputMode(voiceMode)
         soundManager.ensurePreloadedAsync()
+        voiceCuePlayer.ensurePreloadedAsync()
         matchStartedAtMs = System.currentTimeMillis()
         recordedOutcomeForGameId = null
 
@@ -2356,6 +2361,36 @@ class ChessVoiceController(
         voiceBridge.traceLog.clear()
     }
 
+    fun testRepeatCue() {
+        voiceCuePlayer.ensurePreloadedAsync()
+        if (!voiceCuePlayer.playRepeatCue()) {
+            // Si SoundPool aún está decodificando el primer milisegundo, reintentar tras un breve margen
+            scope.launch {
+                delay(180L)
+                voiceCuePlayer.playRepeatCue()
+            }
+        }
+    }
+
+    /**
+     * Notifica «Repite» con baja latencia (AUT-CHESSVOICE-12N):
+     * - Si `useSoundCueForRepeat = true` (predeterminado): dispara `R.raw.voice_repeat_cue` (180 ms, 5.8 KB)
+     *   vía `VoiceCuePlayer` (`SoundPool`, `USAGE_ASSISTANCE_SONIFICATION`) y guardia half-duplex
+     *   de 250 ms (180 + 70 ms), sin demora ni eco del TTS.
+     * - Si `useSoundCueForRepeat = false`: usa el respaldo hablado TTS «Repite.».
+     */
+    private fun playRepeatCueOrSpeak() {
+        val prefs = _preferences.value
+        if (prefs.useSoundCueForRepeat) {
+            val played = voiceCuePlayer.playRepeatCue()
+            if (!played && prefs.ttsEnabled) {
+                voiceBridge.speak("Repite.", forceEvenIfDisabled = true)
+            }
+        } else if (prefs.ttsEnabled) {
+            voiceBridge.speak("Repite.", forceEvenIfDisabled = true)
+        }
+    }
+
     fun clearVoiceFailureReport() {
         voiceBridge.failureReportLog.clear()
     }
@@ -2370,7 +2405,7 @@ class ChessVoiceController(
         )
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos de voz AUT-12M")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos de voz AUT-12N")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
@@ -2387,7 +2422,7 @@ class ChessVoiceController(
         )
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-12M")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-12N")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
@@ -2573,6 +2608,7 @@ class ChessVoiceController(
         stopClock()
         flushPendingPersistenceSync()
         soundManager.release()
+        voiceCuePlayer.release()
         voiceBridge.destroy()
         engineGateway.close()
         openingRepository.close()
@@ -2923,8 +2959,8 @@ class ChessVoiceController(
                         val topConf = hypotheses.firstOrNull()?.confidence ?: 1.0f
                         if (topConf >= 0.62f || activeGame.history.isEmpty() || st.isGameOver) {
                             restartCurrentGameWithSameConfig()
-                        } else if (_preferences.value.ttsEnabled) {
-                            voiceBridge.speak("Repite.", forceEvenIfDisabled = true)
+                        } else {
+                            playRepeatCueOrSpeak()
                         }
                     }
                     VoiceCommand.RESIGN_REQUEST -> {
@@ -2966,9 +3002,7 @@ class ChessVoiceController(
                         feedbackBanner = "Repite.",
                         isFeedbackError = true
                     )
-                    if (shouldSpeakMovesInModality(st.modality) || _preferences.value.ttsEnabled) {
-                        voiceBridge.speak("Repite.", forceEvenIfDisabled = true)
-                    }
+                    playRepeatCueOrSpeak()
                 } else {
                     requestMoveConfirmationFromReina(
                         spokenRaw = outcome.spokenInput,
@@ -3014,9 +3048,7 @@ class ChessVoiceController(
                                 feedbackBanner = "Repite.",
                                 isFeedbackError = true
                             )
-                            if (_preferences.value.ttsEnabled) {
-                                voiceBridge.speak("Repite.", forceEvenIfDisabled = true)
-                            }
+                            playRepeatCueOrSpeak()
                         } else if (needsGuard) {
                             val question = ChessMoveSpeechFormatter.formatConfirmationQuestion(activeGame.currentBoard, res.move)
                             requestMoveConfirmationFromReina(
@@ -3130,12 +3162,11 @@ class ChessVoiceController(
                     },
                     isFeedbackError = true
                 )
-                if (_preferences.value.ttsEnabled &&
-                    (st.modality == TrainingModality.BLINDFOLD_VOICE ||
-                        st.modality == TrainingModality.PHYSICAL_BOARD_VOICE ||
-                        _preferences.value.voiceConfirmationMode == com.chessvoice.core.voice.VoiceConfirmationMode.DIRECT_MODE)
+                if (st.modality == TrainingModality.BLINDFOLD_VOICE ||
+                    st.modality == TrainingModality.PHYSICAL_BOARD_VOICE ||
+                    _preferences.value.voiceConfirmationMode == com.chessvoice.core.voice.VoiceConfirmationMode.DIRECT_MODE
                 ) {
-                    voiceBridge.speak("Repite.", forceEvenIfDisabled = true)
+                    playRepeatCueOrSpeak()
                 }
             }
         }
@@ -3835,6 +3866,10 @@ class ChessVoiceController(
             soundsEnabled = prefs.boardSoundsEnabled,
             volume = prefs.soundEffectsVolume,
             hapticEnabled = prefs.hapticFeedbackEnabled
+        )
+        voiceCuePlayer.configure(
+            enabled = prefs.useSoundCueForRepeat,
+            volume = prefs.soundEffectsVolume
         )
     }
 

@@ -427,6 +427,7 @@ class MainActivity : ComponentActivity() {
                                     onUpdatePreferences = { controller.updatePreferences(it) },
                                     onTestVoice = { controller.testVoiceSynthesis() },
                                     onTestBoardSound = { controller.testBoardSound() },
+                                    onTestRepeatCue = { controller.testRepeatCue() },
                                     learnedPronunciationsCount = learnedEntries.size,
                                     learnedEntries = learnedEntries,
                                     recurringConfusions = recurringConfusions,

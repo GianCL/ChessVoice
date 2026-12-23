@@ -1,7 +1,11 @@
 package com.chessvoice.app
 
+import android.media.AudioAttributes
+import android.media.SoundPool
 import android.os.SystemClock
 import android.util.Log
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.chessvoice.app.core.voice.VoicePipelineDiagnosticsLog
@@ -9,6 +13,7 @@ import com.chessvoice.core.chess.ChessBoard
 import com.chessvoice.core.chess.MoveResolution
 import com.chessvoice.core.voice.AsrEngineId
 import com.chessvoice.core.voice.AsrHypothesis
+import com.chessvoice.core.voice.HalfDuplexVoiceCoordinator
 import com.chessvoice.core.voice.SpanishChessGrammar
 import com.chessvoice.core.voice.SpanishChessVoiceParser
 import com.chessvoice.core.voice.VoiceFailureEntry
@@ -36,9 +41,9 @@ class Aut12kVoiceDiagnosticsInstrumentedTest {
             runtimeSummary = "salud=Audio real pcm=10",
             benchmarks = emptyList()
         )
-        assertTrue("La cabecera debe decir AUT-12M: $txt", txt.contains("(AUT-12M)"))
+        assertTrue("La cabecera debe decir AUT-12N: $txt", txt.contains("(AUT-12N)"))
         assertTrue("Debe incluir aviso cuando notif=false / batSinRestr=false", txt.contains("Aviso permisos:"))
-        assertTrue(!txt.contains("(AUT-12L)"))
+        assertTrue(!txt.contains("(AUT-12M)"))
 
         // Consenso N-best de columna g intacto
         val hyps = listOf(
@@ -99,12 +104,44 @@ class Aut12kVoiceDiagnosticsInstrumentedTest {
                 permissionSummary = "mic=true notif=true batSinRestr=true",
                 runtimeSummary = "salud=Audio real"
             )
-            assertTrue(failTxt.contains("REPORTE DE FALLOS DE VOZ (AUT-12M)"))
+            assertTrue(failTxt.contains("REPORTE DE FALLOS DE VOZ (AUT-12N)"))
             assertTrue(failTxt.contains("ge cuatro"))
             reloaded.clear()
             assertEquals(0, reloaded.count.value)
         } finally {
             if (tempFile.exists()) tempFile.delete()
         }
+
+        // Recurso corto sintetizado voice_repeat_cue.wav + carga REAL en SoundPool + guardia half-duplex (AUT-12N)
+        val rawRes = app.resources.openRawResource(R.raw.voice_repeat_cue).use { it.readBytes() }
+        assertTrue("voice_repeat_cue.wav debe ser ligero (> 0 B y < 10 KB), actual=${rawRes.size}", rawRes.size in 1..10_240)
+        val attrs = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        val pool = SoundPool.Builder().setMaxStreams(1).setAudioAttributes(attrs).build()
+        try {
+            val latch = CountDownLatch(1)
+            var loadedStatus = -1
+            pool.setOnLoadCompleteListener { _, _, status ->
+                loadedStatus = status
+                latch.countDown()
+            }
+            val sampleId = pool.load(app, R.raw.voice_repeat_cue, 1)
+            assertTrue("SoundPool.load debe devolver sampleId > 0", sampleId > 0)
+            assertTrue("SoundPool debe cargar voice_repeat_cue.wav en < 3 s", latch.await(3, TimeUnit.SECONDS))
+            assertEquals("SoundPool debe cargar sin error (status=0)", 0, loadedStatus)
+        } finally {
+            pool.release()
+        }
+
+        var fakeNow = 10_000L
+        val coord = HalfDuplexVoiceCoordinator(echoGuardMs = 280L, nowMsProvider = { fakeNow })
+        coord.onSoundEffectPlayed(180L)
+        assertTrue("Guardia half-duplex debe activarse durante el earcon de 180 ms", coord.isSoundEffectGuardActive())
+        fakeNow += 249L
+        assertTrue("Guardia debe cubrir duración + margen (250 ms)", coord.isSoundEffectGuardActive())
+        fakeNow += 1L
+        assertTrue("Guardia debe liberarse automáticamente tras 250 ms", !coord.isSoundEffectGuardActive())
     }
 }

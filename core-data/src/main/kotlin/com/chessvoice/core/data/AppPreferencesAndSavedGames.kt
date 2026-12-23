@@ -74,6 +74,11 @@ data class AppPreferences(
     val boardSoundsEnabled: Boolean = true,
     val soundEffectsVolume: Float = 0.85f,
     val hapticFeedbackEnabled: Boolean = true,
+    /**
+     * AUT-CHESSVOICE-12N: usar sonido corto personalizado (`R.raw.voice_repeat_cue`, 163 ms)
+     * en lugar de TTS «Repite.» ante jugada no entendida en modo directo.
+     */
+    val useSoundCueForRepeat: Boolean = true,
     val ttsSpeechRate: Float = 1.0f,
     val ttsPitch: Float = 1.0f,
     val ttsVoiceName: String? = null,
