@@ -44,6 +44,7 @@ import com.chessvoice.app.ui.screens.VoiceCalibrationScreen
 import com.chessvoice.app.ui.screens.VoiceLabScreen
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.app.ui.theme.ChessVoiceTheme
+import com.chessvoice.app.ui.theme.toBoardPalette
 import com.chessvoice.core.data.AppThemeMode
 
 class MainActivity : ComponentActivity() {
@@ -117,7 +118,10 @@ class MainActivity : ComponentActivity() {
                 insetsController.isAppearanceLightNavigationBars = isLightTheme
             }
 
-            ChessVoiceTheme(themeMode = preferences.themeMode) {
+            ChessVoiceTheme(
+                themeMode = preferences.themeMode,
+                boardPalette = preferences.toBoardPalette()
+            ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = ChessVoiceColors.Background
@@ -231,7 +235,10 @@ class MainActivity : ComponentActivity() {
                                     onDismissPromotion = { controller.dismissDinoPromotion() },
                                     onHintClick = { controller.requestDinoHint() },
                                     onSpeakClick = { controller.speakDinoExercise() },
-                                    onRestartTask = { controller.restartActiveDinoTask() }
+                                    onRestartTask = { controller.restartActiveDinoTask() },
+                                    onSelectBoardTheme = { id ->
+                                        controller.updatePreferences { it.withSelectedBoardTheme(id) }
+                                    }
                                 )
                             }
 
@@ -356,6 +363,9 @@ class MainActivity : ComponentActivity() {
                                         controller.updatePreferences {
                                             it.copy(ttsEnabled = ttsOn, ttsSpeechRate = rate)
                                         }
+                                    },
+                                    onSelectBoardTheme = { id ->
+                                        controller.updatePreferences { it.withSelectedBoardTheme(id) }
                                     },
                                     pgnProvider = { controller.getCurrentGamePgn() }
                                 )

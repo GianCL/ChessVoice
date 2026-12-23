@@ -1,6 +1,6 @@
 # Registro Maestro — Reyes del Ajedrez (Chess Voice)
 
-Última actualización: **2026-12-23** · Fase activa: **AUT-CHESSVOICE-24 (Migración D1 en vivo, «Volver a empezar» universal, mini-podio y vitrina real de premios)**
+Última actualización: **2026-12-23** · Fase activa: **AUT-CHESSVOICE-25 (Auditoría web + Sistema global de Temas de tablero con miniatura 4×4 y coordenadas adaptativas)**
 
 ---
 
@@ -12,7 +12,8 @@
 | Worktree AUT-21 | `E:\Proyectos\ChessVoice-AUT21` (`2b54ff4`) | VERIFICADO (intacto) |
 | Worktree AUT-22C | `E:\Proyectos\ChessVoice-AUT22` (`f157c63`) | VERIFICADO (intacto, icono 3D + Worker en vivo) |
 | Worktree AUT-23 | `E:\Proyectos\ChessVoice-AUT23` (`d363afb`, `release/reyes-del-ajedrez-1.3-perfil-gmail`) | VERIFICADO (intacto) |
-| **Worktree AUT-24** | **`E:\Proyectos\ChessVoice-AUT24`** (`release/reyes-del-ajedrez-1.3-reinicio-y-podio`) | **VERIFICADO (activo)** |
+| Worktree AUT-24 | `E:\Proyectos\ChessVoice-AUT24` (`287a0b5`, `release/reyes-del-ajedrez-1.3-reinicio-y-podio`) | VERIFICADO (intacto) |
+| **Worktree AUT-25** | **`E:\Proyectos\ChessVoice-AUT25`** (`release/reyes-del-ajedrez-1.3-temas-tablero`) | **VERIFICADO (activo)** |
 | Aplicación / `applicationId` | **Reyes del Ajedrez** (`com.chessvoice.app`) | VERIFICADO |
 | Versión / `versionCode` | `1.2` / `versionCode = 3` (`minSdk = 26`, `targetSdk = 37`) | VERIFICADO |
 | Certificado oficial | `CN=Chess Voice, OU=Android, O=Chess Voice, L=Local, C=ES` (`4d0de234d4422ed2f869bf362d8fab77a2edc708b10f811a02ffca4afbc222f1`) | VERIFICADO |
@@ -41,7 +42,8 @@
 | `ReyesDelAjedrez-1.3-ALEATORIO-TOQUE-CANDIDATO.apk` | AUT-21 | 142.76 | `3365b9299b5e4bea…` | Orden aleatorio en Dino Tácticas + Toque directo (*One-Tap Move*) + interruptor Ajustes, TXT `(AUT-21)` |
 | `ReyesDelAjedrez-1.3-RANKING-COMPLETO-CANDIDATO.apk` | AUT-22 | 142.76 | `1fabd9855121cf15…` | Ranking 4 ámbitos (Local/Ciudad/País/Mundial), Top 100 + poda automática D1, UUID anónimo, TXT `(AUT-22)` |
 | `ReyesDelAjedrez-1.3-PERFIL-GMAIL-CANDIDATO.apk` | AUT-23 | 143.42 | `418ddcdbb88076c4…` | Perfil Google/Gmail sin alias, nombre abreviado (`Mateo G.`), categoría auto, `app_logo_3d.png` raster |
-| **`ReyesDelAjedrez-1.3-REINICIO-PODIO-CANDIDATO.apk`** | **AUT-24** | **143.42** | **`b97d790d4c530a53…`** | **D1 migrado en vivo, «Volver a empezar» en todos los modos, mini-podio `🏆/🥈/🥉`, vitrina real, TXT `(AUT-24)`** |
+| `ReyesDelAjedrez-1.3-REINICIO-PODIO-CANDIDATO.apk` | AUT-24 | 143.42 | `b97d790d4c530a53…` | D1 migrado en vivo, «Volver a empezar» en todos los modos, mini-podio `🏆/🥈/🥉`, vitrina real, TXT `(AUT-24)` |
+| **`ReyesDelAjedrez-1.3-TEMAS-TABLERO-CANDIDATO.apk`** | **AUT-25** | **143.43** | **`59e46494c33a3db3…`** | **8 temas oficiales web (`E:\ReyesDelAjedrez-Web`) + 5 clásicos, miniatura `4×4`, botón 🎨, coordenadas adaptativas WCAG, TXT `(AUT-25)`** |
 
 ---
 
@@ -57,5 +59,6 @@
 
 - **EN VIVO (Cloudflare Workers + D1, coste $0):** `https://dino-tactics-leaderboard.gifer64.workers.dev` (Version ID `030537f5-03f4-4102-8fb6-de4c959af091`, D1 `dino_tactics_db` / `44f8d1da-9ab5-4d71-aabb-e9a4eb19fa37`). Migración `migration_aut23.sql` aplicada y verificada sin filtración de privacidad (`PRIVACY_LEAKED=False`).
 - **AUT-24 (Reinicio universal + Podio + Vitrina real):** **`207` tests JVM** (`0` fallos, `0` errores, `3` omitidos), **`lintRelease`: `0` errores** (`57` avisos), **`9/9` tests instrumentados Android 17** (`5.091 s`), upgrade `23 → 24` **`UPGRADE_CRASHES=0`**, arranque en frío `1,819 ms`, **`6/6` `.so` `arm64-v8a` en `0x4000`**, `zipalign -c -P 16 4` `RC=0`.
-- **PENDIENTE (prueba física):** instalar encima `ReyesDelAjedrez-1.3-REINICIO-PODIO-CANDIDATO.apk` en el Redmi Note 10 Pro y probar «Volver a empezar» en todos los modos, el mini-podio conectado a D1 y la vitrina de premios.
+- **AUT-25 (Temas globales de tablero + Auditoría Web):** `BoardThemeCatalog.kt` (`8` temas exactos de `E:\ReyesDelAjedrez-Web` + `5` clásicos Android, contraste adaptativo WCAG 2.1 ≥ `3.0`), `BoardThemePicker.kt` (`4×4` en Ajustes + diálogo rápido 🎨 en Partida y Dino Tácticas), vetas de madera en `ChessBoardView.kt`. **`212` tests JVM** (`0` fallos, `0` errores, `3` omitidos), **`lintRelease`: `0` errores** (`57` avisos), **`9/9` tests instrumentados Android 17** (`4.635 s`), upgrade `24 → 25` **`UPGRADE_CRASHES=0`** (`2,965 ms`), **`6/6` `.so` `arm64-v8a` en `0x4000`**, `zipalign -c -P 16 4` `RC=0`.
+- **PENDIENTE (prueba física):** instalar encima `ReyesDelAjedrez-1.3-TEMAS-TABLERO-CANDIDATO.apk` en el Redmi Note 10 Pro y probar los 8 temas web (incl. Hielo/Dorado/Rosa y madera), el selector rápido 🎨 y el contraste de coordenadas.
 - **No autorizado todavía:** fusión a `main`, publicación en GitHub Releases ni incremento de versión.

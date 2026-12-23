@@ -401,7 +401,7 @@ fun PhysicalBoardScreen(
                     if (showVerifyBoard) {
                         ChessBoardView(
                             board = gameState.board,
-                            palette = preferences.boardTheme.toBoardPalette(),
+                            palette = preferences.toBoardPalette(),
                             pieceSet = preferences.pieceSet,
                             flipped = gameState.flipped,
                             selectedSquare = gameState.selectedSquare,

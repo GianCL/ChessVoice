@@ -74,7 +74,7 @@ fun AcademyLessonScreen(
     onQuizPassed: () -> Unit,
     onOpenRelatedOpening: (String) -> Unit
 ) {
-    val boardPalette = remember(preferences.boardTheme) { preferences.boardTheme.toBoardPalette() }
+    val boardPalette = remember(preferences.selectedBoardThemeId, preferences.boardTheme) { preferences.toBoardPalette() }
     val module = state.module
     val lesson = state.lesson
     var selectedQuizIdx by remember(module.id, state.showQuiz) { mutableIntStateOf(-1) }

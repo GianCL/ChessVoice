@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
@@ -54,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chessvoice.app.ui.DinoTacticsUiState
+import com.chessvoice.app.ui.components.BoardThemeQuickDialog
 import com.chessvoice.app.ui.components.ChessBoardView
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.app.ui.theme.toBoardPalette
@@ -86,7 +88,8 @@ fun DinoTacticsScreen(
     onDismissPromotion: () -> Unit,
     onHintClick: () -> Unit,
     onSpeakClick: () -> Unit,
-    onRestartTask: () -> Unit
+    onRestartTask: () -> Unit,
+    onSelectBoardTheme: (String) -> Unit = {}
 ) {
     val activeTask = state.activeTask
     val leaderboardTask = state.leaderboardTask
@@ -112,7 +115,8 @@ fun DinoTacticsScreen(
             onHintClick = onHintClick,
             onSpeakClick = onSpeakClick,
             onRestartTask = onRestartTask,
-            onOpenLeaderboard = { onOpenLeaderboard(activeTask) }
+            onOpenLeaderboard = { onOpenLeaderboard(activeTask) },
+            onSelectBoardTheme = onSelectBoardTheme
         )
         else -> DinoTaskBrowserView(
             state = state,
@@ -307,12 +311,22 @@ private fun DinoActiveTaskView(
     onHintClick: () -> Unit,
     onSpeakClick: () -> Unit,
     onRestartTask: () -> Unit,
-    onOpenLeaderboard: () -> Unit
+    onOpenLeaderboard: () -> Unit,
+    onSelectBoardTheme: (String) -> Unit = {}
 ) {
     val session = state.session ?: return
     val isComp = session.mode == DinoTacticsMode.COMPETITIVE
-    val boardPalette = remember(preferences.boardTheme) { preferences.boardTheme.toBoardPalette() }
+    val boardPalette = remember(preferences.selectedBoardThemeId, preferences.boardTheme) { preferences.toBoardPalette() }
     var showRestartDialog by remember { mutableStateOf(false) }
+    var showBoardThemeDialog by remember { mutableStateOf(false) }
+
+    if (showBoardThemeDialog) {
+        BoardThemeQuickDialog(
+            selectedThemeId = preferences.resolvedBoardTheme().id,
+            onSelectTheme = onSelectBoardTheme,
+            onDismiss = { showBoardThemeDialog = false }
+        )
+    }
 
     if (showRestartDialog) {
         AlertDialog(
@@ -370,6 +384,12 @@ private fun DinoActiveTaskView(
                     style = MaterialTheme.typography.labelSmall,
                     color = if (isComp) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentEmerald
                 )
+            }
+            IconButton(
+                onClick = { showBoardThemeDialog = true },
+                modifier = Modifier.size(38.dp)
+            ) {
+                Icon(Icons.Default.Palette, contentDescription = "Tema de tablero", tint = ChessVoiceColors.AccentGold)
             }
             IconButton(
                 onClick = { if (session.finished) onRestartTask() else showRestartDialog = true },

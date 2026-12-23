@@ -68,7 +68,7 @@ fun TacticsHubScreen(
     onNavigateTab: (AppScreen) -> Unit,
     onOpenDinoTactics: () -> Unit = {}
 ) {
-    val palette = preferences.boardTheme.toBoardPalette()
+    val palette = preferences.toBoardPalette()
     val progress = tacticsState.progress
     val totalCount = BuiltInTacticsPack.puzzles.size
     val solvedCount = progress.solvedPuzzleIds.size

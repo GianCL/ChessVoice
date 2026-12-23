@@ -51,6 +51,11 @@ data class AppPreferences(
     val schemaVersion: Int = 5,
     val themeMode: AppThemeMode = AppThemeMode.DARK,
     val boardTheme: BoardThemeId = BoardThemeId.TOURNAMENT_GREEN,
+    /**
+     * AUT-CHESSVOICE-25: identificador global del tema de tablero (`BoardThemeCatalog`).
+     * Si está vacío o no existe, resuelve automáticamente al preset de `boardTheme`.
+     */
+    val selectedBoardThemeId: String = "",
     val pieceSet: PieceSetId = PieceSetId.CBURNETT,
     val showCoordinates: Boolean = true,
     val showLegalMoveHints: Boolean = true,
@@ -115,7 +120,18 @@ data class AppPreferences(
      * Por defecto se mantiene `vosk_small_es` (referencia estable).
      */
     val selectedAsrEngineKey: String = "vosk_small_es"
-)
+) {
+    fun resolvedBoardTheme(): BoardThemeDefinition =
+        BoardThemeCatalog.resolve(selectedBoardThemeId, boardTheme)
+
+    fun withSelectedBoardTheme(themeId: String): AppPreferences {
+        val resolved = BoardThemeCatalog.resolve(themeId, boardTheme)
+        return copy(
+            selectedBoardThemeId = resolved.id,
+            boardTheme = resolved.legacyEnum ?: boardTheme
+        )
+    }
+}
 
 class FileAppPreferencesStore(
     private val file: File

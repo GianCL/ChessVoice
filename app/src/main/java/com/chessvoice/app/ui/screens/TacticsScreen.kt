@@ -76,7 +76,7 @@ fun TacticsScreen(
     onResetClick: () -> Unit,
     onNextClick: () -> Unit
 ) {
-    val palette = preferences.boardTheme.toBoardPalette()
+    val palette = preferences.toBoardPalette()
     val isListening = voiceState.pipelineState == VoicePipelineState.LISTENING_USER
     val puzzle = tacticsState.currentPuzzle
     val sideLabel = if (tacticsState.board.sideToMove == ChessColor.WHITE) "Juegan Blancas" else "Juegan Negras"

@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material3.AlertDialog
@@ -63,6 +64,7 @@ import androidx.compose.ui.unit.sp
 import com.chessvoice.app.core.voice.VoiceBridgeState
 import com.chessvoice.app.ui.ClockUiState
 import com.chessvoice.app.ui.GameUiState
+import com.chessvoice.app.ui.components.BoardThemeQuickDialog
 import com.chessvoice.app.ui.components.ChessBoardView
 import com.chessvoice.app.ui.components.KeepScreenOnEffect
 import com.chessvoice.app.ui.components.DinosaurAvatar
@@ -114,12 +116,14 @@ fun GameScreen(
     onHint: () -> Unit,
     onAnalyzeGame: () -> Unit = {},
     onUpdateVoiceQuickSettings: (Boolean, Float) -> Unit,
+    onSelectBoardTheme: (String) -> Unit = {},
     pgnProvider: () -> String
 ) {
-    val boardPalette = remember(preferences.boardTheme) { preferences.boardTheme.toBoardPalette() }
+    val boardPalette = remember(preferences.selectedBoardThemeId, preferences.boardTheme) { preferences.toBoardPalette() }
     val movePairs = remember(gameState.moveHistorySan) { gameState.moveHistorySan.chunked(2) }
     var showHistoryDialog by remember { mutableStateOf(false) }
     var showNewGameDialog by remember { mutableStateOf(false) }
+    var showBoardThemeDialog by remember { mutableStateOf(false) }
 
     val voicePhase = resolveVoiceDisplayPhase(
         pipelineState = voiceState.pipelineState,
@@ -166,6 +170,9 @@ fun GameScreen(
             )
             IconButton(onClick = { showNewGameDialog = true }, modifier = Modifier.size(38.dp)) {
                 Icon(Icons.Default.Refresh, contentDescription = "Volver a empezar", tint = ChessVoiceColors.AccentBlue, modifier = Modifier.size(20.dp))
+            }
+            IconButton(onClick = { showBoardThemeDialog = true }, modifier = Modifier.size(38.dp)) {
+                Icon(Icons.Default.Palette, contentDescription = "Tema de tablero", tint = ChessVoiceColors.AccentGold, modifier = Modifier.size(20.dp))
             }
             IconButton(onClick = onOpenPhysicalMode, modifier = Modifier.size(38.dp)) {
                 Icon(Icons.Default.GraphicEq, contentDescription = "Modo tablero físico", tint = ChessVoiceColors.AccentEmerald, modifier = Modifier.size(20.dp))
@@ -552,6 +559,14 @@ fun GameScreen(
             onDismiss = { showNewGameDialog = false },
             onRestartSameConfig = onRestartSameConfig,
             onChangeSetup = onOpenNewSetup
+        )
+    }
+
+    if (showBoardThemeDialog) {
+        BoardThemeQuickDialog(
+            selectedThemeId = preferences.resolvedBoardTheme().id,
+            onSelectTheme = onSelectBoardTheme,
+            onDismiss = { showBoardThemeDialog = false }
         )
     }
 

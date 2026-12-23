@@ -61,6 +61,7 @@ import com.chessvoice.app.core.voice.VoiceBridgeState
 import com.chessvoice.app.core.voice.VoicePermissionStatus
 import com.chessvoice.app.ui.AppScreen
 import com.chessvoice.app.ui.UpdaterUiState
+import com.chessvoice.app.ui.components.BoardThemePreviewGrid
 import com.chessvoice.app.ui.components.ChessVoiceBottomNavBar
 import com.chessvoice.app.ui.components.TrophyShowcaseCard
 import com.chessvoice.app.ui.components.toDrawableRes
@@ -238,8 +239,9 @@ fun SettingsScreen(
                 }
 
                 // Vista previa REAL combinada de Tablero + Piezas seleccionados
-                val activeBoardPalette = preferences.boardTheme.toBoardPalette()
-                Text("Vista previa actual (${preferences.pieceSet.displayName} + ${preferences.boardTheme.displayName})", style = MaterialTheme.typography.labelMedium)
+                val resolvedBoardTheme = preferences.resolvedBoardTheme()
+                val activeBoardPalette = preferences.toBoardPalette()
+                Text("Vista previa actual (${preferences.pieceSet.displayName} + ${resolvedBoardTheme.displayName})", style = MaterialTheme.typography.labelMedium)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -302,43 +304,20 @@ fun SettingsScreen(
                     }
                 }
 
-                // Selector independiente de paleta de tablero (Verde y Crema predeterminado)
-                Text("Paleta del tablero", style = MaterialTheme.typography.labelMedium)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    for (themeId in BoardThemeId.entries) {
-                        val pal = themeId.toBoardPalette()
-                        val selected = preferences.boardTheme == themeId
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(if (selected) ChessVoiceColors.AccentGoldSoft else ChessVoiceColors.SurfaceElevated)
-                                .border(
-                                    if (selected) 2.dp else 1.dp,
-                                    if (selected) ChessVoiceColors.AccentGold else ChessVoiceColors.Divider,
-                                    RoundedCornerShape(12.dp)
-                                )
-                                .clickable { onUpdatePreferences { it.copy(boardTheme = themeId) } }
-                                .padding(8.dp)
-                        ) {
-                            Row {
-                                Box(modifier = Modifier.size(18.dp).background(pal.lightSquare))
-                                Box(modifier = Modifier.size(18.dp).background(pal.darkSquare))
-                            }
-                            Row {
-                                Box(modifier = Modifier.size(18.dp).background(pal.darkSquare))
-                                Box(modifier = Modifier.size(18.dp).background(pal.lightSquare))
-                            }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(themeId.displayName, fontSize = 10.sp, color = ChessVoiceColors.TextPrimary)
-                        }
-                    }
-                }
+                // Selector visual global de temas de tablero (8 Web + 5 Clásicos con miniatura 4×4)
+                Text("Temas de tablero (8 Web + 5 Clásicos)", style = MaterialTheme.typography.labelMedium)
+                Text(
+                    "Se sincroniza en Partida, Tácticas, A ciegas, Academia y Dino Tácticas. Coordenadas con contraste adaptativo.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChessVoiceColors.TextSecondary
+                )
+                BoardThemePreviewGrid(
+                    selectedThemeId = resolvedBoardTheme.id,
+                    onSelectTheme = { themeId ->
+                        onUpdatePreferences { it.withSelectedBoardTheme(themeId) }
+                    },
+                    columns = 3
+                )
 
                 SettingSwitchRow(
                     title = "Mostrar coordenadas (a-h, 1-8)",

@@ -317,6 +317,30 @@ fun ChessBoardView(
                         }
                         drawRect(color = baseColor, topLeft = topLeft, size = Size(sqSize, sqSize))
 
+                        // Textura sutil de veta de madera para temas de acabado madera (AUT-CHESSVOICE-25)
+                        if (palette.woodGrain) {
+                            val grainColor = if (isLight) Color(0x0E6E4726) else Color(0x14FFFFFF)
+                            val strokeW = (sqSize * 0.025f).coerceAtLeast(1f)
+                            drawLine(
+                                color = grainColor,
+                                start = Offset(topLeft.x, topLeft.y + sqSize * 0.28f),
+                                end = Offset(topLeft.x + sqSize, topLeft.y + sqSize * 0.22f),
+                                strokeWidth = strokeW
+                            )
+                            drawLine(
+                                color = grainColor,
+                                start = Offset(topLeft.x, topLeft.y + sqSize * 0.62f),
+                                end = Offset(topLeft.x + sqSize, topLeft.y + sqSize * 0.56f),
+                                strokeWidth = strokeW
+                            )
+                            drawLine(
+                                color = grainColor,
+                                start = Offset(topLeft.x, topLeft.y + sqSize * 0.88f),
+                                end = Offset(topLeft.x + sqSize, topLeft.y + sqSize * 0.82f),
+                                strokeWidth = strokeW
+                            )
+                        }
+
                         if (isSelected) {
                             drawRect(color = palette.selectedSquare, topLeft = topLeft, size = Size(sqSize, sqSize))
                         }

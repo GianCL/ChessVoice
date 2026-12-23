@@ -487,7 +487,7 @@ fun HistoryAnalysisScreen(
                         // Tablero real de reproducción con badge vectorial sobre la casilla destino
                         ChessBoardView(
                             board = analysisState.board,
-                            palette = preferences.boardTheme.toBoardPalette(),
+                            palette = preferences.toBoardPalette(),
                             pieceSet = preferences.pieceSet,
                             flipped = rec.snapshot.boardFlipped,
                             selectedSquare = null,
