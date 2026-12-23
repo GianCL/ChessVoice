@@ -41,9 +41,9 @@ class Aut12kVoiceDiagnosticsInstrumentedTest {
             runtimeSummary = "salud=Audio real pcm=10",
             benchmarks = emptyList()
         )
-        assertTrue("La cabecera debe decir AUT-12N: $txt", txt.contains("(AUT-12N)"))
+        assertTrue("La cabecera debe decir AUT-12O: $txt", txt.contains("(AUT-12O)"))
         assertTrue("Debe incluir aviso cuando notif=false / batSinRestr=false", txt.contains("Aviso permisos:"))
-        assertTrue(!txt.contains("(AUT-12M)"))
+        assertTrue(!txt.contains("(AUT-12N)"))
 
         // Consenso N-best de columna g intacto
         val hyps = listOf(
@@ -104,7 +104,7 @@ class Aut12kVoiceDiagnosticsInstrumentedTest {
                 permissionSummary = "mic=true notif=true batSinRestr=true",
                 runtimeSummary = "salud=Audio real"
             )
-            assertTrue(failTxt.contains("REPORTE DE FALLOS DE VOZ (AUT-12N)"))
+            assertTrue(failTxt.contains("REPORTE DE FALLOS DE VOZ (AUT-12O)"))
             assertTrue(failTxt.contains("ge cuatro"))
             reloaded.clear()
             assertEquals(0, reloaded.count.value)

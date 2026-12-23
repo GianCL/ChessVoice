@@ -567,17 +567,18 @@ object SpanishChessVoiceParser {
         "e" to 4, "eh" to 4, "he" to 4,
         "f" to 5, "efe" to 5,
         "g" to 6, "ge" to 6, "je" to 6,
-        "h" to 7, "hache" to 7, "ache" to 7, "hacha" to 7
+        "h" to 7, "hache" to 7, "ache" to 7, "hacha" to 7, "che" to 7
     )
 
     // Pares de columnas fonéticamente confusables en español latinoamericano
     private val CONFUSABLE_FILE_GROUPS: List<Set<Int>> = listOf(
-        setOf(7, 2),       // hache (7) vs a ce / ce (2)
+        setOf(7, 2),       // hache/ache/che (7) vs a ce / ce (2)
         setOf(5, 3, 4),    // efe (5), de (3), e (4)
         setOf(1, 3),       // be/ve (1) vs de (3)
         setOf(2, 4),       // ce/ese (2) vs e (4)
         setOf(6, 4),       // ge/je (6) vs e/he (4)
-        setOf(6, 5)        // ge/je (6) vs efe (5)
+        setOf(6, 5),       // ge/je (6) vs efe (5)
+        setOf(6, 2)        // ge/je (6) vs ce/se (2)
     )
 
     private val RANK_MAP = mapOf(
@@ -727,8 +728,27 @@ object SpanishChessVoiceParser {
         // REGLA ESTRICTA ANTI-SUSTITUCIÓN SILENCIOSA:
         // Si la hipótesis #1 ya se interpretó como una jugada de ajedrez concreta pero es ILEGAL
         // (p. ej. "peón e cinco" en jugada 1), NO saltamos a la hipótesis #2 solo porque #2 sea legal.
-        // Solo si la hipótesis #2 es una confusión fonética directa con alta confianza preguntamos confirmación.
+        // AUT-CHESSVOICE-12O: EXCEPCIÓN SEGURA Y DETERMINISTA para confusiones fonéticas del N-best
+        // (d vs b/v, g/j vs c/s, h/che vs c/s): si en el N-best existe EXACTAMENTE UNA jugada legal
+        // de la misma pieza/captura/fila cuya columna es fonéticamente confusable con la hipótesis #1
+        // ilegal y la masa agregada del grupo alcanza el umbral estricto (>= 0.55f, gap >= 0.15f),
+        // se resuelve directamente esa única jugada legal.
         if (topOutcome is VoiceUtteranceOutcome.MoveAttempt && topOutcome.resolution is MoveResolution.Invalid) {
+            val topSig = extractConfusableTargetSig(board, top.text)
+            if (topSig != null && cleaned.size > 1 && top.confidence < 0.55f) {
+                val (massByMove, _) = aggregateMoveConfidenceMass(board, cleaned, moveNumber)
+                val ranked = massByMove.entries.sortedByDescending { it.value }
+                if (ranked.isNotEmpty()) {
+                    val best = ranked[0]
+                    val bestMove = best.key
+                    val rivalMass = ranked.getOrNull(1)?.value ?: 0f
+                    val gap = best.value - rivalMass
+                    val matchesTopConfusableGroup = moveMatchesConfusableSig(board, bestMove, topSig)
+                    if (matchesTopConfusableGroup && best.value >= 0.55f && gap >= 0.15f) {
+                        return VoiceUtteranceOutcome.MoveAttempt(MoveResolution.Resolved(bestMove))
+                    }
+                }
+            }
             val altConfusable = findConfusableLegalAlternative(board, top, cleaned.drop(1), moveNumber, learner)
             if (altConfusable != null) {
                 val spokenAlt = ChessMoveSpeechFormatter.formatNaturalMovePhrase(board, altConfusable)
@@ -746,6 +766,30 @@ object SpanishChessVoiceParser {
         // (incluyendo bonificación acotada del perfil aprendido) propone otra jugada legal confusable.
         if (topOutcome is VoiceUtteranceOutcome.MoveAttempt && topOutcome.resolution is MoveResolution.Resolved) {
             val topMove = topOutcome.resolution.move
+            // AUT-CHESSVOICE-12O: Si top-1 es una casilla desnuda de peón ("ce tres") que SOLO resolvió
+            // a una pieza (p. ej. dama h8c3) vía fallback anyPieceRes, pero en el N-best disperso (<0.55f)
+            // existe una ÚNICA jugada legal de PEÓN en un grupo confusable ("ge tres"/"je tres" -> g2g3),
+            // priorizar esa única jugada legal de peón si alcanza >= 0.55f y gap >= 0.15f.
+            if (cleaned.size > 1 && top.confidence < 0.55f &&
+                board.pieceAt(topMove.from)?.type != PieceType.PAWN
+            ) {
+                val topSig = extractConfusableTargetSig(board, top.text)
+                if (topSig != null && topSig.pieceType == PieceType.PAWN && !topSig.isCapture) {
+                    val (massByMove, _) = aggregateMoveConfidenceMass(board, cleaned, moveNumber)
+                    val rankedPawns = massByMove.entries
+                        .filter { (m, _) -> board.pieceAt(m.from)?.type == PieceType.PAWN && moveMatchesConfusableSig(board, m, topSig) }
+                        .sortedByDescending { it.value }
+                    if (rankedPawns.size == 1) {
+                        val bestPawn = rankedPawns[0]
+                        val otherMass = massByMove.entries
+                            .filter { it.key != bestPawn.key }
+                            .maxOfOrNull { it.value } ?: 0f
+                        if (bestPawn.value >= 0.55f && (bestPawn.value - otherMass) >= 0.15f) {
+                            return VoiceUtteranceOutcome.MoveAttempt(MoveResolution.Resolved(bestPawn.key))
+                        }
+                    }
+                }
+            }
             val rivalMove = findCloseConfusableLegalMove(board, top, topMove, cleaned.drop(1), moveNumber, learner)
             if (rivalMove != null) {
                 val p1 = ChessMoveSpeechFormatter.formatNaturalMovePhrase(board, topMove)
@@ -940,9 +984,12 @@ object SpanishChessVoiceParser {
     }
 
     /**
-     * AUT-CHESSVOICE-12J: Agrega la masa probabilística N-best por jugada legal canónica,
-     * sumando variantes fonéticamente equivalentes (p. ej. "e tres" 0.34 + "eh tres" 0.32 = 0.66 -> e2e3)
-     * e ignorando fragmentos incompletos sin columna ni pieza (p. ej. "tres" 0.34 -> Unrecognized).
+     * AUT-CHESSVOICE-12J / 12O: Agrega la masa probabilística N-best por jugada legal canónica:
+     * 1) Suma variantes fonéticamente equivalentes (p. ej. "e tres" 0.34 + "eh tres" 0.32 = 0.66 -> e2e3).
+     * 2) Para hipótesis ilegales que caen en un grupo fonéticamente confusable (`d`↔`b`/`v`, `g`/`j`↔`c`/`s`,
+     *    `h`/`che`↔`c`/`s`), solo suma su masa a la jugada legal correspondiente si en la propia lista N-best
+     *    hay EXACTAMENTE UNA jugada legal compatible (misma pieza, captura, fila y columna confusable).
+     *    Si hay 2+ jugadas legales competidoras o 0 en el N-best, NO mezcla ni adivina.
      */
     internal fun aggregateMoveConfidenceMass(
         board: ChessBoard,
@@ -951,16 +998,103 @@ object SpanishChessVoiceParser {
     ): Pair<Map<Move, Float>, Map<Move, Int>> {
         val massByMove = LinkedHashMap<Move, Float>()
         val countByMove = LinkedHashMap<Move, Int>()
-        for (hyp in hypotheses.take(5)) {
+        val invalidCandidates = ArrayList<Pair<AsrHypothesis, ConfusableTargetSig>>()
+        val fallbackNonPawnCandidates = ArrayList<Triple<AsrHypothesis, Move, ConfusableTargetSig>>()
+        val topFive = hypotheses.take(5)
+        for (hyp in topFive) {
             if (hyp.text.isBlank() || hyp.text == "[unk]") continue
             val out = parseSingle(board, hyp.text, moveNumber, allowPhoneticPrompts = false)
             if (out is VoiceUtteranceOutcome.MoveAttempt && out.resolution is MoveResolution.Resolved) {
                 val m = out.resolution.move
+                val sig = extractConfusableTargetSig(board, hyp.text)
+                val resolvedPiece = board.pieceAt(m.from)?.type
+                if (sig != null && sig.pieceType == PieceType.PAWN && !sig.isCapture && resolvedPiece != PieceType.PAWN) {
+                    // Casilla desnuda de peón que cayó en fallback de pieza (p. ej. "ce tres" -> dama h8c3)
+                    fallbackNonPawnCandidates.add(Triple(hyp, m, sig))
+                }
                 massByMove[m] = (massByMove[m] ?: 0f) + hyp.confidence
                 countByMove[m] = (countByMove[m] ?: 0) + 1
+            } else if (out is VoiceUtteranceOutcome.MoveAttempt && out.resolution is MoveResolution.Invalid) {
+                extractConfusableTargetSig(board, hyp.text)?.let { sig ->
+                    invalidCandidates.add(hyp to sig)
+                }
+            }
+        }
+        // Paso 2a (AUT-12O): si una casilla desnuda ("ce tres") solo cayó a fallback de pieza (Qh8-c3)
+        // y en la MISMA lista N-best hay exactamente UNA jugada legal de PEÓN confusable (g2g3),
+        // transferir la masa acústica a esa jugada legal de peón.
+        if (fallbackNonPawnCandidates.isNotEmpty()) {
+            val legalPawnMoves = massByMove.keys.filter { board.pieceAt(it.from)?.type == PieceType.PAWN }
+            for ((hyp, fallbackMove, sig) in fallbackNonPawnCandidates) {
+                val matchingPawns = legalPawnMoves.filter { moveMatchesConfusableSig(board, it, sig) }
+                if (matchingPawns.size == 1) {
+                    val target = matchingPawns[0]
+                    massByMove[fallbackMove] = ((massByMove[fallbackMove] ?: 0f) - hyp.confidence).coerceAtLeast(0f)
+                    if ((massByMove[fallbackMove] ?: 0f) <= 0.0001f) {
+                        massByMove.remove(fallbackMove)
+                        countByMove.remove(fallbackMove)
+                    }
+                    massByMove[target] = (massByMove[target] ?: 0f) + hyp.confidence
+                    countByMove[target] = (countByMove[target] ?: 0) + 1
+                }
+            }
+        }
+        // Paso 2b (AUT-12O): reasignar masa de hipótesis ilegales confusables SOLO si hay exactamente
+        // UNA jugada legal ya presente en el N-best que coincida en pieza/captura/fila y columna confusable.
+        if (massByMove.isNotEmpty() && invalidCandidates.isNotEmpty()) {
+            val literalLegalMoves = massByMove.keys.toList()
+            for ((hyp, sig) in invalidCandidates) {
+                val matching = literalLegalMoves.filter { move -> moveMatchesConfusableSig(board, move, sig) }
+                if (matching.size == 1) {
+                    val target = matching[0]
+                    massByMove[target] = (massByMove[target] ?: 0f) + hyp.confidence
+                    countByMove[target] = (countByMove[target] ?: 0) + 1
+                }
             }
         }
         return massByMove to countByMove
+    }
+
+    private data class ConfusableTargetSig(
+        val pieceType: PieceType,
+        val isCapture: Boolean,
+        val targetFile: Int,
+        val targetRank: Int
+    )
+
+    private fun extractConfusableTargetSig(board: ChessBoard, rawText: String): ConfusableTargetSig? {
+        val merged = mergeMultiWordLetters(normalizeText(rawText))
+            .replace(Regex("^a\\s+ce\\s+"), "ce ")
+            .replace(Regex("^a\\s+se\\s+"), "se ")
+            .trim()
+        val tokens = merged.split(Regex("\\s+")).filter { it.isNotBlank() }
+        if (tokens.size < 2) return null
+
+        val firstToken = tokens.first()
+        val firstPiece = PIECE_MAP[firstToken]
+        val isCapture = tokens.any { it in setOf("por", "captura", "capturar", "come", "toma", "equis", "x") }
+        val lastRank = RANK_MAP[tokens.last()] ?: return null
+        val fileToken = tokens.getOrNull(tokens.size - 2) ?: return null
+        val targetFile = FILE_MAP[fileToken] ?: return null
+
+        // Peón simple: "ce tres", "se tres", "che cuatro", "peon ce tres"
+        if (tokens.size == 2 && firstPiece == null) {
+            return ConfusableTargetSig(PieceType.PAWN, false, targetFile, lastRank)
+        }
+        if (firstPiece != null) {
+            return ConfusableTargetSig(firstPiece, isCapture, targetFile, lastRank)
+        }
+        // Notación sin nombre de pieza de captura (no reasignar si no especifica pieza)
+        return null
+    }
+
+    private fun moveMatchesConfusableSig(board: ChessBoard, move: Move, sig: ConfusableTargetSig): Boolean {
+        val piece = board.pieceAt(move.from) ?: return false
+        if (piece.type != sig.pieceType) return false
+        val moveIsCapture = board.pieceAt(move.to) != null || move.isEnPassant
+        if (moveIsCapture != sig.isCapture) return false
+        if (move.to.rank != sig.targetRank) return false
+        return areFilesConfusable(sig.targetFile, move.to.file)
     }
 
     private fun computeMoveConfidenceMass(
@@ -1411,6 +1545,20 @@ object SpanishChessVoiceParser {
             val out = parseSingle(board, alt.text, moveNumber, allowPhoneticPrompts = false)
             if (out is VoiceUtteranceOutcome.MoveAttempt && out.resolution is MoveResolution.Resolved) {
                 val altMove = out.resolution.move
+                // AUT-CHESSVOICE-12O: Si topMove es una jugada legal de PEÓN y una alternativa es una casilla
+                // desnuda ("ce tres" / "se tres") que SOLO cayó en fallback de pieza (p. ej. dama h8c3) en una
+                // columna confusable, NO la contamos como rival de pieza contra el peón.
+                if (board.pieceAt(topMove.from)?.type == PieceType.PAWN &&
+                    board.pieceAt(altMove.from)?.type != PieceType.PAWN
+                ) {
+                    val altSig = extractConfusableTargetSig(board, alt.text)
+                    if (altSig != null && altSig.pieceType == PieceType.PAWN && !altSig.isCapture &&
+                        moveMatchesConfusableSig(board, topMove, altSig)
+                    ) {
+                        massByMove[topMove] = (massByMove[topMove] ?: 0f) + alt.confidence
+                        continue
+                    }
+                }
                 val boost = learner?.scoreBoostForCandidate(top.text, alt.text) ?: 0f
                 massByMove[altMove] = (massByMove[altMove] ?: 0f) + alt.confidence + boost
             }

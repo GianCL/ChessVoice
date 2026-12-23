@@ -211,7 +211,7 @@ class VoiceFailureReportLog(
         val ambigCount = snapshot.count { it.kind == VoiceFailureKind.AMBIGUOUS }
 
         val sb = StringBuilder()
-        sb.appendLine("=== REYES DEL AJEDREZ — REPORTE DE FALLOS DE VOZ (AUT-12N) ===")
+        sb.appendLine("=== REYES DEL AJEDREZ — REPORTE DE FALLOS DE VOZ (AUT-12O) ===")
         sb.appendLine("Fecha local: $ts")
         sb.appendLine("Dispositivo: $deviceSummary")
         sb.appendLine("Permisos: $permissionSummary")

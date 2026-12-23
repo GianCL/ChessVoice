@@ -34,7 +34,7 @@ object NaturalChessIntentResolver {
         "e" to 4, "eh" to 4, "he" to 4,
         "f" to 5, "efe" to 5,
         "g" to 6, "ge" to 6, "je" to 6,
-        "h" to 7, "hache" to 7, "ache" to 7, "hacha" to 7
+        "h" to 7, "hache" to 7, "ache" to 7, "hacha" to 7, "che" to 7
     )
 
     private val RANK_MAP = mapOf(
