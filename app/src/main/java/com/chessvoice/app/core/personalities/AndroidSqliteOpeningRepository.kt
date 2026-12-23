@@ -8,9 +8,11 @@ import com.chessvoice.app.core.resources.ManagedSubsystemId
 import com.chessvoice.app.core.resources.ResourceLifecycleState
 import com.chessvoice.core.chess.ChessBoard
 import com.chessvoice.core.chess.Color
+import com.chessvoice.core.engine.DifficultyLevels30
 import com.chessvoice.core.personalities.OpeningPackPayload
 import com.chessvoice.core.personalities.OpeningRepertoireRepository
 import com.chessvoice.core.personalities.PersonalityProfile
+import com.chessvoice.core.personalities.PolyglotBookReader
 import com.chessvoice.core.personalities.WeightedOpeningMove
 import java.io.File
 
@@ -64,6 +66,27 @@ class AndroidSqliteOpeningRepository(
 
     @Volatile
     private var customDb: SQLiteDatabase? = null
+
+    @Volatile
+    private var gm2001Book: PolyglotBookReader? = null
+
+    @Volatile
+    private var rodentBook: PolyglotBookReader? = null
+
+    private fun ensurePolyglotBook(assetFile: String, bookId: String): PolyglotBookReader? {
+        val cached = if (bookId == GM2001_BOOK_ID) gm2001Book else rodentBook
+        if (cached != null) return cached
+        synchronized(this) {
+            val second = if (bookId == GM2001_BOOK_ID) gm2001Book else rodentBook
+            if (second != null) return second
+            val loaded = runCatching {
+                val bytes = appContext.assets.open("books/$assetFile").use { it.readBytes() }
+                PolyglotBookReader(bookId = bookId, data = bytes)
+            }.getOrNull()
+            if (bookId == GM2001_BOOK_ID) gm2001Book = loaded else rodentBook = loaded
+            return loaded
+        }
+    }
 
     private fun ensureBaseDb(): SQLiteDatabase? {
         baseDb?.takeIf { it.isOpen }?.let { return it }
@@ -142,6 +165,23 @@ class AndroidSqliteOpeningRepository(
         val side = if (board.sideToMove == Color.WHITE) "w" else "b"
         val pos = board.computeRepetitionKey()
         val bookId = profile.openingBookIdFor(board.sideToMove)
+        // 0) Libros Polyglot `.bin` gratuitos ($0, AUT-CHESSVOICE-16):
+        //    - Niveles 20–30: `gm2001.bin` (aperturas de grandes maestros).
+        //    - Niveles 7–19: `rodent.bin` (variedad entretenida).
+        //    - Niveles 1–6: `repertoires_v1.db` rev=2.
+        val approxLevel = DifficultyLevels30.closestForElo(profile.targetElo).level
+        if (approxLevel >= 20) {
+            val gmMoves = ensurePolyglotBook("gm2001.bin", GM2001_BOOK_ID)
+                ?.findWeightedMoves(board, maxCandidates = if (approxLevel >= 26) 4 else 6)
+                .orEmpty()
+            if (gmMoves.isNotEmpty()) return gmMoves
+        } else if (approxLevel in 7..19) {
+            val rodentMoves = ensurePolyglotBook("rodent.bin", RODENT_BOOK_ID)
+                ?.findWeightedMoves(board, maxCandidates = 6)
+                .orEmpty()
+            if (rodentMoves.isNotEmpty()) return rodentMoves
+        }
+
         val merged = LinkedHashMap<String, WeightedOpeningMove>()
 
         // 1) Base SQLite inmutable (vista `candidates` con preferencias por perfil y ECO)
@@ -300,5 +340,10 @@ class AndroidSqliteOpeningRepository(
 
     fun close() {
         releaseIfIdle()
+    }
+
+    companion object {
+        const val GM2001_BOOK_ID = "polyglot_gm2001"
+        const val RODENT_BOOK_ID = "polyglot_rodent"
     }
 }

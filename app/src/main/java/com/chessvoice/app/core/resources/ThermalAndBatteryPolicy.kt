@@ -26,9 +26,9 @@ object ThermalAndBatteryPolicy {
         val ramCapHashMb = when {
             health.isLowRamDevice || health.totalRamMb <= 2048L || health.memoryPressure >= MemoryPressureLevel.LOW -> 8
             health.totalRamMb <= 3584L || health.memoryPressure == MemoryPressureLevel.MODERATE -> 12
-            health.totalRamMb <= 4608L -> 16
-            health.totalRamMb <= 5500L -> 32
-            else -> 48
+            health.totalRamMb <= 4608L -> 24
+            health.totalRamMb <= 5500L -> 48
+            else -> 64
         }
 
         // 1) Presupuesto base adaptativo low-end first (3 GB -> 4/6 GB -> 8+ GB, sin restricciones por marca)
@@ -66,11 +66,11 @@ object ThermalAndBatteryPolicy {
                         voskIdleMs = 45_000L
                     }
                     DeviceHardwareTier.MID_RANGE -> {
-                        // Gama media (4–6 GB RAM, p. ej. Redmi Note 10 Pro)
+                        // Gama media (4–6 GB RAM, p. ej. Redmi Note 10 Pro): permite 2T / 64 MB / 1200 ms en niveles altos
                         threads = if (safeCores >= 6 && !health.isPowerSaveMode) 2 else 1
-                        hashMb = minOf(24, ramCapHashMb)
-                        moveTimeMs = 900L
-                        analysisTimeMs = 350L
+                        hashMb = minOf(64, ramCapHashMb)
+                        moveTimeMs = 1200L
+                        analysisTimeMs = 450L
                         sfIdleMs = 60_000L
                         rodentIdleMs = 35_000L
                         voskIdleMs = 90_000L
@@ -78,9 +78,9 @@ object ThermalAndBatteryPolicy {
                     DeviceHardwareTier.HIGH_END -> {
                         // Gama alta (8+ GB RAM)
                         threads = if (safeCores >= 6 && !health.isPowerSaveMode) 2 else 1
-                        hashMb = minOf(32, ramCapHashMb)
-                        moveTimeMs = 1000L
-                        analysisTimeMs = 450L
+                        hashMb = minOf(64, ramCapHashMb)
+                        moveTimeMs = 1400L
+                        analysisTimeMs = 550L
                         sfIdleMs = 90_000L
                         rodentIdleMs = 45_000L
                         voskIdleMs = 120_000L

@@ -151,7 +151,11 @@ class StockfishAndroidEngineGateway(
         val am = appContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
         am?.getMemoryInfo(memInfo)
         val totalMb = memInfo.totalMem / (1024L * 1024L)
-        val hashMb = if (totalMb in 1..3200) 16 else 32
+        val hashMb = when {
+            totalMb in 1..3200 -> 16
+            totalMb in 3201..5200 -> 32
+            else -> 64
+        }
         cores to hashMb
     }
 
@@ -247,6 +251,9 @@ class StockfishAndroidEngineGateway(
                             sendCommandLocked("setoption name UCI_Elo value $targetElo")
                         } else {
                             sendCommandLocked("setoption name UCI_LimitStrength value false")
+                            // Garantizar que Skill Level quede sincronizado justo después de desactivar UCI_LimitStrength
+                            sendCommandLocked("setoption name Skill Level value $skill")
+                            lastSkill = skill
                         }
                         lastTargetElo = targetElo
                     }

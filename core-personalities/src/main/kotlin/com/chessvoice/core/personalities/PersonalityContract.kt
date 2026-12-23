@@ -122,10 +122,16 @@ fun com.chessvoice.core.engine.DifficultyTier30.toPersonalityProfile(
         uciEloLimit = uciLimitStrengthElo,
         searchDepthCap = searchDepth,
         multiPvBreadth = multiPv,
-        humanNoiseCp = softmaxTemperatureCp.toInt(),
+        humanNoiseCp = if (level >= 26) 0 else softmaxTemperatureCp.toInt(),
         levelTier = tierNameEs,
         engineId = targetEngineId,
-        searchNodesBudget = if (level >= 26) null else base.searchNodesBudget
+        searchNodesBudget = if (level >= 26) null else base.searchNodesBudget,
+        preferredThreads = if (level >= 26) 2 else base.preferredThreads,
+        maxOpeningBookPlies = when {
+            level >= 26 -> maxOf(base.maxOpeningBookPlies, 20)
+            level >= 20 -> maxOf(base.maxOpeningBookPlies, 16)
+            else -> base.maxOpeningBookPlies
+        }
     )
 }
 
