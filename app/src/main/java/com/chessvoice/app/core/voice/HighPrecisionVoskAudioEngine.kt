@@ -204,8 +204,8 @@ class HighPrecisionVoskAudioEngine(
         var lastPartialSent = ""
         var partialWordCount = 0
         var partialIsShortConfirmOrCmd = false
-        val fastHangoverMs = 290L
-        val normalHangoverMs = 460L
+        val fastHangoverMs = 240L
+        val normalHangoverMs = 360L
 
         try {
             // Reiniciar estado interno del Recognizer reutilizado (< 1 ms) sin recompilar el FST
@@ -354,15 +354,16 @@ class HighPrecisionVoskAudioEngine(
                         speechActive = false
                         preRollCount = 0
                     } else {
-                        // Limitar partialResult JNI a ~6 Hz (160 ms) en vez de 31 Hz -> ahorra CPU/GC
-                        if (nowMs - lastPartialPollMs >= 160L) {
+                        // Limitar partialResult JNI a ~7 Hz (140 ms) en vez de 31 Hz -> cierre ágil en peones cortos sin sobrecargar CPU
+                        if (nowMs - lastPartialPollMs >= 140L) {
                             lastPartialPollMs = nowMs
                             val partial = synchronized(recognizer) { recognizer.partialResult }
                             if (partial != lastPartialSent) {
                                 lastPartialSent = partial
                                 val content = extractPartialContent(partial)
                                 partialWordCount = countWords(content)
-                                partialIsShortConfirmOrCmd = content in SHORT_COMPLETE_UTTERANCES
+                                partialIsShortConfirmOrCmd = content in SHORT_COMPLETE_UTTERANCES ||
+                                    isCompleteShortPawnSquare(content)
                                 onPartial(partial)
                             }
                         }
@@ -484,6 +485,23 @@ class HighPrecisionVoskAudioEngine(
             "cancela", "cancelar", "repite", "repetir",
             "pausa", "continúa", "retrocede", "atrás", "deshacer", "adelanta", "corrige"
         )
+
+        private val SHORT_PAWN_FILES = setOf(
+            "a", "ah", "ha", "be", "ve", "ce", "se", "ese", "de", "e", "eh", "he", "efe", "ge", "je", "hache", "ache"
+        )
+        private val SHORT_PAWN_RANKS = setOf(
+            "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho"
+        )
+
+        /**
+         * Detecta jugadas cortas completas de peón de 2 palabras (p. ej. «a cuatro», «e tres»,
+         * «e cuatro», «ge cuatro», «je cuatro», «ce cinco», «hache cuatro») para cierre ágil
+         * del VAD sin recortar frases largas de desambiguación.
+         */
+        private fun isCompleteShortPawnSquare(content: String): Boolean {
+            val parts = content.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+            return parts.size == 2 && parts[0] in SHORT_PAWN_FILES && parts[1] in SHORT_PAWN_RANKS
+        }
     }
 
     private fun releaseAudioEffectsAndRecord() {

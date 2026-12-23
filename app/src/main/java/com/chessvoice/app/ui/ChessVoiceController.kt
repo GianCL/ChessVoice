@@ -2345,7 +2345,7 @@ class ChessVoiceController(
         )
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-12L")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-12M")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
@@ -3036,11 +3036,19 @@ class ChessVoiceController(
                 lastRetryContext = Triple(rawText, st.gameId, System.currentTimeMillis())
                 _gameState.value = st.copy(
                     sessionRecognitionErrors = st.sessionRecognitionErrors + 1,
-                    feedbackBanner = "No reconocido: «$rawText». Repite.",
+                    feedbackBanner = if (_preferences.value.voiceConfirmationMode == com.chessvoice.core.voice.VoiceConfirmationMode.DIRECT_MODE) {
+                        "Repite."
+                    } else {
+                        "No reconocido: «$rawText». Repite."
+                    },
                     isFeedbackError = true
                 )
-                if (st.modality == TrainingModality.BLINDFOLD_VOICE || st.modality == TrainingModality.PHYSICAL_BOARD_VOICE) {
-                    voiceBridge.speak("Repite.")
+                if (_preferences.value.ttsEnabled &&
+                    (st.modality == TrainingModality.BLINDFOLD_VOICE ||
+                        st.modality == TrainingModality.PHYSICAL_BOARD_VOICE ||
+                        _preferences.value.voiceConfirmationMode == com.chessvoice.core.voice.VoiceConfirmationMode.DIRECT_MODE)
+                ) {
+                    voiceBridge.speak("Repite.", forceEvenIfDisabled = true)
                 }
             }
         }
@@ -3093,17 +3101,17 @@ class ChessVoiceController(
         }
 
         // 3) Columna de origen ("e", "ce", "la e", "de la e", "el caballo de ge", "caballo de ge")
-        val pieceOriginMatch = Regex("^(?:el|la)?\\s*(?:peon|caballo|alfil|torre|dama|reina|rey)?\\s*(?:de\\s+(?:la\\s+)?)?(a|b|be|ve|c|ce|se|d|de|e|eh|f|efe|g|ge|h|hache|ache)$").matchEntire(norm)
+        val pieceOriginMatch = Regex("^(?:el|la)?\\s*(?:peon|caballo|alfil|torre|dama|reina|rey)?\\s*(?:de\\s+(?:la\\s+)?)?(a|ah|ha|b|be|ve|c|ce|se|d|de|e|eh|he|f|efe|g|ge|je|h|hache|ache)$").matchEntire(norm)
         val fileToken = pieceOriginMatch?.groupValues?.get(1)
             ?: norm.removePrefix("de la ").removePrefix("la ").removePrefix("de ").trim()
         val fileIdx = when (fileToken) {
-            "a" -> 0
+            "a", "ah", "ha" -> 0
             "b", "be", "ve" -> 1
             "c", "ce", "se" -> 2
             "d", "de" -> 3
-            "e", "eh" -> 4
+            "e", "eh", "he" -> 4
             "f", "efe" -> 5
-            "g", "ge" -> 6
+            "g", "ge", "je" -> 6
             "h", "hache", "ache" -> 7
             else -> null
         }

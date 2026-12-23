@@ -27,7 +27,7 @@ object NaturalChessIntentResolver {
     )
 
     private val FILE_MAP = mapOf(
-        "a" to 0, "ha" to 0,
+        "a" to 0, "ah" to 0, "ha" to 0,
         "b" to 1, "be" to 1, "ve" to 1, "v" to 1, "uve" to 1,
         "c" to 2, "ce" to 2, "se" to 2, "ze" to 2,
         "d" to 3, "de" to 3,

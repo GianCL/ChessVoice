@@ -76,11 +76,11 @@ object SpanishChessGrammar {
 
     private val FILE_WORDS = arrayOf("a", "be", "ce", "de", "e", "efe", "ge", "hache")
     private val FILE_VARIANTS = mapOf(
-        0 to listOf("a"),
+        0 to listOf("a", "ah", "ha"),
         1 to listOf("be", "ve", "be larga", "ve corta"),
         2 to listOf("ce", "se", "ese"),
         3 to listOf("de"),
-        4 to listOf("e", "eh"),
+        4 to listOf("e", "eh", "he"),
         5 to listOf("efe"),
         6 to listOf("ge", "je", "jota"),
         7 to listOf("hache", "ache", "a che")
@@ -126,8 +126,13 @@ object SpanishChessGrammar {
                 "come la torre con el alfil", "come el peón con el caballo", "peón por peón en de cinco",
                 "con el alfil", "con la dama", "con el caballo", "con la torre",
                 "corto", "largo", "el caballo de ge", "el caballo de be", "el caballo de ce", "el caballo de efe",
-                // Frases cortas de vocal inicial reforzadas (AUT-12H)
-                "e uno", "e dos", "e tres", "e cuatro", "e cinco", "e seis", "e siete", "e ocho",
+                // Refuerzo específico columna g (AUT-12M): peón, capturas (gxf6) y piezas hacia/desde g
+                "ge tres", "je tres", "ge cuatro", "je cuatro", "ge cinco", "ge seis",
+                "peón ge tres", "peón ge cuatro",
+                "ge por efe seis", "ge equis efe seis", "je por efe seis", "ge por hache seis", "peón ge por efe seis",
+                "caballo ge tres", "alfil ge cinco", "dama ge cuatro", "torre ge uno",
+                // Frases cortas de vocal inicial reforzadas (AUT-12H / AUT-12M)
+                "a cuatro", "ah cuatro", "e uno", "e dos", "e tres", "e cuatro", "e cinco", "e seis", "e siete", "e ocho",
                 "eh uno", "eh dos", "eh tres", "eh cuatro", "eh cinco", "eh seis", "eh siete", "eh ocho",
                 "peón e tres",
                 // Frases naturales frecuentes SIN preposición "a" (AUT-CHESSVOICE-12D Sección 2)
@@ -187,8 +192,16 @@ object SpanishChessGrammar {
         // Notación algebraica abreviada de captura de peón (14 pares adyacentes × 4 verbos, FST compacto estático)
         val capVerbs = listOf("por", "equis", "come", "captura")
         for (f in 0..6) {
-            val leftVars = listOf(FILE_WORDS[f]) + if (f == 1) listOf("ve") else emptyList()
-            val rightVars = listOf(FILE_WORDS[f + 1]) + if (f + 1 == 1) listOf("ve") else emptyList()
+            val leftVars = listOf(FILE_WORDS[f]) + when (f) {
+                1 -> listOf("ve")
+                6 -> listOf("je")
+                else -> emptyList()
+            }
+            val rightVars = listOf(FILE_WORDS[f + 1]) + when (f + 1) {
+                1 -> listOf("ve")
+                6 -> listOf("je")
+                else -> emptyList()
+            }
             for (v in capVerbs) {
                 for (l in leftVars) {
                     phrases.add("$l $v ${FILE_WORDS[f + 1]}")
@@ -547,7 +560,7 @@ object VoiceCalibrationPrompts {
 object SpanishChessVoiceParser {
 
     private val FILE_MAP = mapOf(
-        "a" to 0, "ha" to 0,
+        "a" to 0, "ah" to 0, "ha" to 0,
         "b" to 1, "be" to 1, "ve" to 1, "v" to 1, "uve" to 1,
         "c" to 2, "ce" to 2, "se" to 2, "ze" to 2,
         "d" to 3, "de" to 3,
@@ -563,7 +576,8 @@ object SpanishChessVoiceParser {
         setOf(5, 3, 4),    // efe (5), de (3), e (4)
         setOf(1, 3),       // be/ve (1) vs de (3)
         setOf(2, 4),       // ce/ese (2) vs e (4)
-        setOf(6, 4)        // ge/je (6) vs e/he (4)
+        setOf(6, 4),       // ge/je (6) vs e/he (4)
+        setOf(6, 5)        // ge/je (6) vs efe (5)
     )
 
     private val RANK_MAP = mapOf(
@@ -644,7 +658,7 @@ object SpanishChessVoiceParser {
                 val rivalMass = ranked.getOrNull(1)?.value ?: 0f
                 val gap = best.value - rivalMass
                 val agreeing = countByMove[best.key] ?: 1
-                if (best.value >= 0.55f && gap >= 0.15f && agreeing >= 2) {
+                if (gap >= 0.15f && ((agreeing >= 2 && best.value >= 0.55f) || best.value >= 0.60f)) {
                     return VoiceUtteranceOutcome.MoveAttempt(MoveResolution.Resolved(best.key))
                 }
             }
@@ -758,7 +772,7 @@ object SpanishChessVoiceParser {
                 val rivalMass = ranked.getOrNull(1)?.value ?: 0f
                 val gap = best.value - rivalMass
                 val agreeing = countByMove[best.key] ?: 1
-                if (best.value >= 0.55f && gap >= 0.15f && agreeing >= 2) {
+                if (gap >= 0.15f && ((agreeing >= 2 && best.value >= 0.55f) || best.value >= 0.60f)) {
                     return VoiceUtteranceOutcome.MoveAttempt(MoveResolution.Resolved(best.key))
                 }
                 val bestMove = best.key
