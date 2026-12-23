@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.zip.ZipInputStream
 
 /**
- * Modos de motor TTS seleccionables para la asistente Reina (AUT-CHESSVOICE-13).
+ * Modos de motor TTS seleccionables para la asistente Reina (AUT-CHESSVOICE-13 / 13C).
  */
 enum class ReinaSpeechEngineMode(val key: String, val displayName: String) {
     ANDROID_SYSTEM_TTS("android_tts", "Voz del sistema (Android TTS)"),
@@ -27,7 +27,15 @@ enum class ReinaSpeechEngineMode(val key: String, val displayName: String) {
 }
 
 /**
- * Interfaz limpia e intercambiable de síntesis de voz para Reina (AUT-CHESSVOICE-13).
+ * Familia de modelo neuronal soportada por `sherpa-onnx v1.13.8`.
+ */
+enum class NeuralTtsArchitecture {
+    PIPER_VITS,
+    KOKORO
+}
+
+/**
+ * Interfaz limpia e intercambiable de síntesis de voz para Reina.
  */
 interface ReinaSpeechEngine : ChessVoiceSynthesizer {
     val engineMode: ReinaSpeechEngineMode
@@ -53,19 +61,27 @@ data class NeuralVoicePackSpec(
     val expectedTokensBytes: Long = 0L,
     val espeakDataZipUrl: String = "",
     val expectedEspeakDataZipBytes: Long = 0L,
-    val expectedEspeakDataZipSha256: String = ""
+    val expectedEspeakDataZipSha256: String = "",
+    val architecture: NeuralTtsArchitecture = NeuralTtsArchitecture.PIPER_VITS,
+    val styleAccentLabel: String = "",
+    val speakerId: Int = 0,
+    val languageTagForBackend: String = "",
+    val voicesUrl: String = "",
+    val expectedVoicesBytes: Long = 0L,
+    val expectedVoicesSha256: String = ""
 ) {
     val approxSizeMb: Double get() = expectedModelBytes / (1024.0 * 1024.0)
     val approxTotalDownloadMb: Double
-        get() = (expectedModelBytes + expectedEspeakDataZipBytes + expectedConfigBytes + expectedTokensBytes) / (1024.0 * 1024.0)
+        get() = (expectedModelBytes + expectedVoicesBytes + expectedEspeakDataZipBytes + expectedConfigBytes + expectedTokensBytes) / (1024.0 * 1024.0)
 }
 
 /**
- * Catálogo oficial gratuito ($0) de voces Piper en español compatibles con **sherpa-onnx**
- * verificadas contra Hugging Face API (`csukuangfj/vits-piper-*` con metadata ONNX embebida y `tokens.txt`)
- * y GitHub Releases (`espeak-ng-data.zip`). NO se incrustan los pesos dentro del APK base.
+ * Catálogo oficial gratuito ($0) de voces neuronales en español compatibles con **sherpa-onnx v1.13.8**.
+ * Verificadas contra Hugging Face API y GitHub Releases. NO se incrustan los pesos en el APK base.
  */
 object NeuralVoiceCatalog {
+    const val COMPARISON_TEST_PHRASE = "Caballo efe tres. Jaque al rey. Tu turno."
+
     const val OFFICIAL_ESPEAK_DATA_ZIP_URL =
         "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/espeak-ng-data.zip"
     const val OFFICIAL_ESPEAK_DATA_ZIP_BYTES = 9_037_020L
@@ -74,9 +90,10 @@ object NeuralVoiceCatalog {
 
     val ES_MX_CLAUDE_HIGH = NeuralVoicePackSpec(
         id = "es_MX-claude-high",
-        displayName = "Reina ES-MX (Claude High · Piper)",
+        displayName = "Claude High (Piper)",
         localeTag = "es-MX",
         qualityLabel = "Alta (22.05 kHz)",
+        styleAccentLabel = "Femenina · México · Alta",
         modelUrl = "https://huggingface.co/csukuangfj/vits-piper-es_MX-claude-high/resolve/main/es_MX-claude-high.onnx",
         configUrl = "https://huggingface.co/csukuangfj/vits-piper-es_MX-claude-high/resolve/main/es_MX-claude-high.onnx.json",
         expectedModelBytes = 63_122_441L,
@@ -92,11 +109,54 @@ object NeuralVoiceCatalog {
         expectedEspeakDataZipSha256 = OFFICIAL_ESPEAK_DATA_ZIP_SHA256
     )
 
+    val ES_AR_DANIELA_HIGH = NeuralVoicePackSpec(
+        id = "es_AR-daniela-high",
+        displayName = "Daniela High (Piper)",
+        localeTag = "es-AR",
+        qualityLabel = "Alta (22.05 kHz)",
+        styleAccentLabel = "Femenina · Argentina · Alta",
+        modelUrl = "https://huggingface.co/csukuangfj/vits-piper-es_AR-daniela-high/resolve/main/es_AR-daniela-high.onnx",
+        configUrl = "https://huggingface.co/csukuangfj/vits-piper-es_AR-daniela-high/resolve/main/es_AR-daniela-high.onnx.json",
+        expectedModelBytes = 113_851_893L,
+        expectedModelSha256 = "a9606e518795605fedc1d424154ddde1550eeee9df97786cb3efba3dabe971e7",
+        expectedConfigBytes = 7_248L,
+        licenseLabel = "MIT (larcanio/piper-voices · sherpa-onnx)",
+        datasetLicenseLabel = "CC BY-SA 4.0 (OpenSLR 61)",
+        sampleRateHz = 22_050,
+        tokensUrl = "https://huggingface.co/csukuangfj/vits-piper-es_AR-daniela-high/resolve/main/tokens.txt",
+        expectedTokensBytes = 940L,
+        espeakDataZipUrl = OFFICIAL_ESPEAK_DATA_ZIP_URL,
+        expectedEspeakDataZipBytes = OFFICIAL_ESPEAK_DATA_ZIP_BYTES,
+        expectedEspeakDataZipSha256 = OFFICIAL_ESPEAK_DATA_ZIP_SHA256
+    )
+
+    val ES_ES_DAVEFX_MEDIUM = NeuralVoicePackSpec(
+        id = "es_ES-davefx-medium",
+        displayName = "Davefx Medium (Piper)",
+        localeTag = "es-ES",
+        qualityLabel = "Media (22.05 kHz)",
+        styleAccentLabel = "Masculina · España · Media",
+        modelUrl = "https://huggingface.co/csukuangfj/vits-piper-es_ES-davefx-medium/resolve/main/es_ES-davefx-medium.onnx",
+        configUrl = "https://huggingface.co/csukuangfj/vits-piper-es_ES-davefx-medium/resolve/main/es_ES-davefx-medium.onnx.json",
+        expectedModelBytes = 63_201_422L,
+        expectedModelSha256 = "329fc723ef304f8688df9ef819eea169a4181f60a77f53e087b19dbca07b09f8",
+        expectedConfigBytes = 4_817L,
+        licenseLabel = "MIT (rhasspy/piper-voices · sherpa-onnx)",
+        datasetLicenseLabel = "CC0 (NabuCasa)",
+        sampleRateHz = 22_050,
+        tokensUrl = "https://huggingface.co/csukuangfj/vits-piper-es_ES-davefx-medium/resolve/main/tokens.txt",
+        expectedTokensBytes = 907L,
+        espeakDataZipUrl = OFFICIAL_ESPEAK_DATA_ZIP_URL,
+        expectedEspeakDataZipBytes = OFFICIAL_ESPEAK_DATA_ZIP_BYTES,
+        expectedEspeakDataZipSha256 = OFFICIAL_ESPEAK_DATA_ZIP_SHA256
+    )
+
     val ES_MX_ALD_MEDIUM = NeuralVoicePackSpec(
         id = "es_MX-ald-medium",
-        displayName = "Voz alternativa ES-MX (Ald Medium · Piper)",
+        displayName = "Ald Medium (Piper)",
         localeTag = "es-MX",
         qualityLabel = "Media (22.05 kHz)",
+        styleAccentLabel = "Masculina · México · Media",
         modelUrl = "https://huggingface.co/csukuangfj/vits-piper-es_MX-ald-medium/resolve/main/es_MX-ald-medium.onnx",
         configUrl = "https://huggingface.co/csukuangfj/vits-piper-es_MX-ald-medium/resolve/main/es_MX-ald-medium.onnx.json",
         expectedModelBytes = 63_201_426L,
@@ -112,12 +172,48 @@ object NeuralVoiceCatalog {
         expectedEspeakDataZipSha256 = OFFICIAL_ESPEAK_DATA_ZIP_SHA256
     )
 
+    val KOKORO_MULTI_LANG_V1_0_ES = NeuralVoicePackSpec(
+        id = "kokoro-int8-multi-lang-v1_0-es",
+        displayName = "Kokoro-82M Dora (INT8)",
+        localeTag = "es-419",
+        qualityLabel = "Neuronal 82M (24 kHz)",
+        styleAccentLabel = "Femenina ef_dora · Español · Kokoro-82M",
+        modelUrl = "https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_0/resolve/main/model.int8.onnx",
+        configUrl = "",
+        expectedModelBytes = 114_202_993L,
+        expectedModelSha256 = "75635ea3b85a32d00094dcdd61a258aba87c160f7c264c304a7b3ae9d734195e",
+        expectedConfigBytes = 0L,
+        licenseLabel = "Apache-2.0 (Kokoro-82M · sherpa-onnx)",
+        datasetLicenseLabel = "Apache-2.0",
+        sampleRateHz = 24_000,
+        tokensUrl = "https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_0/resolve/main/tokens.txt",
+        expectedTokensBytes = 687L,
+        espeakDataZipUrl = OFFICIAL_ESPEAK_DATA_ZIP_URL,
+        expectedEspeakDataZipBytes = OFFICIAL_ESPEAK_DATA_ZIP_BYTES,
+        expectedEspeakDataZipSha256 = OFFICIAL_ESPEAK_DATA_ZIP_SHA256,
+        architecture = NeuralTtsArchitecture.KOKORO,
+        speakerId = 28, // ef_dora (Spanish female)
+        languageTagForBackend = "es",
+        voicesUrl = "https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_0/resolve/main/voices.bin",
+        expectedVoicesBytes = 28_200_960L,
+        expectedVoicesSha256 = "1c5a5b983d3d50d8586d437a51f3faa2da7919ce76a013c081e65671a3447c29"
+    )
+
     val defaultPack: NeuralVoicePackSpec = ES_MX_CLAUDE_HIGH
-    val availablePacks: List<NeuralVoicePackSpec> = listOf(ES_MX_CLAUDE_HIGH, ES_MX_ALD_MEDIUM)
+    val availablePacks: List<NeuralVoicePackSpec> = listOf(
+        ES_MX_CLAUDE_HIGH,
+        ES_AR_DANIELA_HIGH,
+        ES_ES_DAVEFX_MEDIUM,
+        ES_MX_ALD_MEDIUM,
+        KOKORO_MULTI_LANG_V1_0_ES
+    )
+
+    fun findById(id: String?): NeuralVoicePackSpec =
+        availablePacks.firstOrNull { it.id == id } ?: defaultPack
 }
 
 /**
- * Estados explícitos del paquete neuronal descargable bajo demanda en `filesDir/neural_tts/`.
+ * Estados explícitos del paquete neuronal descargable bajo demanda en `filesDir/neural_tts/<voiceId>/`.
  */
 sealed interface NeuralVoicePackState {
     data object NotDownloaded : NeuralVoicePackState
@@ -136,8 +232,8 @@ sealed interface NeuralVoicePackState {
 }
 
 /**
- * Adapter desacoplado para conectar un runtime nativo 16 KiB-compatible (p. ej. Sherpa-ONNX >= v1.12.10)
- * sin inflar el APK base ni forzar librerías nativas incompatibles.
+ * Adapter desacoplado para conectar el runtime nativo 16 KiB-compatible (`sherpa-onnx v1.13.8`).
+ * Soporta tanto Piper VITS como Kokoro-82M INT8 con aislamiento por `voiceId`.
  */
 interface NeuralAudioSynthesizerBackend {
     val backendId: String
@@ -151,7 +247,12 @@ interface NeuralAudioSynthesizerBackend {
         onUtteranceStarted: () -> Unit,
         onUtteranceFinished: () -> Unit,
         tokensPath: String = "",
-        dataDirPath: String = ""
+        dataDirPath: String = "",
+        voiceId: String = "",
+        architecture: NeuralTtsArchitecture = NeuralTtsArchitecture.PIPER_VITS,
+        speakerId: Int = 0,
+        voicesPath: String = "",
+        lang: String = ""
     ): Boolean
     fun playCachedWav(
         wavFile: File,
@@ -163,24 +264,25 @@ interface NeuralAudioSynthesizerBackend {
 }
 
 /**
- * Caché local ligera para frases cortas frecuentes de ajedrez («e cuatro», «jaque», «enroque corto», «tu turno»).
- * Mantiene un tope de disco acotado (`maxBytes = 8 MB`) para proteger dispositivos de gama baja.
+ * Caché local ligera para frases cortas frecuentes de ajedrez aislada por `voiceId` (máx. 8 MB).
+ * Evita que al cambiar de voz suene un audio cacheado de la voz anterior.
  */
 class ShortChessPhraseCache(
     private val cacheDir: File,
     private val maxBytes: Long = 8_000_000L
 ) {
-    fun cacheFileFor(phrase: String): File {
+    fun cacheFileFor(phrase: String, voiceId: String = "default"): File {
+        val safeVoice = voiceId.replace(Regex("[^a-zA-Z0-9_-]"), "_").ifBlank { "default" }
         val normalized = SpanishChessVoiceParser.normalizeText(phrase)
         val digest = MessageDigest.getInstance("SHA-256")
-            .digest(normalized.toByteArray(Charsets.UTF_8))
+            .digest("$safeVoice::$normalized".toByteArray(Charsets.UTF_8))
             .take(12)
             .joinToString("") { "%02x".format(it) }
-        return File(cacheDir, "phrase_$digest.wav")
+        return File(cacheDir, "phrase_${safeVoice}_$digest.wav")
     }
 
-    fun getIfPresent(phrase: String): File? {
-        val f = cacheFileFor(phrase)
+    fun getIfPresent(phrase: String, voiceId: String = "default"): File? {
+        val f = cacheFileFor(phrase, voiceId)
         return if (f.exists() && f.length() > 44L) f else null
     }
 
@@ -201,6 +303,15 @@ class ShortChessPhraseCache(
         }
     }
 
+    fun clearForVoice(voiceId: String) {
+        val safeVoice = voiceId.replace(Regex("[^a-zA-Z0-9_-]"), "_").ifBlank { "default" }
+        runCatching {
+            cacheDir.listFiles()
+                ?.filter { it.isFile && it.name.startsWith("phrase_${safeVoice}_") }
+                ?.forEach { it.delete() }
+        }
+    }
+
     fun clear() {
         runCatching {
             if (cacheDir.exists()) cacheDir.deleteRecursively()
@@ -217,11 +328,11 @@ class ShortChessPhraseCache(
 }
 
 /**
- * Gestor de descarga, verificación SHA-256, cancelación, reanudación básica (`Range`) y borrado
- * limpio del paquete neuronal en `filesDir/neural_tts/`.
+ * Gestor aislado por voz (`filesDir/neural_tts/<voiceId>/`) con descarga `Range`,
+ * verificación SHA-256 en streaming, cancelación y borrado independiente.
  */
 class NeuralVoicePackManager(
-    private val baseDir: File,
+    val baseDir: File,
     val spec: NeuralVoicePackSpec = NeuralVoiceCatalog.defaultPack
 ) {
     private val _state = MutableStateFlow<NeuralVoicePackState>(NeuralVoicePackState.NotDownloaded)
@@ -230,12 +341,13 @@ class NeuralVoicePackManager(
     private val cancelRequested = AtomicBoolean(false)
     private val downloadActive = AtomicBoolean(false)
     private val worker = Executors.newSingleThreadExecutor { r ->
-        Thread(r, "reina-pack-manager").apply { isDaemon = true }
+        Thread(r, "reina-pack-${spec.id}").apply { isDaemon = true }
     }
 
     val modelFile: File get() = File(baseDir, "${spec.id}.onnx")
     val configFile: File get() = File(baseDir, "${spec.id}.onnx.json")
     val tokensFile: File get() = File(baseDir, "${spec.id}.tokens.txt")
+    val voicesFile: File get() = File(baseDir, "${spec.id}.voices.bin")
     val espeakDataZipFile: File get() = File(baseDir, "espeak-ng-data.zip")
     val espeakDataDir: File get() = File(baseDir, "espeak-ng-data")
     val partFile: File get() = File(baseDir, "${spec.id}.onnx.part")
@@ -246,10 +358,12 @@ class NeuralVoicePackManager(
         refreshState()
     }
 
-    private fun hasRequiredSherpaAssets(): Boolean {
+    private fun hasRequiredAssets(): Boolean {
+        val configOk = spec.configUrl.isBlank() || (configFile.exists() && configFile.length() > 0L)
         val tokensOk = spec.tokensUrl.isBlank() || (tokensFile.exists() && tokensFile.length() > 0L)
+        val voicesOk = spec.voicesUrl.isBlank() || (voicesFile.exists() && voicesFile.length() > 0L)
         val espeakOk = spec.espeakDataZipUrl.isBlank() || File(espeakDataDir, "phondata").exists()
-        return tokensOk && espeakOk
+        return configOk && tokensOk && voicesOk && espeakOk
     }
 
     fun refreshState(): NeuralVoicePackState {
@@ -258,13 +372,12 @@ class NeuralVoicePackManager(
         val marker = verifiedMarkerFile
         val next = if (model.exists() &&
             model.length() > 0L &&
-            configFile.exists() &&
-            hasRequiredSherpaAssets() &&
+            hasRequiredAssets() &&
             marker.exists() &&
             runCatching { marker.readText(Charsets.UTF_8).trim() }.getOrNull()
                 ?.equals(spec.expectedModelSha256, ignoreCase = true) == true
         ) {
-            NeuralVoicePackState.Ready(spec.id, model.length(), model.absolutePath)
+            NeuralVoicePackState.Ready(spec.id, model.length() + (if (voicesFile.exists()) voicesFile.length() else 0L), model.absolutePath)
         } else {
             NeuralVoicePackState.NotDownloaded
         }
@@ -274,7 +387,7 @@ class NeuralVoicePackManager(
 
     fun verifyAndCommitLocalFiles(): Boolean {
         _state.value = NeuralVoicePackState.Verifying
-        if (!modelFile.exists() || !configFile.exists()) {
+        if (!modelFile.exists() || !hasRequiredAssets()) {
             _state.value = NeuralVoicePackState.Error("Archivos del paquete incompletos.")
             return false
         }
@@ -284,7 +397,8 @@ class NeuralVoicePackManager(
                 baseDir.mkdirs()
                 verifiedMarkerFile.writeText(spec.expectedModelSha256.lowercase(Locale.ROOT), Charsets.UTF_8)
             }
-            _state.value = NeuralVoicePackState.Ready(spec.id, modelFile.length(), modelFile.absolutePath)
+            val totalSz = modelFile.length() + (if (voicesFile.exists()) voicesFile.length() else 0L)
+            _state.value = NeuralVoicePackState.Ready(spec.id, totalSz, modelFile.absolutePath)
             return true
         }
         deletePack()
@@ -298,8 +412,10 @@ class NeuralVoicePackManager(
         worker.execute {
             try {
                 baseDir.mkdirs()
-                // 1) Descargar config JSON y tokens.txt pequeños
-                if (!configFile.exists() || configFile.length() == 0L) {
+                val totalExpectedAll = spec.expectedModelBytes + spec.expectedVoicesBytes + spec.expectedEspeakDataZipBytes
+
+                // 1) Config JSON (opcional, solo Piper) y tokens.txt
+                if (spec.configUrl.isNotBlank() && (!configFile.exists() || configFile.length() == 0L)) {
                     downloadSmallFile(spec.configUrl, configFile)
                 }
                 if (spec.tokensUrl.isNotBlank() && (!tokensFile.exists() || tokensFile.length() == 0L)) {
@@ -309,13 +425,10 @@ class NeuralVoicePackManager(
                     _state.value = NeuralVoicePackState.NotDownloaded
                     return@execute
                 }
-                // 1b) Descargar y extraer espeak-ng-data.zip (9 MB) si aún no existe `phondata`
+
+                // 1b) espeak-ng-data.zip (9 MB)
                 if (spec.espeakDataZipUrl.isNotBlank() && !File(espeakDataDir, "phondata").exists()) {
-                    _state.value = NeuralVoicePackState.Downloading(
-                        progressPercent = 2,
-                        downloadedBytes = 0L,
-                        totalBytes = spec.expectedModelBytes + spec.expectedEspeakDataZipBytes
-                    )
+                    _state.value = NeuralVoicePackState.Downloading(2, 0L, totalExpectedAll)
                     downloadSmallFile(spec.espeakDataZipUrl, espeakDataZipFile)
                     if (cancelRequested.get()) {
                         espeakDataZipFile.delete()
@@ -336,13 +449,37 @@ class NeuralVoicePackManager(
                     _state.value = NeuralVoicePackState.NotDownloaded
                     return@execute
                 }
-                // 2) Descargar modelo ONNX con soporte de reanudación Range y progreso %
+
+                // 1c) voices.bin (solo Kokoro)
+                if (spec.voicesUrl.isNotBlank() && (!voicesFile.exists() || voicesFile.length() != spec.expectedVoicesBytes)) {
+                    _state.value = NeuralVoicePackState.Downloading(10, spec.expectedEspeakDataZipBytes, totalExpectedAll)
+                    downloadSmallFile(spec.voicesUrl, voicesFile)
+                    if (cancelRequested.get()) {
+                        voicesFile.delete()
+                        _state.value = NeuralVoicePackState.NotDownloaded
+                        return@execute
+                    }
+                    if (spec.expectedVoicesSha256.isNotBlank() &&
+                        !verifySha256(voicesFile, spec.expectedVoicesSha256)
+                    ) {
+                        voicesFile.delete()
+                        _state.value = NeuralVoicePackState.Error("Falló la integridad SHA-256 de voices.bin.")
+                        return@execute
+                    }
+                }
+                if (cancelRequested.get()) {
+                    _state.value = NeuralVoicePackState.NotDownloaded
+                    return@execute
+                }
+
+                // 2) Modelo ONNX con reanudación Range y progreso %
                 var existingBytes = if (partFile.exists()) partFile.length() else 0L
                 val totalExpected = spec.expectedModelBytes
                 if (existingBytes > totalExpected) {
                     partFile.delete()
                     existingBytes = 0L
                 }
+                val baseDone = spec.expectedEspeakDataZipBytes + spec.expectedVoicesBytes
                 val conn = (URL(spec.modelUrl).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 15_000
                     readTimeout = 30_000
@@ -357,12 +494,13 @@ class NeuralVoicePackManager(
                     if (code != HttpURLConnection.HTTP_OK && !resuming) {
                         throw IllegalStateException("HTTP $code al descargar voz neuronal.")
                     }
-                    val totalBytes = if (resuming) totalExpected else conn.contentLengthLong.takeIf { it > 0L } ?: totalExpected
+                    val modelTotal = if (resuming) totalExpected else conn.contentLengthLong.takeIf { it > 0L } ?: totalExpected
+                    val grandTotal = (baseDone + modelTotal).coerceAtLeast(1L)
                     var downloaded = if (resuming) existingBytes else 0L
                     _state.value = NeuralVoicePackState.Downloading(
-                        progressPercent = ((downloaded * 100L) / totalBytes.coerceAtLeast(1L)).toInt().coerceIn(0, 99),
-                        downloadedBytes = downloaded,
-                        totalBytes = totalBytes
+                        progressPercent = (((baseDone + downloaded) * 100L) / grandTotal).toInt().coerceIn(0, 99),
+                        downloadedBytes = baseDone + downloaded,
+                        totalBytes = grandTotal
                     )
                     conn.inputStream.use { input ->
                         FileOutputStream(partFile, resuming).use { output ->
@@ -373,10 +511,10 @@ class NeuralVoicePackManager(
                                 if (read == -1) break
                                 output.write(buf, 0, read)
                                 downloaded += read
-                                val pct = ((downloaded * 100L) / totalBytes.coerceAtLeast(1L)).toInt().coerceIn(0, 99)
+                                val pct = (((baseDone + downloaded) * 100L) / grandTotal).toInt().coerceIn(0, 99)
                                 if (pct != lastPct) {
                                     lastPct = pct
-                                    _state.value = NeuralVoicePackState.Downloading(pct, downloaded, totalBytes)
+                                    _state.value = NeuralVoicePackState.Downloading(pct, baseDone + downloaded, grandTotal)
                                 }
                             }
                         }
@@ -388,6 +526,7 @@ class NeuralVoicePackManager(
                     _state.value = NeuralVoicePackState.NotDownloaded
                     return@execute
                 }
+
                 // 3) Verificar SHA-256 estricto antes de promover `.part` -> `.onnx`
                 _state.value = NeuralVoicePackState.Verifying
                 if (!verifySha256(partFile, spec.expectedModelSha256)) {
@@ -400,7 +539,8 @@ class NeuralVoicePackManager(
                     throw IllegalStateException("No se pudo mover el modelo verificado.")
                 }
                 verifiedMarkerFile.writeText(spec.expectedModelSha256.lowercase(Locale.ROOT), Charsets.UTF_8)
-                _state.value = NeuralVoicePackState.Ready(spec.id, modelFile.length(), modelFile.absolutePath)
+                val finalSize = modelFile.length() + (if (voicesFile.exists()) voicesFile.length() else 0L)
+                _state.value = NeuralVoicePackState.Ready(spec.id, finalSize, modelFile.absolutePath)
             } catch (t: Throwable) {
                 if (!cancelRequested.get()) {
                     _state.value = NeuralVoicePackState.Error("Descarga interrumpida: ${t.message ?: "sin conexión"}")
@@ -420,19 +560,12 @@ class NeuralVoicePackManager(
         }
     }
 
-    /**
-     * Elimina limpiamente todos los archivos del paquete neuronal y su caché de frases cortas.
-     */
+    /** Elimina únicamente los archivos de ESTA voz (no afecta a las demás voces descargadas). */
     fun deletePack() {
         cancelRequested.set(true)
-        runCatching { modelFile.delete() }
-        runCatching { configFile.delete() }
-        runCatching { tokensFile.delete() }
-        runCatching { espeakDataZipFile.delete() }
-        runCatching { if (espeakDataDir.exists()) espeakDataDir.deleteRecursively() }
-        runCatching { partFile.delete() }
-        runCatching { verifiedMarkerFile.delete() }
-        ShortChessPhraseCache(cacheDir).clear()
+        runCatching {
+            if (baseDir.exists()) baseDir.deleteRecursively()
+        }
         _state.value = NeuralVoicePackState.NotDownloaded
     }
 
@@ -444,16 +577,16 @@ class NeuralVoicePackManager(
     private fun downloadSmallFile(url: String, dest: File) {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 10_000
-            readTimeout = 15_000
+            readTimeout = 30_000
             instanceFollowRedirects = true
         }
         try {
             if (conn.responseCode != HttpURLConnection.HTTP_OK) {
-                throw IllegalStateException("HTTP ${conn.responseCode} al descargar configuración.")
+                throw IllegalStateException("HTTP ${conn.responseCode} al descargar archivo.")
             }
             conn.inputStream.use { input ->
                 FileOutputStream(dest, false).use { output ->
-                    input.copyTo(output, bufferSize = 16 * 1024)
+                    input.copyTo(output, bufferSize = 32 * 1024)
                 }
             }
         } finally {
@@ -508,24 +641,25 @@ class NeuralVoicePackManager(
 }
 
 /**
- * Motor TTS neuronal offline intercambiable con caché de frases cortas y respaldo automático
- * e inmediato a `fallbackEngine` (Android TTS) cuando el paquete no está descargado, falla el hash
- * o el runtime nativo 16 KiB todavía no está acoplado (AUT-CHESSVOICE-13).
+ * Motor TTS neuronal offline intercambiable con caché aislada por `voiceId` y respaldo automático
+ * e inmediato a `fallbackEngine` (Android TTS).
  */
 class NeuralOfflineTtsEngine(
-    private val packManager: NeuralVoicePackManager,
+    @Volatile private var packManager: NeuralVoicePackManager,
     private val fallbackEngine: ChessVoiceSynthesizer,
-    private val phraseCache: ShortChessPhraseCache = ShortChessPhraseCache(packManager.cacheDir),
+    @Volatile private var phraseCache: ShortChessPhraseCache = ShortChessPhraseCache(packManager.cacheDir),
     @Volatile private var backend: NeuralAudioSynthesizerBackend? = null
 ) : ReinaSpeechEngine {
 
     override val engineMode: ReinaSpeechEngineMode = ReinaSpeechEngineMode.REINA_NEURAL_OFFLINE
 
+    val activePackId: String get() = packManager.spec.id
+
     val isNeuralRuntimeActive: Boolean
         get() = packManager.state.value is NeuralVoicePackState.Ready && backend?.isReady == true
 
     override val backendId: String
-        get() = if (isNeuralRuntimeActive) "reina-neural-piper" else fallbackEngine.backendId
+        get() = if (isNeuralRuntimeActive) "reina-neural-${packManager.spec.id}" else fallbackEngine.backendId
 
     override val displayName: String
         get() = if (isNeuralRuntimeActive) {
@@ -548,6 +682,11 @@ class NeuralOfflineTtsEngine(
 
     @Volatile private var speechRate: Float = 1.0f
 
+    fun switchPackManager(manager: NeuralVoicePackManager) {
+        packManager = manager
+        phraseCache = ShortChessPhraseCache(manager.cacheDir)
+    }
+
     fun attachBackend(nativeBackend: NeuralAudioSynthesizerBackend?) {
         backend = nativeBackend
     }
@@ -567,41 +706,55 @@ class NeuralOfflineTtsEngine(
         flushQueue: Boolean,
         onUtteranceStarted: () -> Unit,
         onUtteranceFinished: () -> Unit
+    ): Boolean = speakWithPack(packManager, text, flushQueue, onUtteranceStarted, onUtteranceFinished)
+
+    fun speakWithPack(
+        targetManager: NeuralVoicePackManager,
+        text: String,
+        flushQueue: Boolean,
+        onUtteranceStarted: () -> Unit,
+        onUtteranceFinished: () -> Unit
     ): Boolean {
-        val packState = packManager.state.value
+        val packState = targetManager.state.value
         val activeBackend = backend
+        val targetCache = ShortChessPhraseCache(targetManager.cacheDir)
+        val vid = targetManager.spec.id
         if (packState is NeuralVoicePackState.Ready && activeBackend?.isReady == true) {
-            // 1) Intentar caché de frases cortas instantánea
-            val cached = phraseCache.getIfPresent(text)
+            // 1) Caché instantánea estrictamente aislada por `voiceId`
+            val cached = targetCache.getIfPresent(text, voiceId = vid)
             if (cached != null) {
                 val ok = runCatching {
                     activeBackend.playCachedWav(cached, onUtteranceStarted, onUtteranceFinished)
                 }.getOrDefault(false)
                 if (ok) return true
             }
-            // 2) Sintetizar con el modelo local verificado (y guardar si es frase corta)
-            val cacheTarget = if (phraseCache.isFrequentChessPhrase(text)) {
-                phraseCache.cacheFileFor(text)
+            // 2) Sintetizar con el modelo local verificado (Piper VITS o Kokoro-82M INT8)
+            val cacheTarget = if (targetCache.isFrequentChessPhrase(text)) {
+                targetCache.cacheFileFor(text, voiceId = vid)
             } else null
             val ok = runCatching {
                 activeBackend.synthesizeAndPlay(
                     text = text,
                     modelPath = packState.modelPath,
-                    configPath = packManager.configFile.absolutePath,
+                    configPath = targetManager.configFile.absolutePath,
                     speechRate = speechRate,
                     cachedWavTarget = cacheTarget,
                     onUtteranceStarted = onUtteranceStarted,
                     onUtteranceFinished = onUtteranceFinished,
-                    tokensPath = packManager.tokensFile.absolutePath,
-                    dataDirPath = packManager.espeakDataDir.absolutePath
+                    tokensPath = targetManager.tokensFile.absolutePath,
+                    dataDirPath = targetManager.espeakDataDir.absolutePath,
+                    voiceId = vid,
+                    architecture = targetManager.spec.architecture,
+                    speakerId = targetManager.spec.speakerId,
+                    voicesPath = targetManager.voicesFile.absolutePath,
+                    lang = targetManager.spec.languageTagForBackend
                 )
             }.getOrDefault(false)
             if (ok) {
-                if (cacheTarget != null) phraseCache.enforceSizeLimit()
+                if (cacheTarget != null) targetCache.enforceSizeLimit()
                 return true
             }
         }
-        // Fallback seguro y silencioso a Android TTS
         return fallbackEngine.speak(text, flushQueue, onUtteranceStarted, onUtteranceFinished)
     }
 

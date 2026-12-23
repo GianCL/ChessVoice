@@ -89,6 +89,10 @@ data class AppPreferences(
      * Si el paquete neuronal no está descargado o falla, siempre respalda con Android TTS.
      */
     val reinaSpeechEngineModeKey: String = "android_tts",
+    /**
+     * AUT-CHESSVOICE-13C: identificador de la voz neuronal activa seleccionada en el comparador.
+     */
+    val activeNeuralVoiceId: String = "es_MX-claude-high",
     val ttsSpeechRate: Float = 1.0f,
     val ttsPitch: Float = 1.0f,
     val ttsVoiceName: String? = null,

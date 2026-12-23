@@ -52,7 +52,7 @@ class VoicePipelineDiagnosticsLog(
     ): String {
         val ts = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).format(Date())
         val sb = StringBuilder()
-        sb.appendLine("=== REYES DEL AJEDREZ — DIAGNÓSTICO DE VOZ (AUT-14D) ===")
+        sb.appendLine("=== REYES DEL AJEDREZ — DIAGNÓSTICO DE VOZ (AUT-13C) ===")
         sb.appendLine("Fecha local: $ts")
         sb.appendLine("Motor seleccionado: ${selectedEngine.displayName} (${selectedEngine.licenseLabel})")
         sb.appendLine("Dispositivo: $deviceSummary")

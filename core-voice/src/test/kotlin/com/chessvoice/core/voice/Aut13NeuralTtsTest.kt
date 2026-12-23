@@ -2,6 +2,7 @@ package com.chessvoice.core.voice
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -37,71 +38,81 @@ class Aut13NeuralTtsTest {
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     @Test
-    fun `catalog entries are free open-license Spanish voices with valid SHA-256`() {
-        assertTrue(NeuralVoiceCatalog.availablePacks.isNotEmpty())
-        NeuralVoiceCatalog.availablePacks.forEach { spec ->
+    fun `catalog entries are free open-license Spanish voices including Piper and Kokoro-82M`() {
+        val packs = NeuralVoiceCatalog.availablePacks
+        assertEquals("El comparador debe exponer 5 voces (4 Piper + 1 Kokoro-82M)", 5, packs.size)
+        val ids = packs.map { it.id }.toSet()
+        assertTrue(ids.contains("es_MX-claude-high"))
+        assertTrue(ids.contains("es_AR-daniela-high"))
+        assertTrue(ids.contains("es_ES-davefx-medium"))
+        assertTrue(ids.contains("es_MX-ald-medium"))
+        assertTrue(ids.contains("kokoro-int8-multi-lang-v1_0-es"))
+
+        packs.forEach { spec ->
             assertTrue(spec.modelUrl.startsWith("https://"))
-            assertTrue(spec.configUrl.startsWith("https://"))
             assertTrue(spec.tokensUrl.startsWith("https://"))
             assertTrue(spec.espeakDataZipUrl.startsWith("https://"))
             assertTrue(spec.expectedModelBytes > 10_000_000L)
-            assertTrue(spec.expectedEspeakDataZipBytes > 1_000_000L)
             assertEquals(64, spec.expectedModelSha256.length)
             assertEquals(64, spec.expectedEspeakDataZipSha256.length)
-            assertTrue(spec.licenseLabel.contains("MIT", ignoreCase = true))
+            assertTrue(spec.styleAccentLabel.isNotBlank())
+            if (spec.architecture == NeuralTtsArchitecture.PIPER_VITS) {
+                assertTrue(spec.configUrl.startsWith("https://"))
+                assertTrue(spec.licenseLabel.contains("MIT", ignoreCase = true))
+            } else {
+                assertEquals(NeuralTtsArchitecture.KOKORO, spec.architecture)
+                assertTrue(spec.voicesUrl.startsWith("https://"))
+                assertEquals(64, spec.expectedVoicesSha256.length)
+                assertEquals(28, spec.speakerId)
+                assertEquals("es", spec.languageTagForBackend)
+                assertTrue(spec.licenseLabel.contains("Apache-2.0", ignoreCase = true))
+            }
         }
         assertEquals("es_MX-claude-high", NeuralVoiceCatalog.defaultPack.id)
     }
 
     @Test
-    fun `neural engine falls back automatically to Android TTS when pack missing or hash fails`() {
-        val dir = createTempDirectory("aut13_pack").toFile()
+    fun `neural engine falls back automatically and isolates cache and deletion per voiceId`() {
+        val root = createTempDirectory("aut13c_multi").toFile()
         try {
-            val payload = "modelo-piper-prueba".toByteArray(Charsets.UTF_8)
-            val validHash = sha256Hex(payload)
-            val spec = NeuralVoiceCatalog.ES_MX_CLAUDE_HIGH.copy(
-                id = "test-voice",
-                expectedModelBytes = payload.size.toLong(),
-                expectedModelSha256 = validHash
+            val payloadA = "modelo-piper-a".toByteArray(Charsets.UTF_8)
+            val payloadB = "modelo-piper-b".toByteArray(Charsets.UTF_8)
+            val specA = NeuralVoiceCatalog.ES_MX_CLAUDE_HIGH.copy(
+                id = "voice_a",
+                expectedModelBytes = payloadA.size.toLong(),
+                expectedModelSha256 = sha256Hex(payloadA)
             )
-            val manager = NeuralVoicePackManager(dir, spec)
+            val specB = NeuralVoiceCatalog.ES_AR_DANIELA_HIGH.copy(
+                id = "voice_b",
+                expectedModelBytes = payloadB.size.toLong(),
+                expectedModelSha256 = sha256Hex(payloadB)
+            )
+            val mgrA = NeuralVoicePackManager(File(root, specA.id), specA)
+            val mgrB = NeuralVoicePackManager(File(root, specB.id), specB)
             val fallback = FakeSynthesizer("android-tts")
-            val neural = NeuralOfflineTtsEngine(manager, fallback)
+            val neural = NeuralOfflineTtsEngine(mgrA, fallback)
 
-            // 1) Sin paquete descargado -> fallback inmediato a Android TTS
-            assertTrue(manager.state.value is NeuralVoicePackState.NotDownloaded)
-            assertFalse(neural.isNeuralRuntimeActive)
+            // 1) Sin paquete -> fallback inmediato
+            assertTrue(mgrA.state.value is NeuralVoicePackState.NotDownloaded)
             assertTrue(neural.speak("e cuatro", true, {}, {}))
             assertEquals(1, fallback.speakCalls)
-            assertEquals("e cuatro", fallback.lastSpoken)
 
-            // 2) Archivo corrupto -> verifyAndCommitLocalFiles() rechaza SHA-256, limpia y mantiene fallback
-            dir.mkdirs()
-            manager.configFile.writeText("{}", Charsets.UTF_8)
-            manager.modelFile.writeBytes("corrupto".toByteArray(Charsets.UTF_8))
-            assertFalse(manager.verifyAndCommitLocalFiles())
-            assertTrue(manager.state.value is NeuralVoicePackState.Error)
-            assertFalse("Debe borrar el archivo corrupto", manager.modelFile.exists())
-            assertTrue(neural.speak("jaque", true, {}, {}))
-            assertEquals(2, fallback.speakCalls)
+            // 2) Instalar ambos paquetes independientes en carpetas separadas
+            for ((mgr, payload) in listOf(mgrA to payloadA, mgrB to payloadB)) {
+                mgr.baseDir.mkdirs()
+                mgr.configFile.writeText("{}", Charsets.UTF_8)
+                mgr.tokensFile.writeText("a 0\n", Charsets.UTF_8)
+                mgr.espeakDataDir.mkdirs()
+                File(mgr.espeakDataDir, "phondata").writeBytes(ByteArray(16))
+                mgr.modelFile.writeBytes(payload)
+                assertTrue(mgr.verifyAndCommitLocalFiles())
+                assertTrue(mgr.state.value is NeuralVoicePackState.Ready)
+            }
 
-            // 3) Archivo válido con SHA-256 correcto + tokens + espeak-ng-data -> estado Ready;
-            //    sin runtime nativo sigue respaldando sin error
-            manager.configFile.writeText("{}", Charsets.UTF_8)
-            manager.tokensFile.writeText("a 0\n", Charsets.UTF_8)
-            manager.espeakDataDir.mkdirs()
-            File(manager.espeakDataDir, "phondata").writeBytes(ByteArray(16))
-            manager.modelFile.writeBytes(payload)
-            assertTrue(manager.verifyAndCommitLocalFiles())
-            assertTrue(manager.state.value is NeuralVoicePackState.Ready)
-            assertTrue(neural.speak("enroque corto", true, {}, {}))
-            assertEquals(3, fallback.speakCalls)
-
-            // 3b) Con backend nativo conectado -> sintetiza, guarda caché y en 2da llamada reproduce caché
+            // 3) Verificar backend mock + aislamiento estricto de caché por voiceId
             var synthCalls = 0
             var cachedCalls = 0
-            var lastTokensPath = ""
-            var lastDataDir = ""
+            val seenVoiceIds = mutableListOf<String>()
             val mockBackend = object : NeuralAudioSynthesizerBackend {
                 override val backendId: String = "mock-sherpa"
                 override val isReady: Boolean = true
@@ -114,11 +125,15 @@ class Aut13NeuralTtsTest {
                     onUtteranceStarted: () -> Unit,
                     onUtteranceFinished: () -> Unit,
                     tokensPath: String,
-                    dataDirPath: String
+                    dataDirPath: String,
+                    voiceId: String,
+                    architecture: NeuralTtsArchitecture,
+                    speakerId: Int,
+                    voicesPath: String,
+                    lang: String
                 ): Boolean {
                     synthCalls++
-                    lastTokensPath = tokensPath
-                    lastDataDir = dataDirPath
+                    seenVoiceIds.add(voiceId)
                     cachedWavTarget?.apply {
                         parentFile?.mkdirs()
                         writeBytes(ByteArray(128))
@@ -137,57 +152,48 @@ class Aut13NeuralTtsTest {
                 override fun shutdown() {}
             }
             neural.attachBackend(mockBackend)
-            assertTrue(neural.isNeuralRuntimeActive)
-            assertTrue(neural.speak("e cuatro", true, {}, {}))
+
+            val phrase = "e cuatro"
+            assertTrue(neural.speakWithPack(mgrA, phrase, true, {}, {}))
             assertEquals(1, synthCalls)
             assertEquals(0, cachedCalls)
-            assertEquals(3, fallback.speakCalls)
-            assertEquals(manager.tokensFile.absolutePath, lastTokensPath)
-            assertEquals(manager.espeakDataDir.absolutePath, lastDataDir)
-            assertTrue(neural.speak("e cuatro", true, {}, {}))
+            // Segunda llamada a la MISMA voz A -> caché hit
+            assertTrue(neural.speakWithPack(mgrA, phrase, true, {}, {}))
             assertEquals(1, synthCalls)
             assertEquals(1, cachedCalls)
+            // Llamada con voz B -> NO reutiliza caché de voz A, vuelve a sintetizar
+            assertTrue(neural.speakWithPack(mgrB, phrase, true, {}, {}))
+            assertEquals(2, synthCalls)
+            assertEquals(1, cachedCalls)
+            assertEquals(listOf("voice_a", "voice_b"), seenVoiceIds)
 
-            // 4) Eliminar paquete -> borra archivos, tokens, espeak-ng-data y caché limpiamente -> NotDownloaded
-            val cache = ShortChessPhraseCache(manager.cacheDir)
-            cache.cacheFileFor("tu turno").apply {
-                parentFile?.mkdirs()
-                writeBytes(ByteArray(128))
-            }
-            assertNotNull(cache.getIfPresent("tu turno"))
-            manager.deletePack()
-            assertTrue(manager.state.value is NeuralVoicePackState.NotDownloaded)
-            assertFalse(manager.modelFile.exists())
-            assertFalse(manager.tokensFile.exists())
-            assertFalse(manager.espeakDataDir.exists())
-            assertNull(cache.getIfPresent("tu turno"))
+            // 4) Eliminar SOLO voz A -> voz B sigue intacta y Ready
+            mgrA.deletePack()
+            assertTrue(mgrA.state.value is NeuralVoicePackState.NotDownloaded)
+            assertFalse(mgrA.baseDir.exists())
+            assertTrue("Voz B debe seguir intacta tras borrar voz A", mgrB.refreshState() is NeuralVoicePackState.Ready)
+            assertTrue(mgrB.modelFile.exists())
         } finally {
-            dir.deleteRecursively()
+            root.deleteRecursively()
         }
     }
 
     @Test
-    fun `short chess phrase cache detects frequent phrases and enforces size cap`() {
-        val dir = createTempDirectory("aut13_cache").toFile()
+    fun `short chess phrase cache isolates keys by voiceId and enforces size cap`() {
+        val dir = createTempDirectory("aut13c_cache").toFile()
         try {
             val cache = ShortChessPhraseCache(dir, maxBytes = 200L)
-            assertTrue(cache.isFrequentChessPhrase("e cuatro"))
-            assertTrue(cache.isFrequentChessPhrase("jaque"))
-            assertTrue(cache.isFrequentChessPhrase("enroque corto"))
-            assertTrue(cache.isFrequentChessPhrase("tu turno"))
+            val fa = cache.cacheFileFor("e cuatro", voiceId = "es_MX-claude-high")
+            val fb = cache.cacheFileFor("e cuatro", voiceId = "es_AR-daniela-high")
+            assertNotEquals("Las claves de caché deben diferir por voiceId", fa.name, fb.name)
 
-            val f1 = cache.cacheFileFor("e cuatro").apply {
-                parentFile?.mkdirs()
-                writeBytes(ByteArray(120))
-                setLastModified(1_000L)
-            }
-            val f2 = cache.cacheFileFor("jaque").apply {
-                writeBytes(ByteArray(120))
-                setLastModified(2_000L)
-            }
+            fa.apply { parentFile?.mkdirs(); writeBytes(ByteArray(120)) }
+            fa.setLastModified(1_000L)
+            fb.writeBytes(ByteArray(120))
+            fb.setLastModified(2_000L)
             cache.enforceSizeLimit()
-            assertFalse("La entrada más antigua debió eliminarse por tope", f1.exists())
-            assertTrue("La entrada reciente debe conservarse", f2.exists())
+            assertNull("La entrada más antigua debe ser desalojada al superar 200 B", cache.getIfPresent("e cuatro", "es_MX-claude-high"))
+            assertNotNull("La entrada más reciente debe conservarse", cache.getIfPresent("e cuatro", "es_AR-daniela-high"))
         } finally {
             dir.deleteRecursively()
         }

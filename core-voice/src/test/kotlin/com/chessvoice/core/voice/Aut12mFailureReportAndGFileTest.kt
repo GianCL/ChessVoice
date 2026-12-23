@@ -75,7 +75,7 @@ class Aut12mFailureReportAndGFileTest {
                 permissionSummary = "mic=true notif=false batSinRestr=false",
                 runtimeSummary = "salud=Audio real pcm=50"
             )
-            assertTrue(txt.contains("=== REYES DEL AJEDREZ — REPORTE DE FALLOS DE VOZ (AUT-14D) ==="))
+            assertTrue(txt.contains("=== REYES DEL AJEDREZ — REPORTE DE FALLOS DE VOZ (AUT-13C) ==="))
             assertTrue(txt.contains("total=200 | partidas="))
             assertTrue(txt.contains("Ambigua"))
             assertTrue(txt.contains("Repite"))

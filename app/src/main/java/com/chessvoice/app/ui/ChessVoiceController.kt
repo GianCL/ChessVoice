@@ -473,6 +473,8 @@ class ChessVoiceController(
     val voiceFailureCount: StateFlow<Int> = voiceBridge.voiceFailureCount
     val voiceFailureSessionSummary: StateFlow<VoiceFailureSessionSummary> = voiceBridge.voiceFailureSessionSummary
     val neuralPackState: StateFlow<NeuralVoicePackState> = voiceBridge.neuralPackState
+    val neuralPackStates: StateFlow<Map<String, NeuralVoicePackState>> = voiceBridge.neuralPackStates
+    val activeNeuralVoiceId: StateFlow<String> = voiceBridge.activeNeuralVoiceId
     private var voiceLabBenchmarkJob: Job? = null
 
     private val _learnedEntries = MutableStateFlow(pronunciationLearner.allEntries())
@@ -2450,7 +2452,7 @@ class ChessVoiceController(
         val scopeName = if (onlyLastSession) "Última partida" else "Historial completo"
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-14D")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-13C")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
@@ -2467,7 +2469,7 @@ class ChessVoiceController(
         )
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-14D")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-13C")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
@@ -3954,19 +3956,34 @@ class ChessVoiceController(
     fun loadOpeningGuideOffline(): List<com.chessvoice.app.core.personalities.OpeningGuideEntry> =
         openingRepository.loadOpeningGuide()
 
-    fun startNeuralVoiceDownload() {
-        voiceBridge.startNeuralVoiceDownload()
+    fun selectNeuralVoice(voiceId: String) {
+        updatePreferences {
+            it.copy(
+                activeNeuralVoiceId = voiceId,
+                reinaSpeechEngineModeKey = com.chessvoice.core.voice.ReinaSpeechEngineMode.REINA_NEURAL_OFFLINE.key
+            )
+        }
+        voiceBridge.selectNeuralVoice(voiceId)
     }
 
-    fun cancelNeuralVoiceDownload() {
-        voiceBridge.cancelNeuralVoiceDownload()
+    fun startNeuralVoiceDownload(voiceId: String = _preferences.value.activeNeuralVoiceId) {
+        voiceBridge.startNeuralVoiceDownload(voiceId)
     }
 
-    fun deleteNeuralVoicePack() {
-        voiceBridge.deleteNeuralVoicePack()
+    fun cancelNeuralVoiceDownload(voiceId: String = _preferences.value.activeNeuralVoiceId) {
+        voiceBridge.cancelNeuralVoiceDownload(voiceId)
+    }
+
+    fun deleteNeuralVoicePack(voiceId: String = _preferences.value.activeNeuralVoiceId) {
+        voiceBridge.deleteNeuralVoicePack(voiceId)
+    }
+
+    fun testNeuralVoice(voiceId: String) {
+        voiceBridge.testNeuralVoice(voiceId)
     }
 
     private fun applyPreferencesToVoice(prefs: AppPreferences) {
+        voiceBridge.selectNeuralVoice(prefs.activeNeuralVoiceId)
         voiceBridge.setPreferredSpeechEngineMode(prefs.reinaSpeechEngineModeKey)
         voiceBridge.configureTts(
             enabled = prefs.ttsEnabled,

@@ -176,7 +176,13 @@ class AndroidVoiceBridge(
     private var calibrationHypothesisCallback: ((List<AsrHypothesis>, Long) -> Unit)? = null
 
     private val androidTts: AndroidSystemTtsSynthesizer
+    val neuralPackManagers: Map<String, NeuralVoicePackManager>
+    private val _neuralPackStates = MutableStateFlow<Map<String, NeuralVoicePackState>>(emptyMap())
+    val neuralPackStates: StateFlow<Map<String, NeuralVoicePackState>> = _neuralPackStates.asStateFlow()
+    private val _activeNeuralVoiceId = MutableStateFlow(NeuralVoiceCatalog.defaultPack.id)
+    val activeNeuralVoiceId: StateFlow<String> = _activeNeuralVoiceId.asStateFlow()
     val neuralVoicePackManager: NeuralVoicePackManager
+        get() = neuralPackManagers[_activeNeuralVoiceId.value] ?: neuralPackManagers.getValue(NeuralVoiceCatalog.defaultPack.id)
     val sherpaBackend: SherpaOnnxNeuralSynthesizerBackend
     val neuralOfflineTtsEngine: NeuralOfflineTtsEngine
     val neuralPackState: StateFlow<NeuralVoicePackState>
@@ -224,25 +230,30 @@ class AndroidVoiceBridge(
                 availableSpanishVoices = voices
             )
         }
-        neuralVoicePackManager = NeuralVoicePackManager(
-            baseDir = File(appContext.filesDir, "neural_tts"),
-            spec = NeuralVoiceCatalog.defaultPack
-        )
-        neuralPackState = neuralVoicePackManager.state
-        sherpaBackend = SherpaOnnxNeuralSynthesizerBackend(packManager = neuralVoicePackManager)
+        val neuralRoot = File(appContext.filesDir, "neural_tts")
+        neuralPackManagers = NeuralVoiceCatalog.availablePacks.associate { spec ->
+            spec.id to NeuralVoicePackManager(
+                baseDir = File(neuralRoot, spec.id),
+                spec = spec
+            )
+        }
+        _neuralPackStates.value = neuralPackManagers.mapValues { it.value.state.value }
+        neuralPackState = neuralPackManagers.getValue(NeuralVoiceCatalog.defaultPack.id).state
+        sherpaBackend = SherpaOnnxNeuralSynthesizerBackend(defaultPackManager = neuralVoicePackManager)
         neuralOfflineTtsEngine = NeuralOfflineTtsEngine(
             packManager = neuralVoicePackManager,
             fallbackEngine = androidTts,
             backend = sherpaBackend
         )
         synthesizer = ReinaReadyVoiceSynthesizer(fallbackSynthesizer = androidTts)
-        scope.launch {
-            neuralPackState.collect { st ->
-                if (isDestroyed) return@collect
-                if (st is NeuralVoicePackState.Ready && preferredSpeechMode == ReinaSpeechEngineMode.REINA_NEURAL_OFFLINE) {
-                    applyPreferredSpeechEngineBinding()
-                } else if (st !is NeuralVoicePackState.Ready && synthesizer.isReinaPackActive) {
-                    applyPreferredSpeechEngineBinding()
+        neuralPackManagers.forEach { (voiceId, mgr) ->
+            scope.launch {
+                mgr.state.collect { st ->
+                    if (isDestroyed) return@collect
+                    _neuralPackStates.value = _neuralPackStates.value + (voiceId to st)
+                    if (voiceId == _activeNeuralVoiceId.value) {
+                        applyPreferredSpeechEngineBinding()
+                    }
                 }
             }
         }
@@ -253,6 +264,7 @@ class AndroidVoiceBridge(
     }
 
     private fun applyPreferredSpeechEngineBinding() {
+        neuralOfflineTtsEngine.switchPackManager(neuralVoicePackManager)
         if (preferredSpeechMode == ReinaSpeechEngineMode.REINA_NEURAL_OFFLINE && neuralOfflineTtsEngine.isNeuralRuntimeActive) {
             synthesizer.attachNeuralSynthesizer(neuralOfflineTtsEngine)
         } else {
@@ -266,18 +278,51 @@ class AndroidVoiceBridge(
         applyPreferredSpeechEngineBinding()
     }
 
-    fun startNeuralVoiceDownload() {
-        neuralVoicePackManager.startDownloadAsync()
+    fun selectNeuralVoice(voiceId: String) {
+        val target = neuralPackManagers[voiceId] ?: return
+        _activeNeuralVoiceId.value = target.spec.id
+        applyPreferredSpeechEngineBinding()
     }
 
-    fun cancelNeuralVoiceDownload() {
-        neuralVoicePackManager.cancelDownload()
+    fun startNeuralVoiceDownload(voiceId: String = _activeNeuralVoiceId.value) {
+        neuralPackManagers[voiceId]?.startDownloadAsync()
     }
 
-    fun deleteNeuralVoicePack() {
-        synthesizer.attachNeuralSynthesizer(null)
-        neuralVoicePackManager.deletePack()
-        _state.value = _state.value.copy(ttsBackendLabel = synthesizer.displayName)
+    fun cancelNeuralVoiceDownload(voiceId: String = _activeNeuralVoiceId.value) {
+        neuralPackManagers[voiceId]?.cancelDownload()
+    }
+
+    fun deleteNeuralVoicePack(voiceId: String = _activeNeuralVoiceId.value) {
+        val mgr = neuralPackManagers[voiceId] ?: return
+        mgr.deletePack()
+        if (voiceId == _activeNeuralVoiceId.value) {
+            applyPreferredSpeechEngineBinding()
+        }
+    }
+
+    fun testNeuralVoice(voiceId: String) {
+        val mgr = neuralPackManagers[voiceId]
+        val phrase = NeuralVoiceCatalog.COMPARISON_TEST_PHRASE
+        if (mgr != null && mgr.state.value is NeuralVoicePackState.Ready && sherpaBackend.isReady) {
+            stopListeningInternal()
+            echoGuardJob?.cancel()
+            coordinator.onTtsSpeechStarted(spokenText = phrase, queuedAdditional = false)
+            _state.value = _state.value.copy(pipelineState = coordinator.state)
+            val ok = neuralOfflineTtsEngine.speakWithPack(
+                targetManager = mgr,
+                text = phrase,
+                flushQueue = true,
+                onUtteranceStarted = {
+                    if (isDestroyed) return@speakWithPack
+                    stopListeningInternal()
+                    _state.value = _state.value.copy(pipelineState = coordinator.state)
+                },
+                onUtteranceFinished = { onTtsFinishedInternal() }
+            )
+            if (!ok) onTtsFinishedInternal()
+        } else {
+            speak(phrase, forceEvenIfDisabled = true)
+        }
     }
 
     fun setBackgroundContinuityActive(active: Boolean) {
@@ -825,7 +870,7 @@ class AndroidVoiceBridge(
         androidRecognizer = null
         runCatching { voskModel?.close() }
         voskModel = null
-        runCatching { neuralVoicePackManager.shutdown() }
+        neuralPackManagers.values.forEach { runCatching { it.shutdown() } }
         runCatching { sherpaBackend.shutdown() }
         runCatching { synthesizer.shutdown() }
         scope.cancel()

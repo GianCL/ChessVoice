@@ -7,9 +7,11 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import com.chessvoice.core.voice.NeuralAudioSynthesizerBackend
+import com.chessvoice.core.voice.NeuralTtsArchitecture
 import com.chessvoice.core.voice.NeuralVoicePackManager
 import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
 import java.io.File
@@ -21,17 +23,13 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * Backend nativo real de Reina neuronal sobre **sherpa-onnx v1.13.8** (Apache-2.0, $0, 16 KiB ELF)
- * para sintetizar modelos Piper VITS en español (`es_MX-claude-high.onnx` + `tokens.txt` + `espeak-ng-data`)
- * directamente en PCM 16-bit mono (22,050 Hz) reproducido con `AudioTrack` de baja latencia (AUT-CHESSVOICE-13B).
- *
- * - Inicialización perezosa: no carga `OfflineTts` ni reserva RAM hasta el primer `synthesizeAndPlay`.
- * - Respeta `HalfDuplexVoiceCoordinator`: `onUtteranceFinished` se invoca tras concluir la reproducción real
- *   del `AudioTrack` (o al detenerse por interrupción), permitiendo que el earcon `voice_listen_ready_cue.wav`
- *   (120 ms) suene únicamente después de que Reina termine de hablar.
+ * Backend nativo real de Reina neuronal sobre **sherpa-onnx v1.13.8** (Apache-2.0, $0, 16 KiB ELF).
+ * Soporta tanto **Piper VITS** (`es_MX-claude-high`, `es_AR-daniela-high`, `es_ES-davefx-medium`,
+ * `es_MX-ald-medium`) como **Kokoro-82M INT8** (`kokoro-int8-multi-lang-v1_0-es`, `ef_dora` `sid=28`,
+ * `lang="es"`) con reproducción `AudioTrack` y drenado real antes del earcon `120 ms` (AUT-CHESSVOICE-13C).
  */
 class SherpaOnnxNeuralSynthesizerBackend(
-    private val packManager: NeuralVoicePackManager
+    private val defaultPackManager: NeuralVoicePackManager
 ) : NeuralAudioSynthesizerBackend {
 
     override val backendId: String = BACKEND_ID
@@ -44,7 +42,7 @@ class SherpaOnnxNeuralSynthesizerBackend(
     private val activeTrackRef = AtomicReference<AudioTrack?>(null)
     private val stateLock = Any()
 
-    @Volatile private var loadedModelPath: String? = null
+    @Volatile private var loadedVoiceKey: String? = null
     @Volatile private var offlineTts: OfflineTts? = null
     @Volatile private var nativeLoadFailed: Boolean = false
     @Volatile private var isShutdown: Boolean = false
@@ -61,17 +59,27 @@ class SherpaOnnxNeuralSynthesizerBackend(
         onUtteranceStarted: () -> Unit,
         onUtteranceFinished: () -> Unit,
         tokensPath: String,
-        dataDirPath: String
+        dataDirPath: String,
+        voiceId: String,
+        architecture: NeuralTtsArchitecture,
+        speakerId: Int,
+        voicesPath: String,
+        lang: String
     ): Boolean {
         if (isShutdown || nativeLoadFailed || text.isBlank()) return false
         if (!isNativeLibraryAvailable()) {
             nativeLoadFailed = true
             return false
         }
-        val resolvedTokens = tokensPath.ifBlank { packManager.tokensFile.absolutePath }
-        val resolvedDataDir = dataDirPath.ifBlank { packManager.espeakDataDir.absolutePath }
+        val resolvedTokens = tokensPath.ifBlank { defaultPackManager.tokensFile.absolutePath }
+        val resolvedDataDir = dataDirPath.ifBlank { defaultPackManager.espeakDataDir.absolutePath }
+        val resolvedVoices = voicesPath.ifBlank { defaultPackManager.voicesFile.absolutePath }
         if (!File(modelPath).isFile || !File(resolvedTokens).isFile || !File(resolvedDataDir).isDirectory) {
             Log.w(TAG, "Paquete incompleto para sherpa-onnx: model=$modelPath tokens=$resolvedTokens data=$resolvedDataDir")
+            return false
+        }
+        if (architecture == NeuralTtsArchitecture.KOKORO && !File(resolvedVoices).isFile) {
+            Log.w(TAG, "Falta voices.bin para Kokoro: $resolvedVoices")
             return false
         }
 
@@ -79,14 +87,21 @@ class SherpaOnnxNeuralSynthesizerBackend(
         stopRequested.set(false)
 
         worker.execute {
-            var startedInvoked = false
             try {
                 if (stopRequested.get() || isShutdown) return@execute
-                val tts = ensureOfflineTtsLoaded(modelPath, resolvedTokens, resolvedDataDir) ?: return@execute
+                val tts = ensureOfflineTtsLoaded(
+                    voiceKey = "$voiceId|$modelPath|${architecture.name}",
+                    modelPath = modelPath,
+                    tokensPath = resolvedTokens,
+                    dataDirPath = resolvedDataDir,
+                    architecture = architecture,
+                    voicesPath = resolvedVoices,
+                    lang = lang
+                ) ?: return@execute
                 if (stopRequested.get() || isShutdown) return@execute
 
                 val speed = speechRate.coerceIn(0.6f, 1.6f)
-                val generated = tts.generate(text = text, sid = 0, speed = speed)
+                val generated = tts.generate(text = text, sid = speakerId, speed = speed)
                 val samples = generated.samples
                 val sampleRate = generated.sampleRate.takeIf { it > 0 } ?: DEFAULT_SAMPLE_RATE_HZ
                 if (samples.isEmpty() || stopRequested.get() || isShutdown) return@execute
@@ -96,20 +111,15 @@ class SherpaOnnxNeuralSynthesizerBackend(
                     writeWavAtomic(cachedWavTarget, pcmBytes, sampleRate)
                 }
 
-                startedInvoked = true
                 mainHandler.post { if (!isShutdown) onUtteranceStarted() }
                 playPcm16Bytes(pcmBytes, sampleRate)
             } catch (t: Throwable) {
-                Log.e(TAG, "Error en síntesis sherpa-onnx: ${t.message}", t)
+                Log.e(TAG, "Error en síntesis sherpa-onnx ($voiceId): ${t.message}", t)
                 if (t is UnsatisfiedLinkError) {
                     nativeLoadFailed = true
                 }
             } finally {
-                if (startedInvoked) {
-                    mainHandler.post { if (!isShutdown) onUtteranceFinished() }
-                } else {
-                    mainHandler.post { if (!isShutdown) onUtteranceFinished() }
-                }
+                mainHandler.post { if (!isShutdown) onUtteranceFinished() }
             }
         }
         return true
@@ -150,7 +160,7 @@ class SherpaOnnxNeuralSynthesizerBackend(
         synchronized(stateLock) {
             runCatching { offlineTts?.release() }
             offlineTts = null
-            loadedModelPath = null
+            loadedVoiceKey = null
         }
         runCatching { worker.shutdownNow() }
     }
@@ -169,33 +179,53 @@ class SherpaOnnxNeuralSynthesizerBackend(
     }
 
     private fun ensureOfflineTtsLoaded(
+        voiceKey: String,
         modelPath: String,
         tokensPath: String,
-        dataDirPath: String
+        dataDirPath: String,
+        architecture: NeuralTtsArchitecture,
+        voicesPath: String,
+        lang: String
     ): OfflineTts? {
         synchronized(stateLock) {
             val existing = offlineTts
-            if (existing != null && loadedModelPath == modelPath) return existing
+            if (existing != null && loadedVoiceKey == voiceKey) return existing
             runCatching { existing?.release() }
             offlineTts = null
-            loadedModelPath = null
+            loadedVoiceKey = null
 
-            val vitsConfig = OfflineTtsVitsModelConfig(
-                model = modelPath,
-                lexicon = "",
-                tokens = tokensPath,
-                dataDir = dataDirPath,
-                dictDir = "",
-                noiseScale = 0.667f,
-                noiseScaleW = 0.8f,
-                lengthScale = 1.0f
-            )
-            val modelConfig = OfflineTtsModelConfig(
-                vits = vitsConfig,
-                numThreads = 2,
-                debug = false,
-                provider = "cpu"
-            )
+            val modelConfig = when (architecture) {
+                NeuralTtsArchitecture.PIPER_VITS -> OfflineTtsModelConfig(
+                    vits = OfflineTtsVitsModelConfig(
+                        model = modelPath,
+                        lexicon = "",
+                        tokens = tokensPath,
+                        dataDir = dataDirPath,
+                        dictDir = "",
+                        noiseScale = 0.667f,
+                        noiseScaleW = 0.8f,
+                        lengthScale = 1.0f
+                    ),
+                    numThreads = 2,
+                    debug = false,
+                    provider = "cpu"
+                )
+                NeuralTtsArchitecture.KOKORO -> OfflineTtsModelConfig(
+                    kokoro = OfflineTtsKokoroModelConfig(
+                        model = modelPath,
+                        voices = voicesPath,
+                        tokens = tokensPath,
+                        dataDir = dataDirPath,
+                        lexicon = "",
+                        lang = lang.ifBlank { "es" },
+                        dictDir = "",
+                        lengthScale = 1.0f
+                    ),
+                    numThreads = 2,
+                    debug = false,
+                    provider = "cpu"
+                )
+            }
             val ttsConfig = OfflineTtsConfig(
                 model = modelConfig,
                 ruleFsts = "",
@@ -205,13 +235,13 @@ class SherpaOnnxNeuralSynthesizerBackend(
             )
             val created = runCatching { OfflineTts(assetManager = null, config = ttsConfig) }
                 .onFailure {
-                    Log.e(TAG, "No se pudo inicializar OfflineTts (sherpa-onnx): ${it.message}", it)
+                    Log.e(TAG, "No se pudo inicializar OfflineTts ($architecture): ${it.message}", it)
                     if (it is UnsatisfiedLinkError) nativeLoadFailed = true
                 }
                 .getOrNull() ?: return null
             offlineTts = created
-            loadedModelPath = modelPath
-            Log.i(TAG, "OfflineTts inicializado: sampleRate=${created.sampleRate()} speakers=${created.numSpeakers()}")
+            loadedVoiceKey = voiceKey
+            Log.i(TAG, "OfflineTts listo [$architecture]: sampleRate=${created.sampleRate()} speakers=${created.numSpeakers()}")
             return created
         }
     }
@@ -254,7 +284,6 @@ class SherpaOnnxNeuralSynthesizerBackend(
                 if (written <= 0) break
                 offset += written
             }
-            // Esperar drenado real de hardware antes de disparar el earcon de escucha
             if (!stopRequested.get() && !isShutdown) {
                 val totalFrames = pcmBytes.size / 2
                 val waitStart = System.currentTimeMillis()
@@ -335,7 +364,7 @@ class SherpaOnnxNeuralSynthesizerBackend(
             bb.put("WAVE".toByteArray(Charsets.US_ASCII))
             bb.put("fmt ".toByteArray(Charsets.US_ASCII))
             bb.putInt(16)
-            bb.putShort(1.toShort()) // PCM
+            bb.putShort(1.toShort())
             bb.putShort(channels.toShort())
             bb.putInt(sampleRateHz)
             bb.putInt(byteRate)

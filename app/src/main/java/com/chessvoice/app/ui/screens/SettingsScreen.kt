@@ -98,9 +98,13 @@ fun SettingsScreen(
     onTestRepeatCue: () -> Unit = {},
     onTestListenReadyCue: () -> Unit = {},
     neuralPackState: NeuralVoicePackState = NeuralVoicePackState.NotDownloaded,
-    onStartNeuralDownload: () -> Unit = {},
-    onCancelNeuralDownload: () -> Unit = {},
-    onDeleteNeuralPack: () -> Unit = {},
+    neuralPackStates: Map<String, NeuralVoicePackState> = emptyMap(),
+    activeNeuralVoiceId: String = NeuralVoiceCatalog.defaultPack.id,
+    onSelectNeuralVoice: (String) -> Unit = {},
+    onStartNeuralDownload: (String) -> Unit = {},
+    onCancelNeuralDownload: (String) -> Unit = {},
+    onDeleteNeuralPack: (String) -> Unit = {},
+    onTestNeuralVoice: (String) -> Unit = {},
     learnedPronunciationsCount: Int = 0,
     learnedEntries: List<LearnedPronunciationEntry> = emptyList(),
     recurringConfusions: List<RecurringConfusionSummary> = emptyList(),
@@ -435,8 +439,8 @@ fun SettingsScreen(
                     color = ChessVoiceColors.TextSecondary
                 )
 
-                // === VOZ DE REINA: ANDROID TTS VS NEURONAL OFFLINE DESCARGABLE (AUT-13B, SHERPA-ONNX, COSTE $0) ===
-                Text("Voz de Reina", style = MaterialTheme.typography.labelMedium)
+                // === VOZ DE REINA: COMPARADOR PIPER + KOKORO-82M (AUT-13C, SHERPA-ONNX, COSTE $0) ===
+                Text("Voz de Reina (Comparador offline \$0)", style = MaterialTheme.typography.labelMedium)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -451,94 +455,115 @@ fun SettingsScreen(
                         )
                     }
                 }
-                Surface(
-                    color = ChessVoiceColors.SurfaceElevated,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                Text(
+                    text = "Frase común de comparación: \"${NeuralVoiceCatalog.COMPARISON_TEST_PHRASE}\" · Respaldo automático a Android TTS si ninguna voz está activa.",
+                    fontSize = 9.sp,
+                    color = ChessVoiceColors.TextSecondary
+                )
+                val isNeuralMode = preferences.reinaSpeechEngineModeKey == ReinaSpeechEngineMode.REINA_NEURAL_OFFLINE.key
+                for (spec in NeuralVoiceCatalog.availablePacks) {
+                    val vState = neuralPackStates[spec.id] ?: if (spec.id == NeuralVoiceCatalog.defaultPack.id) neuralPackState else NeuralVoicePackState.NotDownloaded
+                    val isSelectedVoice = activeNeuralVoiceId == spec.id
+                    val isActive = isNeuralMode && isSelectedVoice && vState is NeuralVoicePackState.Ready
+                    val statusText = when {
+                        isActive -> "Activa (sherpa-onnx)"
+                        vState is NeuralVoicePackState.Ready -> "Lista (${String.format(Locale.US, "%.1f", vState.sizeBytes / (1024.0 * 1024.0))} MB)"
+                        vState is NeuralVoicePackState.Downloading -> "Descargando ${vState.progressPercent} %"
+                        vState is NeuralVoicePackState.Verifying -> "Verificando SHA-256…"
+                        vState is NeuralVoicePackState.Error -> "Error: ${vState.message}"
+                        else -> "No descargada"
+                    }
+                    Surface(
+                        color = ChessVoiceColors.SurfaceElevated,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(
+                                width = if (isActive) 1.5.dp else 1.dp,
+                                color = if (isActive) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider,
+                                shape = RoundedCornerShape(10.dp)
+                            )
                     ) {
-                        val packSpec = NeuralVoiceCatalog.defaultPack
-                        val isNeuralSelected = preferences.reinaSpeechEngineModeKey == ReinaSpeechEngineMode.REINA_NEURAL_OFFLINE.key
-                        val isNativeSherpaActive = neuralPackState is NeuralVoicePackState.Ready && isNeuralSelected
-                        val statusLabel = when (neuralPackState) {
-                            NeuralVoicePackState.NotDownloaded -> "No descargada"
-                            is NeuralVoicePackState.Downloading -> "Descargando ${neuralPackState.progressPercent} %"
-                            NeuralVoicePackState.Verifying -> "Verificando SHA-256…"
-                            is NeuralVoicePackState.Ready -> "Lista en local (${String.format(Locale.US, "%.1f", neuralPackState.sizeBytes / (1024.0 * 1024.0))} MB)"
-                            is NeuralVoicePackState.Error -> "Error: ${neuralPackState.message}"
-                        }
-                        Text(
-                            text = "${packSpec.displayName} · $statusLabel",
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = when (neuralPackState) {
-                                is NeuralVoicePackState.Ready -> ChessVoiceColors.AccentEmerald
-                                is NeuralVoicePackState.Error -> ChessVoiceColors.ErrorCoral
-                                else -> ChessVoiceColors.AccentGold
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = spec.displayName,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ChessVoiceColors.TextPrimary
+                                )
+                                Text(
+                                    text = "${String.format(Locale.US, "%.1f", spec.approxTotalDownloadMb)} MB",
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 10.sp,
+                                    color = ChessVoiceColors.AccentGold
+                                )
                             }
-                        )
-                        if (isNativeSherpaActive) {
                             Text(
-                                text = "Motor nativo activo (sherpa-onnx)",
+                                text = "${spec.styleAccentLabel} · $statusText",
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = ChessVoiceColors.AccentEmerald
+                                color = when {
+                                    isActive -> ChessVoiceColors.AccentEmerald
+                                    vState is NeuralVoicePackState.Error -> ChessVoiceColors.ErrorCoral
+                                    vState is NeuralVoicePackState.Ready -> ChessVoiceColors.AccentBlue
+                                    else -> ChessVoiceColors.TextSecondary
+                                }
                             )
-                        }
-                        Text(
-                            text = "Licencia abierta (${packSpec.licenseLabel} / ${packSpec.datasetLicenseLabel}) · ~${String.format(Locale.US, "%.1f", packSpec.approxTotalDownloadMb)} MB (modelo + espeak-ng-data) · \$0. Si no está activa o falla la carga, usa Android TTS automáticamente.",
-                            fontSize = 9.sp,
-                            color = ChessVoiceColors.TextSecondary
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            when (neuralPackState) {
-                                is NeuralVoicePackState.Downloading -> {
-                                    OutlinedButton(
-                                        onClick = onCancelNeuralDownload,
-                                        modifier = Modifier.weight(1f).height(36.dp),
-                                        shape = RoundedCornerShape(8.dp)
-                                    ) {
-                                        Text("Cancelar", fontSize = 10.sp)
+                            Text(
+                                text = "${spec.licenseLabel} / ${spec.datasetLicenseLabel}",
+                                fontSize = 9.sp,
+                                color = ChessVoiceColors.TextSecondary
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                when (vState) {
+                                    is NeuralVoicePackState.Downloading -> {
+                                        OutlinedButton(
+                                            onClick = { onCancelNeuralDownload(spec.id) },
+                                            modifier = Modifier.weight(1f).height(34.dp),
+                                            shape = RoundedCornerShape(8.dp)
+                                        ) { Text("Cancelar", fontSize = 10.sp) }
                                     }
-                                }
-                                is NeuralVoicePackState.Ready -> {
-                                    OutlinedButton(
-                                        onClick = onTestVoice,
-                                        modifier = Modifier.weight(1f).height(36.dp),
-                                        shape = RoundedCornerShape(8.dp)
-                                    ) {
-                                        Text("Probar voz", fontSize = 10.sp)
+                                    is NeuralVoicePackState.Ready -> {
+                                        if (!isActive) {
+                                            OutlinedButton(
+                                                onClick = { onSelectNeuralVoice(spec.id) },
+                                                modifier = Modifier.height(34.dp),
+                                                shape = RoundedCornerShape(8.dp)
+                                            ) { Text("Usar", fontSize = 10.sp) }
+                                        }
+                                        OutlinedButton(
+                                            onClick = { onTestNeuralVoice(spec.id) },
+                                            modifier = Modifier.weight(1f).height(34.dp),
+                                            shape = RoundedCornerShape(8.dp)
+                                        ) { Text("Probar voz", fontSize = 10.sp) }
+                                        OutlinedButton(
+                                            onClick = { onDeleteNeuralPack(spec.id) },
+                                            modifier = Modifier.height(34.dp),
+                                            shape = RoundedCornerShape(8.dp)
+                                        ) { Text("Eliminar", fontSize = 10.sp) }
                                     }
-                                    OutlinedButton(
-                                        onClick = onDeleteNeuralPack,
-                                        modifier = Modifier.height(36.dp),
-                                        shape = RoundedCornerShape(8.dp)
-                                    ) {
-                                        Text("Eliminar", fontSize = 10.sp)
-                                    }
-                                }
-                                else -> {
-                                    OutlinedButton(
-                                        onClick = onStartNeuralDownload,
-                                        modifier = Modifier.weight(1f).height(36.dp),
-                                        shape = RoundedCornerShape(8.dp)
-                                    ) {
-                                        Text("Descargar", fontSize = 10.sp)
-                                    }
-                                    OutlinedButton(
-                                        onClick = onTestVoice,
-                                        modifier = Modifier.height(36.dp),
-                                        shape = RoundedCornerShape(8.dp)
-                                    ) {
-                                        Text("Probar voz", fontSize = 10.sp)
+                                    else -> {
+                                        OutlinedButton(
+                                            onClick = { onStartNeuralDownload(spec.id) },
+                                            modifier = Modifier.weight(1f).height(34.dp),
+                                            shape = RoundedCornerShape(8.dp)
+                                        ) { Text("Descargar", fontSize = 10.sp) }
+                                        OutlinedButton(
+                                            onClick = { onTestNeuralVoice(spec.id) },
+                                            modifier = Modifier.height(34.dp),
+                                            shape = RoundedCornerShape(8.dp)
+                                        ) { Text("Probar voz", fontSize = 10.sp) }
                                     }
                                 }
                             }

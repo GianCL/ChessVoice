@@ -425,6 +425,8 @@ class MainActivity : ComponentActivity() {
                                 val voiceFailureSummary by controller.voiceFailureSessionSummary.collectAsState()
                                 val calibrationProfile by controller.calibrationProfile.collectAsState()
                                 val neuralPackState by controller.neuralPackState.collectAsState()
+                                val neuralPackStates by controller.neuralPackStates.collectAsState()
+                                val activeNeuralVoiceId by controller.activeNeuralVoiceId.collectAsState()
                                 SettingsScreen(
                                     preferences = preferences,
                                     voiceState = voiceState,
@@ -438,9 +440,13 @@ class MainActivity : ComponentActivity() {
                                     onTestRepeatCue = { controller.testRepeatCue() },
                                     onTestListenReadyCue = { controller.testListenReadyCue() },
                                     neuralPackState = neuralPackState,
-                                    onStartNeuralDownload = { controller.startNeuralVoiceDownload() },
-                                    onCancelNeuralDownload = { controller.cancelNeuralVoiceDownload() },
-                                    onDeleteNeuralPack = { controller.deleteNeuralVoicePack() },
+                                    neuralPackStates = neuralPackStates,
+                                    activeNeuralVoiceId = activeNeuralVoiceId,
+                                    onSelectNeuralVoice = { controller.selectNeuralVoice(it) },
+                                    onStartNeuralDownload = { controller.startNeuralVoiceDownload(it) },
+                                    onCancelNeuralDownload = { controller.cancelNeuralVoiceDownload(it) },
+                                    onDeleteNeuralPack = { controller.deleteNeuralVoicePack(it) },
+                                    onTestNeuralVoice = { controller.testNeuralVoice(it) },
                                     learnedPronunciationsCount = learnedEntries.size,
                                     learnedEntries = learnedEntries,
                                     recurringConfusions = recurringConfusions,
