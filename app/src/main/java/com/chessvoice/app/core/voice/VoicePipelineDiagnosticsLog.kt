@@ -52,11 +52,14 @@ class VoicePipelineDiagnosticsLog(
     ): String {
         val ts = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).format(Date())
         val sb = StringBuilder()
-        sb.appendLine("=== REYES DEL AJEDREZ — DIAGNÓSTICO LABORATORIO DE VOZ (AUT-12I) ===")
+        sb.appendLine("=== REYES DEL AJEDREZ — DIAGNÓSTICO DE VOZ (AUT-12K) ===")
         sb.appendLine("Fecha local: $ts")
         sb.appendLine("Motor seleccionado: ${selectedEngine.displayName} (${selectedEngine.licenseLabel})")
         sb.appendLine("Dispositivo: $deviceSummary")
         sb.appendLine("Permisos: $permissionSummary")
+        if (permissionSummary.contains("notif=false") || permissionSummary.contains("batSinRestr=false")) {
+            sb.appendLine("Aviso permisos: para continuidad real con pantalla apagada, activa Notificaciones y selecciona «Sin restricciones» de batería para Reyes del Ajedrez.")
+        }
         sb.appendLine("Estado captura: $runtimeSummary")
         sb.appendLine("Privacidad: SIN grabaciones de audio, SIN datos personales, SIN envíos automáticos.")
         sb.appendLine()

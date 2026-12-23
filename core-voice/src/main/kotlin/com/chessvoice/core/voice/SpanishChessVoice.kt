@@ -632,6 +632,24 @@ object SpanishChessVoiceParser {
         // 1) Evaluar hipótesis #1 primero para saber si ya representa una jugada legal válida o un comando
         val topOutcome = parseSingle(board, top.text, moveNumber, allowPhoneticPrompts = true)
 
+        // 1b) AUT-CHESSVOICE-12K: Si hipótesis #1 fue Unrecognized (fragmento incompleto como "tres" o "cuatro")
+        //     y existen otras alternativas N-best cuya masa agregada literal YA alcanza el consenso estricto
+        //     (>= 0.55f, gap >= 0.15f, >= 2 variantes concordantes), devolver esa jugada legal directamente
+        //     ANTES de aplicar cualquier corrección aprendida sobre el fragmento parcial ("tres" -> "c2c3").
+        if (topOutcome is VoiceUtteranceOutcome.Unrecognized && cleaned.size > 1) {
+            val (massByMove, countByMove) = aggregateMoveConfidenceMass(board, cleaned, moveNumber)
+            val ranked = massByMove.entries.sortedByDescending { it.value }
+            if (ranked.isNotEmpty()) {
+                val best = ranked[0]
+                val rivalMass = ranked.getOrNull(1)?.value ?: 0f
+                val gap = best.value - rivalMass
+                val agreeing = countByMove[best.key] ?: 1
+                if (best.value >= 0.55f && gap >= 0.15f && agreeing >= 2) {
+                    return VoiceUtteranceOutcome.MoveAttempt(MoveResolution.Resolved(best.key))
+                }
+            }
+        }
+
         // 2) Aplicar perfil local con protección no-global (AUT-CHESSVOICE-12D Sección 7)
         //    AUT-CHESSVOICE-12J: NUNCA dejar que una preferencia aprendida previa degrade una jugada
         //    legal inequívoca cuando la certeza de Vosk es alta (>= 0.90f sin rival cercano) ni cuando
@@ -728,30 +746,36 @@ object SpanishChessVoiceParser {
             return topOutcome
         }
 
-        // Si hipótesis #1 fue Unrecognized (ruido parcial), revisar si hipótesis #2 es un comando o jugada clara
+        // Si hipótesis #1 fue Unrecognized (fragmento parcial como "tres" o "cuatro"),
+        // AUT-CHESSVOICE-12K: PRIMERO agregar la masa probabilística N-best de TODAS las alternativas
+        // literales válidas (p. ej. "tres"=0.35, "e tres"=0.34, "eh tres"=0.31 -> e2e3 = 0.65).
+        // Así jamás permitimos que un rewrite antiguo/contaminado del aprendiz desvíe "e tres" a "c2c3".
         if (topOutcome is VoiceUtteranceOutcome.Unrecognized && cleaned.size > 1) {
+            val (massByMove, countByMove) = aggregateMoveConfidenceMass(board, cleaned, moveNumber)
+            val ranked = massByMove.entries.sortedByDescending { it.value }
+            if (ranked.isNotEmpty()) {
+                val best = ranked[0]
+                val rivalMass = ranked.getOrNull(1)?.value ?: 0f
+                val gap = best.value - rivalMass
+                val agreeing = countByMove[best.key] ?: 1
+                if (best.value >= 0.55f && gap >= 0.15f && agreeing >= 2) {
+                    return VoiceUtteranceOutcome.MoveAttempt(MoveResolution.Resolved(best.key))
+                }
+                val bestMove = best.key
+                val question = ChessMoveSpeechFormatter.formatConfirmationQuestion(board, bestMove)
+                return VoiceUtteranceOutcome.NeedsConfirmation(
+                    spokenInput = top.text,
+                    candidates = listOf(bestMove),
+                    confirmationPrompt = question,
+                    confusionTag = "nbest_fallback_confirm"
+                )
+            }
             for (alt in cleaned.drop(1)) {
-                val altLearned = learner?.applyLearnedCorrection(alt.text)
-                val altOut = parseSingle(board, altLearned ?: alt.text, moveNumber, allowPhoneticPrompts = true)
+                val altOut = parseSingle(board, alt.text, moveNumber, allowPhoneticPrompts = true)
                 when (altOut) {
                     is VoiceUtteranceOutcome.Command -> return altOut
-                    is VoiceUtteranceOutcome.MoveAttempt -> {
-                        if (altOut.resolution is MoveResolution.Resolved) {
-                            val question = ChessMoveSpeechFormatter.formatConfirmationQuestion(board, altOut.resolution.move)
-                            return if (alt.confidence >= 0.85f && altLearned != null) {
-                                altOut
-                            } else {
-                                VoiceUtteranceOutcome.NeedsConfirmation(
-                                    spokenInput = top.text,
-                                    candidates = listOf(altOut.resolution.move),
-                                    confirmationPrompt = question,
-                                    confusionTag = "nbest_fallback_confirm"
-                                )
-                            }
-                        }
-                    }
                     is VoiceUtteranceOutcome.NeedsConfirmation -> return altOut
-                    VoiceUtteranceOutcome.Unrecognized -> Unit
+                    else -> Unit
                 }
             }
         }
@@ -877,18 +901,23 @@ object SpanishChessVoiceParser {
         val (resolvedMass, bestRivalMass) = computeMoveConfidenceMass(board, resolvedMove, hypotheses)
         val gap = resolvedMass - bestRivalMass
         val topNorm = normalizeText(hypotheses.firstOrNull()?.text.orEmpty())
-        // Protección anti-falsa-activación (AUT-12H): expresiones elípticas muy cortas
-        // ("corto", "largo", "por torre") fuera de un diálogo de desambiguación exigen evidencia acústica más alta.
+        val topMerged = mergeMultiWordLetters(topNorm)
+        // Protección anti-falsa-activación (AUT-12H / AUT-12K): expresiones elípticas muy cortas
+        // ("corto", "largo") o parciales `<pieza> <columna>` ("alfil ce", "caballo efe")
+        // exigen evidencia acústica más alta (>= 0.72f).
         val isSingleWordAmbientRisk = topNorm in setOf("corto", "largo")
+        val isPartialPieceFile = NaturalChessIntentResolver.isPartialPieceFileQuery(topMerged)
 
         return when (mode) {
             VoiceConfirmationMode.ALWAYS_CONFIRM -> true
             VoiceConfirmationMode.SMART_CONFIRM -> {
                 if (isSingleWordAmbientRisk) return resolvedMass < 0.72f || gap < 0.20f
+                if (isPartialPieceFile) return resolvedMass < 0.72f || gap < 0.15f
                 resolvedMass < 0.58f || gap < 0.18f
             }
             VoiceConfirmationMode.DIRECT_MODE -> {
                 if (isSingleWordAmbientRisk) return resolvedMass < 0.72f || gap < 0.20f
+                if (isPartialPieceFile) return resolvedMass < 0.72f || gap < 0.15f
                 // Conserva el umbral de seguridad estricto (0.55f / gap 0.15f); la mejora de
                 // "e tres"/"e cuatro"/"peón por peón" proviene de VAD, gramática y agregación N-best.
                 resolvedMass < 0.55f || gap < 0.15f
@@ -1225,6 +1254,11 @@ object SpanishChessVoiceParser {
                 explainIllegalTargetMove(board, moveNumber, explicitPiece ?: PieceType.PAWN, target, sawCaptureCue)
             )
         }
+
+        // AUT-CHESSVOICE-12K: Inferencia contextual determinista por restricciones legales
+        // ("alfil tres", "caballo tres", "dama cinco", "alfil ce", "caballo efe") cuando falta una letra/sílaba.
+        NaturalChessIntentResolver.tryResolveConstrainedPartialMove(board, normalizedMerged, moveNumber)
+            ?.let { return it }
 
         return VoiceUtteranceOutcome.Unrecognized
     }

@@ -149,6 +149,76 @@ object NaturalChessIntentResolver {
         return (primaryMass - bestRivalMass) >= minLeadGap
     }
 
+    /**
+     * AUT-CHESSVOICE-12K: Detecta si la expresión normalizada corresponde a un patrón parcial
+     * `<pieza> <columna>` (sin fila, p. ej. «alfil ce», «caballo efe»), que exige evidencia acústica
+     * reforzada (`>= 0.72f`) en `DIRECT_MODE`.
+     */
+    fun isPartialPieceFileQuery(normMerged: String): Boolean {
+        val tokens = tokenizeCompactAlgebraic(normMerged).filterNot { it in NOISE_WORDS }
+        return tokens.size == 2 && tokens[0] in PIECE_MAP && tokens[1] in FILE_MAP
+    }
+
+    /**
+     * AUT-CHESSVOICE-12K: Inferencia contextual 100 % determinista por restricciones legales
+     * (SIN LLM y SIN Stockfish) cuando Vosk pierde una letra o sílaba:
+     * - `<pieza> <fila>` (ej. «alfil tres», «caballo tres», «dama cinco», «torre cuatro», «peón cuatro»).
+     * - `<pieza> <columna>` (ej. «alfil ce», «caballo efe»).
+     *
+     * Reglas de seguridad:
+     * - Nunca acepta una palabra suelta sin pieza (ej. «tres», «cuatro», «efe» -> null).
+     * - 1 jugada legal compatible -> `Resolved`.
+     * - 2+ jugadas legales compatibles -> `Ambiguous` (pide aclaración breve).
+     * - 0 jugadas legales compatibles -> `Invalid` (explicación en español).
+     */
+    fun tryResolveConstrainedPartialMove(
+        board: ChessBoard,
+        normMerged: String,
+        moveNumber: Int
+    ): VoiceUtteranceOutcome? {
+        val tokens = tokenizeCompactAlgebraic(normMerged).filterNot { it in NOISE_WORDS }
+        if (tokens.size != 2) return null
+        val pieceType = PIECE_MAP[tokens[0]] ?: return null
+        val second = tokens[1]
+
+        // Caso A: <pieza> <fila> (ej. "alfil tres", "caballo tres", "dama cinco")
+        val targetRank = RANK_MAP[second]
+        if (targetRank != null) {
+            val matches = board.legalMoves().filter { move ->
+                board.pieceAt(move.from)?.type == pieceType && move.to.rank == targetRank
+            }
+            val pieceWord = SpanishChessGrammar.pieceWord(pieceType)
+            return when (matches.size) {
+                1 -> VoiceUtteranceOutcome.MoveAttempt(MoveResolution.Resolved(matches.first()))
+                in 2..16 -> VoiceUtteranceOutcome.MoveAttempt(MoveResolution.Ambiguous(matches))
+                else -> VoiceUtteranceOutcome.MoveAttempt(
+                    MoveResolution.Invalid,
+                    "Jugada $moveNumber: no hay jugada legal de $pieceWord hacia la fila ${targetRank + 1}."
+                )
+            }
+        }
+
+        // Caso B: <pieza> <columna> (ej. "alfil ce", "caballo efe")
+        val targetFile = FILE_MAP[second]
+        if (targetFile != null) {
+            val matches = board.legalMoves().filter { move ->
+                board.pieceAt(move.from)?.type == pieceType && move.to.file == targetFile
+            }
+            val pieceWord = SpanishChessGrammar.pieceWord(pieceType)
+            val fileWord = SpanishChessGrammar.fileWord(targetFile)
+            return when (matches.size) {
+                1 -> VoiceUtteranceOutcome.MoveAttempt(MoveResolution.Resolved(matches.first()))
+                in 2..16 -> VoiceUtteranceOutcome.MoveAttempt(MoveResolution.Ambiguous(matches))
+                else -> VoiceUtteranceOutcome.MoveAttempt(
+                    MoveResolution.Invalid,
+                    "Jugada $moveNumber: no hay jugada legal de $pieceWord hacia la columna $fileWord."
+                )
+            }
+        }
+
+        return null
+    }
+
     private fun tryResolveBareCastling(
         board: ChessBoard,
         tokens: List<String>,

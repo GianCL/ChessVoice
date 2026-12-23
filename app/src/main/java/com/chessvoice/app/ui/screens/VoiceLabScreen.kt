@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.chessvoice.app.core.voice.VoicePermissionStatus
 import com.chessvoice.app.ui.VoiceLabUiState
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.core.voice.AsrEngineId
@@ -58,6 +59,14 @@ import com.chessvoice.core.voice.GoldenEngineBenchmarkSummary
 fun VoiceLabScreen(
     labState: VoiceLabUiState,
     traces: List<AsrPipelineTraceEntry>,
+    permissionStatus: VoicePermissionStatus = VoicePermissionStatus(
+        micPermissionGranted = true,
+        notificationsRequired = false,
+        notificationsGranted = true,
+        batteryUnrestricted = true,
+        systemMicMuted = false,
+        oemGuidance = ""
+    ),
     onBack: () -> Unit,
     onTestMicStart: () -> Unit,
     onTestMicStop: () -> Unit,
@@ -113,6 +122,42 @@ fun VoiceLabScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item { Spacer(Modifier.height(4.dp)) }
+
+            // AUT-CHESSVOICE-12K: Aviso claro si Notificaciones o Batería en segundo plano están restringidas
+            if ((permissionStatus.notificationsRequired && !permissionStatus.notificationsGranted) ||
+                !permissionStatus.batteryUnrestricted
+            ) {
+                item {
+                    val missing = buildList {
+                        if (permissionStatus.notificationsRequired && !permissionStatus.notificationsGranted) {
+                            add("Notificaciones desactivadas")
+                        }
+                        if (!permissionStatus.batteryUnrestricted) {
+                            add("Batería restringida en segundo plano")
+                        }
+                    }.joinToString(" · ")
+                    Surface(
+                        color = ChessVoiceColors.AccentGold.copy(alpha = 0.14f),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, ChessVoiceColors.AccentGold.copy(alpha = 0.55f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "Aviso para pantalla apagada: $missing",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = ChessVoiceColors.AccentGold
+                            )
+                            Text(
+                                text = "Configúralo desde Ajustes → Diagnóstico de voz y permisos para evitar cortes del micrófono.",
+                                fontSize = 10.sp,
+                                color = ChessVoiceColors.TextPrimary
+                            )
+                        }
+                    }
+                }
+            }
 
             // Tarjeta única de motor activo (Vosk Small ES 0.42 — motores pesados retirados en AUT-12J)
             item {

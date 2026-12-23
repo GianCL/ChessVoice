@@ -2194,6 +2194,7 @@ class ChessVoiceController(
 
     fun openVoiceLab() {
         voiceBridge.stopListening()
+        refreshVoicePermissionStatus()
         _voiceLabState.value = _voiceLabState.value.copy(
             selectedEngineId = AsrEngineId.VOSK_SMALL_ES,
             testingMic = false
@@ -2344,7 +2345,7 @@ class ChessVoiceController(
         )
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-12I")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-12K")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }

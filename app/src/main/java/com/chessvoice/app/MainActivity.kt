@@ -486,9 +486,11 @@ class MainActivity : ComponentActivity() {
                             AppScreen.VOICE_LAB -> {
                                 val labState by controller.voiceLabState.collectAsState()
                                 val traces by controller.pipelineTraces.collectAsState()
+                                val permissionStatus by controller.permissionStatus.collectAsState()
                                 VoiceLabScreen(
                                     labState = labState,
                                     traces = traces,
+                                    permissionStatus = permissionStatus,
                                     onBack = { controller.closeVoiceLab() },
                                     onTestMicStart = {
                                         if (controller.voiceBridge.hasRecordAudioPermission()) {
