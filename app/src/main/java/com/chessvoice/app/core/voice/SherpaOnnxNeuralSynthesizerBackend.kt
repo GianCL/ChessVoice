@@ -1,0 +1,358 @@
+package com.chessvoice.app.core.voice
+
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import com.chessvoice.core.voice.NeuralAudioSynthesizerBackend
+import com.chessvoice.core.voice.NeuralVoicePackManager
+import com.k2fsa.sherpa.onnx.OfflineTts
+import com.k2fsa.sherpa.onnx.OfflineTtsConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
+import java.io.File
+import java.io.FileOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
+
+/**
+ * Backend nativo real de Reina neuronal sobre **sherpa-onnx v1.13.8** (Apache-2.0, $0, 16 KiB ELF)
+ * para sintetizar modelos Piper VITS en español (`es_MX-claude-high.onnx` + `tokens.txt` + `espeak-ng-data`)
+ * directamente en PCM 16-bit mono (22,050 Hz) reproducido con `AudioTrack` de baja latencia (AUT-CHESSVOICE-13B).
+ *
+ * - Inicialización perezosa: no carga `OfflineTts` ni reserva RAM hasta el primer `synthesizeAndPlay`.
+ * - Respeta `HalfDuplexVoiceCoordinator`: `onUtteranceFinished` se invoca tras concluir la reproducción real
+ *   del `AudioTrack` (o al detenerse por interrupción), permitiendo que el earcon `voice_listen_ready_cue.wav`
+ *   (120 ms) suene únicamente después de que Reina termine de hablar.
+ */
+class SherpaOnnxNeuralSynthesizerBackend(
+    private val packManager: NeuralVoicePackManager
+) : NeuralAudioSynthesizerBackend {
+
+    override val backendId: String = BACKEND_ID
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val worker = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "reina-sherpa-tts").apply { isDaemon = true }
+    }
+    private val stopRequested = AtomicBoolean(false)
+    private val activeTrackRef = AtomicReference<AudioTrack?>(null)
+    private val stateLock = Any()
+
+    @Volatile private var loadedModelPath: String? = null
+    @Volatile private var offlineTts: OfflineTts? = null
+    @Volatile private var nativeLoadFailed: Boolean = false
+    @Volatile private var isShutdown: Boolean = false
+
+    override val isReady: Boolean
+        get() = !isShutdown && !nativeLoadFailed && isNativeLibraryAvailable()
+
+    override fun synthesizeAndPlay(
+        text: String,
+        modelPath: String,
+        configPath: String,
+        speechRate: Float,
+        cachedWavTarget: File?,
+        onUtteranceStarted: () -> Unit,
+        onUtteranceFinished: () -> Unit,
+        tokensPath: String,
+        dataDirPath: String
+    ): Boolean {
+        if (isShutdown || nativeLoadFailed || text.isBlank()) return false
+        if (!isNativeLibraryAvailable()) {
+            nativeLoadFailed = true
+            return false
+        }
+        val resolvedTokens = tokensPath.ifBlank { packManager.tokensFile.absolutePath }
+        val resolvedDataDir = dataDirPath.ifBlank { packManager.espeakDataDir.absolutePath }
+        if (!File(modelPath).isFile || !File(resolvedTokens).isFile || !File(resolvedDataDir).isDirectory) {
+            Log.w(TAG, "Paquete incompleto para sherpa-onnx: model=$modelPath tokens=$resolvedTokens data=$resolvedDataDir")
+            return false
+        }
+
+        stopCurrentPlayback()
+        stopRequested.set(false)
+
+        worker.execute {
+            var startedInvoked = false
+            try {
+                if (stopRequested.get() || isShutdown) return@execute
+                val tts = ensureOfflineTtsLoaded(modelPath, resolvedTokens, resolvedDataDir) ?: return@execute
+                if (stopRequested.get() || isShutdown) return@execute
+
+                val speed = speechRate.coerceIn(0.6f, 1.6f)
+                val generated = tts.generate(text = text, sid = 0, speed = speed)
+                val samples = generated.samples
+                val sampleRate = generated.sampleRate.takeIf { it > 0 } ?: DEFAULT_SAMPLE_RATE_HZ
+                if (samples.isEmpty() || stopRequested.get() || isShutdown) return@execute
+
+                val pcmBytes = floatSamplesToPcm16Le(samples)
+                if (cachedWavTarget != null) {
+                    writeWavAtomic(cachedWavTarget, pcmBytes, sampleRate)
+                }
+
+                startedInvoked = true
+                mainHandler.post { if (!isShutdown) onUtteranceStarted() }
+                playPcm16Bytes(pcmBytes, sampleRate)
+            } catch (t: Throwable) {
+                Log.e(TAG, "Error en síntesis sherpa-onnx: ${t.message}", t)
+                if (t is UnsatisfiedLinkError) {
+                    nativeLoadFailed = true
+                }
+            } finally {
+                if (startedInvoked) {
+                    mainHandler.post { if (!isShutdown) onUtteranceFinished() }
+                } else {
+                    mainHandler.post { if (!isShutdown) onUtteranceFinished() }
+                }
+            }
+        }
+        return true
+    }
+
+    override fun playCachedWav(
+        wavFile: File,
+        onUtteranceStarted: () -> Unit,
+        onUtteranceFinished: () -> Unit
+    ): Boolean {
+        if (isShutdown || !wavFile.isFile || wavFile.length() <= WAV_HEADER_SIZE) return false
+        stopCurrentPlayback()
+        stopRequested.set(false)
+
+        worker.execute {
+            try {
+                if (stopRequested.get() || isShutdown) return@execute
+                val parsed = parseMonoPcm16Wav(wavFile) ?: return@execute
+                if (stopRequested.get() || isShutdown) return@execute
+                mainHandler.post { if (!isShutdown) onUtteranceStarted() }
+                playPcm16Bytes(parsed.pcmBytes, parsed.sampleRateHz)
+            } catch (t: Throwable) {
+                Log.e(TAG, "Error reproduciendo WAV cacheado: ${t.message}", t)
+            } finally {
+                mainHandler.post { if (!isShutdown) onUtteranceFinished() }
+            }
+        }
+        return true
+    }
+
+    override fun stop() {
+        stopCurrentPlayback()
+    }
+
+    override fun shutdown() {
+        isShutdown = true
+        stopCurrentPlayback()
+        synchronized(stateLock) {
+            runCatching { offlineTts?.release() }
+            offlineTts = null
+            loadedModelPath = null
+        }
+        runCatching { worker.shutdownNow() }
+    }
+
+    private fun stopCurrentPlayback() {
+        stopRequested.set(true)
+        val track = activeTrackRef.getAndSet(null)
+        if (track != null) {
+            runCatching {
+                track.pause()
+                track.flush()
+                track.stop()
+                track.release()
+            }
+        }
+    }
+
+    private fun ensureOfflineTtsLoaded(
+        modelPath: String,
+        tokensPath: String,
+        dataDirPath: String
+    ): OfflineTts? {
+        synchronized(stateLock) {
+            val existing = offlineTts
+            if (existing != null && loadedModelPath == modelPath) return existing
+            runCatching { existing?.release() }
+            offlineTts = null
+            loadedModelPath = null
+
+            val vitsConfig = OfflineTtsVitsModelConfig(
+                model = modelPath,
+                lexicon = "",
+                tokens = tokensPath,
+                dataDir = dataDirPath,
+                dictDir = "",
+                noiseScale = 0.667f,
+                noiseScaleW = 0.8f,
+                lengthScale = 1.0f
+            )
+            val modelConfig = OfflineTtsModelConfig(
+                vits = vitsConfig,
+                numThreads = 2,
+                debug = false,
+                provider = "cpu"
+            )
+            val ttsConfig = OfflineTtsConfig(
+                model = modelConfig,
+                ruleFsts = "",
+                ruleFars = "",
+                maxNumSentences = 2,
+                silenceScale = 0.2f
+            )
+            val created = runCatching { OfflineTts(assetManager = null, config = ttsConfig) }
+                .onFailure {
+                    Log.e(TAG, "No se pudo inicializar OfflineTts (sherpa-onnx): ${it.message}", it)
+                    if (it is UnsatisfiedLinkError) nativeLoadFailed = true
+                }
+                .getOrNull() ?: return null
+            offlineTts = created
+            loadedModelPath = modelPath
+            Log.i(TAG, "OfflineTts inicializado: sampleRate=${created.sampleRate()} speakers=${created.numSpeakers()}")
+            return created
+        }
+    }
+
+    private fun playPcm16Bytes(pcmBytes: ByteArray, sampleRateHz: Int) {
+        if (pcmBytes.isEmpty() || stopRequested.get() || isShutdown) return
+        val minBuf = AudioTrack.getMinBufferSize(
+            sampleRateHz,
+            AudioFormat.CHANNEL_OUT_MONO,
+            AudioFormat.ENCODING_PCM_16BIT
+        ).coerceAtLeast(4096)
+        val bufferSize = minBuf.coerceAtLeast(pcmBytes.size.coerceAtMost(minBuf * 4))
+
+        val track = AudioTrack.Builder()
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+            )
+            .setAudioFormat(
+                AudioFormat.Builder()
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setSampleRate(sampleRateHz)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                    .build()
+            )
+            .setBufferSizeInBytes(bufferSize)
+            .setTransferMode(AudioTrack.MODE_STREAM)
+            .build()
+
+        activeTrackRef.set(track)
+        try {
+            track.play()
+            var offset = 0
+            val chunk = 4096
+            while (offset < pcmBytes.size && !stopRequested.get() && !isShutdown) {
+                val len = (pcmBytes.size - offset).coerceAtMost(chunk)
+                val written = track.write(pcmBytes, offset, len)
+                if (written <= 0) break
+                offset += written
+            }
+            // Esperar drenado real de hardware antes de disparar el earcon de escucha
+            if (!stopRequested.get() && !isShutdown) {
+                val totalFrames = pcmBytes.size / 2
+                val waitStart = System.currentTimeMillis()
+                val maxWaitMs = ((totalFrames * 1000L) / sampleRateHz.coerceAtLeast(1) + 400L).coerceAtLeast(500L)
+                while (!stopRequested.get() && !isShutdown &&
+                    track.playbackHeadPosition < totalFrames &&
+                    (System.currentTimeMillis() - waitStart) < maxWaitMs
+                ) {
+                    Thread.sleep(15L)
+                }
+            }
+        } finally {
+            activeTrackRef.compareAndSet(track, null)
+            runCatching {
+                track.pause()
+                track.flush()
+                track.stop()
+                track.release()
+            }
+        }
+    }
+
+    private data class ParsedWav(val sampleRateHz: Int, val pcmBytes: ByteArray)
+
+    companion object {
+        const val BACKEND_ID = "sherpa-onnx-v1.13.8"
+        const val DEFAULT_SAMPLE_RATE_HZ = 22_050
+        private const val WAV_HEADER_SIZE = 44
+        private const val TAG = "SherpaOnnxTTS"
+
+        @Volatile private var nativeProbeDone = false
+        @Volatile private var nativeProbeOk = false
+
+        fun isNativeLibraryAvailable(): Boolean {
+            if (nativeProbeDone) return nativeProbeOk
+            synchronized(this) {
+                if (nativeProbeDone) return nativeProbeOk
+                nativeProbeOk = runCatching {
+                    System.loadLibrary("sherpa-onnx-jni")
+                    true
+                }.onFailure {
+                    Log.e(TAG, "Fallo cargando libsherpa-onnx-jni.so: ${it.message}", it)
+                }.getOrDefault(false)
+                nativeProbeDone = true
+                return nativeProbeOk
+            }
+        }
+
+        fun floatSamplesToPcm16Le(samples: FloatArray): ByteArray {
+            val out = ByteArray(samples.size * 2)
+            val bb = ByteBuffer.wrap(out).order(ByteOrder.LITTLE_ENDIAN)
+            for (s in samples) {
+                val clamped = s.coerceIn(-1.0f, 1.0f)
+                bb.putShort((clamped * 32767.0f).toInt().toShort())
+            }
+            return out
+        }
+
+        fun writeWavAtomic(target: File, pcm16Le: ByteArray, sampleRateHz: Int) {
+            runCatching {
+                target.parentFile?.mkdirs()
+                val tmp = File(target.parentFile, "${target.name}.tmp")
+                FileOutputStream(tmp, false).use { out ->
+                    out.write(buildWavHeader(pcm16Le.size, sampleRateHz, channels = 1, bitsPerSample = 16))
+                    out.write(pcm16Le)
+                }
+                if (target.exists()) target.delete()
+                tmp.renameTo(target)
+            }
+        }
+
+        fun buildWavHeader(dataLen: Int, sampleRateHz: Int, channels: Int, bitsPerSample: Int): ByteArray {
+            val byteRate = sampleRateHz * channels * bitsPerSample / 8
+            val blockAlign = channels * bitsPerSample / 8
+            val bb = ByteBuffer.allocate(WAV_HEADER_SIZE).order(ByteOrder.LITTLE_ENDIAN)
+            bb.put("RIFF".toByteArray(Charsets.US_ASCII))
+            bb.putInt(36 + dataLen)
+            bb.put("WAVE".toByteArray(Charsets.US_ASCII))
+            bb.put("fmt ".toByteArray(Charsets.US_ASCII))
+            bb.putInt(16)
+            bb.putShort(1.toShort()) // PCM
+            bb.putShort(channels.toShort())
+            bb.putInt(sampleRateHz)
+            bb.putInt(byteRate)
+            bb.putShort(blockAlign.toShort())
+            bb.putShort(bitsPerSample.toShort())
+            bb.put("data".toByteArray(Charsets.US_ASCII))
+            bb.putInt(dataLen)
+            return bb.array()
+        }
+
+        private fun parseMonoPcm16Wav(file: File): ParsedWav? = runCatching {
+            val bytes = file.readBytes()
+            if (bytes.size <= WAV_HEADER_SIZE) return@runCatching null
+            val bb = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+            val sampleRate = bb.getInt(24)
+            if (sampleRate <= 0) return@runCatching null
+            ParsedWav(sampleRate, bytes.copyOfRange(WAV_HEADER_SIZE, bytes.size))
+        }.getOrNull()
+    }
+}

@@ -11,6 +11,7 @@ import java.security.MessageDigest
 import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.zip.ZipInputStream
 
 /**
  * Modos de motor TTS seleccionables para la asistente Reina (AUT-CHESSVOICE-13).
@@ -47,29 +48,48 @@ data class NeuralVoicePackSpec(
     val expectedConfigBytes: Long,
     val licenseLabel: String,
     val datasetLicenseLabel: String,
-    val sampleRateHz: Int
+    val sampleRateHz: Int,
+    val tokensUrl: String = "",
+    val expectedTokensBytes: Long = 0L,
+    val espeakDataZipUrl: String = "",
+    val expectedEspeakDataZipBytes: Long = 0L,
+    val expectedEspeakDataZipSha256: String = ""
 ) {
     val approxSizeMb: Double get() = expectedModelBytes / (1024.0 * 1024.0)
+    val approxTotalDownloadMb: Double
+        get() = (expectedModelBytes + expectedEspeakDataZipBytes + expectedConfigBytes + expectedTokensBytes) / (1024.0 * 1024.0)
 }
 
 /**
- * Catálogo oficial gratuito ($0) de voces Piper en español verificadas contra Hugging Face API.
- * NO se incrustan los pesos dentro del APK base.
+ * Catálogo oficial gratuito ($0) de voces Piper en español compatibles con **sherpa-onnx**
+ * verificadas contra Hugging Face API (`csukuangfj/vits-piper-*` con metadata ONNX embebida y `tokens.txt`)
+ * y GitHub Releases (`espeak-ng-data.zip`). NO se incrustan los pesos dentro del APK base.
  */
 object NeuralVoiceCatalog {
+    const val OFFICIAL_ESPEAK_DATA_ZIP_URL =
+        "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/espeak-ng-data.zip"
+    const val OFFICIAL_ESPEAK_DATA_ZIP_BYTES = 9_037_020L
+    const val OFFICIAL_ESPEAK_DATA_ZIP_SHA256 =
+        "bc4525eafe31b4e3f5e43aea495f3169e97dd2544f1bbfe95514ce8a61baee39"
+
     val ES_MX_CLAUDE_HIGH = NeuralVoicePackSpec(
         id = "es_MX-claude-high",
         displayName = "Reina ES-MX (Claude High · Piper)",
         localeTag = "es-MX",
         qualityLabel = "Alta (22.05 kHz)",
-        modelUrl = "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_MX/claude/high/es_MX-claude-high.onnx",
-        configUrl = "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_MX/claude/high/es_MX-claude-high.onnx.json",
-        expectedModelBytes = 63_122_309L,
-        expectedModelSha256 = "3ef40a71ea63852cd8ab7e6fa7d2ecdcfa67a0b47c9c48e3f10e02ee02083ea0",
+        modelUrl = "https://huggingface.co/csukuangfj/vits-piper-es_MX-claude-high/resolve/main/es_MX-claude-high.onnx",
+        configUrl = "https://huggingface.co/csukuangfj/vits-piper-es_MX-claude-high/resolve/main/es_MX-claude-high.onnx.json",
+        expectedModelBytes = 63_122_441L,
+        expectedModelSha256 = "f5eceb904655a60141037d957f21e6257efa93b8c8b7b818c0c57396217bcb1c",
         expectedConfigBytes = 4_963L,
-        licenseLabel = "MIT (rhasspy/piper-voices)",
+        licenseLabel = "MIT (rhasspy/piper-voices · sherpa-onnx)",
         datasetLicenseLabel = "Apache-2.0",
-        sampleRateHz = 22_050
+        sampleRateHz = 22_050,
+        tokensUrl = "https://huggingface.co/csukuangfj/vits-piper-es_MX-claude-high/resolve/main/tokens.txt",
+        expectedTokensBytes = 940L,
+        espeakDataZipUrl = OFFICIAL_ESPEAK_DATA_ZIP_URL,
+        expectedEspeakDataZipBytes = OFFICIAL_ESPEAK_DATA_ZIP_BYTES,
+        expectedEspeakDataZipSha256 = OFFICIAL_ESPEAK_DATA_ZIP_SHA256
     )
 
     val ES_MX_ALD_MEDIUM = NeuralVoicePackSpec(
@@ -77,14 +97,19 @@ object NeuralVoiceCatalog {
         displayName = "Voz alternativa ES-MX (Ald Medium · Piper)",
         localeTag = "es-MX",
         qualityLabel = "Media (22.05 kHz)",
-        modelUrl = "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_MX/ald/medium/es_MX-ald-medium.onnx",
-        configUrl = "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_MX/ald/medium/es_MX-ald-medium.onnx.json",
-        expectedModelBytes = 63_221_984L,
-        expectedModelSha256 = "6ca4b9bc22b3fa19792c212822186fa0f34cb73c1bdced6be83e4038aa946e10",
-        expectedConfigBytes = 6_173L,
-        licenseLabel = "MIT (rhasspy/piper-voices)",
+        modelUrl = "https://huggingface.co/csukuangfj/vits-piper-es_MX-ald-medium/resolve/main/es_MX-ald-medium.onnx",
+        configUrl = "https://huggingface.co/csukuangfj/vits-piper-es_MX-ald-medium/resolve/main/es_MX-ald-medium.onnx.json",
+        expectedModelBytes = 63_201_426L,
+        expectedModelSha256 = "b5e77074846d97651421244167a11d53c762fa41f953de98ab21957a6036eab4",
+        expectedConfigBytes = 4_889L,
+        licenseLabel = "MIT (rhasspy/piper-voices · sherpa-onnx)",
         datasetLicenseLabel = "Unlicense / CC0 base",
-        sampleRateHz = 22_050
+        sampleRateHz = 22_050,
+        tokensUrl = "https://huggingface.co/csukuangfj/vits-piper-es_MX-ald-medium/resolve/main/tokens.txt",
+        expectedTokensBytes = 921L,
+        espeakDataZipUrl = OFFICIAL_ESPEAK_DATA_ZIP_URL,
+        expectedEspeakDataZipBytes = OFFICIAL_ESPEAK_DATA_ZIP_BYTES,
+        expectedEspeakDataZipSha256 = OFFICIAL_ESPEAK_DATA_ZIP_SHA256
     )
 
     val defaultPack: NeuralVoicePackSpec = ES_MX_CLAUDE_HIGH
@@ -124,7 +149,9 @@ interface NeuralAudioSynthesizerBackend {
         speechRate: Float,
         cachedWavTarget: File?,
         onUtteranceStarted: () -> Unit,
-        onUtteranceFinished: () -> Unit
+        onUtteranceFinished: () -> Unit,
+        tokensPath: String = "",
+        dataDirPath: String = ""
     ): Boolean
     fun playCachedWav(
         wavFile: File,
@@ -208,12 +235,21 @@ class NeuralVoicePackManager(
 
     val modelFile: File get() = File(baseDir, "${spec.id}.onnx")
     val configFile: File get() = File(baseDir, "${spec.id}.onnx.json")
+    val tokensFile: File get() = File(baseDir, "${spec.id}.tokens.txt")
+    val espeakDataZipFile: File get() = File(baseDir, "espeak-ng-data.zip")
+    val espeakDataDir: File get() = File(baseDir, "espeak-ng-data")
     val partFile: File get() = File(baseDir, "${spec.id}.onnx.part")
     val verifiedMarkerFile: File get() = File(baseDir, "${spec.id}.sha256.ok")
     val cacheDir: File get() = File(baseDir, "cache")
 
     init {
         refreshState()
+    }
+
+    private fun hasRequiredSherpaAssets(): Boolean {
+        val tokensOk = spec.tokensUrl.isBlank() || (tokensFile.exists() && tokensFile.length() > 0L)
+        val espeakOk = spec.espeakDataZipUrl.isBlank() || File(espeakDataDir, "phondata").exists()
+        return tokensOk && espeakOk
     }
 
     fun refreshState(): NeuralVoicePackState {
@@ -223,6 +259,7 @@ class NeuralVoicePackManager(
         val next = if (model.exists() &&
             model.length() > 0L &&
             configFile.exists() &&
+            hasRequiredSherpaAssets() &&
             marker.exists() &&
             runCatching { marker.readText(Charsets.UTF_8).trim() }.getOrNull()
                 ?.equals(spec.expectedModelSha256, ignoreCase = true) == true
@@ -261,9 +298,39 @@ class NeuralVoicePackManager(
         worker.execute {
             try {
                 baseDir.mkdirs()
-                // 1) Descargar config JSON pequeño
+                // 1) Descargar config JSON y tokens.txt pequeños
                 if (!configFile.exists() || configFile.length() == 0L) {
                     downloadSmallFile(spec.configUrl, configFile)
+                }
+                if (spec.tokensUrl.isNotBlank() && (!tokensFile.exists() || tokensFile.length() == 0L)) {
+                    downloadSmallFile(spec.tokensUrl, tokensFile)
+                }
+                if (cancelRequested.get()) {
+                    _state.value = NeuralVoicePackState.NotDownloaded
+                    return@execute
+                }
+                // 1b) Descargar y extraer espeak-ng-data.zip (9 MB) si aún no existe `phondata`
+                if (spec.espeakDataZipUrl.isNotBlank() && !File(espeakDataDir, "phondata").exists()) {
+                    _state.value = NeuralVoicePackState.Downloading(
+                        progressPercent = 2,
+                        downloadedBytes = 0L,
+                        totalBytes = spec.expectedModelBytes + spec.expectedEspeakDataZipBytes
+                    )
+                    downloadSmallFile(spec.espeakDataZipUrl, espeakDataZipFile)
+                    if (cancelRequested.get()) {
+                        espeakDataZipFile.delete()
+                        _state.value = NeuralVoicePackState.NotDownloaded
+                        return@execute
+                    }
+                    if (spec.expectedEspeakDataZipSha256.isNotBlank() &&
+                        !verifySha256(espeakDataZipFile, spec.expectedEspeakDataZipSha256)
+                    ) {
+                        espeakDataZipFile.delete()
+                        _state.value = NeuralVoicePackState.Error("Falló la integridad SHA-256 de espeak-ng-data.zip.")
+                        return@execute
+                    }
+                    extractZipSafely(espeakDataZipFile, baseDir)
+                    espeakDataZipFile.delete()
                 }
                 if (cancelRequested.get()) {
                     _state.value = NeuralVoicePackState.NotDownloaded
@@ -360,6 +427,9 @@ class NeuralVoicePackManager(
         cancelRequested.set(true)
         runCatching { modelFile.delete() }
         runCatching { configFile.delete() }
+        runCatching { tokensFile.delete() }
+        runCatching { espeakDataZipFile.delete() }
+        runCatching { if (espeakDataDir.exists()) espeakDataDir.deleteRecursively() }
         runCatching { partFile.delete() }
         runCatching { verifiedMarkerFile.delete() }
         ShortChessPhraseCache(cacheDir).clear()
@@ -392,6 +462,30 @@ class NeuralVoicePackManager(
     }
 
     companion object {
+        fun extractZipSafely(zipFile: File, targetDir: File) {
+            val canonicalRoot = targetDir.canonicalPath + File.separator
+            ZipInputStream(zipFile.inputStream().buffered()).use { zis ->
+                var entry = zis.nextEntry
+                while (entry != null) {
+                    val outFile = File(targetDir, entry.name)
+                    val canonicalOut = outFile.canonicalPath
+                    if (!canonicalOut.startsWith(canonicalRoot) && canonicalOut != targetDir.canonicalPath) {
+                        throw SecurityException("Ruta inválida en archivo zip: ${entry.name}")
+                    }
+                    if (entry.isDirectory) {
+                        outFile.mkdirs()
+                    } else {
+                        outFile.parentFile?.mkdirs()
+                        FileOutputStream(outFile, false).use { out ->
+                            zis.copyTo(out, bufferSize = 16 * 1024)
+                        }
+                    }
+                    zis.closeEntry()
+                    entry = zis.nextEntry
+                }
+            }
+        }
+
         fun verifySha256(file: File, expectedHex: String): Boolean {
             if (!file.exists() || !file.isFile) return false
             val expected = expectedHex.trim().lowercase(Locale.ROOT)
@@ -497,7 +591,9 @@ class NeuralOfflineTtsEngine(
                     speechRate = speechRate,
                     cachedWavTarget = cacheTarget,
                     onUtteranceStarted = onUtteranceStarted,
-                    onUtteranceFinished = onUtteranceFinished
+                    onUtteranceFinished = onUtteranceFinished,
+                    tokensPath = packManager.tokensFile.absolutePath,
+                    dataDirPath = packManager.espeakDataDir.absolutePath
                 )
             }.getOrDefault(false)
             if (ok) {

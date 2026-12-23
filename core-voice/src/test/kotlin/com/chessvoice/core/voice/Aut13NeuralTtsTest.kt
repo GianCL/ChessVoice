@@ -42,8 +42,12 @@ class Aut13NeuralTtsTest {
         NeuralVoiceCatalog.availablePacks.forEach { spec ->
             assertTrue(spec.modelUrl.startsWith("https://"))
             assertTrue(spec.configUrl.startsWith("https://"))
+            assertTrue(spec.tokensUrl.startsWith("https://"))
+            assertTrue(spec.espeakDataZipUrl.startsWith("https://"))
             assertTrue(spec.expectedModelBytes > 10_000_000L)
+            assertTrue(spec.expectedEspeakDataZipBytes > 1_000_000L)
             assertEquals(64, spec.expectedModelSha256.length)
+            assertEquals(64, spec.expectedEspeakDataZipSha256.length)
             assertTrue(spec.licenseLabel.contains("MIT", ignoreCase = true))
         }
         assertEquals("es_MX-claude-high", NeuralVoiceCatalog.defaultPack.id)
@@ -81,15 +85,70 @@ class Aut13NeuralTtsTest {
             assertTrue(neural.speak("jaque", true, {}, {}))
             assertEquals(2, fallback.speakCalls)
 
-            // 3) Archivo válido con SHA-256 correcto -> estado Ready; sin runtime nativo sigue respaldando sin error
+            // 3) Archivo válido con SHA-256 correcto + tokens + espeak-ng-data -> estado Ready;
+            //    sin runtime nativo sigue respaldando sin error
             manager.configFile.writeText("{}", Charsets.UTF_8)
+            manager.tokensFile.writeText("a 0\n", Charsets.UTF_8)
+            manager.espeakDataDir.mkdirs()
+            File(manager.espeakDataDir, "phondata").writeBytes(ByteArray(16))
             manager.modelFile.writeBytes(payload)
             assertTrue(manager.verifyAndCommitLocalFiles())
             assertTrue(manager.state.value is NeuralVoicePackState.Ready)
             assertTrue(neural.speak("enroque corto", true, {}, {}))
             assertEquals(3, fallback.speakCalls)
 
-            // 4) Eliminar paquete -> borra archivos y caché limpiamente -> NotDownloaded
+            // 3b) Con backend nativo conectado -> sintetiza, guarda caché y en 2da llamada reproduce caché
+            var synthCalls = 0
+            var cachedCalls = 0
+            var lastTokensPath = ""
+            var lastDataDir = ""
+            val mockBackend = object : NeuralAudioSynthesizerBackend {
+                override val backendId: String = "mock-sherpa"
+                override val isReady: Boolean = true
+                override fun synthesizeAndPlay(
+                    text: String,
+                    modelPath: String,
+                    configPath: String,
+                    speechRate: Float,
+                    cachedWavTarget: File?,
+                    onUtteranceStarted: () -> Unit,
+                    onUtteranceFinished: () -> Unit,
+                    tokensPath: String,
+                    dataDirPath: String
+                ): Boolean {
+                    synthCalls++
+                    lastTokensPath = tokensPath
+                    lastDataDir = dataDirPath
+                    cachedWavTarget?.apply {
+                        parentFile?.mkdirs()
+                        writeBytes(ByteArray(128))
+                    }
+                    onUtteranceStarted()
+                    onUtteranceFinished()
+                    return true
+                }
+                override fun playCachedWav(wavFile: File, onUtteranceStarted: () -> Unit, onUtteranceFinished: () -> Unit): Boolean {
+                    cachedCalls++
+                    onUtteranceStarted()
+                    onUtteranceFinished()
+                    return true
+                }
+                override fun stop() {}
+                override fun shutdown() {}
+            }
+            neural.attachBackend(mockBackend)
+            assertTrue(neural.isNeuralRuntimeActive)
+            assertTrue(neural.speak("e cuatro", true, {}, {}))
+            assertEquals(1, synthCalls)
+            assertEquals(0, cachedCalls)
+            assertEquals(3, fallback.speakCalls)
+            assertEquals(manager.tokensFile.absolutePath, lastTokensPath)
+            assertEquals(manager.espeakDataDir.absolutePath, lastDataDir)
+            assertTrue(neural.speak("e cuatro", true, {}, {}))
+            assertEquals(1, synthCalls)
+            assertEquals(1, cachedCalls)
+
+            // 4) Eliminar paquete -> borra archivos, tokens, espeak-ng-data y caché limpiamente -> NotDownloaded
             val cache = ShortChessPhraseCache(manager.cacheDir)
             cache.cacheFileFor("tu turno").apply {
                 parentFile?.mkdirs()
@@ -99,6 +158,8 @@ class Aut13NeuralTtsTest {
             manager.deletePack()
             assertTrue(manager.state.value is NeuralVoicePackState.NotDownloaded)
             assertFalse(manager.modelFile.exists())
+            assertFalse(manager.tokensFile.exists())
+            assertFalse(manager.espeakDataDir.exists())
             assertNull(cache.getIfPresent("tu turno"))
         } finally {
             dir.deleteRecursively()

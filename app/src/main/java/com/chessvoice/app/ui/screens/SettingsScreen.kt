@@ -435,7 +435,7 @@ fun SettingsScreen(
                     color = ChessVoiceColors.TextSecondary
                 )
 
-                // === VOZ DE REINA: ANDROID TTS VS NEURONAL OFFLINE DESCARGABLE (AUT-13, COSTE $0) ===
+                // === VOZ DE REINA: ANDROID TTS VS NEURONAL OFFLINE DESCARGABLE (AUT-13B, SHERPA-ONNX, COSTE $0) ===
                 Text("Voz de Reina", style = MaterialTheme.typography.labelMedium)
                 Row(
                     modifier = Modifier
@@ -461,6 +461,8 @@ fun SettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         val packSpec = NeuralVoiceCatalog.defaultPack
+                        val isNeuralSelected = preferences.reinaSpeechEngineModeKey == ReinaSpeechEngineMode.REINA_NEURAL_OFFLINE.key
+                        val isNativeSherpaActive = neuralPackState is NeuralVoicePackState.Ready && isNeuralSelected
                         val statusLabel = when (neuralPackState) {
                             NeuralVoicePackState.NotDownloaded -> "No descargada"
                             is NeuralVoicePackState.Downloading -> "Descargando ${neuralPackState.progressPercent} %"
@@ -479,8 +481,17 @@ fun SettingsScreen(
                                 else -> ChessVoiceColors.AccentGold
                             }
                         )
+                        if (isNativeSherpaActive) {
+                            Text(
+                                text = "Motor nativo activo (sherpa-onnx)",
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = ChessVoiceColors.AccentEmerald
+                            )
+                        }
                         Text(
-                            text = "Licencia abierta (${packSpec.licenseLabel} / ${packSpec.datasetLicenseLabel}) · ~60.2 MB · \$0. Si no está activa o falla la carga, usa Android TTS automáticamente.",
+                            text = "Licencia abierta (${packSpec.licenseLabel} / ${packSpec.datasetLicenseLabel}) · ~${String.format(Locale.US, "%.1f", packSpec.approxTotalDownloadMb)} MB (modelo + espeak-ng-data) · \$0. Si no está activa o falla la carga, usa Android TTS automáticamente.",
                             fontSize = 9.sp,
                             color = ChessVoiceColors.TextSecondary
                         )

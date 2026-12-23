@@ -18,6 +18,9 @@
 # 2. Vosk offline ASR (JNI / JNA bridge to libvosk.so)
 -keep class org.vosk.** { *; }
 
+# 2b. Sherpa-ONNX offline neural TTS (JNI bridge to libsherpa-onnx-jni.so)
+-keep class com.k2fsa.sherpa.onnx.** { *; }
+
 # 3. Kotlinx Serialization (JSON persistence & GitHub Releases updater manifest)
 -keepattributes *Annotation*, InnerClasses
 -dontnote kotlinx.serialization.AnnotationsKt
