@@ -1,23 +1,29 @@
 package com.chessvoice.app
 
+import android.os.SystemClock
+import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.chessvoice.app.core.voice.VoicePipelineDiagnosticsLog
 import com.chessvoice.core.chess.ChessBoard
 import com.chessvoice.core.chess.MoveResolution
 import com.chessvoice.core.voice.AsrEngineId
 import com.chessvoice.core.voice.AsrHypothesis
+import com.chessvoice.core.voice.SpanishChessGrammar
 import com.chessvoice.core.voice.SpanishChessVoiceParser
 import com.chessvoice.core.voice.VoiceUtteranceOutcome
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.vosk.Model
+import org.vosk.Recognizer
 
 @RunWith(AndroidJUnit4::class)
 class Aut12kVoiceDiagnosticsInstrumentedTest {
 
     @Test
-    fun diagnosticsReportUsesAut12kHeaderAndWarnsOnMissingPermissions() {
+    fun diagnosticsReportUsesAut12lHeaderAndVoskGrammarCompilesFast() {
         val log = VoicePipelineDiagnosticsLog()
         val txt = log.exportTxtReport(
             selectedEngine = AsrEngineId.VOSK_SMALL_ES,
@@ -26,10 +32,11 @@ class Aut12kVoiceDiagnosticsInstrumentedTest {
             runtimeSummary = "salud=Audio real pcm=10",
             benchmarks = emptyList()
         )
-        assertTrue("La cabecera debe decir AUT-12K: $txt", txt.contains("(AUT-12K)"))
+        assertTrue("La cabecera debe decir AUT-12L: $txt", txt.contains("(AUT-12L)"))
         assertTrue("Debe incluir aviso cuando notif=false / batSinRestr=false", txt.contains("Aviso permisos:"))
-        assertTrue(!txt.contains("(AUT-12I)"))
+        assertTrue(!txt.contains("(AUT-12K)"))
 
+        // Consenso N-best de AUT-12K intacto
         val hyps = listOf(
             AsrHypothesis("tres", 0.35f),
             AsrHypothesis("e tres", 0.34f),
@@ -38,5 +45,27 @@ class Aut12kVoiceDiagnosticsInstrumentedTest {
         val out = SpanishChessVoiceParser.parseWithAlternatives(ChessBoard.initial(), hyps, 1)
         assertTrue(out is VoiceUtteranceOutcome.MoveAttempt)
         assertEquals("e2e3", ((out as VoiceUtteranceOutcome.MoveAttempt).resolution as MoveResolution.Resolved).move.toUci())
+
+        // Tamaño y latencia real de compilación de la gramática compacta Vosk (AUT-12L)
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val app = ctx.applicationContext as ChessVoiceApplication
+        val voskDir = app.controller.voiceBridge.ensureVoskModelExtractedForLab()
+        val grammar = SpanishChessGrammar.buildCompactRuntimeChessGrammarJson()
+        val sizeBytes = grammar.toByteArray(Charsets.UTF_8).size
+        val model = Model(voskDir.absolutePath)
+        try {
+            val t0 = SystemClock.elapsedRealtime()
+            val rec = Recognizer(model, 16000.0f, grammar)
+            val compileMs = (SystemClock.elapsedRealtime() - t0).coerceAtLeast(1L)
+            val tReset = SystemClock.elapsedRealtime()
+            rec.reset()
+            val resetMs = (SystemClock.elapsedRealtime() - tReset)
+            Log.i("AUT12L_GRAMMAR", "GRAMMAR_BYTES=$sizeBytes COMPILE_MS=$compileMs RESET_MS=$resetMs")
+            rec.close()
+            assertTrue("Gramática compacta debe ser < 10 KB (actual: $sizeBytes B)", sizeBytes < 10_240)
+            assertTrue("Compilación de gramática debe ser rápida (actual: $compileMs ms)", compileMs < 250L)
+        } finally {
+            model.close()
+        }
     }
 }

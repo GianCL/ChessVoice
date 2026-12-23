@@ -61,7 +61,8 @@ object NaturalChessIntentResolver {
     )
 
     private val PROMO_KEYWORDS = setOf(
-        "corona", "coronar", "coronacion", "promociona", "promocionar", "promocion", "igual", "pide", "para"
+        "corona", "coronar", "coronacion", "promociona", "promocionar", "promocion",
+        "promueve", "promover", "convierte", "convertir", "igual", "pide", "para"
     )
 
     private val NOISE_WORDS = setOf(
@@ -217,6 +218,33 @@ object NaturalChessIntentResolver {
         }
 
         return null
+    }
+
+    /**
+     * AUT-CHESSVOICE-12L: Resuelve coronaciones naturales sin casilla explícita
+     * («peón corona caballo», «corona dama», «promueve a dama», «promociona torre»)
+     * filtrando exclusivamente `board.legalMoves()`.
+     */
+    fun tryResolveBarePromotion(
+        board: ChessBoard,
+        normMerged: String,
+        moveNumber: Int
+    ): VoiceUtteranceOutcome? {
+        val tokens = tokenizeCompactAlgebraic(normMerged).filterNot { it in NOISE_WORDS }
+        val promoIdx = tokens.indexOfFirst { it in PROMO_KEYWORDS && it != "igual" && it != "para" }
+        if (promoIdx < 0) return null
+        val targetPiece = tokens.drop(promoIdx + 1).firstOrNull { it in PIECE_MAP && it != "peon" && it != "rey" }
+            ?.let { PIECE_MAP[it] } ?: return null
+        val matches = board.legalMoves().filter { it.promotion == targetPiece }
+        val pieceWord = SpanishChessGrammar.pieceWord(targetPiece)
+        return when (matches.size) {
+            1 -> VoiceUtteranceOutcome.MoveAttempt(MoveResolution.Resolved(matches.first()))
+            in 2..16 -> VoiceUtteranceOutcome.MoveAttempt(MoveResolution.Ambiguous(matches))
+            else -> VoiceUtteranceOutcome.MoveAttempt(
+                MoveResolution.Invalid,
+                "Jugada $moveNumber: no hay ninguna coronación legal a $pieceWord en esta posición."
+            )
+        }
     }
 
     private fun tryResolveBareCastling(
@@ -406,8 +434,15 @@ object NaturalChessIntentResolver {
         val verbIdx = trimmed.indexOfFirst { it in CAPTURE_VERBS }
         if (verbIdx < 1) return null
 
-        val before = trimmed.subList(0, verbIdx).filterNot { it in setOf("el", "la", "mi", "de") }
-        // Debe empezar SOLO por una letra de columna (SIN nombre de pieza!), p. ej. ["e"], ["be"], ["hache"]
+        val rawBefore = trimmed.subList(0, verbIdx).filterNot { it in setOf("el", "la", "mi") }
+        // AUT-CHESSVOICE-12L: NO eliminar "de" cuando es la columna d en "de por ce seis" /
+        // "de equis ce seis" / "de come en ce seis"; solo quitarlo si precede a otra letra de columna.
+        val before = if (rawBefore.size >= 2 && rawBefore[0] == "de" && rawBefore[1] in FILE_MAP) {
+            rawBefore.drop(1)
+        } else {
+            rawBefore
+        }
+        // Debe empezar SOLO por una letra de columna (SIN nombre de pieza!), p. ej. ["d"], ["de"], ["e"], ["be"], ["hache"]
         if (before.any { it in PIECE_MAP }) return null
         val srcFile = when {
             before.size == 1 && before[0] in FILE_MAP -> FILE_MAP.getValue(before[0])
@@ -604,7 +639,7 @@ object NaturalChessIntentResolver {
                 continue
             }
 
-            // "de" y "a" son letras de columna cuando están solas (p. ej. "e por de", "be por a", "torre de por torre")
+            // "de" y "a" son letras de columna cuando están solas (p. ej. "e por de", "peón de por ce seis", "be por a")
             // Solo se tratan como preposiciones si van seguidas de otra columna, pieza, artículo o sustantivo.
             if (tok in setOf("de", "a")) {
                 val followedByTargetOrPhrase = next != null && (

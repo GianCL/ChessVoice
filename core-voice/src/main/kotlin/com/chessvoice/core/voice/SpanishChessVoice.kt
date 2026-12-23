@@ -114,9 +114,9 @@ object SpanishChessGrammar {
             listOf(
                 "peón", "caballo", "alfil", "torre", "dama", "reina", "rey",
                 "a", "en", "por", "equis", "x", "con", "captura", "come", "toma", "mata", "mueve", "mover", "el", "la",
-                "corona", "coronar", "coronación", "promociona", "promocionar",
+                "corona", "coronar", "coronación", "promociona", "promocionar", "promueve", "promover", "igual",
                 "enroque", "enrocar", "enroque corto", "enroque largo", "enrocar corto", "enrocar largo",
-                "enroque pequeño", "enroque grande", "al paso", "captura al paso",
+                "enroque pequeño", "enroque grande", "cero cero", "cero cero cero", "al paso", "captura al paso",
                 // Expresiones naturales pieza-por-pieza, elípticas y orden invertido (AUT-12G / AUT-12H)
                 "peón por peón", "peón come peón", "peón captura peón", "peón por", "por peón",
                 "por torre", "por caballo", "por alfil", "por dama",
@@ -1005,7 +1005,10 @@ object SpanishChessVoiceParser {
             norm.contains("enroque pequeno") ||
             norm.contains("enroque flanco de rey") ||
             norm == "enroque rey" ||
-            norm == "o o"
+            norm == "o o" ||
+            norm == "cero cero" ||
+            norm == "0 0" ||
+            norm == "0-0"
         ) {
             val res = SanCodec.parseSan(board, "O-O")
             val explanation = if (res is MoveResolution.Invalid) {
@@ -1019,7 +1022,10 @@ object SpanishChessVoiceParser {
             norm.contains("enroque grande") ||
             norm.contains("enroque flanco de dama") ||
             norm == "enroque dama" ||
-            norm == "o o o"
+            norm == "o o o" ||
+            norm == "cero cero cero" ||
+            norm == "0 0 0" ||
+            norm == "0-0-0"
         ) {
             val res = SanCodec.parseSan(board, "O-O-O")
             val explanation = if (res is MoveResolution.Invalid) {
@@ -1084,14 +1090,17 @@ object SpanishChessVoiceParser {
         if (lastToken != null && lastToken in PIECE_MAP && lastToken != "peon" && lastToken != "rey") {
             val hasRankBefore = secondLast != null && secondLast in RANK_MAP
             val hasPromoWordBefore = secondLast in setOf(
-                "corona", "coronar", "coronacion", "igual", "a", "en", "promociona", "promocionar", "promocion", "pide"
+                "corona", "coronar", "coronacion", "igual", "a", "en",
+                "promociona", "promocionar", "promocion", "promueve", "promover",
+                "convierte", "convertir", "pide"
             )
             if (hasRankBefore || hasPromoWordBefore) {
                 promotion = PIECE_MAP[lastToken]
                 coreTokens.removeAt(coreTokens.lastIndex)
                 while (coreTokens.lastOrNull() in setOf(
                         "a", "en", "igual", "corona", "coronar", "coronacion",
-                        "promociona", "promocionar", "promocion", "pide"
+                        "promociona", "promocionar", "promocion", "promueve", "promover",
+                        "convierte", "convertir", "pide"
                     )
                 ) {
                     coreTokens.removeAt(coreTokens.lastIndex)
@@ -1254,6 +1263,10 @@ object SpanishChessVoiceParser {
                 explainIllegalTargetMove(board, moveNumber, explicitPiece ?: PieceType.PAWN, target, sawCaptureCue)
             )
         }
+
+        // AUT-CHESSVOICE-12L: Coronaciones naturales sin casilla explícita ("peón corona caballo", "promueve a dama")
+        NaturalChessIntentResolver.tryResolveBarePromotion(board, normalizedMerged, moveNumber)
+            ?.let { return it }
 
         // AUT-CHESSVOICE-12K: Inferencia contextual determinista por restricciones legales
         // ("alfil tres", "caballo tres", "dama cinco", "alfil ce", "caballo efe") cuando falta una letra/sílaba.
