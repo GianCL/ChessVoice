@@ -14,12 +14,12 @@ class LearningModuleRegistryTest {
         assertTrue(operational.all { it.operational })
         assertTrue(operational.any { it.id == LearningTrackId.COORDINATES_TRAINER })
         assertTrue(operational.any { it.id == LearningTrackId.PHYSICAL_BOARD_VOICE })
+        assertTrue(operational.any { it.id == LearningTrackId.OPENING_REPERTOIRES })
 
         // Verificar que existen los contratos arquitectónicos futuros sin exponerlos como operativos
         val futureIds = setOf(
             LearningTrackId.CHESS_FROM_SCRATCH,
             LearningTrackId.CALCULATION_DRILLS,
-            LearningTrackId.OPENING_REPERTOIRES,
             LearningTrackId.ENDGAME_TECHNIQUE,
             LearningTrackId.AI_VOICE_COACH,
             LearningTrackId.CAMERA_BOARD_SCANNER

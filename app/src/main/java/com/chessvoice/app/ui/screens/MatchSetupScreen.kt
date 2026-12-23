@@ -51,6 +51,7 @@ import com.chessvoice.app.ui.components.ChessVoiceBottomNavBar
 import com.chessvoice.app.ui.components.LichessSectionHeader
 import com.chessvoice.app.ui.components.OpponentPortrait
 import com.chessvoice.app.ui.theme.ChessVoiceColors
+import com.chessvoice.core.engine.DifficultyLevels30
 import com.chessvoice.core.personalities.BuiltInPersonalities
 import kotlin.math.roundToInt
 
@@ -195,6 +196,65 @@ fun MatchSetupScreen(
                     },
                     modifier = Modifier.weight(1f)
                 )
+            }
+
+            // Dificultad calibrada (30 niveles progresivos: 400 -> 3190 Elo orientativo)
+            val currentTier = DifficultyLevels30.closestForElo(profile.targetElo)
+            Surface(
+                color = ChessVoiceColors.Surface,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("Nivel de dificultad (1–30)", style = MaterialTheme.typography.titleMedium, color = ChessVoiceColors.TextPrimary)
+                        Text(
+                            text = "${currentTier.level}/30",
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ChessVoiceColors.AccentGold
+                        )
+                    }
+                    Text(
+                        text = currentTier.displayLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = ChessVoiceColors.AccentEmerald
+                    )
+                    Text(
+                        text = currentTier.descriptionEs,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ChessVoiceColors.TextSecondary
+                    )
+                    Slider(
+                        value = currentTier.level.toFloat(),
+                        onValueChange = { raw ->
+                            val picked = DifficultyLevels30.byLevel(raw.roundToInt())
+                            onUpdateConfig {
+                                it.copy(
+                                    personalityId = picked.recommendedPersonalityId,
+                                    thinkingTimeMs = picked.moveTimeMs
+                                )
+                            }
+                        },
+                        valueRange = 1f..30f,
+                        steps = 28
+                    )
+                    val limitLabel = currentTier.uciLimitStrengthElo?.let { "UCI_Elo=$it" } ?: "Skill=${currentTier.skillLevel}"
+                    Text(
+                        text = "Ajuste motor: $limitLabel · ${currentTier.moveTimeMs} ms · ${BuiltInPersonalities.findById(currentTier.recommendedPersonalityId).personaName}",
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.sp,
+                        color = ChessVoiceColors.TextSecondary
+                    )
+                }
             }
 
             // Color de piezas

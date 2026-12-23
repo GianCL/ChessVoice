@@ -15,16 +15,30 @@ import com.chessvoice.core.personalities.WeightedOpeningMove
 import java.io.File
 
 /**
+ * Entrada de guía offline de aperturas esenciales en español (AUT-CHESSVOICE-14).
+ */
+data class OpeningGuideEntry(
+    val eco: String,
+    val nameEs: String,
+    val side: String,
+    val movesUci: String,
+    val movesSan: String,
+    val summaryEs: String,
+    val planEs: String
+)
+
+/**
  * Repositorio Android respaldado por SQLite para repertorios de aperturas offline:
  * - Extrae el paquete inmutable `assets/openings/repertoires_v1.db` al almacenamiento local.
  * - Soporta consultas por perfil, color, transposición (`cv-repetition-v1`), pesos y código ECO.
+ * - Expone la guía offline `opening_guide` con nombres en español, explicaciones y planes.
  * - Permite importar líneas adicionales propias o de licencia abierta en una base local secundaria
  *   (`repertoires_custom.db`) sin modificar el paquete base.
  */
 class AndroidSqliteOpeningRepository(
     context: Context,
     private val assetPath: String = "openings/repertoires_v1.db",
-    private val expectedRevision: Int = 1,
+    private val expectedRevision: Int = 2,
     private val resourceManager: AppResourceManager? = null
 ) : OpeningRepertoireRepository, ManagedSubsystemController {
 
@@ -231,6 +245,46 @@ class AndroidSqliteOpeningRepository(
             db.endTransaction()
         }
         return imported
+    }
+
+    /** Consulta la guía offline de aperturas esenciales con filtro opcional por texto y color ('w'/'b'). */
+    fun loadOpeningGuide(query: String = "", sideFilter: String? = null): List<OpeningGuideEntry> {
+        val db = ensureBaseDb() ?: return emptyList()
+        val results = ArrayList<OpeningGuideEntry>()
+        val trimmed = query.trim()
+        runCatching {
+            val whereParts = ArrayList<String>()
+            val args = ArrayList<String>()
+            if (sideFilter == "w" || sideFilter == "b") {
+                whereParts.add("side = ?")
+                args.add(sideFilter)
+            }
+            if (trimmed.isNotEmpty()) {
+                val like = "%$trimmed%"
+                whereParts.add("(name_es LIKE ? OR eco LIKE ? OR summary_es LIKE ? OR plan_es LIKE ?)")
+                repeat(4) { args.add(like) }
+            }
+            val whereClause = if (whereParts.isEmpty()) "" else "WHERE ${whereParts.joinToString(" AND ")}"
+            db.rawQuery(
+                "SELECT eco, name_es, side, moves_uci, moves_san, summary_es, plan_es FROM opening_guide $whereClause ORDER BY eco ASC, name_es ASC",
+                if (args.isEmpty()) null else args.toTypedArray()
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    results.add(
+                        OpeningGuideEntry(
+                            eco = cursor.getString(0),
+                            nameEs = cursor.getString(1),
+                            side = cursor.getString(2),
+                            movesUci = cursor.getString(3),
+                            movesSan = cursor.getString(4),
+                            summaryEs = cursor.getString(5),
+                            planEs = cursor.getString(6)
+                        )
+                    )
+                }
+            }
+        }
+        return results
     }
 
     /** Libera los descriptores SQLite en reposo/segundo plano; se reabren bajo demanda al consultar. */

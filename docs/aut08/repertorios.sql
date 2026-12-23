@@ -40,3 +40,16 @@ SELECT a.profile,l.side,l.pos,l.move,coalesce(p.weight,l.weight) AS weight
 FROM assignment AS a JOIN line AS l USING(book,side)
 LEFT JOIN preference AS p USING(profile,side,book,pos,move)
 WHERE coalesce(p.weight,l.weight)>0;
+
+-- Guía offline de aperturas esenciales en español (AUT-CHESSVOICE-14)
+CREATE TABLE opening_guide (
+    eco TEXT NOT NULL,
+    name_es TEXT NOT NULL,
+    side TEXT NOT NULL CHECK(side IN ('w','b')),
+    moves_uci TEXT NOT NULL,
+    moves_san TEXT NOT NULL,
+    pos TEXT NOT NULL,
+    summary_es TEXT NOT NULL,
+    plan_es TEXT NOT NULL,
+    PRIMARY KEY(name_es, side, moves_uci)
+);

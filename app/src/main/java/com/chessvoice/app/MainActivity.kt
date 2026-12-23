@@ -17,6 +17,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -187,14 +188,18 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
 
-                            AppScreen.LEARN -> LearnScreen(
-                                onOpenCoordinates = { controller.navigateTo(AppScreen.COORDINATES) },
-                                onOpenPhysicalBoard = { controller.openMatchSetup(physicalBoardMode = true) },
-                                onOpenAnalysis = { controller.navigateTo(AppScreen.HISTORY) },
-                                onOpenOpponents = { controller.navigateTo(AppScreen.OPPONENTS) },
-                                onSelectOpponentForStudy = { controller.selectOpponentAndOpenSetup(it) },
-                                onNavigateTab = { controller.navigateTo(it) }
-                            )
+                            AppScreen.LEARN -> {
+                                val openingGuide = remember { controller.loadOpeningGuideOffline() }
+                                LearnScreen(
+                                    onOpenCoordinates = { controller.navigateTo(AppScreen.COORDINATES) },
+                                    onOpenPhysicalBoard = { controller.openMatchSetup(physicalBoardMode = true) },
+                                    onOpenAnalysis = { controller.navigateTo(AppScreen.HISTORY) },
+                                    onOpenOpponents = { controller.navigateTo(AppScreen.OPPONENTS) },
+                                    onSelectOpponentForStudy = { controller.selectOpponentAndOpenSetup(it) },
+                                    onNavigateTab = { controller.navigateTo(it) },
+                                    openingGuideEntries = openingGuide
+                                )
+                            }
 
                             AppScreen.COORDINATES -> {
                                 val coordinatesState by controller.coordinatesState.collectAsState()

@@ -44,7 +44,7 @@ class Aut12kVoiceDiagnosticsInstrumentedTest {
             runtimeSummary = "salud=Audio real pcm=10",
             benchmarks = emptyList()
         )
-        assertTrue("La cabecera debe decir AUT-13B: $txt", txt.contains("(AUT-13B)"))
+        assertTrue("La cabecera debe decir AUT-14: $txt", txt.contains("(AUT-14)"))
         assertTrue("Debe incluir aviso cuando notif=false / batSinRestr=false", txt.contains("Aviso permisos:"))
         assertTrue(!txt.contains("(AUT-12R)"))
 
@@ -117,8 +117,8 @@ class Aut12kVoiceDiagnosticsInstrumentedTest {
                 runtimeSummary = "salud=Audio real",
                 onlyLastSession = true
             )
-            assertTrue(failTxt.contains("REPORTE DE FALLOS DE VOZ (AUT-13B)"))
-            assertTrue(failTxt.contains("PARTIDA 1 [AUT-13B]"))
+            assertTrue(failTxt.contains("REPORTE DE FALLOS DE VOZ (AUT-14)"))
+            assertTrue(failTxt.contains("PARTIDA 1 [AUT-14]"))
             assertTrue(failTxt.contains("ge cuatro"))
             reloaded.clear()
             assertEquals(0, reloaded.count.value)
@@ -134,10 +134,19 @@ class Aut12kVoiceDiagnosticsInstrumentedTest {
             val calReloaded = calStore.load()
             assertTrue(calReloaded.isCalibrated)
 
-            // AUT-13B: verificar carga nativa real de sherpa-onnx (libsherpa-onnx-jni.so) sin UnsatisfiedLinkError
+            // AUT-13B/14: verificar carga nativa real de sherpa-onnx (libsherpa-onnx-jni.so) sin UnsatisfiedLinkError
             val sherpaLoaded = com.chessvoice.app.core.voice.SherpaOnnxNeuralSynthesizerBackend.isNativeLibraryAvailable()
             Log.i("AUT13B_SHERPA", "NATIVE_LOADED=$sherpaLoaded")
             assertTrue("libsherpa-onnx-jni.so debe cargar sin UnsatisfiedLinkError", sherpaLoaded)
+
+            // AUT-14: verificar guía offline real desde SQLite `repertoires_v1.db` rev 2
+            val repo = com.chessvoice.app.core.personalities.AndroidSqliteOpeningRepository(app)
+            val guides = repo.loadOpeningGuide()
+            Log.i("AUT14_REPERTOIRES", "GUIDE_COUNT=${guides.size}")
+            assertTrue("repertoires_v1.db debe exponer al menos 16 guías (actual: ${guides.size})", guides.size >= 16)
+            assertTrue(guides.any { it.nameEs.contains("Italiana") })
+            assertTrue(guides.any { it.nameEs.contains("Londres") })
+            repo.close()
             assertEquals("de", calReloaded.resolveConfusableFileAlias("be"))
             calStore.reset()
             assertTrue(!calStore.load().isCalibrated)

@@ -1,0 +1,246 @@
+KIND	BOOK_OR_ECO	SIDE	PREFIX_OR_NAME	MOVE_OR_MOVES	WEIGHT_OR_SUMMARY	ECO_OR_PLAN
+LINE	book_child_basic	w		e2e4	70	B00
+LINE	book_child_basic	w		d2d4	30	A40
+LINE	book_child_basic	w	e2e4 e7e5	g1f3	75	C40
+LINE	book_child_basic	w	e2e4 e7e5	f1c4	25	C23
+LINE	book_child_basic	w	e2e4 e7e5 g1f3 b8c6	f1c4	80	C50
+LINE	book_child_basic	w	e2e4 e7e5 g1f3 b8c6	b1c3	20	C46
+LINE	book_child_basic	w	d2d4 d7d5	c1f4	60	D02
+LINE	book_child_basic	w	d2d4 d7d5	g1f3	40	D02
+LINE	book_child_basic	b	e2e4	e7e5	80	C20
+LINE	book_child_basic	b	e2e4	c7c6	20	B10
+LINE	book_child_basic	b	e2e4 e7e5 g1f3	b8c6	85	C44
+LINE	book_child_basic	b	e2e4 e7e5 g1f3	g8f6	15	C42
+LINE	book_child_basic	b	d2d4	d7d5	80	D00
+LINE	book_child_basic	b	d2d4	g8f6	20	A45
+LINE	book_balanced	w		e2e4	60	B00
+LINE	book_balanced	w		d2d4	40	A40
+LINE	book_balanced	w	e2e4 e7e5	g1f3	75	C40
+LINE	book_balanced	w	e2e4 e7e5	b1c3	25	C25
+LINE	book_balanced	w	e2e4 e7e5 g1f3 b8c6	f1c4	55	C50
+LINE	book_balanced	w	e2e4 e7e5 g1f3 b8c6	f1b5	45	C60
+LINE	book_balanced	w	e2e4 e7e5 g1f3 b8c6 f1c4 f8c5	c2c3	60	C54
+LINE	book_balanced	w	e2e4 e7e5 g1f3 b8c6 f1c4 f8c5	d2d3	40	C50
+LINE	book_balanced	w	e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6	d2d4	55	C54
+LINE	book_balanced	w	e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6	d2d3	45	C53
+LINE	book_balanced	w	e2e4 e7e5 g1f3 b8c6 f1c4 g8f6	d2d3	60	C55
+LINE	book_balanced	w	e2e4 e7e5 g1f3 b8c6 f1c4 g8f6	f3g5	40	C57
+LINE	book_balanced	w	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	b5a4	80	C70
+LINE	book_balanced	w	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	b5c6	20	C68
+LINE	book_balanced	w	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6	e1g1	85	C78
+LINE	book_balanced	w	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6	d2d3	15	C77
+LINE	book_balanced	w	e2e4 c7c5	g1f3	70	B27
+LINE	book_balanced	w	e2e4 c7c5	b1c3	30	B23
+LINE	book_balanced	w	e2e4 e7e6	d2d4	85	C00
+LINE	book_balanced	w	e2e4 e7e6	d2d3	15	C00
+LINE	book_balanced	w	e2e4 e7e6 d2d4 d7d5	b1c3	50	C11
+LINE	book_balanced	w	e2e4 e7e6 d2d4 d7d5	e4e5	30	C02
+LINE	book_balanced	w	e2e4 e7e6 d2d4 d7d5	b1d2	20	C05
+LINE	book_balanced	w	e2e4 c7c6	d2d4	85	B12
+LINE	book_balanced	w	e2e4 c7c6	b1c3	15	B10
+LINE	book_balanced	w	e2e4 c7c6 d2d4 d7d5	b1c3	55	B15
+LINE	book_balanced	w	e2e4 c7c6 d2d4 d7d5	e4e5	45	B12
+LINE	book_balanced	w	d2d4 d7d5	c2c4	65	D06
+LINE	book_balanced	w	d2d4 d7d5	g1f3	35	D02
+LINE	book_balanced	w	d2d4 d7d5 c2c4 e7e6	b1c3	65	D35
+LINE	book_balanced	w	d2d4 d7d5 c2c4 e7e6	g1f3	35	D37
+LINE	book_balanced	w	d2d4 d7d5 c1f4 g8f6	e2e3	75	D02
+LINE	book_balanced	w	d2d4 d7d5 c1f4 g8f6	g1f3	25	D02
+LINE	book_balanced	w	d2d4 g8f6	c2c4	60	A50
+LINE	book_balanced	w	d2d4 g8f6	g1f3	40	A46
+LINE	book_balanced	w	d2d4 g8f6 c2c4 g7g6	b1c3	80	E60
+LINE	book_balanced	w	d2d4 g8f6 c2c4 g7g6	g1f3	20	E60
+LINE	book_balanced	b	e2e4	e7e5	55	C20
+LINE	book_balanced	b	e2e4	c7c5	20	B20
+LINE	book_balanced	b	e2e4	c7c6	15	B10
+LINE	book_balanced	b	e2e4	e7e6	10	C00
+LINE	book_balanced	b	e2e4 e7e5 g1f3	b8c6	75	C44
+LINE	book_balanced	b	e2e4 e7e5 g1f3	g8f6	25	C42
+LINE	book_balanced	b	e2e4 e7e5 g1f3 b8c6 f1c4	f8c5	55	C50
+LINE	book_balanced	b	e2e4 e7e5 g1f3 b8c6 f1c4	g8f6	45	C55
+LINE	book_balanced	b	e2e4 e7e5 g1f3 b8c6 f1b5	a7a6	65	C70
+LINE	book_balanced	b	e2e4 e7e5 g1f3 b8c6 f1b5	g8f6	35	C65
+LINE	book_balanced	b	e2e4 c7c6 d2d4 d7d5 e4e5	c8f5	80	B12
+LINE	book_balanced	b	e2e4 c7c6 d2d4 d7d5 e4e5	c6c5	20	B12
+LINE	book_balanced	b	e2e4 e7e6 d2d4 d7d5 e4e5	c7c5	100	C02
+LINE	book_balanced	b	d2d4	d7d5	65	D00
+LINE	book_balanced	b	d2d4	g8f6	35	A45
+LINE	book_balanced	b	d2d4 d7d5 c2c4	e7e6	60	D30
+LINE	book_balanced	b	d2d4 d7d5 c2c4	c7c6	40	D10
+LINE	book_balanced	b	d2d4 d7d5 c1f4	g8f6	60	D02
+LINE	book_balanced	b	d2d4 d7d5 c1f4	c7c5	40	D02
+LINE	book_balanced	b	c2c4	e7e5	55	A20
+LINE	book_balanced	b	c2c4	g8f6	45	A15
+LINE	book_balanced	b	g1f3	d7d5	60	A06
+LINE	book_balanced	b	g1f3	g8f6	40	A05
+LINE	book_attacking	w		e2e4	85	B00
+LINE	book_attacking	w		d2d4	15	A40
+LINE	book_attacking	w	e2e4 e7e5	f2f4	45	C30
+LINE	book_attacking	w	e2e4 e7e5	g1f3	55	C40
+LINE	book_attacking	w	e2e4 e7e5 g1f3 b8c6	d2d4	60	C44
+LINE	book_attacking	w	e2e4 e7e5 g1f3 b8c6	f1c4	40	C50
+LINE	book_attacking	w	e2e4 e7e5 g1f3 b8c6 d2d4 e5d4	f3d4	55	C45
+LINE	book_attacking	w	e2e4 e7e5 g1f3 b8c6 d2d4 e5d4	f1c4	45	C44
+LINE	book_attacking	w	e2e4 e7e5 g1f3 b8c6 f1c4 f8c5	b2b4	50	C51
+LINE	book_attacking	w	e2e4 e7e5 g1f3 b8c6 f1c4 f8c5	c2c3	50	C54
+LINE	book_attacking	w	e2e4 c7c5	g1f3	75	B27
+LINE	book_attacking	w	e2e4 c7c5	b1c3	25	B23
+LINE	book_attacking	w	e2e4 c7c5 g1f3 d7d6	d2d4	85	B54
+LINE	book_attacking	w	e2e4 c7c5 g1f3 d7d6	f1b5	15	B51
+LINE	book_attacking	w	e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6	c1e3	50	B90
+LINE	book_attacking	w	e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6	f1e2	50	B92
+LINE	book_attacking	w	e2e4 c7c5 g1f3 b8c6	d2d4	80	B32
+LINE	book_attacking	w	e2e4 c7c5 g1f3 b8c6	f1b5	20	B30
+LINE	book_attacking	w	e2e4 e7e6	d2d4	90	C00
+LINE	book_attacking	w	e2e4 e7e6	g1f3	10	C00
+LINE	book_attacking	w	e2e4 e7e6 d2d4 d7d5	b1c3	65	C11
+LINE	book_attacking	w	e2e4 e7e6 d2d4 d7d5	e4e5	35	C02
+LINE	book_attacking	w	e2e4 c7c6	d2d4	85	B12
+LINE	book_attacking	w	e2e4 c7c6	b1c3	15	B10
+LINE	book_attacking	w	e2e4 c7c6 d2d4 d7d5	e4e5	55	B12
+LINE	book_attacking	w	e2e4 c7c6 d2d4 d7d5	b1c3	45	B15
+LINE	book_attacking	b	e2e4	c7c5	65	B20
+LINE	book_attacking	b	e2e4	e7e5	35	C20
+LINE	book_attacking	b	e2e4 c7c5 g1f3	d7d6	55	B50
+LINE	book_attacking	b	e2e4 c7c5 g1f3	b8c6	45	B30
+LINE	book_attacking	b	e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3	a7a6	65	B90
+LINE	book_attacking	b	e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3	g7g6	35	B70
+LINE	book_attacking	b	d2d4	f7f5	45	A80
+LINE	book_attacking	b	d2d4	g8f6	55	A45
+LINE	book_attacking	b	d2d4 g8f6 c2c4	c7c5	50	A56
+LINE	book_attacking	b	d2d4 g8f6 c2c4	g7g6	50	E60
+LINE	book_attacking	b	d2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6 g1f3	e8g8	65	E62
+LINE	book_attacking	b	d2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6 g1f3	b8d7	35	E62
+LINE	book_attacking	b	d2d4 g8f6 c2c4 c7c5 d4d5	b7b5	70	A57
+LINE	book_attacking	b	d2d4 g8f6 c2c4 c7c5 d4d5	e7e6	30	A60
+LINE	book_attacking	b	c2c4	e7e5	65	A20
+LINE	book_attacking	b	c2c4	g8f6	35	A15
+LINE	book_attacking	b	g1f3	c7c5	55	A04
+LINE	book_attacking	b	g1f3	f7f5	45	A04
+LINE	book_defensive	w		d2d4	65	A40
+LINE	book_defensive	w		g1f3	35	A04
+LINE	book_defensive	w	d2d4 d7d5	c1f4	65	D02
+LINE	book_defensive	w	d2d4 d7d5	g1f3	35	D02
+LINE	book_defensive	w	d2d4 g8f6	c1f4	60	A45
+LINE	book_defensive	w	d2d4 g8f6	g1f3	40	A46
+LINE	book_defensive	w	d2d4 d7d5 c1f4 g8f6	e2e3	80	D02
+LINE	book_defensive	w	d2d4 d7d5 c1f4 g8f6	g1f3	20	D02
+LINE	book_defensive	w	d2d4 d7d5 c1f4 g8f6 e2e3 e7e6	g1f3	70	D02
+LINE	book_defensive	w	d2d4 d7d5 c1f4 g8f6 e2e3 e7e6	b1d2	30	D02
+LINE	book_defensive	w	g1f3 d7d5	d2d4	55	D02
+LINE	book_defensive	w	g1f3 d7d5	g2g3	45	A07
+LINE	book_defensive	w	g1f3 g8f6	g2g3	60	A05
+LINE	book_defensive	w	g1f3 g8f6	d2d4	40	A46
+LINE	book_defensive	w	e2e4 e7e5	g1f3	85	C40
+LINE	book_defensive	w	e2e4 e7e5	f1c4	15	C23
+LINE	book_defensive	b	e2e4	c7c6	55	B10
+LINE	book_defensive	b	e2e4	e7e6	30	C00
+LINE	book_defensive	b	e2e4	e7e5	15	C20
+LINE	book_defensive	b	e2e4 c7c6 d2d4	d7d5	100	B12
+LINE	book_defensive	b	e2e4 c7c6 d2d4 d7d5 b1c3	d5e4	100	B15
+LINE	book_defensive	b	e2e4 c7c6 d2d4 d7d5 b1c3 d5e4 c3e4	c8f5	65	B18
+LINE	book_defensive	b	e2e4 c7c6 d2d4 d7d5 b1c3 d5e4 c3e4	b8d7	35	B17
+LINE	book_defensive	b	e2e4 c7c6 d2d4 d7d5 e4e5	c8f5	80	B12
+LINE	book_defensive	b	e2e4 c7c6 d2d4 d7d5 e4e5	c6c5	20	B12
+LINE	book_defensive	b	e2e4 e7e6 d2d4	d7d5	100	C00
+LINE	book_defensive	b	e2e4 e7e5 g1f3	g8f6	65	C42
+LINE	book_defensive	b	e2e4 e7e5 g1f3	b8c6	35	C44
+LINE	book_defensive	b	d2d4	d7d5	70	D00
+LINE	book_defensive	b	d2d4	c7c6	30	A40
+LINE	book_defensive	b	d2d4 d7d5 c2c4	c7c6	55	D10
+LINE	book_defensive	b	d2d4 d7d5 c2c4	e7e6	45	D30
+LINE	book_defensive	b	c2c4	c7c6	55	A11
+LINE	book_defensive	b	c2c4	e7e6	45	A13
+LINE	book_defensive	b	g1f3	d7d5	65	A06
+LINE	book_defensive	b	g1f3	g8f6	35	A05
+LINE	book_tactical	w		e2e4	80	B00
+LINE	book_tactical	w		d2d4	20	A40
+LINE	book_tactical	w	e2e4 e7e5	g1f3	75	C40
+LINE	book_tactical	w	e2e4 e7e5	d2d4	25	C21
+LINE	book_tactical	w	e2e4 e7e5 g1f3 b8c6	d2d4	65	C44
+LINE	book_tactical	w	e2e4 e7e5 g1f3 b8c6	f1c4	35	C50
+LINE	book_tactical	w	e2e4 c7c5	g1f3	80	B27
+LINE	book_tactical	w	e2e4 c7c5	c2c3	20	B22
+LINE	book_tactical	w	e2e4 c7c5 g1f3 d7d6	d2d4	90	B54
+LINE	book_tactical	w	e2e4 c7c5 g1f3 d7d6	c2c3	10	B50
+LINE	book_tactical	w	e2e4 c7c5 g1f3 b8c6	d2d4	85	B32
+LINE	book_tactical	w	e2e4 c7c5 g1f3 b8c6	b1c3	15	B30
+LINE	book_tactical	w	d2d4 g8f6	c2c4	75	A50
+LINE	book_tactical	w	d2d4 g8f6	b1c3	25	A45
+LINE	book_tactical	w	d2d4 d7d5	c2c4	80	D06
+LINE	book_tactical	w	d2d4 d7d5	b1c3	20	D00
+LINE	book_tactical	b	e2e4	c7c5	70	B20
+LINE	book_tactical	b	e2e4	e7e5	30	C20
+LINE	book_tactical	b	e2e4 c7c5 g1f3	d7d6	55	B50
+LINE	book_tactical	b	e2e4 c7c5 g1f3	b8c6	45	B30
+LINE	book_tactical	b	d2d4	g8f6	85	A45
+LINE	book_tactical	b	d2d4	d7d5	15	D00
+LINE	book_tactical	b	d2d4 g8f6 c2c4	g7g6	80	E60
+LINE	book_tactical	b	d2d4 g8f6 c2c4	c7c5	20	A56
+LINE	book_tactical	b	d2d4 g8f6 c2c4 g7g6 b1c3	d7d5	55	D80
+LINE	book_tactical	b	d2d4 g8f6 c2c4 g7g6 b1c3	f8g7	45	E60
+LINE	book_tactical	b	c2c4	g8f6	60	A15
+LINE	book_tactical	b	c2c4	e7e5	40	A20
+LINE	book_tactical	b	g1f3	g8f6	60	A05
+LINE	book_tactical	b	g1f3	c7c5	40	A04
+LINE	book_positional	w		d2d4	45	A40
+LINE	book_positional	w		c2c4	35	A10
+LINE	book_positional	w		g1f3	20	A04
+LINE	book_positional	w	d2d4 d7d5	c2c4	80	D06
+LINE	book_positional	w	d2d4 d7d5	g1f3	20	D02
+LINE	book_positional	w	d2d4 g8f6	c2c4	75	A50
+LINE	book_positional	w	d2d4 g8f6	g1f3	25	A46
+LINE	book_positional	w	d2d4 g8f6 c2c4 e7e6	g2g3	55	E00
+LINE	book_positional	w	d2d4 g8f6 c2c4 e7e6	g1f3	30	E10
+LINE	book_positional	w	d2d4 g8f6 c2c4 e7e6	b1c3	15	E20
+LINE	book_positional	w	d2d4 g8f6 c2c4 e7e6 g2g3 d7d5	f1g2	90	E01
+LINE	book_positional	w	d2d4 g8f6 c2c4 e7e6 g2g3 d7d5	g1f3	10	E01
+LINE	book_positional	w	d2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6	g1f3	60	E62
+LINE	book_positional	w	d2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6	f2f3	40	E80
+LINE	book_positional	w	c2c4 e7e5	b1c3	60	A25
+LINE	book_positional	w	c2c4 e7e5	g2g3	40	A20
+LINE	book_positional	w	c2c4 g8f6	b1c3	55	A16
+LINE	book_positional	w	c2c4 g8f6	g1f3	45	A15
+LINE	book_positional	w	c2c4 c7c5	g1f3	55	A30
+LINE	book_positional	w	c2c4 c7c5	b1c3	45	A34
+LINE	book_positional	w	g1f3 d7d5	g2g3	55	A07
+LINE	book_positional	w	g1f3 d7d5	c2c4	45	A09
+LINE	book_positional	w	e2e4 e7e5 g1f3 b8c6	f1b5	85	C60
+LINE	book_positional	w	e2e4 e7e5 g1f3 b8c6	f1c4	15	C50
+LINE	book_positional	b	e2e4	e7e6	40	C00
+LINE	book_positional	b	e2e4	c7c5	35	B20
+LINE	book_positional	b	e2e4	e7e5	25	C20
+LINE	book_positional	b	e2e4 e7e5 g1f3	b8c6	55	C44
+LINE	book_positional	b	e2e4 e7e5 g1f3	g8f6	45	C42
+LINE	book_positional	b	e2e4 e7e5 g1f3 b8c6 f1b5	g8f6	65	C65
+LINE	book_positional	b	e2e4 e7e5 g1f3 b8c6 f1b5	a7a6	35	C70
+LINE	book_positional	b	d2d4	g8f6	60	A45
+LINE	book_positional	b	d2d4	d7d5	40	D00
+LINE	book_positional	b	d2d4 d7d5 c2c4	e7e6	55	D30
+LINE	book_positional	b	d2d4 d7d5 c2c4	c7c6	45	D10
+LINE	book_positional	b	d2d4 g8f6 c2c4	e7e6	65	E00
+LINE	book_positional	b	d2d4 g8f6 c2c4	g7g6	35	E60
+LINE	book_positional	b	d2d4 g8f6 c2c4 e7e6 b1c3	f8b4	80	E20
+LINE	book_positional	b	d2d4 g8f6 c2c4 e7e6 b1c3	d7d5	20	D35
+LINE	book_positional	b	d2d4 g8f6 c2c4 e7e6 g1f3	b7b6	55	E12
+LINE	book_positional	b	d2d4 g8f6 c2c4 e7e6 g1f3	d7d5	45	D37
+LINE	book_positional	b	c2c4	e7e6	55	A13
+LINE	book_positional	b	c2c4	g8f6	45	A15
+LINE	book_positional	b	g1f3	d7d5	55	A06
+LINE	book_positional	b	g1f3	g8f6	45	A05
+GUIDE	C50	w	Apertura Italiana	e2e4 e7e5 g1f3 b8c6 f1c4	Desarrollo rápido hacia el centro presionando el punto vulnerable f7.	Enroca corto pronto, prepara c3 + d4 para abrir el centro y activa la torre en e1.
+GUIDE	C54	w	Apertura Italiana (Giuoco Piano)	e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3	Lucha posicional sólida con piezas armónicas y mínima exposición táctica.	Maniobra Cbd2–f1–g3 y busca rupturas en d4 o f4 tras completar el enroque.
+GUIDE	C60	w	Apertura Española (Ruy López)	e2e4 e7e5 g1f3 b8c6 f1b5	Clásica presión estratégica sobre el caballo que defiende el peón e5.	Ante a6 retira a4, enroca corto y prepara c3 + d4 dominando el centro.
+GUIDE	C78	w	Apertura Española (Variante Cerrada)	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1	Posición rica de maniobras donde ambos bandos luchan por espacio central.	Juega Te1, c3 y d4; traslada el caballo b1–d2–f1–g3 hacia el flanco de rey.
+GUIDE	B20	b	Defensa Siciliana	e2e4 c7c5	La respuesta más combativa contra e4: lucha asimétrica por la casilla d4.	Combina desarrollo rápido con presión en la columna semiabierta c y contragolpe en el flanco de dama.
+GUIDE	B90	b	Defensa Siciliana (Najdorf)	e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6	Variante aguda y flexible muy popular a nivel de club y maestro.	Prepara e5 o e6 según el sistema blanco, con b5 y Ab7 o Ae6 en el flanco de dama.
+GUIDE	C00	b	Defensa Francesa	e2e4 e7e6 d2d4 d7d5	Defensa sólida de cadena de peones que desafía de inmediato al centro blanco.	Ataca la base d4 con c5, desarrolla Cc6 y Db6, y busca contrajuego en el flanco de dama.
+GUIDE	C02	b	Defensa Francesa (Avance)	e2e4 e7e6 d2d4 d7d5 e4e5 c7c5	Estructura cerrada donde las negras golpean enseguida la base de peones d4.	Aumenta la presión sobre d4 con Cc6, Db6 y Ch6–f5; evita dejar encerrado el alfil de c8.
+GUIDE	B10	b	Defensa Caro-Kann	e2e4 c7c6 d2d4 d7d5	Alternativa muy sólida a la Francesa que permite sacar el alfil de c8 antes de e6.	Mantiene una estructura sana con c6–d5 y busca igualdad cómoda y buenos finales.
+GUIDE	B18	b	Defensa Caro-Kann (Clásica)	e2e4 c7c6 d2d4 d7d5 b1c3 d5e4 c3e4 c8f5	Las negras activan primero el alfil de casillas claras para consolidar e6 y Cd7.	Recoloca el alfil en g6, completa Cgf6 y e6, y enroca seguro.
+GUIDE	D06	w	Gambito de Dama	d2d4 d7d5 c2c4	Ofrece momentáneamente el peón c4 para controlar el centro con d4 y e4.	Desarrolla Cc3 y Cf3, recupera el peón si es capturado y aprovecha la columna c.
+GUIDE	D35	b	Gambito de Dama Declinado	d2d4 d7d5 c2c4 e7e6 b1c3 g8f6	Estructura clásica muy fiable contra 1.d4 con escasas debilidades.	Enroca corto, prepara c5 o e5 para liberar el alfil de c8 y equilibrar el centro.
+GUIDE	E60	b	Defensa India de Rey	d2d4 g8f6 c2c4 g7g6	Defensa hipermoderna: permite el centro blanco para contragolpear con fianchetto y e5/c5.	Coloca el alfil en g7, enroca corto y prepara la ruptura típica e5 o f5.
+GUIDE	E62	b	Defensa India de Rey (Variante Clásica)	d2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6 g1f3	Batalla estratégica de ataques en flancos opuestos.	Las negras buscan e5 y f5 con ataque al rey; las blancas presionan en c5 y el flanco de dama.
+GUIDE	D02	w	Sistema Londres	d2d4 d7d5 c1f4	Sistema universal, sólido y fácil de aprender contra casi cualquier respuesta negra.	Sostiene d4 con e3 y c3 (pirámide), desarrolla Cf3, Cbd2 y Ad3, y controla la casilla e5.
+GUIDE	A45	w	Sistema Londres (contra Cf6)	d2d4 g8f6 c1f4	Mismo esquema armónico adaptándose a defensas indias con Cf6.	Completa e3, Cf3, c3 y h3 para resguardar el alfil de f4 ante Ch5.

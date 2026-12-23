@@ -84,9 +84,9 @@ object LearningModuleRegistry {
         LearningModuleDescriptor(
             id = LearningTrackId.OPENING_REPERTOIRES,
             title = "Repertorio de aperturas",
-            subtitle = "Práctica guiada de líneas principales y respuestas",
-            category = LearningCategory.FUTURE_CURRICULUM,
-            operational = false
+            subtitle = "Italiana, Española, Siciliana, Francesa, Caro-Kann, Gambito de Dama, India de Rey y Londres (offline)",
+            category = LearningCategory.TOOLS,
+            operational = true
         ),
         LearningModuleDescriptor(
             id = LearningTrackId.ENDGAME_TECHNIQUE,
