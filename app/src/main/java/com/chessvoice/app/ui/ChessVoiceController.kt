@@ -154,13 +154,13 @@ data class VoiceCalibrationSampleResult(
 )
 
 data class VoiceCalibrationUiState(
-    val mode: VoiceCalibrationMode = VoiceCalibrationMode.QUICK,
-    val activeItems: List<VoiceCalibrationItem> = VoiceCalibrationPrompts.quickItems,
+    val mode: VoiceCalibrationMode = VoiceCalibrationMode.PIECES_AND_LETTERS,
+    val activeItems: List<VoiceCalibrationItem> = VoiceCalibrationProfile.buildGuidedCalibrationItems(),
     val currentIndex: Int = 0,
     val listening: Boolean = false,
     val results: List<VoiceCalibrationSampleResult> = emptyList(),
     val failedItemsHistory: List<VoiceCalibrationItem> = emptyList(),
-    val lastFeedback: String = "Pulsa «Grabar muestra» y pronuncia la frase con tu voz natural."
+    val lastFeedback: String = "Pulsa «Grabar muestra» y pronuncia la pieza o letra mostrada."
 ) {
     val items: List<VoiceCalibrationItem> get() = activeItems
     val currentItem: VoiceCalibrationItem? get() = activeItems.getOrNull(currentIndex)
@@ -2154,7 +2154,7 @@ class ChessVoiceController(
 
     // === CALIBRACIÓN INTELIGENTE Y VERIFICACIÓN SEPARADA (AUT-CHESSVOICE-12D Sección 8) ===
 
-    fun openVoiceCalibration(initialMode: VoiceCalibrationMode = VoiceCalibrationMode.QUICK) {
+    fun openVoiceCalibration(initialMode: VoiceCalibrationMode = VoiceCalibrationMode.PIECES_AND_LETTERS) {
         voiceBridge.stopListening()
         voiceBridge.ensureVoskReadyIfNeeded()
         refreshLearnedProfileFlows()
@@ -2430,7 +2430,7 @@ class ChessVoiceController(
         val scopeName = if (onlyLastSession) "Última partida" else "Historial completo"
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-12P")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-12Q")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
@@ -2447,7 +2447,7 @@ class ChessVoiceController(
         )
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-12P")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-12Q")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
@@ -2455,7 +2455,8 @@ class ChessVoiceController(
     fun startCalibrationSampleCapture() {
         val st = _calibrationState.value
         val item = st.currentItem ?: return
-        val started = voiceBridge.startCalibrationSampleListen { hypotheses, latencyMs ->
+        val useIsolated = _calibrationState.value.mode == VoiceCalibrationMode.PIECES_AND_LETTERS
+        val started = voiceBridge.startCalibrationSampleListen(useIsolatedGrammar = useIsolated) { hypotheses, latencyMs ->
             evaluateCalibrationSample(item, hypotheses, latencyMs)
         }
         _calibrationState.value = st.copy(
@@ -2523,11 +2524,11 @@ class ChessVoiceController(
     ) {
         val topText = hypotheses.firstOrNull()?.text.orEmpty()
         val st = _calibrationState.value
-        // AUT-CHESSVOICE-12P: Flujo guiado rápido de 6 piezas + 8 columnas (2 repeticiones = 28 tomas)
+        // AUT-CHESSVOICE-12P / 12Q: Flujo guiado puro de 6 piezas + 8 letras (2 repeticiones = 28 tomas)
         if (st.mode == VoiceCalibrationMode.PIECES_AND_LETTERS) {
             voiceCuePlayer.ensurePreloadedAsync()
             voiceCuePlayer.playRepeatCue()
-            val expectedTok = SpanishChessVoiceParser.normalizeText(item.promptPhrase)
+            val expectedTok = item.expectedUciOrCommand.lowercase(java.util.Locale.ROOT)
             val obs = CalibrationSampleObservation(
                 expectedToken = expectedTok,
                 hypotheses = hypotheses,
@@ -2536,10 +2537,12 @@ class ChessVoiceController(
             guidedCalibrationObservations.add(obs)
             val heardNorm = SpanishChessVoiceParser.normalizeText(topText)
             val exact = heardNorm == expectedTok ||
-                (expectedTok == "a" && heardNorm == "ah") ||
-                (expectedTok == "e" && heardNorm == "eh") ||
-                (expectedTok == "ge" && heardNorm == "je") ||
-                (expectedTok == "hache" && heardNorm in setOf("ache", "che", "a che"))
+                (expectedTok == "a" && heardNorm in setOf("a", "ah", "ha")) ||
+                (expectedTok == "be" && heardNorm in setOf("be", "ve")) ||
+                (expectedTok == "ce" && heardNorm in setOf("ce", "se")) ||
+                (expectedTok == "e" && heardNorm in setOf("e", "eh", "he")) ||
+                (expectedTok == "ge" && heardNorm in setOf("ge", "je")) ||
+                (expectedTok == "hache" && heardNorm in setOf("hache", "ache", "che", "a che"))
             val sampleResult = VoiceCalibrationSampleResult(
                 item = item,
                 heardText = topText,
@@ -2554,9 +2557,9 @@ class ChessVoiceController(
                 val built = VoiceCalibrationProfile.buildFromObservations(guidedCalibrationObservations)
                 calibrationProfileStore.save(built)
                 _calibrationProfile.value = built
-                "Calibración completada: ${built.summaryLabel()}."
+                "Escuchado: «$topText» · Calibración guardada (${built.aliasMap.size} alias · RMS ${built.avgRmsDb.toInt()} dB)."
             } else {
-                "Toma guardada (${nextIdx}/${st.items.size}): escuché «$topText» (${latencyMs} ms)."
+                "Escuchado: «$topText» (${latencyMs} ms) · Guardada ${nextIdx} / ${st.items.size}."
             }
             _calibrationState.value = st.copy(
                 currentIndex = nextIdx,

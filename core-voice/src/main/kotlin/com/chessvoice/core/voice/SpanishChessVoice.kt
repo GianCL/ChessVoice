@@ -223,6 +223,28 @@ object SpanishChessGrammar {
     /**
      * Gramática compacta para respuestas de confirmación ("sí", "no", "cancelar", etc.).
      */
+    /**
+     * Gramática dedicada ultraligera (< 250 B) exclusivamente para la calibración guiada
+     * de las 6 piezas y 8 letras aisladas (AUT-CHESSVOICE-12Q).
+     * Incluye `ge`, `je`, `ce`, `se`, `de`, `che`, `hache`, `ache`, `torre` y variantes vocálicas
+     * para que Vosk capture cada palabra/letra suelta sin exigir frases de 2 palabras.
+     */
+    fun buildIsolatedCalibrationGrammarJson(): String {
+        val tokens = listOf(
+            "peón", "caballo", "alfil", "torre", "dama", "rey",
+            "a", "ah", "ha",
+            "be", "ve",
+            "ce", "se", "ese",
+            "de",
+            "e", "eh", "he",
+            "efe",
+            "ge", "je", "jota",
+            "hache", "ache", "che",
+            "[unk]"
+        )
+        return tokens.joinToString(prefix = "[", postfix = "]") { "\"$it\"" }
+    }
+
     fun buildConfirmationGrammarJson(): String {
         val phrases = listOf(
             "sí", "si", "confirmo", "confirmar", "correcto", "afirmativo", "claro", "exacto", "así es",

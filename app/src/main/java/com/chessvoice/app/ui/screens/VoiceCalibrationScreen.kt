@@ -166,17 +166,27 @@ fun VoiceCalibrationScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "Muestra ${calibrationState.currentIndex + 1} de ${calibrationState.items.size} · ${current.focusArea}",
-                            style = MaterialTheme.typography.labelMedium,
+                            text = "${calibrationState.currentIndex + 1} / ${calibrationState.items.size} · ${current.focusArea.uppercase()}",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
                             color = ChessVoiceColors.AccentGold
                         )
                         Text(
-                            text = "«${current.promptPhrase}»",
-                            style = MaterialTheme.typography.headlineMedium,
+                            text = current.promptPhrase,
+                            style = MaterialTheme.typography.headlineLarge,
                             color = ChessVoiceColors.TextPrimary,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.ExtraBold,
                             textAlign = TextAlign.Center
                         )
+                        val prevResult = calibrationState.results.lastOrNull()
+                        if (prevResult != null && prevResult.heardText.isNotBlank()) {
+                            Text(
+                                text = "Escuchado: \"${prevResult.heardText}\"",
+                                fontFamily = FontFamily.Monospace,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = ChessVoiceColors.AccentEmerald
+                            )
+                        }
                         if (voiceState.partialTranscript.isNotBlank()) {
                             Text(
                                 text = "Parcial: «${voiceState.partialTranscript}»",
@@ -238,7 +248,7 @@ fun VoiceCalibrationScreen(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(10.dp)
                         ) {
-                            Text("Omitir esta muestra", fontSize = 12.sp)
+                            Text("Omitir / Siguiente", fontSize = 12.sp)
                         }
                     }
                 }

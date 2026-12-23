@@ -165,6 +165,7 @@ class AndroidVoiceBridge(
     @Volatile private var voskModel: Model? = null
     @Volatile private var cachedChessRecognizer: Recognizer? = null
     @Volatile private var cachedConfirmRecognizer: Recognizer? = null
+    @Volatile private var cachedCalibrationRecognizer: Recognizer? = null
     @Volatile private var voskAudioEngine: HighPrecisionVoskAudioEngine? = null
     private var androidRecognizer: SpeechRecognizer? = null
     private var calibrationHypothesisCallback: ((List<AsrHypothesis>, Long) -> Unit)? = null
@@ -173,6 +174,7 @@ class AndroidVoiceBridge(
     val synthesizer: ReinaReadyVoiceSynthesizer
 
     private var useConfirmationOnlyGrammar: Boolean = false
+    private var useIsolatedCalibrationGrammar: Boolean = false
     private var currentUserTurnActive: Boolean = false
     private var ttsEnabled: Boolean = true
     private var echoGuardJob: Job? = null
@@ -547,7 +549,10 @@ class AndroidVoiceBridge(
     /**
      * Activa escucha dedicada para una muestra corta de calibración voluntaria con telemetría en vivo.
      */
-    fun startCalibrationSampleListen(onSampleResult: (List<AsrHypothesis>, Long) -> Unit): Boolean {
+    fun startCalibrationSampleListen(
+        useIsolatedGrammar: Boolean = false,
+        onSampleResult: (List<AsrHypothesis>, Long) -> Unit
+    ): Boolean {
         refreshPermissionState()
         if (!_state.value.micPermissionGranted) return false
         if (_state.value.asrStatus == AsrBackendStatus.UNAVAILABLE) return false
@@ -557,6 +562,7 @@ class AndroidVoiceBridge(
         calibrationHypothesisCallback = onSampleResult
         currentUserTurnActive = true
         useConfirmationOnlyGrammar = false
+        useIsolatedCalibrationGrammar = useIsolatedGrammar
         coordinator.onManualInterruptTts(shortEchoGuardMs = 0L)
         coordinator.onManualListenRequested()
         _state.value = _state.value.copy(
@@ -573,6 +579,7 @@ class AndroidVoiceBridge(
 
     fun stopCalibrationListen() {
         calibrationHypothesisCallback = null
+        useIsolatedCalibrationGrammar = false
         stopListening()
     }
 
@@ -750,6 +757,8 @@ class AndroidVoiceBridge(
         cachedChessRecognizer = null
         runCatching { cachedConfirmRecognizer?.close() }
         cachedConfirmRecognizer = null
+        runCatching { cachedCalibrationRecognizer?.close() }
+        cachedCalibrationRecognizer = null
         runCatching { androidRecognizer?.destroy() }
         androidRecognizer = null
         runCatching { voskModel?.close() }
@@ -913,6 +922,7 @@ class AndroidVoiceBridge(
         val gen = listenGeneration.incrementAndGet()
         val requestTs = SystemClock.elapsedRealtime()
         val confirmOnly = useConfirmationOnlyGrammar
+        val isolatedCalibration = useIsolatedCalibrationGrammar
         val wantDiagnostics = calibrationHypothesisCallback != null
         val budget = resourceManager?.currentBudget()
         val audioProfile = if (budget?.useLightweightAudioPipeline != false) {
@@ -933,7 +943,7 @@ class AndroidVoiceBridge(
             if (isDestroyed || gen != listenGeneration.get()) return@launch
 
             val recognizerResult = runCatching {
-                getOrCreateRecognizerOnWorker(model, confirmOnly)
+                getOrCreateRecognizerOnWorker(model, confirmOnly, isolatedCalibration)
             }
             val recognizer = recognizerResult.getOrNull()
             if (recognizer == null || isDestroyed || gen != listenGeneration.get()) {
@@ -1070,7 +1080,18 @@ class AndroidVoiceBridge(
         private const val MAX_AUTO_AUDIO_RECOVERIES = 4
     }
 
-    private fun getOrCreateRecognizerOnWorker(model: Model, confirmOnly: Boolean): Recognizer {
+    private fun getOrCreateRecognizerOnWorker(
+        model: Model,
+        confirmOnly: Boolean,
+        isolatedCalibration: Boolean
+    ): Recognizer {
+        if (isolatedCalibration) {
+            cachedCalibrationRecognizer?.let { return it }
+            return Recognizer(model, 16000.0f, SpanishChessGrammar.buildIsolatedCalibrationGrammarJson()).apply {
+                runCatching { setMaxAlternatives(5) }
+                cachedCalibrationRecognizer = this
+            }
+        }
         if (confirmOnly) {
             cachedConfirmRecognizer?.let { return it }
             return Recognizer(model, 16000.0f, SpanishChessGrammar.buildConfirmationGrammarJson()).apply {
@@ -1096,6 +1117,8 @@ class AndroidVoiceBridge(
         cachedChessRecognizer = null
         runCatching { cachedConfirmRecognizer?.close() }
         cachedConfirmRecognizer = null
+        runCatching { cachedCalibrationRecognizer?.close() }
+        cachedCalibrationRecognizer = null
     }
 
     private fun handleFinalHypotheses(

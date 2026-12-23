@@ -44,9 +44,9 @@ class Aut12kVoiceDiagnosticsInstrumentedTest {
             runtimeSummary = "salud=Audio real pcm=10",
             benchmarks = emptyList()
         )
-        assertTrue("La cabecera debe decir AUT-12P: $txt", txt.contains("(AUT-12P)"))
+        assertTrue("La cabecera debe decir AUT-12Q: $txt", txt.contains("(AUT-12Q)"))
         assertTrue("Debe incluir aviso cuando notif=false / batSinRestr=false", txt.contains("Aviso permisos:"))
-        assertTrue(!txt.contains("(AUT-12O)"))
+        assertTrue(!txt.contains("(AUT-12P)"))
 
         // Consenso N-best de columna g intacto
         val hyps = listOf(
@@ -76,6 +76,14 @@ class Aut12kVoiceDiagnosticsInstrumentedTest {
             rec.close()
             assertTrue("Gramática compacta debe ser < 10 KB (actual: $sizeBytes B)", sizeBytes < 10_240)
             assertTrue("Compilación de gramática debe ser rápida (actual: $compileMs ms)", compileMs < 250L)
+            val calGrammar = SpanishChessGrammar.buildIsolatedCalibrationGrammarJson()
+            val tCal = SystemClock.elapsedRealtime()
+            val calRec = Recognizer(model, 16000.0f, calGrammar)
+            val calCompileMs = (SystemClock.elapsedRealtime() - tCal).coerceAtLeast(1L)
+            Log.i("AUT12Q_CAL_GRAMMAR", "CAL_BYTES=${calGrammar.toByteArray(Charsets.UTF_8).size} COMPILE_MS=$calCompileMs")
+            calRec.close()
+            assertTrue("Gramática de calibración debe incluir 'ge', 'je', 'torre'", calGrammar.contains("\"ge\"") && calGrammar.contains("\"je\"") && calGrammar.contains("\"torre\""))
+            assertTrue("Gramática de calibración debe ser ultraligera (< 512 B)", calGrammar.toByteArray(Charsets.UTF_8).size < 512)
         } finally {
             model.close()
         }
@@ -109,8 +117,8 @@ class Aut12kVoiceDiagnosticsInstrumentedTest {
                 runtimeSummary = "salud=Audio real",
                 onlyLastSession = true
             )
-            assertTrue(failTxt.contains("REPORTE DE FALLOS DE VOZ (AUT-12P)"))
-            assertTrue(failTxt.contains("PARTIDA 1 [AUT-12P]"))
+            assertTrue(failTxt.contains("REPORTE DE FALLOS DE VOZ (AUT-12Q)"))
+            assertTrue(failTxt.contains("PARTIDA 1 [AUT-12Q]"))
             assertTrue(failTxt.contains("ge cuatro"))
             reloaded.clear()
             assertEquals(0, reloaded.count.value)

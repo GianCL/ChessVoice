@@ -60,21 +60,21 @@ data class VoiceCalibrationProfile(
 
         val REQUIRED_ITEMS: List<CalibrationTokenItem> = listOf(
             // 6 piezas
-            CalibrationTokenItem("peon", "peón", "Pieza", isFile = false),
-            CalibrationTokenItem("caballo", "caballo", "Pieza", isFile = false),
-            CalibrationTokenItem("alfil", "alfil", "Pieza", isFile = false),
-            CalibrationTokenItem("torre", "torre", "Pieza", isFile = false),
-            CalibrationTokenItem("dama", "dama", "Pieza", isFile = false),
-            CalibrationTokenItem("rey", "rey", "Pieza", isFile = false),
+            CalibrationTokenItem("peon", "PEÓN", "Pieza", isFile = false),
+            CalibrationTokenItem("caballo", "CABALLO", "Pieza", isFile = false),
+            CalibrationTokenItem("alfil", "ALFIL", "Pieza", isFile = false),
+            CalibrationTokenItem("torre", "TORRE", "Pieza", isFile = false),
+            CalibrationTokenItem("dama", "DAMA", "Pieza", isFile = false),
+            CalibrationTokenItem("rey", "REY", "Pieza", isFile = false),
             // 8 columnas
-            CalibrationTokenItem("a", "a", "Columna", isFile = true, fileIndex = 0),
-            CalibrationTokenItem("be", "be", "Columna", isFile = true, fileIndex = 1),
-            CalibrationTokenItem("ce", "ce", "Columna", isFile = true, fileIndex = 2),
-            CalibrationTokenItem("de", "de", "Columna", isFile = true, fileIndex = 3),
-            CalibrationTokenItem("e", "e", "Columna", isFile = true, fileIndex = 4),
-            CalibrationTokenItem("efe", "efe", "Columna", isFile = true, fileIndex = 5),
-            CalibrationTokenItem("ge", "ge", "Columna", isFile = true, fileIndex = 6),
-            CalibrationTokenItem("hache", "hache", "Columna", isFile = true, fileIndex = 7)
+            CalibrationTokenItem("a", "A  (di \"a\")", "Letra", isFile = true, fileIndex = 0),
+            CalibrationTokenItem("be", "B  (di \"be\")", "Letra", isFile = true, fileIndex = 1),
+            CalibrationTokenItem("ce", "C  (di \"ce\")", "Letra", isFile = true, fileIndex = 2),
+            CalibrationTokenItem("de", "D  (di \"de\")", "Letra", isFile = true, fileIndex = 3),
+            CalibrationTokenItem("e", "E  (di \"e\")", "Letra", isFile = true, fileIndex = 4),
+            CalibrationTokenItem("efe", "F  (di \"efe\")", "Letra", isFile = true, fileIndex = 5),
+            CalibrationTokenItem("ge", "G  (di \"ge\")", "Letra", isFile = true, fileIndex = 6),
+            CalibrationTokenItem("hache", "H  (di \"hache\")", "Letra", isFile = true, fileIndex = 7)
         )
 
         val FILE_TOKEN_TO_INDEX: Map<String, Int> = mapOf(
