@@ -6,6 +6,12 @@ interface ScorePayload {
   taskId?: string;
   playerId?: string;
   nickname?: string;
+  displayName?: string;
+  email?: string;
+  fullName?: string;
+  age?: number;
+  category?: string;
+  academy?: string;
   countryCode?: string;
   city?: string;
   completedCount?: number;
@@ -17,6 +23,9 @@ interface ScorePayload {
 interface ScoreRow {
   player_id: string;
   nickname: string;
+  display_name: string;
+  category: string;
+  academy: string;
   country_code: string;
   city: string;
   city_norm: string;
@@ -42,10 +51,13 @@ function json(data: unknown, status = 200): Response {
   });
 }
 
-function cleanNickname(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
-  const cleaned = raw.trim().replace(/[^A-Za-z0-9ÁÉÍÓÚáéíóúÑñ_\- ]/g, "").trim();
-  return cleaned.length >= 3 && cleaned.length <= 20 ? cleaned : null;
+function normalizeText(raw: string): string {
+  return raw
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function cleanPlayerId(raw: unknown): string | null {
@@ -60,22 +72,49 @@ function cleanCountryCode(raw: unknown): string | null {
   return /^[A-Z]{2}$/.test(cc) ? cc : null;
 }
 
-function normalizeCity(raw: string): string {
-  return raw
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 function cleanCity(raw: unknown): { display: string; norm: string } | null {
   if (typeof raw !== "string") return null;
   const display = raw.trim().replace(/\s+/g, " ");
   if (display.length < 2 || display.length > 40) return null;
-  const norm = normalizeCity(display);
-  if (norm.length < 2) return null;
-  return { display, norm };
+  const norm = normalizeText(display);
+  return norm.length >= 2 ? { display, norm } : null;
+}
+
+function cleanAcademy(raw: unknown): { display: string; norm: string } {
+  if (typeof raw !== "string") return { display: "Independiente", norm: "independiente" };
+  const display = raw.trim().replace(/\s+/g, " ").slice(0, 60);
+  if (display.length < 2) return { display: "Independiente", norm: "independiente" };
+  return { display, norm: normalizeText(display) };
+}
+
+function cleanEmail(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const t = raw.trim().slice(0, 120);
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t) ? t : "";
+}
+
+function categoryForAge(age: number): string {
+  if (age >= 1 && age <= 8) return "Sub-8";
+  if (age >= 9 && age <= 10) return "Sub-10";
+  if (age >= 11 && age <= 12) return "Sub-12";
+  if (age >= 13 && age <= 14) return "Sub-14";
+  if (age >= 15 && age <= 16) return "Sub-16";
+  if (age >= 17 && age <= 18) return "Sub-18";
+  return "Libre";
+}
+
+function formatPublicDisplayName(fullName: string, fallbackNick?: string): string {
+  const cleaned = fullName.trim().replace(/\s+/g, " ");
+  if (cleaned) {
+    const parts = cleaned.split(" ").filter(Boolean);
+    const first = parts[0].charAt(0).toUpperCase() + parts[0].slice(1);
+    if (parts.length === 1) return first;
+    const lastIdx = parts.length >= 4 ? 2 : 1;
+    const initial = parts[lastIdx].charAt(0).toUpperCase();
+    return initial ? `${first} ${initial}.` : first;
+  }
+  const fb = (fallbackNick ?? "").trim().slice(0, 20);
+  return fb.length >= 2 ? fb : "Jugador";
 }
 
 function isStrictlyBetter(
@@ -128,8 +167,6 @@ async function pruneOutsideAllTop100(
   countryCode: string,
   cityNorm: string
 ): Promise<void> {
-  // Poda automática sin cron: elimina cualquier fila que NO esté en el Top 100
-  // de Mundial, ni en el Top 100 de su País, ni en el Top 100 de su Ciudad.
   await db
     .prepare(
       `DELETE FROM leaderboard_scores
@@ -172,21 +209,21 @@ export default {
 
     if (request.method === "GET" && url.pathname === "/api/tactics/leaderboard") {
       const taskId = (url.searchParams.get("taskId") ?? "").trim();
-      if (!taskId || taskId.length > 120) {
-        return json({ error: "taskId requerido" }, 400);
-      }
+      if (!taskId || taskId.length > 120) return json({ error: "taskId requerido" }, 400);
+
       const rawScope = (url.searchParams.get("scope") ?? "global").trim().toLowerCase();
       const scope = rawScope === "city" || rawScope === "country" ? rawScope : "global";
       const rawLimit = Number(url.searchParams.get("limit") ?? "100");
       const limit = Math.min(Math.max(Number.isFinite(rawLimit) ? Math.floor(rawLimit) : MAX_RANK, 1), MAX_RANK);
 
+      // PRIVACIDAD: JAMÁS se seleccionan ni devuelven `email` ni `full_name` en la respuesta pública.
       let query: string;
       let binds: unknown[];
       if (scope === "city") {
         const cc = cleanCountryCode(url.searchParams.get("country") ?? "");
         const city = cleanCity(url.searchParams.get("city") ?? "");
         if (!cc || !city) return json({ error: "country (ISO-2) y city son requeridos para scope=city" }, 400);
-        query = `SELECT player_id, nickname, country_code, city, city_norm, completed_count, total_count, lives_left, elapsed_ms, updated_at
+        query = `SELECT player_id, nickname, display_name, category, academy, country_code, city, city_norm, completed_count, total_count, lives_left, elapsed_ms, updated_at
                  FROM leaderboard_scores
                  WHERE task_id = ? AND country_code = ? AND city_norm = ?
                  ORDER BY completed_count DESC, lives_left DESC, elapsed_ms ASC, updated_at ASC
@@ -195,14 +232,14 @@ export default {
       } else if (scope === "country") {
         const cc = cleanCountryCode(url.searchParams.get("country") ?? "");
         if (!cc) return json({ error: "country (ISO-2) es requerido para scope=country" }, 400);
-        query = `SELECT player_id, nickname, country_code, city, city_norm, completed_count, total_count, lives_left, elapsed_ms, updated_at
+        query = `SELECT player_id, nickname, display_name, category, academy, country_code, city, city_norm, completed_count, total_count, lives_left, elapsed_ms, updated_at
                  FROM leaderboard_scores
                  WHERE task_id = ? AND country_code = ?
                  ORDER BY completed_count DESC, lives_left DESC, elapsed_ms ASC, updated_at ASC
                  LIMIT ?`;
         binds = [taskId, cc, limit];
       } else {
-        query = `SELECT player_id, nickname, country_code, city, city_norm, completed_count, total_count, lives_left, elapsed_ms, updated_at
+        query = `SELECT player_id, nickname, display_name, category, academy, country_code, city, city_norm, completed_count, total_count, lives_left, elapsed_ms, updated_at
                  FROM leaderboard_scores
                  WHERE task_id = ?
                  ORDER BY completed_count DESC, lives_left DESC, elapsed_ms ASC, updated_at ASC
@@ -211,19 +248,66 @@ export default {
       }
 
       const res = await env.DB.prepare(query).bind(...binds).all<ScoreRow>();
-      const entries = (res.results ?? []).map((row, idx) => ({
-        rank: idx + 1,
-        playerId: row.player_id,
-        nickname: row.nickname,
-        countryCode: row.country_code,
-        city: row.city,
-        completedCount: row.completed_count,
-        totalCount: row.total_count,
-        livesLeft: row.lives_left,
-        elapsedMs: row.elapsed_ms,
-        updatedAtEpochMs: row.updated_at,
-      }));
+      const entries = (res.results ?? []).map((row, idx) => {
+        const pubName = (row.display_name || row.nickname || "Jugador").trim();
+        return {
+          rank: idx + 1,
+          playerId: row.player_id,
+          nickname: pubName,
+          displayName: pubName,
+          category: row.category || "Libre",
+          academy: row.academy || "Independiente",
+          countryCode: row.country_code,
+          city: row.city,
+          completedCount: row.completed_count,
+          totalCount: row.total_count,
+          livesLeft: row.lives_left,
+          elapsedMs: row.elapsed_ms,
+          updatedAtEpochMs: row.updated_at,
+        };
+      });
       return json({ taskId, scope, limit, entries });
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/players/profile") {
+      let body: ScorePayload;
+      try {
+        body = (await request.json()) as ScorePayload;
+      } catch {
+        return json({ error: "JSON inválido" }, 400);
+      }
+      const playerId = cleanPlayerId(body.playerId);
+      const fullName = typeof body.fullName === "string" ? body.fullName.trim().replace(/\s+/g, " ").slice(0, 80) : "";
+      const countryCode = cleanCountryCode(body.countryCode) ?? "PE";
+      const city = cleanCity(body.city) ?? { display: "Lima", norm: "lima" };
+      const academy = cleanAcademy(body.academy);
+      const age = Number.isInteger(Number(body.age)) ? Math.min(Math.max(Number(body.age), 0), 99) : 0;
+      const category = categoryForAge(age);
+      const displayName = formatPublicDisplayName(fullName, body.nickname);
+      const email = cleanEmail(body.email);
+
+      if (!playerId) return json({ error: "playerId inválido" }, 400);
+      const now = Date.now();
+      await env.DB.prepare(
+        `INSERT INTO players_profiles (player_id, email, full_name, display_name, age, category, academy, academy_norm, country_code, city, city_norm, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(player_id) DO UPDATE SET
+           email = excluded.email,
+           full_name = excluded.full_name,
+           display_name = excluded.display_name,
+           age = excluded.age,
+           category = excluded.category,
+           academy = excluded.academy,
+           academy_norm = excluded.academy_norm,
+           country_code = excluded.country_code,
+           city = excluded.city,
+           city_norm = excluded.city_norm,
+           updated_at = excluded.updated_at`
+      )
+        .bind(playerId, email, fullName, displayName, age, category, academy.display, academy.norm, countryCode, city.display, city.norm, now)
+        .run();
+
+      return json({ ok: true, displayName, category });
     }
 
     if (request.method === "POST" && url.pathname === "/api/tactics/score") {
@@ -236,7 +320,12 @@ export default {
 
       const taskId = typeof body.taskId === "string" ? body.taskId.trim() : "";
       const playerId = cleanPlayerId(body.playerId);
-      const nickname = cleanNickname(body.nickname);
+      const fullName = typeof body.fullName === "string" ? body.fullName.trim().replace(/\s+/g, " ").slice(0, 80) : "";
+      const displayName = formatPublicDisplayName(fullName, body.displayName ?? body.nickname);
+      const email = cleanEmail(body.email);
+      const age = Number.isInteger(Number(body.age)) ? Math.min(Math.max(Number(body.age), 0), 99) : 0;
+      const category = categoryForAge(age);
+      const academy = cleanAcademy(body.academy);
       const countryCode = cleanCountryCode(body.countryCode);
       const city = cleanCity(body.city);
       const completedCount = Number(body.completedCount);
@@ -246,7 +335,6 @@ export default {
 
       if (!taskId || taskId.length > 120) return json({ error: "taskId inválido" }, 400);
       if (!playerId) return json({ error: "playerId inválido (8-64 chars)" }, 400);
-      if (!nickname) return json({ error: "nickname inválido (3-20 chars)" }, 400);
       if (!countryCode) return json({ error: "countryCode debe ser ISO-2" }, 400);
       if (!city) return json({ error: "city inválido (2-40 chars)" }, 400);
       if (!Number.isInteger(totalCount) || totalCount <= 0 || totalCount > 500) return json({ error: "totalCount inválido" }, 400);
@@ -266,10 +354,17 @@ export default {
       if (updated) {
         const now = Date.now();
         await env.DB.prepare(
-          `INSERT INTO leaderboard_scores (task_id, player_id, nickname, country_code, city, city_norm, completed_count, total_count, lives_left, elapsed_ms, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `INSERT INTO leaderboard_scores (task_id, player_id, nickname, display_name, email, full_name, age, category, academy, academy_norm, country_code, city, city_norm, completed_count, total_count, lives_left, elapsed_ms, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(task_id, player_id) DO UPDATE SET
              nickname = excluded.nickname,
+             display_name = excluded.display_name,
+             email = excluded.email,
+             full_name = excluded.full_name,
+             age = excluded.age,
+             category = excluded.category,
+             academy = excluded.academy,
+             academy_norm = excluded.academy_norm,
              country_code = excluded.country_code,
              city = excluded.city,
              city_norm = excluded.city_norm,
@@ -279,7 +374,7 @@ export default {
              elapsed_ms = excluded.elapsed_ms,
              updated_at = excluded.updated_at`
         )
-          .bind(taskId, playerId, nickname, countryCode, city.display, city.norm, completedCount, totalCount, livesLeft, Math.floor(elapsedMs), now)
+          .bind(taskId, playerId, displayName, displayName, email, fullName, age, category, academy.display, academy.norm, countryCode, city.display, city.norm, completedCount, totalCount, livesLeft, Math.floor(elapsedMs), now)
           .run();
 
         await pruneOutsideAllTop100(env.DB, taskId, countryCode, city.norm);
@@ -294,6 +389,8 @@ export default {
       return json({
         ok: true,
         updated,
+        displayName,
+        category,
         rankGlobal,
         rankCountry,
         rankCity,

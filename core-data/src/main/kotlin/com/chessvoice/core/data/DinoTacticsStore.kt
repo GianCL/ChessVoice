@@ -17,8 +17,14 @@ data class DinoLeaderboardEntry(
     val updatedAtEpochMs: Long = 0L,
     val playerId: String = "",
     val countryCode: String = "",
-    val city: String = ""
-)
+    val city: String = "",
+    val displayName: String = "",
+    val category: String = "",
+    val academy: String = ""
+) {
+    val publicLabel: String
+        get() = displayName.ifBlank { nickname }
+}
 
 @Serializable
 data class DinoScoreSubmitResult(

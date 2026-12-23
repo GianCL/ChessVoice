@@ -5,6 +5,7 @@ import com.chessvoice.core.data.DinoRankingComparator
 import com.chessvoice.core.data.DinoRankingScope
 import com.chessvoice.core.data.DinoScoreSubmitResult
 import com.chessvoice.core.data.DinoTaskRecord
+import com.chessvoice.core.data.PlayerProfileState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -27,12 +28,29 @@ private data class ScoreUploadDto(
     val taskId: String,
     val playerId: String,
     val nickname: String,
+    val displayName: String = "",
+    val email: String = "",
+    val fullName: String = "",
+    val age: Int = 0,
+    val category: String = "Libre",
+    val academy: String = PlayerProfileState.DEFAULT_ACADEMY,
     val countryCode: String,
     val city: String,
     val completedCount: Int,
     val totalCount: Int,
     val livesLeft: Int,
     val elapsedMs: Long
+)
+
+@Serializable
+private data class PlayerProfileUploadDto(
+    val playerId: String,
+    val email: String,
+    val fullName: String,
+    val age: Int,
+    val academy: String,
+    val countryCode: String,
+    val city: String
 )
 
 /**
@@ -89,7 +107,13 @@ class DinoLeaderboardClient(
                     ScoreUploadDto(
                         taskId = record.taskId,
                         playerId = record.playerId,
-                        nickname = record.nickname,
+                        nickname = record.publicName,
+                        displayName = record.publicName,
+                        email = record.email,
+                        fullName = record.fullName,
+                        age = record.age,
+                        category = record.category,
+                        academy = record.academy,
                         countryCode = DinoRankingComparator.normalizeCountryCode(record.countryCode),
                         city = DinoRankingComparator.cleanCityDisplay(record.city),
                         completedCount = record.completedCount,
@@ -116,10 +140,45 @@ class DinoLeaderboardClient(
             }.getOrNull()
         }
 
+    suspend fun syncProfile(profile: PlayerProfileState): Boolean =
+        withContext(Dispatchers.IO) {
+            if (!isConfigured || !profile.isReadyForOnlineRanking) return@withContext false
+            runCatching {
+                val endpoint = "${baseUrl.trimEnd('/')}/api/players/profile"
+                val payload = json.encodeToString(
+                    PlayerProfileUploadDto(
+                        playerId = profile.playerId,
+                        email = profile.email,
+                        fullName = profile.fullName,
+                        age = profile.age,
+                        academy = profile.academy,
+                        countryCode = DinoRankingComparator.normalizeCountryCode(profile.countryCode),
+                        city = DinoRankingComparator.cleanCityDisplay(profile.city)
+                    )
+                )
+                val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    doOutput = true
+                    connectTimeout = 5_000
+                    readTimeout = 5_000
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                }
+                try {
+                    conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+                    conn.responseCode in 200..299
+                } finally {
+                    conn.disconnect()
+                }
+            }.getOrDefault(false)
+        }
+
     companion object {
         /**
          * Endpoint público en vivo (Cloudflare Workers + D1, coste $0).
          */
         const val LEADERBOARD_BASE_URL: String = "https://dino-tactics-leaderboard.gifer64.workers.dev"
+
+        /** Hook listo para Google Sign-In / Credential Manager (configurar desde Google Cloud Console). */
+        const val GOOGLE_WEB_CLIENT_ID: String = ""
     }
 }

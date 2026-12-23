@@ -71,6 +71,7 @@ import com.chessvoice.core.data.AppThemeMode
 import com.chessvoice.core.data.BoardThemeId
 import com.chessvoice.core.data.PerformanceMode
 import com.chessvoice.core.data.PieceSetId
+import com.chessvoice.core.data.PlayerProfileState
 import com.chessvoice.core.voice.LearnedPronunciationEntry
 import com.chessvoice.core.voice.NeuralVoiceCatalog
 import com.chessvoice.core.voice.NeuralVoicePackState
@@ -118,6 +119,8 @@ fun SettingsScreen(
     onClearLearnedPronunciations: () -> Unit = {},
     onOpenVoiceCalibration: () -> Unit = {},
     onOpenGuidedCalibration: () -> Unit = {},
+    playerProfile: PlayerProfileState = PlayerProfileState(),
+    onOpenPlayerProfile: () -> Unit = {},
     onResetGuidedCalibration: () -> Unit = {},
     calibrationProfile: VoiceCalibrationProfile = VoiceCalibrationProfile(),
     onOpenVoiceLab: () -> Unit = {},
@@ -158,6 +161,36 @@ fun SettingsScreen(
                 .padding(horizontal = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // === 0. PERFIL DE JUGADOR / CUENTA GMAIL (AUT-CHESSVOICE-23) ===
+            SettingsSectionCard(title = "Perfil de jugador / Cuenta Gmail") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = if (playerProfile.fullName.isNotBlank()) {
+                                "${playerProfile.displayName} · ${playerProfile.category}"
+                            } else {
+                                "Sin perfil registrado (modo offline)"
+                            },
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = ChessVoiceColors.TextPrimary
+                        )
+                        Text(
+                            text = "${playerProfile.academy} · ${playerProfile.city}, ${playerProfile.countryCode}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                    }
+                    OutlinedButton(onClick = onOpenPlayerProfile, shape = RoundedCornerShape(8.dp)) {
+                        Text("Editar", fontSize = 11.sp)
+                    }
+                }
+            }
+
             // === 1. APARIENCIA, TEMA CLARO/OSCURO, PIEZAS Y TABLEROS CON VISTA PREVIA ===
             SettingsSectionCard(title = "Apariencia, piezas y tablero") {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

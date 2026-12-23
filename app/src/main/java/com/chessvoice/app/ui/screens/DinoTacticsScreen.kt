@@ -70,7 +70,7 @@ fun DinoTacticsScreen(
     preferences: AppPreferences,
     onBack: () -> Unit,
     onSelectMode: (DinoTacticsMode) -> Unit,
-    onUpdateProfile: (String, String, String) -> Unit,
+    onOpenProfileEditor: () -> Unit,
     onStartTask: (DinoTaskIndexEntry) -> Unit,
     onExitTaskToList: () -> Unit,
     onOpenLeaderboard: (DinoTaskIndexEntry) -> Unit,
@@ -116,7 +116,7 @@ fun DinoTacticsScreen(
             progress = progress,
             onBack = onBack,
             onSelectMode = onSelectMode,
-            onUpdateProfile = onUpdateProfile,
+            onOpenProfileEditor = onOpenProfileEditor,
             onStartTask = onStartTask,
             onOpenLeaderboard = onOpenLeaderboard
         )
@@ -129,14 +129,11 @@ private fun DinoTaskBrowserView(
     progress: DinoTacticsProgressState,
     onBack: () -> Unit,
     onSelectMode: (DinoTacticsMode) -> Unit,
-    onUpdateProfile: (String, String, String) -> Unit,
+    onOpenProfileEditor: () -> Unit,
     onStartTask: (DinoTaskIndexEntry) -> Unit,
     onOpenLeaderboard: (DinoTaskIndexEntry) -> Unit
 ) {
     var selectedCategory by remember { mutableStateOf<String?>(null) }
-    var nicknameDraft by remember(progress.nickname) { mutableStateOf(progress.nickname) }
-    var countryDraft by remember(progress.countryCode) { mutableStateOf(progress.countryCode) }
-    var cityDraft by remember(progress.city) { mutableStateOf(progress.city) }
     val categories = remember(state.tasks) { state.tasks.map { it.category }.distinct().sorted() }
     val filtered = remember(state.tasks, selectedCategory) {
         if (selectedCategory == null) state.tasks else state.tasks.filter { it.category == selectedCategory }
@@ -201,35 +198,27 @@ private fun DinoTaskBrowserView(
                         style = MaterialTheme.typography.bodySmall,
                         color = ChessVoiceColors.TextSecondary
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedTextField(
-                            value = nicknameDraft,
-                            onValueChange = { nicknameDraft = it.take(20) },
-                            label = { Text("Alias", fontSize = 11.sp) },
-                            singleLine = true,
-                            modifier = Modifier.weight(1.3f)
-                        )
-                        OutlinedTextField(
-                            value = countryDraft,
-                            onValueChange = { countryDraft = it.uppercase().filter { c -> c in 'A'..'Z' }.take(2) },
-                            label = { Text("País", fontSize = 11.sp) },
-                            singleLine = true,
-                            modifier = Modifier.weight(0.65f)
-                        )
-                        OutlinedTextField(
-                            value = cityDraft,
-                            onValueChange = { cityDraft = it.take(40) },
-                            label = { Text("Ciudad", fontSize = 11.sp) },
-                            singleLine = true,
-                            modifier = Modifier.weight(1.1f)
-                        )
-                    }
-                    OutlinedButton(
-                        onClick = { onUpdateProfile(nicknameDraft, countryDraft, cityDraft) },
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.fillMaxWidth()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Guardar perfil anónimo (sin GPS ni datos personales)", fontSize = 11.sp)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Jugador: ${progress.nickname}",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = ChessVoiceColors.TextPrimary
+                            )
+                            Text(
+                                text = "${progress.city}, ${progress.countryCode} · Perfil público abreviado",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ChessVoiceColors.TextSecondary
+                            )
+                        }
+                        OutlinedButton(onClick = onOpenProfileEditor, shape = RoundedCornerShape(8.dp)) {
+                            Text("Editar perfil", fontSize = 11.sp)
+                        }
                     }
                 }
             }
@@ -641,9 +630,18 @@ private fun DinoLeaderboardView(
                         ) {
                             Text(medal, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ChessVoiceColors.TextPrimary, modifier = Modifier.width(36.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(e.nickname, fontSize = 12.sp, color = ChessVoiceColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                if (e.city.isNotBlank() || e.countryCode.isNotBlank()) {
-                                    Text("${e.city} · ${e.countryCode}", fontSize = 9.sp, color = ChessVoiceColors.TextSecondary, maxLines = 1)
+                                val titleText = if (e.category.isNotBlank()) "${e.publicLabel} · ${e.category}" else e.publicLabel
+                                Text(titleText, fontSize = 12.sp, color = ChessVoiceColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                val subParts = buildList {
+                                    if (e.academy.isNotBlank() && !e.academy.equals("Independiente", ignoreCase = true)) {
+                                        add(e.academy)
+                                    }
+                                    if (e.city.isNotBlank() || e.countryCode.isNotBlank()) {
+                                        add("${e.city} · ${e.countryCode}")
+                                    }
+                                }
+                                if (subParts.isNotEmpty()) {
+                                    Text(subParts.joinToString(" · "), fontSize = 9.sp, color = ChessVoiceColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                             Text("${e.completedCount}/${e.totalCount}", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = ChessVoiceColors.AccentEmerald, modifier = Modifier.width(56.dp))

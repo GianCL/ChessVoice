@@ -35,8 +35,18 @@ data class DinoTaskRecord(
     val recordedAtEpochMs: Long = System.currentTimeMillis(),
     val playerId: String = "",
     val countryCode: String = "PE",
-    val city: String = "Lima"
+    val city: String = "Lima",
+    val email: String = "",
+    val fullName: String = "",
+    val displayName: String = "",
+    val age: Int = 0,
+    val category: String = "Libre",
+    val academy: String = PlayerProfileState.DEFAULT_ACADEMY
 ) {
+    val publicName: String
+        get() = displayName.ifBlank {
+            if (fullName.isNotBlank()) PlayerProfileState.formatPublicDisplayName(fullName) else nickname
+        }
     val isPerfectRun: Boolean
         get() = totalCount > 0 && completedCount >= totalCount && livesLeft == 3
 
@@ -200,11 +210,15 @@ data class DinoTacticsSessionState(
         playerId: String = "",
         countryCode: String = "PE",
         city: String = "Lima",
-        timestampMs: Long = System.currentTimeMillis()
+        timestampMs: Long = System.currentTimeMillis(),
+        email: String = "",
+        fullName: String = "",
+        age: Int = 0,
+        academy: String = PlayerProfileState.DEFAULT_ACADEMY
     ): DinoTaskRecord =
         DinoTaskRecord(
             taskId = taskId,
-            nickname = sanitizeNickname(nickname),
+            nickname = if (fullName.isNotBlank()) PlayerProfileState.formatPublicDisplayName(fullName) else sanitizeNickname(nickname),
             completedCount = completedCount,
             totalCount = totalCount,
             livesLeft = livesLeft.coerceIn(0, MAX_LIVES),
@@ -212,7 +226,13 @@ data class DinoTacticsSessionState(
             recordedAtEpochMs = timestampMs,
             playerId = playerId,
             countryCode = DinoRankingComparator.normalizeCountryCode(countryCode),
-            city = DinoRankingComparator.cleanCityDisplay(city)
+            city = DinoRankingComparator.cleanCityDisplay(city),
+            email = email.trim(),
+            fullName = fullName.trim().replace(Regex("""\s+"""), " "),
+            displayName = if (fullName.isNotBlank()) PlayerProfileState.formatPublicDisplayName(fullName) else sanitizeNickname(nickname),
+            age = age,
+            category = PlayerProfileState.categoryForAge(age),
+            academy = PlayerProfileState.cleanAcademy(academy)
         )
 
     companion object {

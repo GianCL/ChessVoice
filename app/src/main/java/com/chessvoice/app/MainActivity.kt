@@ -35,6 +35,7 @@ import com.chessvoice.app.ui.screens.MatchSetupScreen
 import com.chessvoice.app.ui.screens.MoreScreen
 import com.chessvoice.app.ui.screens.OpponentsScreen
 import com.chessvoice.app.ui.screens.PhysicalBoardScreen
+import com.chessvoice.app.ui.screens.PlayerOnboardingScreen
 import com.chessvoice.app.ui.screens.SettingsScreen
 import com.chessvoice.app.ui.screens.StatsScreen
 import com.chessvoice.app.ui.screens.TacticsHubScreen
@@ -147,6 +148,20 @@ class MainActivity : ComponentActivity() {
                         // AUT-CHESSVOICE-12C: recoger cada StateFlow únicamente en la pantalla que lo consume,
                         // evitando recomposiciones cruzadas en todo el árbol raíz de Compose.
                         when (screen) {
+                            AppScreen.PLAYER_ONBOARDING -> {
+                                val prof by controller.playerProfile.collectAsState()
+                                val editing by controller.editingExistingProfile.collectAsState()
+                                PlayerOnboardingScreen(
+                                    initialProfile = prof,
+                                    isEditingExisting = editing,
+                                    onBack = { controller.navigateTo(AppScreen.SETTINGS) },
+                                    onSaveProfile = { email, fullName, age, academy, cc, city ->
+                                        controller.savePlayerProfile(email, fullName, age, academy, cc, city)
+                                    },
+                                    onContinueOffline = { controller.continueWithoutAccountOffline() }
+                                )
+                            }
+
                             AppScreen.MENU -> {
                                 val gameState by controller.gameState.collectAsState()
                                 val tacticsState by controller.tacticsState.collectAsState()
@@ -200,7 +215,7 @@ class MainActivity : ComponentActivity() {
                                     preferences = preferences,
                                     onBack = { controller.navigateTo(AppScreen.TACTICS_HUB) },
                                     onSelectMode = { controller.selectDinoTacticsMode(it) },
-                                    onUpdateProfile = { nick, cc, city -> controller.updateDinoProfile(nick, cc, city) },
+                                    onOpenProfileEditor = { controller.openPlayerProfileEditor() },
                                     onStartTask = { controller.startDinoTask(it) },
                                     onExitTaskToList = { controller.exitDinoTaskToList() },
                                     onOpenLeaderboard = { controller.openDinoLeaderboard(it) },
@@ -506,8 +521,11 @@ class MainActivity : ComponentActivity() {
                                 val neuralPackState by controller.neuralPackState.collectAsState()
                                 val neuralPackStates by controller.neuralPackStates.collectAsState()
                                 val activeNeuralVoiceId by controller.activeNeuralVoiceId.collectAsState()
+                                val playerProfile by controller.playerProfile.collectAsState()
                                 SettingsScreen(
                                     preferences = preferences,
+                                    playerProfile = playerProfile,
+                                    onOpenPlayerProfile = { controller.openPlayerProfileEditor() },
                                     voiceState = voiceState,
                                     engineDiagnostics = engineDiagnostics,
                                     resourceSnapshot = resourceSnapshot,

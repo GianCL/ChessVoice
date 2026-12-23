@@ -1,7 +1,17 @@
+-- Esquema completo AUT-CHESSVOICE-23 (Cloudflare D1, coste $0)
+-- Nota: `email` y `full_name` son PRIVADOS; JAMÁS se devuelven en `GET /api/tactics/leaderboard`.
+
 CREATE TABLE IF NOT EXISTS leaderboard_scores (
   task_id TEXT NOT NULL,
   player_id TEXT NOT NULL,
   nickname TEXT NOT NULL,
+  display_name TEXT NOT NULL DEFAULT '',
+  email TEXT NOT NULL DEFAULT '',
+  full_name TEXT NOT NULL DEFAULT '',
+  age INTEGER NOT NULL DEFAULT 0,
+  category TEXT NOT NULL DEFAULT 'Libre',
+  academy TEXT NOT NULL DEFAULT 'Independiente',
+  academy_norm TEXT NOT NULL DEFAULT 'independiente',
   country_code TEXT NOT NULL,
   city TEXT NOT NULL,
   city_norm TEXT NOT NULL,
@@ -11,6 +21,21 @@ CREATE TABLE IF NOT EXISTS leaderboard_scores (
   elapsed_ms INTEGER NOT NULL CHECK (elapsed_ms > 0),
   updated_at INTEGER NOT NULL,
   PRIMARY KEY (task_id, player_id)
+);
+
+CREATE TABLE IF NOT EXISTS players_profiles (
+  player_id TEXT PRIMARY KEY,
+  email TEXT NOT NULL DEFAULT '',
+  full_name TEXT NOT NULL DEFAULT '',
+  display_name TEXT NOT NULL DEFAULT '',
+  age INTEGER NOT NULL DEFAULT 0,
+  category TEXT NOT NULL DEFAULT 'Libre',
+  academy TEXT NOT NULL DEFAULT 'Independiente',
+  academy_norm TEXT NOT NULL DEFAULT 'independiente',
+  country_code TEXT NOT NULL DEFAULT 'PE',
+  city TEXT NOT NULL DEFAULT 'Lima',
+  city_norm TEXT NOT NULL DEFAULT 'lima',
+  updated_at INTEGER NOT NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_lb_global

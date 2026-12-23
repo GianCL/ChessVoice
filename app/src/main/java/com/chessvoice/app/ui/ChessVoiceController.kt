@@ -65,11 +65,13 @@ import com.chessvoice.core.data.FileActiveSessionStore
 import com.chessvoice.core.data.FileAppPreferencesStore
 import com.chessvoice.core.data.FileCoachProgressStore
 import com.chessvoice.core.data.FileDinoTacticsStore
+import com.chessvoice.core.data.FilePlayerProfileStore
 import com.chessvoice.core.data.FileSavedGamesStore
 import com.chessvoice.core.data.FileTacticsProgressStore
 import com.chessvoice.core.data.FileUserTrainingStatsStore
 import com.chessvoice.core.data.MatchOutcome
 import com.chessvoice.core.data.PersistedClockConfig
+import com.chessvoice.core.data.PlayerProfileState
 import com.chessvoice.core.data.SavedGameRecord
 import com.chessvoice.core.data.TacticsDifficulty
 import com.chessvoice.core.data.TacticsProgress
@@ -136,6 +138,7 @@ import java.util.UUID
 import kotlin.random.Random
 
 enum class AppScreen {
+    PLAYER_ONBOARDING,
     MENU,
     TACTICS_HUB,
     DINO_TACTICS,
@@ -440,6 +443,7 @@ class ChessVoiceController(
     private val coachProgressStore = FileCoachProgressStore(File(appContext.filesDir, "coach_progress_v1.json"))
     private val academyProgressStore = FileAcademyProgressStore(File(appContext.filesDir, "academy_progress_v1.json"))
     private val dinoTacticsStore = FileDinoTacticsStore(File(appContext.filesDir, "dino_tactics_progress_v1.json"))
+    private val playerProfileStore = FilePlayerProfileStore(File(appContext.filesDir, "player_profile_v1.json"))
     private val dinoLeaderboardClient = com.chessvoice.app.core.tactics.DinoLeaderboardClient()
 
     private val initialLoadedPrefs = prefsStore.load()
@@ -549,6 +553,12 @@ class ChessVoiceController(
     private val _dinoTacticsProgress = MutableStateFlow(DinoTacticsProgressState())
     val dinoTacticsProgress: StateFlow<DinoTacticsProgressState> = _dinoTacticsProgress.asStateFlow()
 
+    private val _playerProfile = MutableStateFlow(PlayerProfileState())
+    val playerProfile: StateFlow<PlayerProfileState> = _playerProfile.asStateFlow()
+
+    private val _editingExistingProfile = MutableStateFlow(false)
+    val editingExistingProfile: StateFlow<Boolean> = _editingExistingProfile.asStateFlow()
+
     private val _dinoTacticsState = MutableStateFlow(DinoTacticsUiState())
     val dinoTacticsState: StateFlow<DinoTacticsUiState> = _dinoTacticsState.asStateFlow()
 
@@ -656,14 +666,20 @@ class ChessVoiceController(
                 val coachProg = runCatching { coachProgressStore.load() }.getOrDefault(CoachProgressState())
                 val academyProg = runCatching { academyProgressStore.load() }.getOrDefault(AcademyProgressState())
                 val dinoProg = runCatching { dinoTacticsStore.load() }.getOrDefault(DinoTacticsProgressState())
+                val playerProf = runCatching { playerProfileStore.load().ensurePlayerId(dinoProg.playerId) }.getOrDefault(PlayerProfileState().ensurePlayerId(dinoProg.playerId))
                 runCatching { healthMonitor.refresh() }
-                QuadLoaded(games, stats, activeSnap, tacticsProg, coachProg, academyProg, dinoProg)
+                QuadLoaded(games, stats, activeSnap, tacticsProg, coachProg, academyProg, dinoProg, playerProf)
             }
             _savedGames.value = loaded.games
             _stats.value = loaded.stats
             _coachProgress.value = loaded.coachProg
             _academyProgress.value = loaded.academyProg
             _dinoTacticsProgress.value = loaded.dinoProg
+            _playerProfile.value = loaded.playerProf
+            if (!loaded.playerProf.onboardingCompleted && _screen.value == AppScreen.MENU) {
+                _editingExistingProfile.value = false
+                _screen.value = AppScreen.PLAYER_ONBOARDING
+            }
             loaded.activeSnap?.let { restoreActiveSessionFromSnapshot(it) }
             initTacticsStateFromProgress(loaded.tacticsProg)
         }
@@ -676,7 +692,8 @@ class ChessVoiceController(
         val tacticsProg: TacticsProgress,
         val coachProg: CoachProgressState,
         val academyProg: AcademyProgressState,
-        val dinoProg: DinoTacticsProgressState
+        val dinoProg: DinoTacticsProgressState,
+        val playerProf: PlayerProfileState
     )
 
     private fun scheduleDeferredAutoUpdateCheck() {
@@ -1541,6 +1558,63 @@ class ChessVoiceController(
         _dinoTacticsState.value = _dinoTacticsState.value.copy(selectedMode = mode)
     }
 
+    fun openPlayerProfileEditor() {
+        _editingExistingProfile.value = true
+        navigateTo(AppScreen.PLAYER_ONBOARDING)
+    }
+
+    fun savePlayerProfile(
+        email: String,
+        fullName: String,
+        age: Int,
+        academy: String,
+        countryCode: String,
+        city: String
+    ) {
+        val syncedId = _playerProfile.value.playerId.ifBlank { _dinoTacticsProgress.value.playerId }
+        val updatedProf = _playerProfile.value.ensurePlayerId(syncedId).copy(
+            onboardingCompleted = true,
+            offlineOnly = false,
+            email = email.trim(),
+            fullName = fullName.trim().replace(Regex("""\s+"""), " "),
+            age = age.coerceIn(PlayerProfileState.MIN_AGE, PlayerProfileState.MAX_AGE),
+            academy = PlayerProfileState.cleanAcademy(academy),
+            countryCode = DinoRankingComparator.normalizeCountryCode(countryCode),
+            city = DinoRankingComparator.cleanCityDisplay(city),
+            updatedAtEpochMs = System.currentTimeMillis()
+        )
+        _playerProfile.value = updatedProf
+        val updatedDino = _dinoTacticsProgress.value.ensurePlayerId().copy(
+            playerId = updatedProf.playerId,
+            nickname = updatedProf.displayName,
+            countryCode = updatedProf.countryCode,
+            city = updatedProf.city
+        )
+        _dinoTacticsProgress.value = updatedDino
+        scope.launch(persistDispatcher) {
+            runCatching { playerProfileStore.save(updatedProf) }
+            runCatching { dinoTacticsStore.save(updatedDino) }
+            runCatching { dinoLeaderboardClient.syncProfile(updatedProf) }
+        }
+        val wasEditing = _editingExistingProfile.value
+        _editingExistingProfile.value = false
+        navigateTo(if (wasEditing) AppScreen.SETTINGS else AppScreen.MENU)
+    }
+
+    fun continueWithoutAccountOffline() {
+        val updatedProf = _playerProfile.value.ensurePlayerId(_dinoTacticsProgress.value.playerId).copy(
+            onboardingCompleted = true,
+            offlineOnly = true,
+            updatedAtEpochMs = System.currentTimeMillis()
+        )
+        _playerProfile.value = updatedProf
+        scope.launch(persistDispatcher) {
+            runCatching { playerProfileStore.save(updatedProf) }
+        }
+        _editingExistingProfile.value = false
+        navigateTo(AppScreen.MENU)
+    }
+
     fun updateDinoProfile(rawNickname: String, rawCountryCode: String, rawCity: String) {
         val updated = _dinoTacticsProgress.value.ensurePlayerId().copy(
             nickname = DinoTacticsSessionState.sanitizeNickname(rawNickname),
@@ -1812,11 +1886,16 @@ class ChessVoiceController(
         dinoTimerJob?.cancel()
         dinoTimerJob = null
         val curProg = _dinoTacticsProgress.value.ensurePlayerId()
+        val prof = _playerProfile.value
         val record = session.toTaskRecord(
-            nickname = curProg.nickname,
-            playerId = curProg.playerId,
-            countryCode = curProg.countryCode,
-            city = curProg.city
+            nickname = if (prof.fullName.isNotBlank()) prof.displayName else curProg.nickname,
+            playerId = prof.playerId.ifBlank { curProg.playerId },
+            countryCode = prof.countryCode.ifBlank { curProg.countryCode },
+            city = prof.city.ifBlank { curProg.city },
+            email = prof.email,
+            fullName = prof.fullName,
+            age = prof.age,
+            academy = prof.academy
         )
         val updated = curProg.recordCompetitiveAttempt(record)
         _dinoTacticsProgress.value = updated
@@ -3512,7 +3591,7 @@ class ChessVoiceController(
         val scopeName = if (onlyLastSession) "Última partida" else "Historial completo"
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-22")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-23")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
@@ -3529,7 +3608,7 @@ class ChessVoiceController(
         )
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-22")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-23")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }

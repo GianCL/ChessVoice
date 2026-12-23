@@ -1,0 +1,138 @@
+package com.chessvoice.core.data
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.io.File
+import java.text.Normalizer
+import java.util.UUID
+
+/**
+ * Perfil completo del jugador (AUT-CHESSVOICE-23).
+ * - `email` y `fullName` se guardan **privados** (nunca se devuelven en rankings públicos).
+ * - En el ranking público se muestra únicamente `displayName` (**Primer nombre + inicial del primer apellido**).
+ */
+@Serializable
+data class PlayerProfileState(
+    val schemaVersion: Int = 1,
+    val playerId: String = "",
+    val onboardingCompleted: Boolean = false,
+    val offlineOnly: Boolean = false,
+    val email: String = "",
+    val fullName: String = "",
+    val age: Int = 0,
+    val academy: String = DEFAULT_ACADEMY,
+    val countryCode: String = "PE",
+    val city: String = "Lima",
+    val updatedAtEpochMs: Long = 0L
+) {
+    val displayName: String
+        get() = formatPublicDisplayName(fullName)
+
+    val category: String
+        get() = categoryForAge(age)
+
+    val academyNorm: String
+        get() = normalizeAcademy(academy)
+
+    val isReadyForOnlineRanking: Boolean
+        get() = !offlineOnly &&
+            fullName.trim().length >= 2 &&
+            age in MIN_AGE..MAX_AGE &&
+            DinoRankingComparator.cleanCityDisplay(city).length >= 2
+
+    fun ensurePlayerId(fallback: String = ""): PlayerProfileState = when {
+        playerId.length >= 8 -> this
+        fallback.length >= 8 -> copy(playerId = fallback)
+        else -> copy(playerId = UUID.randomUUID().toString())
+    }
+
+    companion object {
+        const val DEFAULT_ACADEMY = "Independiente"
+        const val MIN_AGE = 4
+        const val MAX_AGE = 99
+
+        /**
+         * Regla oficial de nombre público (sin alias separado):
+         * - `"Mateo García"` → `"Mateo G."`
+         * - `"Ana Sofía López Ruiz"` → `"Ana L."` (primer nombre + inicial del primer apellido)
+         * - `"Carlos"` → `"Carlos"`
+         * - vacío → `"Jugador"`
+         */
+        fun formatPublicDisplayName(rawFullName: String): String {
+            val cleaned = rawFullName.trim().replace(Regex("""\s+"""), " ")
+            if (cleaned.isEmpty()) return "Jugador"
+            val parts = cleaned.split(" ").filter { it.isNotBlank() }
+            if (parts.isEmpty()) return "Jugador"
+            val firstName = parts[0].replaceFirstChar { it.uppercaseChar() }
+            if (parts.size == 1) return firstName
+            val lastNameIdx = if (parts.size >= 4) 2 else 1
+            val lastInitial = parts[lastNameIdx].firstOrNull { it.isLetter() }?.uppercaseChar()
+                ?: return firstName
+            return "$firstName $lastInitial."
+        }
+
+        /**
+         * Calcula automáticamente la categoría por edad (`Sub-8` .. `Libre`).
+         */
+        fun categoryForAge(age: Int): String = when {
+            age in 1..8 -> "Sub-8"
+            age in 9..10 -> "Sub-10"
+            age in 11..12 -> "Sub-12"
+            age in 13..14 -> "Sub-14"
+            age in 15..16 -> "Sub-16"
+            age in 17..18 -> "Sub-18"
+            else -> "Libre"
+        }
+
+        fun cleanAcademy(raw: String): String {
+            val cleaned = raw.trim().replace(Regex("""\s+"""), " ").take(60)
+            return if (cleaned.length >= 2) cleaned else DEFAULT_ACADEMY
+        }
+
+        fun normalizeAcademy(raw: String): String {
+            val nfd = Normalizer.normalize(cleanAcademy(raw), Normalizer.Form.NFD)
+            return nfd.replace(Regex("""\p{InCombiningDiacriticalMarks}+"""), "")
+                .lowercase()
+                .replace(Regex("""\s+"""), " ")
+                .trim()
+        }
+
+        fun isValidEmail(raw: String): Boolean {
+            val t = raw.trim()
+            return t.isEmpty() || Regex("""^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$""").matches(t)
+        }
+    }
+}
+
+/**
+ * Almacén local atómico (`player_profile_v1.json`), retrocompatible con `ignoreUnknownKeys = true`.
+ */
+class FilePlayerProfileStore(
+    private val file: File
+) {
+    private val json = Json {
+        ignoreUnknownKeys = true
+        prettyPrint = true
+        encodeDefaults = true
+    }
+
+    @Synchronized
+    fun load(): PlayerProfileState {
+        if (!file.exists() || !file.isFile) return PlayerProfileState().ensurePlayerId()
+        return runCatching {
+            json.decodeFromString<PlayerProfileState>(file.readText(Charsets.UTF_8)).ensurePlayerId()
+        }.getOrElse { PlayerProfileState().ensurePlayerId() }
+    }
+
+    @Synchronized
+    fun save(state: PlayerProfileState) {
+        file.parentFile?.mkdirs()
+        val tmp = File(file.parentFile, "${file.name}.tmp")
+        tmp.writeText(json.encodeToString(state.ensurePlayerId()), Charsets.UTF_8)
+        if (!tmp.renameTo(file)) {
+            tmp.copyTo(file, overwrite = true)
+            tmp.delete()
+        }
+    }
+}
