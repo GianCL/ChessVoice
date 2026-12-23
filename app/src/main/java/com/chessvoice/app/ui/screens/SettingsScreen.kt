@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chessvoice.app.BuildConfig
@@ -102,6 +103,9 @@ fun SettingsScreen(
     onClearLearnedPronunciations: () -> Unit = {},
     onOpenVoiceCalibration: () -> Unit = {},
     onOpenVoiceLab: () -> Unit = {},
+    voiceFailureCount: Int = 0,
+    onExportFailureReport: () -> Unit = {},
+    onClearFailureReport: () -> Unit = {},
     onCheckUpdates: () -> Unit,
     onDownloadUpdate: () -> Unit,
     onOpenUnknownSourcesSettings: () -> Unit,
@@ -602,6 +606,44 @@ fun SettingsScreen(
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Text("Abrir diagnóstico y trazas de voz", fontSize = 12.sp, color = ChessVoiceColors.AccentEmerald)
+                }
+                Spacer(Modifier.height(4.dp))
+                Surface(
+                    color = ChessVoiceColors.SurfaceElevated,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "Fallos registrados: $voiceFailureCount",
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (voiceFailureCount > 0) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentEmerald
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = onExportFailureReport,
+                                modifier = Modifier.weight(1f).height(38.dp),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("Exportar reporte de fallos (.txt)", fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            OutlinedButton(
+                                onClick = onClearFailureReport,
+                                modifier = Modifier.height(38.dp),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("Limpiar fallos", fontSize = 10.sp, maxLines = 1)
+                            }
+                        }
+                    }
                 }
             }
 

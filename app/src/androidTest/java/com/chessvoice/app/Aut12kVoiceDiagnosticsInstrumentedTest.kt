@@ -11,7 +11,11 @@ import com.chessvoice.core.voice.AsrEngineId
 import com.chessvoice.core.voice.AsrHypothesis
 import com.chessvoice.core.voice.SpanishChessGrammar
 import com.chessvoice.core.voice.SpanishChessVoiceParser
+import com.chessvoice.core.voice.VoiceFailureEntry
+import com.chessvoice.core.voice.VoiceFailureKind
+import com.chessvoice.core.voice.VoiceFailureReportLog
 import com.chessvoice.core.voice.VoiceUtteranceOutcome
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -66,6 +70,41 @@ class Aut12kVoiceDiagnosticsInstrumentedTest {
             assertTrue("Compilación de gramática debe ser rápida (actual: $compileMs ms)", compileMs < 250L)
         } finally {
             model.close()
+        }
+
+        // Persistencia real de VoiceFailureReportLog en filesDir + cabecera (AUT-12M) + limpieza
+        val tempFile = File(app.filesDir, "voice_failures_inst_test.tsv")
+        try {
+            val failLog = VoiceFailureReportLog(storageFile = tempFile, maxEntries = 200, persistAsync = false)
+            failLog.clear()
+            failLog.record(
+                VoiceFailureEntry(
+                    kind = VoiceFailureKind.REPEAT,
+                    modality = "Tablero físico",
+                    screenState = "Encendida",
+                    fen = ChessBoard.initial().toFen(),
+                    rawText = "ge cuatro",
+                    normalizedText = "ge cuatro",
+                    nBestSummary = "\"ge cuatro\"=0.44 | \"efe cuatro\"=0.41",
+                    rejectionReason = "brecha insuficiente",
+                    vadMs = 240L,
+                    decMs = 3L,
+                    totMs = 243L
+                )
+            )
+            val reloaded = VoiceFailureReportLog(storageFile = tempFile, maxEntries = 200, persistAsync = false)
+            assertEquals(1, reloaded.count.value)
+            val failTxt = reloaded.exportTxtReport(
+                deviceSummary = "Android 17 Emulator",
+                permissionSummary = "mic=true notif=true batSinRestr=true",
+                runtimeSummary = "salud=Audio real"
+            )
+            assertTrue(failTxt.contains("REPORTE DE FALLOS DE VOZ (AUT-12M)"))
+            assertTrue(failTxt.contains("ge cuatro"))
+            reloaded.clear()
+            assertEquals(0, reloaded.count.value)
+        } finally {
+            if (tempFile.exists()) tempFile.delete()
         }
     }
 }

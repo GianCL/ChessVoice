@@ -73,7 +73,10 @@ fun VoiceLabScreen(
     onTestPhraseText: (String) -> Unit,
     onRunBenchmark: (includeAll64: Boolean) -> Unit,
     onExportDiagnostics: () -> Unit,
-    onClearTraces: () -> Unit
+    onClearTraces: () -> Unit,
+    voiceFailureCount: Int = 0,
+    onExportFailureReport: () -> Unit = {},
+    onClearFailureReport: () -> Unit = {}
 ) {
     var manualPhrase by remember { mutableStateOf("E cuatro") }
     var expandedBenchmarkId by remember { mutableStateOf<AsrEngineId?>(null) }
@@ -211,6 +214,49 @@ fun VoiceLabScreen(
                             fontSize = 10.sp,
                             color = ChessVoiceColors.AccentEmerald
                         )
+                    }
+                }
+            }
+
+            // Reporte automático persistente de fallos de voz (AUT-12M)
+            item {
+                Surface(
+                    color = ChessVoiceColors.Surface,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, ChessVoiceColors.Divider),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "Fallos registrados: $voiceFailureCount",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (voiceFailureCount > 0) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentEmerald
+                        )
+                        Text(
+                            text = "Guarda automáticamente eventos «Repite», «No reconocida» y «Ambigua» en local (máx. 200, sin audio ni datos personales).",
+                            fontSize = 10.sp,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = onExportFailureReport,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.weight(1f).height(38.dp)
+                            ) {
+                                Text("Exportar reporte de fallos (.txt)", fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            OutlinedButton(
+                                onClick = onClearFailureReport,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.height(38.dp)
+                            ) {
+                                Text("Limpiar fallos", fontSize = 11.sp, maxLines = 1)
+                            }
+                        }
                     }
                 }
             }

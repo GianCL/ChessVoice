@@ -416,6 +416,7 @@ class MainActivity : ComponentActivity() {
                                 val recurringConfusions by controller.recurringConfusions.collectAsState()
                                 val permissionStatus by controller.permissionStatus.collectAsState()
                                 val runtimeDiagnostics by controller.voiceRuntimeDiagnostics.collectAsState()
+                                val voiceFailureCount by controller.voiceFailureCount.collectAsState()
                                 SettingsScreen(
                                     preferences = preferences,
                                     voiceState = voiceState,
@@ -448,6 +449,16 @@ class MainActivity : ComponentActivity() {
                                     onClearLearnedPronunciations = { controller.clearLearnedPronunciations() },
                                     onOpenVoiceCalibration = { controller.openVoiceCalibration() },
                                     onOpenVoiceLab = { controller.openVoiceLab() },
+                                    voiceFailureCount = voiceFailureCount,
+                                    onExportFailureReport = {
+                                        startActivity(
+                                            Intent.createChooser(
+                                                controller.buildShareVoiceFailureReportIntent(),
+                                                "Exportar reporte de fallos (.txt)"
+                                            )
+                                        )
+                                    },
+                                    onClearFailureReport = { controller.clearVoiceFailureReport() },
                                     onCheckUpdates = { controller.checkUpdatesManually() },
                                     onDownloadUpdate = { controller.downloadAndInstallUpdate() },
                                     onOpenUnknownSourcesSettings = {
@@ -487,6 +498,7 @@ class MainActivity : ComponentActivity() {
                                 val labState by controller.voiceLabState.collectAsState()
                                 val traces by controller.pipelineTraces.collectAsState()
                                 val permissionStatus by controller.permissionStatus.collectAsState()
+                                val voiceFailureCount by controller.voiceFailureCount.collectAsState()
                                 VoiceLabScreen(
                                     labState = labState,
                                     traces = traces,
@@ -510,7 +522,17 @@ class MainActivity : ComponentActivity() {
                                             )
                                         )
                                     },
-                                    onClearTraces = { controller.clearVoiceTraces() }
+                                    onClearTraces = { controller.clearVoiceTraces() },
+                                    voiceFailureCount = voiceFailureCount,
+                                    onExportFailureReport = {
+                                        startActivity(
+                                            Intent.createChooser(
+                                                controller.buildShareVoiceFailureReportIntent(),
+                                                "Exportar reporte de fallos (.txt)"
+                                            )
+                                        )
+                                    },
+                                    onClearFailureReport = { controller.clearVoiceFailureReport() }
                                 )
                             }
                         }

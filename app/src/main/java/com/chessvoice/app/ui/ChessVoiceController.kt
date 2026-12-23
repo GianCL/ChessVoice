@@ -72,6 +72,8 @@ import com.chessvoice.core.voice.VoiceCalibrationItem
 import com.chessvoice.core.voice.VoiceCalibrationPrompts
 import com.chessvoice.core.voice.VoiceCommand
 import com.chessvoice.core.voice.VoiceErrorCategory
+import com.chessvoice.core.voice.VoiceFailureEntry
+import com.chessvoice.core.voice.VoiceFailureKind
 import com.chessvoice.core.voice.VoiceInputMode
 import com.chessvoice.core.voice.VoiceUtteranceOutcome
 import android.os.SystemClock
@@ -446,6 +448,7 @@ class ChessVoiceController(
     val voiceLabState: StateFlow<VoiceLabUiState> = _voiceLabState.asStateFlow()
 
     val pipelineTraces: StateFlow<List<AsrPipelineTraceEntry>> = voiceBridge.pipelineTraces
+    val voiceFailureCount: StateFlow<Int> = voiceBridge.voiceFailureCount
     private var voiceLabBenchmarkJob: Job? = null
 
     private val _learnedEntries = MutableStateFlow(pronunciationLearner.allEntries())
@@ -2294,6 +2297,26 @@ class ChessVoiceController(
                 totalLatencyMs = latencyMs
             )
         )
+        if (kind == AsrPipelineOutcomeKind.AMBIGUOUS || kind == AsrPipelineOutcomeKind.UNRECOGNIZED) {
+            val vadMs = voiceBridge.lastVadLatencyMs
+            voiceBridge.failureReportLog.record(
+                VoiceFailureEntry(
+                    kind = if (kind == AsrPipelineOutcomeKind.AMBIGUOUS) VoiceFailureKind.AMBIGUOUS else VoiceFailureKind.UNRECOGNIZED,
+                    modality = "Laboratorio",
+                    screenState = "Encendida",
+                    fen = board.toFen(),
+                    rawText = rawText,
+                    normalizedText = norm,
+                    nBestSummary = if (hasNativeConfidence) {
+                        hypotheses.take(5).joinToString(" | ") { "\"${it.text}\"=${"%.2f".format(it.confidence)}" }
+                    } else rawText,
+                    rejectionReason = rej.ifBlank { "Sin coincidencia en parser/gramática" },
+                    vadMs = vadMs,
+                    decMs = latencyMs,
+                    totMs = vadMs + latencyMs
+                )
+            )
+        }
         return LabEvalDisplay(
             meta = "${engineId.shortName} · ${latencyMs} ms · $scoreStr",
             summary = "$summary (norm: \"$norm\")",
@@ -2331,6 +2354,25 @@ class ChessVoiceController(
 
     fun clearVoiceTraces() {
         voiceBridge.traceLog.clear()
+    }
+
+    fun clearVoiceFailureReport() {
+        voiceBridge.failureReportLog.clear()
+    }
+
+    fun buildShareVoiceFailureReportIntent(): Intent {
+        val perm = _permissionStatus.value
+        val rt = voiceBridge.runtimeDiagnostics.value
+        val txt = voiceBridge.failureReportLog.exportTxtReport(
+            deviceSummary = "${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE}, SDK ${Build.VERSION.SDK_INT})",
+            permissionSummary = "mic=${perm.micPermissionGranted} notif=${perm.notificationsGranted} batSinRestr=${perm.batteryUnrestricted}",
+            runtimeSummary = "salud=${rt.signalHealthLabel} pcm=${rt.pcmFramesReceived} rms=${rt.lastRmsDb.toInt()}dB err=${rt.audioReadErrors} rec=${rt.recoveryAttempts}"
+        )
+        return Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos de voz AUT-12M")
+            putExtra(Intent.EXTRA_TEXT, txt)
+        }
     }
 
     fun buildShareVoiceDiagnosticsIntent(): Intent {
@@ -2721,11 +2763,42 @@ class ChessVoiceController(
         val traceEngineId = voiceBridge.lastDecodeEngineId
         val traceHasConf = voiceBridge.lastDecodeHasNativeConfidence
         val traceDecMs = voiceBridge.lastDecodeLatencyMs
+        val traceVadMs = voiceBridge.lastVadLatencyMs
+        val traceTotMs = traceVadMs + traceDecMs
         val traceRt = voiceBridge.runtimeDiagnostics.value
         val traceNorm = SpanishChessVoiceParser.normalizeText(rawText)
+        val traceFen = activeGame.currentBoard.toFen()
+        val traceModality = when (st.modality) {
+            TrainingModality.PHYSICAL_BOARD_VOICE -> "Tablero físico"
+            TrainingModality.BLINDFOLD_VOICE -> "A ciegas"
+            else -> "Tablero digital"
+        }
+        val traceNBest = if (traceHasConf) {
+            hypotheses.take(5).joinToString(" | ") { "\"${it.text}\"=${"%.2f".format(it.confidence)}" }
+        } else {
+            hypotheses.take(5).joinToString(" | ") { "\"${it.text}\"" }
+        }
         val traceScore = if (traceHasConf) {
             hypotheses.take(3).joinToString(", ") { "${"%.2f".format(it.confidence)}" }
         } else "No provista"
+        fun logFailure(kind: VoiceFailureKind, reason: String) {
+            val enrichedReason = if (traceRt.digitalSilenceDetected) "$reason (silencio digital)" else reason
+            voiceBridge.failureReportLog.record(
+                VoiceFailureEntry(
+                    kind = kind,
+                    modality = traceModality,
+                    screenState = traceRt.screenStateLabel,
+                    fen = traceFen,
+                    rawText = rawText,
+                    normalizedText = traceNorm,
+                    nBestSummary = traceNBest,
+                    rejectionReason = enrichedReason,
+                    vadMs = traceVadMs,
+                    decMs = traceDecMs,
+                    totMs = traceTotMs
+                )
+            )
+        }
         fun logTrace(kind: AsrPipelineOutcomeKind, candidates: String = "", reason: String = "") {
             voiceBridge.traceLog.record(
                 AsrPipelineTraceEntry(
@@ -2742,7 +2815,7 @@ class ChessVoiceController(
                     screenState = traceRt.screenStateLabel,
                     audioInterruptionNote = traceRt.lastRestartReason,
                     decodeLatencyMs = traceDecMs,
-                    totalLatencyMs = traceDecMs
+                    totalLatencyMs = traceTotMs
                 )
             )
         }
@@ -2880,13 +2953,17 @@ class ChessVoiceController(
                     candidates = outcome.candidates.joinToString { it.toUci() },
                     reason = "Requiere confirmación / desambiguación"
                 )
+                logFailure(
+                    VoiceFailureKind.AMBIGUOUS,
+                    "ambigua / requiere confirmación (${outcome.confusionTag})"
+                )
                 if (_preferences.value.voiceConfirmationMode == com.chessvoice.core.voice.VoiceConfirmationMode.DIRECT_MODE) {
-                    // Modo directo (AUT-12F): sin Sí/No; pedir únicamente «Repite» sin modificar el tablero
+                    // Modo directo (AUT-12F / AUT-12M): sin Sí/No; pedir únicamente «Repite» sin modificar el tablero
                     lastHeardBeforeUndoOrCorrection = outcome.spokenInput
                     _gameState.value = st.copy(
                         pendingConfirmationPrompt = null,
                         ambiguousCandidates = emptyList(),
-                        feedbackBanner = "Ambigüedad detectada. Repite la jugada.",
+                        feedbackBanner = "Repite.",
                         isFeedbackError = true
                     )
                     if (shouldSpeakMovesInModality(st.modality) || _preferences.value.ttsEnabled) {
@@ -2921,18 +2998,20 @@ class ChessVoiceController(
                             traceNorm in setOf("corto", "largo")
                         }
                         if (needsGuard && mode == com.chessvoice.core.voice.VoiceConfirmationMode.DIRECT_MODE) {
+                            val guardReason = if (traceHasConf) "baja confianza / brecha insuficiente en modo directo" else "palabra aislada de riesgo ambiental"
                             logTrace(
                                 AsrPipelineOutcomeKind.REPEAT,
                                 candidates = res.move.toUci(),
-                                reason = if (traceHasConf) "Baja confianza/margen en modo directo" else "Palabra aislada de riesgo ambiental"
+                                reason = guardReason
                             )
+                            logFailure(VoiceFailureKind.REPEAT, guardReason)
                             // En modo directo, si existe incertidumbre real, pedir únicamente «Repite» sin mover
                             lastHeardBeforeUndoOrCorrection = rawText
                             lastRetryContext = Triple(rawText, st.gameId, System.currentTimeMillis())
                             _gameState.value = st.copy(
                                 pendingConfirmationPrompt = null,
                                 ambiguousCandidates = emptyList(),
-                                feedbackBanner = "Incertidumbre de reconocimiento. Repite.",
+                                feedbackBanner = "Repite.",
                                 isFeedbackError = true
                             )
                             if (_preferences.value.ttsEnabled) {
@@ -2990,6 +3069,10 @@ class ChessVoiceController(
                             candidates = res.candidates.joinToString { it.toUci() },
                             reason = "Múltiples jugadas legales compatibles"
                         )
+                        logFailure(
+                            VoiceFailureKind.AMBIGUOUS,
+                            "ambigua (${res.candidates.size} jugadas legales compatibles)"
+                        )
                         val question = ChessMoveSpeechFormatter.formatAmbiguityQuestion(
                             activeGame.currentBoard,
                             res.candidates
@@ -3031,6 +3114,10 @@ class ChessVoiceController(
                 logTrace(
                     AsrPipelineOutcomeKind.UNRECOGNIZED,
                     reason = "Sin coincidencia en gramática/parser"
+                )
+                logFailure(
+                    VoiceFailureKind.UNRECOGNIZED,
+                    if (traceNorm.isBlank()) "OOV / vacío" else "sin coincidencia en gramática/parser"
                 )
                 lastHeardBeforeUndoOrCorrection = rawText
                 lastRetryContext = Triple(rawText, st.gameId, System.currentTimeMillis())

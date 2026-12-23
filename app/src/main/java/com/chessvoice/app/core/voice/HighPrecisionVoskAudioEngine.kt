@@ -63,6 +63,8 @@ class HighPrecisionVoskAudioEngine(
 
     @Volatile private var audioRecord: AudioRecord? = null
     @Volatile private var aec: AcousticEchoCanceler? = null
+    @Volatile var lastVadDurationMs: Long = 0L
+        private set
     @Volatile private var ns: NoiseSuppressor? = null
     @Volatile private var agc: AutomaticGainControl? = null
 
@@ -345,6 +347,7 @@ class HighPrecisionVoskAudioEngine(
                     }
                     if (utteranceReady) {
                         val t0 = SystemClock.elapsedRealtime()
+                        lastVadDurationMs = (t0 - speechStartedMs).coerceAtLeast(0L)
                         val resJson = synchronized(recognizer) { recognizer.result }
                         lastDecodeLatencyMs = (SystemClock.elapsedRealtime() - t0).coerceAtLeast(1L)
                         lastPartialSent = ""
@@ -376,6 +379,7 @@ class HighPrecisionVoskAudioEngine(
                         val maxUtteranceExceeded = (nowMs - speechStartedMs) > 5500L
                         if (silenceElapsed >= effectiveHangover || maxUtteranceExceeded) {
                             val t0 = SystemClock.elapsedRealtime()
+                            lastVadDurationMs = (t0 - speechStartedMs).coerceAtLeast(0L)
                             val resJson = synchronized(recognizer) { recognizer.finalResult }
                             lastDecodeLatencyMs = (SystemClock.elapsedRealtime() - t0).coerceAtLeast(1L)
                             lastPartialSent = ""
