@@ -9,10 +9,12 @@ import android.util.Log
 import com.chessvoice.core.voice.NeuralAudioSynthesizerBackend
 import com.chessvoice.core.voice.NeuralTtsArchitecture
 import com.chessvoice.core.voice.NeuralVoicePackManager
+import com.k2fsa.sherpa.onnx.GenerationConfig
 import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsSupertonicModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
 import java.io.File
 import java.io.FileOutputStream
@@ -24,9 +26,10 @@ import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Backend nativo real de Reina neuronal sobre **sherpa-onnx v1.13.8** (Apache-2.0, $0, 16 KiB ELF).
- * Soporta tanto **Piper VITS** (`es_MX-claude-high`, `es_AR-daniela-high`, `es_ES-davefx-medium`,
- * `es_MX-ald-medium`) como **Kokoro-82M INT8** (`kokoro-int8-multi-lang-v1_0-es`, `ef_dora` `sid=28`,
- * `lang="es"`) con reproducción `AudioTrack` y drenado real antes del earcon `120 ms` (AUT-CHESSVOICE-13C).
+ * Soporta **Piper VITS** (`es_MX-claude-high`, `es_ES-sharvard-medium-f`, `es_ES-carlfm-x_low`),
+ * **Kokoro-82M INT8** (`kokoro-int8-multi-lang-v1_0-em_alex`, `sid=29`, `lang="es"`) y
+ * **Supertonic 3 INT8** (`supertonic-3-int8-es-f1`, `sid=0`, `lang="es"`, 44.1 kHz)
+ * con reproducción `AudioTrack` y drenado real antes del earcon `120 ms` (AUT-CHESSVOICE-13D).
  */
 class SherpaOnnxNeuralSynthesizerBackend(
     private val defaultPackManager: NeuralVoicePackManager
@@ -74,13 +77,35 @@ class SherpaOnnxNeuralSynthesizerBackend(
         val resolvedTokens = tokensPath.ifBlank { defaultPackManager.tokensFile.absolutePath }
         val resolvedDataDir = dataDirPath.ifBlank { defaultPackManager.espeakDataDir.absolutePath }
         val resolvedVoices = voicesPath.ifBlank { defaultPackManager.voicesFile.absolutePath }
-        if (!File(modelPath).isFile || !File(resolvedTokens).isFile || !File(resolvedDataDir).isDirectory) {
+        val modelFileObj = File(modelPath)
+        if (!modelFileObj.isFile) {
+            Log.w(TAG, "Modelo principal ausente para sherpa-onnx: model=$modelPath")
+            return false
+        }
+        if (architecture != NeuralTtsArchitecture.SUPERTONIC &&
+            (!File(resolvedTokens).isFile || !File(resolvedDataDir).isDirectory)
+        ) {
             Log.w(TAG, "Paquete incompleto para sherpa-onnx: model=$modelPath tokens=$resolvedTokens data=$resolvedDataDir")
             return false
         }
         if (architecture == NeuralTtsArchitecture.KOKORO && !File(resolvedVoices).isFile) {
             Log.w(TAG, "Falta voices.bin para Kokoro: $resolvedVoices")
             return false
+        }
+        if (architecture == NeuralTtsArchitecture.SUPERTONIC) {
+            val baseDir = modelFileObj.parentFile
+            val required = listOf(
+                "duration_predictor.int8.onnx",
+                "text_encoder.int8.onnx",
+                "vocoder.int8.onnx",
+                "tts.json",
+                "unicode_indexer.bin",
+                "voice.bin"
+            )
+            if (baseDir == null || required.any { !File(baseDir, it).isFile }) {
+                Log.w(TAG, "Paquete Supertonic 3 incompleto en $baseDir")
+                return false
+            }
         }
 
         stopCurrentPlayback()
@@ -101,7 +126,20 @@ class SherpaOnnxNeuralSynthesizerBackend(
                 if (stopRequested.get() || isShutdown) return@execute
 
                 val speed = speechRate.coerceIn(0.6f, 1.6f)
-                val generated = tts.generate(text = text, sid = speakerId, speed = speed)
+                val generated = if (architecture == NeuralTtsArchitecture.SUPERTONIC) {
+                    tts.generateWithConfig(
+                        text = text,
+                        config = GenerationConfig(
+                            silenceScale = 0.2f,
+                            speed = speed,
+                            sid = speakerId,
+                            numSteps = 5,
+                            extra = mapOf("lang" to lang.ifBlank { "es" })
+                        )
+                    )
+                } else {
+                    tts.generate(text = text, sid = speakerId, speed = speed)
+                }
                 val samples = generated.samples
                 val sampleRate = generated.sampleRate.takeIf { it > 0 } ?: DEFAULT_SAMPLE_RATE_HZ
                 if (samples.isEmpty() || stopRequested.get() || isShutdown) return@execute
@@ -225,6 +263,23 @@ class SherpaOnnxNeuralSynthesizerBackend(
                     debug = false,
                     provider = "cpu"
                 )
+                NeuralTtsArchitecture.SUPERTONIC -> {
+                    val baseDir = File(modelPath).parentFile!!
+                    OfflineTtsModelConfig(
+                        supertonic = OfflineTtsSupertonicModelConfig(
+                            durationPredictor = File(baseDir, "duration_predictor.int8.onnx").absolutePath,
+                            textEncoder = File(baseDir, "text_encoder.int8.onnx").absolutePath,
+                            vectorEstimator = modelPath,
+                            vocoder = File(baseDir, "vocoder.int8.onnx").absolutePath,
+                            ttsJson = File(baseDir, "tts.json").absolutePath,
+                            unicodeIndexer = File(baseDir, "unicode_indexer.bin").absolutePath,
+                            voiceStyle = File(baseDir, "voice.bin").absolutePath
+                        ),
+                        numThreads = 2,
+                        debug = false,
+                        provider = "cpu"
+                    )
+                }
             }
             val ttsConfig = OfflineTtsConfig(
                 model = modelConfig,

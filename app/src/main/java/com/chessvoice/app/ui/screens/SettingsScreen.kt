@@ -439,8 +439,8 @@ fun SettingsScreen(
                     color = ChessVoiceColors.TextSecondary
                 )
 
-                // === VOZ DE REINA: COMPARADOR PIPER + KOKORO-82M (AUT-13C, SHERPA-ONNX, COSTE $0) ===
-                Text("Voz de Reina (Comparador offline \$0)", style = MaterialTheme.typography.labelMedium)
+                // === VOZ DE REINA: VOZ BASE + NUEVAS CANDIDATAS (AUT-13D, SHERPA-ONNX, COSTE $0) ===
+                Text("Voz de Reina (Offline \$0 · sherpa-onnx v1.13.8)", style = MaterialTheme.typography.labelMedium)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -461,8 +461,25 @@ fun SettingsScreen(
                     color = ChessVoiceColors.TextSecondary
                 )
                 val isNeuralMode = preferences.reinaSpeechEngineModeKey == ReinaSpeechEngineMode.REINA_NEURAL_OFFLINE.key
-                for (spec in NeuralVoiceCatalog.availablePacks) {
-                    val vState = neuralPackStates[spec.id] ?: if (spec.id == NeuralVoiceCatalog.defaultPack.id) neuralPackState else NeuralVoicePackState.NotDownloaded
+                val baseVoiceId = NeuralVoiceCatalog.defaultPack.id
+                for ((idx, spec) in NeuralVoiceCatalog.availablePacks.withIndex()) {
+                    if (idx == 0) {
+                        Text(
+                            text = "Voz base actual",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = ChessVoiceColors.AccentEmerald
+                        )
+                    } else if (idx == 1) {
+                        Text(
+                            text = "Nuevas voces candidatas para comparar",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = ChessVoiceColors.AccentGold
+                        )
+                    }
+                    val isBaseVoice = spec.id == baseVoiceId
+                    val vState = neuralPackStates[spec.id] ?: if (isBaseVoice) neuralPackState else NeuralVoicePackState.NotDownloaded
                     val isSelectedVoice = activeNeuralVoiceId == spec.id
                     val isActive = isNeuralMode && isSelectedVoice && vState is NeuralVoicePackState.Ready
                     val statusText = when {
@@ -474,13 +491,17 @@ fun SettingsScreen(
                         else -> "No descargada"
                     }
                     Surface(
-                        color = ChessVoiceColors.SurfaceElevated,
+                        color = if (isBaseVoice) ChessVoiceColors.AccentEmeraldSoft else ChessVoiceColors.SurfaceElevated,
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .border(
-                                width = if (isActive) 1.5.dp else 1.dp,
-                                color = if (isActive) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider,
+                                width = if (isActive || isBaseVoice) 1.5.dp else 1.dp,
+                                color = when {
+                                    isActive -> ChessVoiceColors.AccentEmerald
+                                    isBaseVoice -> ChessVoiceColors.AccentGold
+                                    else -> ChessVoiceColors.Divider
+                                },
                                 shape = RoundedCornerShape(10.dp)
                             )
                     ) {

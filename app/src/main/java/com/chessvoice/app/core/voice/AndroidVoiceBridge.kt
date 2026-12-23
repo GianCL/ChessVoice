@@ -279,7 +279,8 @@ class AndroidVoiceBridge(
     }
 
     fun selectNeuralVoice(voiceId: String) {
-        val target = neuralPackManagers[voiceId] ?: return
+        val safeId = NeuralVoiceCatalog.sanitizeVoiceId(voiceId)
+        val target = neuralPackManagers[safeId] ?: neuralPackManagers.getValue(NeuralVoiceCatalog.defaultPack.id)
         _activeNeuralVoiceId.value = target.spec.id
         applyPreferredSpeechEngineBinding()
     }

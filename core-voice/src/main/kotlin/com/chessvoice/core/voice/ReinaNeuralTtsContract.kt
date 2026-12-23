@@ -31,8 +31,19 @@ enum class ReinaSpeechEngineMode(val key: String, val displayName: String) {
  */
 enum class NeuralTtsArchitecture {
     PIPER_VITS,
-    KOKORO
+    KOKORO,
+    SUPERTONIC
 }
+
+/**
+ * Recurso adicional verificado por SHA-256 para arquitecturas multiparte (p. ej. Supertonic 3 INT8).
+ */
+data class NeuralExtraAssetSpec(
+    val fileName: String,
+    val url: String,
+    val expectedBytes: Long,
+    val expectedSha256: String
+)
 
 /**
  * Interfaz limpia e intercambiable de síntesis de voz para Reina.
@@ -68,11 +79,12 @@ data class NeuralVoicePackSpec(
     val languageTagForBackend: String = "",
     val voicesUrl: String = "",
     val expectedVoicesBytes: Long = 0L,
-    val expectedVoicesSha256: String = ""
+    val expectedVoicesSha256: String = "",
+    val extraFiles: List<NeuralExtraAssetSpec> = emptyList()
 ) {
-    val approxSizeMb: Double get() = expectedModelBytes / (1024.0 * 1024.0)
+    val approxSizeMb: Double get() = (expectedModelBytes + extraFiles.sumOf { it.expectedBytes }) / (1024.0 * 1024.0)
     val approxTotalDownloadMb: Double
-        get() = (expectedModelBytes + expectedVoicesBytes + expectedEspeakDataZipBytes + expectedConfigBytes + expectedTokensBytes) / (1024.0 * 1024.0)
+        get() = (expectedModelBytes + expectedVoicesBytes + expectedEspeakDataZipBytes + expectedConfigBytes + expectedTokensBytes + extraFiles.sumOf { it.expectedBytes }) / (1024.0 * 1024.0)
 }
 
 /**
@@ -109,75 +121,55 @@ object NeuralVoiceCatalog {
         expectedEspeakDataZipSha256 = OFFICIAL_ESPEAK_DATA_ZIP_SHA256
     )
 
-    val ES_AR_DANIELA_HIGH = NeuralVoicePackSpec(
-        id = "es_AR-daniela-high",
-        displayName = "Daniela High (Piper)",
-        localeTag = "es-AR",
-        qualityLabel = "Alta (22.05 kHz)",
-        styleAccentLabel = "Femenina · Argentina · Alta",
-        modelUrl = "https://huggingface.co/csukuangfj/vits-piper-es_AR-daniela-high/resolve/main/es_AR-daniela-high.onnx",
-        configUrl = "https://huggingface.co/csukuangfj/vits-piper-es_AR-daniela-high/resolve/main/es_AR-daniela-high.onnx.json",
-        expectedModelBytes = 113_851_893L,
-        expectedModelSha256 = "a9606e518795605fedc1d424154ddde1550eeee9df97786cb3efba3dabe971e7",
-        expectedConfigBytes = 7_248L,
-        licenseLabel = "MIT (larcanio/piper-voices · sherpa-onnx)",
-        datasetLicenseLabel = "CC BY-SA 4.0 (OpenSLR 61)",
-        sampleRateHz = 22_050,
-        tokensUrl = "https://huggingface.co/csukuangfj/vits-piper-es_AR-daniela-high/resolve/main/tokens.txt",
-        expectedTokensBytes = 940L,
-        espeakDataZipUrl = OFFICIAL_ESPEAK_DATA_ZIP_URL,
-        expectedEspeakDataZipBytes = OFFICIAL_ESPEAK_DATA_ZIP_BYTES,
-        expectedEspeakDataZipSha256 = OFFICIAL_ESPEAK_DATA_ZIP_SHA256
-    )
-
-    val ES_ES_DAVEFX_MEDIUM = NeuralVoicePackSpec(
-        id = "es_ES-davefx-medium",
-        displayName = "Davefx Medium (Piper)",
+    val ES_ES_SHARVARD_MEDIUM_F = NeuralVoicePackSpec(
+        id = "es_ES-sharvard-medium-f",
+        displayName = "Sharvard Femenina (Piper)",
         localeTag = "es-ES",
         qualityLabel = "Media (22.05 kHz)",
-        styleAccentLabel = "Masculina · España · Media",
-        modelUrl = "https://huggingface.co/csukuangfj/vits-piper-es_ES-davefx-medium/resolve/main/es_ES-davefx-medium.onnx",
-        configUrl = "https://huggingface.co/csukuangfj/vits-piper-es_ES-davefx-medium/resolve/main/es_ES-davefx-medium.onnx.json",
-        expectedModelBytes = 63_201_422L,
-        expectedModelSha256 = "329fc723ef304f8688df9ef819eea169a4181f60a77f53e087b19dbca07b09f8",
-        expectedConfigBytes = 4_817L,
+        styleAccentLabel = "Femenina · España · Media",
+        modelUrl = "https://huggingface.co/csukuangfj/vits-piper-es_ES-sharvard-medium/resolve/main/es_ES-sharvard-medium.onnx",
+        configUrl = "https://huggingface.co/csukuangfj/vits-piper-es_ES-sharvard-medium/resolve/main/es_ES-sharvard-medium.onnx.json",
+        expectedModelBytes = 76_733_743L,
+        expectedModelSha256 = "f26006cd03e2d558966fa3c49cfa9361dfa22d72197d74b6b50437cb02b8faaf",
+        expectedConfigBytes = 4_903L,
         licenseLabel = "MIT (rhasspy/piper-voices · sherpa-onnx)",
-        datasetLicenseLabel = "CC0 (NabuCasa)",
+        datasetLicenseLabel = "CC BY 3.0 (Sharvard)",
         sampleRateHz = 22_050,
-        tokensUrl = "https://huggingface.co/csukuangfj/vits-piper-es_ES-davefx-medium/resolve/main/tokens.txt",
-        expectedTokensBytes = 907L,
-        espeakDataZipUrl = OFFICIAL_ESPEAK_DATA_ZIP_URL,
-        expectedEspeakDataZipBytes = OFFICIAL_ESPEAK_DATA_ZIP_BYTES,
-        expectedEspeakDataZipSha256 = OFFICIAL_ESPEAK_DATA_ZIP_SHA256
-    )
-
-    val ES_MX_ALD_MEDIUM = NeuralVoicePackSpec(
-        id = "es_MX-ald-medium",
-        displayName = "Ald Medium (Piper)",
-        localeTag = "es-MX",
-        qualityLabel = "Media (22.05 kHz)",
-        styleAccentLabel = "Masculina · México · Media",
-        modelUrl = "https://huggingface.co/csukuangfj/vits-piper-es_MX-ald-medium/resolve/main/es_MX-ald-medium.onnx",
-        configUrl = "https://huggingface.co/csukuangfj/vits-piper-es_MX-ald-medium/resolve/main/es_MX-ald-medium.onnx.json",
-        expectedModelBytes = 63_201_426L,
-        expectedModelSha256 = "b5e77074846d97651421244167a11d53c762fa41f953de98ab21957a6036eab4",
-        expectedConfigBytes = 4_889L,
-        licenseLabel = "MIT (rhasspy/piper-voices · sherpa-onnx)",
-        datasetLicenseLabel = "Unlicense / CC0 base",
-        sampleRateHz = 22_050,
-        tokensUrl = "https://huggingface.co/csukuangfj/vits-piper-es_MX-ald-medium/resolve/main/tokens.txt",
+        tokensUrl = "https://huggingface.co/csukuangfj/vits-piper-es_ES-sharvard-medium/resolve/main/tokens.txt",
         expectedTokensBytes = 921L,
         espeakDataZipUrl = OFFICIAL_ESPEAK_DATA_ZIP_URL,
         expectedEspeakDataZipBytes = OFFICIAL_ESPEAK_DATA_ZIP_BYTES,
+        expectedEspeakDataZipSha256 = OFFICIAL_ESPEAK_DATA_ZIP_SHA256,
+        speakerId = 1 // speaker_id_map: {'M': 0, 'F': 1}
+    )
+
+    val ES_ES_CARLFM_XLOW = NeuralVoicePackSpec(
+        id = "es_ES-carlfm-x_low",
+        displayName = "Carlfm Ligera (Piper)",
+        localeTag = "es-ES",
+        qualityLabel = "Ultraligera (16 kHz)",
+        styleAccentLabel = "Masculina · España · 27 MB (gama baja)",
+        modelUrl = "https://huggingface.co/csukuangfj/vits-piper-es_ES-carlfm-x_low/resolve/main/es_ES-carlfm-x_low.onnx",
+        configUrl = "https://huggingface.co/csukuangfj/vits-piper-es_ES-carlfm-x_low/resolve/main/es_ES-carlfm-x_low.onnx.json",
+        expectedModelBytes = 28_130_919L,
+        expectedModelSha256 = "8a68b21d6133886129f057d0c568d342db4890113495f84d2e25bbcb7b1a37ce",
+        expectedConfigBytes = 4_159L,
+        licenseLabel = "MIT (rhasspy/piper-voices · sherpa-onnx)",
+        datasetLicenseLabel = "Public Domain",
+        sampleRateHz = 16_000,
+        tokensUrl = "https://huggingface.co/csukuangfj/vits-piper-es_ES-carlfm-x_low/resolve/main/tokens.txt",
+        expectedTokensBytes = 763L,
+        espeakDataZipUrl = OFFICIAL_ESPEAK_DATA_ZIP_URL,
+        expectedEspeakDataZipBytes = OFFICIAL_ESPEAK_DATA_ZIP_BYTES,
         expectedEspeakDataZipSha256 = OFFICIAL_ESPEAK_DATA_ZIP_SHA256
     )
 
-    val KOKORO_MULTI_LANG_V1_0_ES = NeuralVoicePackSpec(
-        id = "kokoro-int8-multi-lang-v1_0-es",
-        displayName = "Kokoro-82M Dora (INT8)",
+    val KOKORO_MULTI_LANG_V1_0_EM_ALEX = NeuralVoicePackSpec(
+        id = "kokoro-int8-multi-lang-v1_0-em_alex",
+        displayName = "Kokoro-82M Alex (INT8)",
         localeTag = "es-419",
         qualityLabel = "Neuronal 82M (24 kHz)",
-        styleAccentLabel = "Femenina ef_dora · Español · Kokoro-82M",
+        styleAccentLabel = "Masculina em_alex · Español · Kokoro-82M",
         modelUrl = "https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_0/resolve/main/model.int8.onnx",
         configUrl = "",
         expectedModelBytes = 114_202_993L,
@@ -192,21 +184,81 @@ object NeuralVoiceCatalog {
         expectedEspeakDataZipBytes = OFFICIAL_ESPEAK_DATA_ZIP_BYTES,
         expectedEspeakDataZipSha256 = OFFICIAL_ESPEAK_DATA_ZIP_SHA256,
         architecture = NeuralTtsArchitecture.KOKORO,
-        speakerId = 28, // ef_dora (Spanish female)
+        speakerId = 29, // em_alex (Spanish male)
         languageTagForBackend = "es",
         voicesUrl = "https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_0/resolve/main/voices.bin",
         expectedVoicesBytes = 28_200_960L,
         expectedVoicesSha256 = "1c5a5b983d3d50d8586d437a51f3faa2da7919ce76a013c081e65671a3447c29"
     )
 
+    val SUPERTONIC_3_INT8_ES_F1 = NeuralVoicePackSpec(
+        id = "supertonic-3-int8-es-f1",
+        displayName = "Supertonic 3 Femenina F1 (INT8)",
+        localeTag = "es",
+        qualityLabel = "Flow Matching (44.1 kHz)",
+        styleAccentLabel = "Femenina F1 · Español · Supertonic 3",
+        modelUrl = "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/main/vector_estimator.int8.onnx",
+        configUrl = "",
+        expectedModelBytes = 78_400_833L,
+        expectedModelSha256 = "20cd86fa5c6effedfda0e7cffe5b0569ca401c440a0c3a1d72bf39286c0db3fd",
+        expectedConfigBytes = 0L,
+        licenseLabel = "MIT (Supertone Inc. · sherpa-onnx)",
+        datasetLicenseLabel = "MIT",
+        sampleRateHz = 44_100,
+        architecture = NeuralTtsArchitecture.SUPERTONIC,
+        speakerId = 0, // F1 en orden alfabético (F1..F5, M1..M5)
+        languageTagForBackend = "es",
+        extraFiles = listOf(
+            NeuralExtraAssetSpec(
+                fileName = "duration_predictor.int8.onnx",
+                url = "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/main/duration_predictor.int8.onnx",
+                expectedBytes = 3_700_147L,
+                expectedSha256 = "c3eb91414d5ff8a7a239b7fe9e34e7e2bf8a8140d8375ffb14718b1c639325db"
+            ),
+            NeuralExtraAssetSpec(
+                fileName = "text_encoder.int8.onnx",
+                url = "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/main/text_encoder.int8.onnx",
+                expectedBytes = 36_416_150L,
+                expectedSha256 = "c7befd5ea8c3119769e8a6c1486c4edc6a3bc8365c67621c881bbb774b9902ff"
+            ),
+            NeuralExtraAssetSpec(
+                fileName = "vocoder.int8.onnx",
+                url = "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/main/vocoder.int8.onnx",
+                expectedBytes = 25_991_073L,
+                expectedSha256 = "e923d60f53f95eb1ce235f1dc33ec56d9c057823c96fa6f8acf98f32b0da6152"
+            ),
+            NeuralExtraAssetSpec(
+                fileName = "tts.json",
+                url = "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/main/tts.json",
+                expectedBytes = 8_253L,
+                expectedSha256 = "42078d3aef1cd43ab43021f3c54f47d2d75ceb4e75f627f118890128b06a0d09"
+            ),
+            NeuralExtraAssetSpec(
+                fileName = "unicode_indexer.bin",
+                url = "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/main/unicode_indexer.bin",
+                expectedBytes = 262_144L,
+                expectedSha256 = "8402ca48e5189a8950138580b0fff64db6f072f24ac07cd54ba8b2fbb9883b30"
+            ),
+            NeuralExtraAssetSpec(
+                fileName = "voice.bin",
+                url = "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/main/voice.bin",
+                expectedBytes = 517_168L,
+                expectedSha256 = "67d5209b0ee8ce6c74105ffbe12fe6a7628aea3b4ba2fcb308a4a67938a93ce8"
+            )
+        )
+    )
+
     val defaultPack: NeuralVoicePackSpec = ES_MX_CLAUDE_HIGH
     val availablePacks: List<NeuralVoicePackSpec> = listOf(
         ES_MX_CLAUDE_HIGH,
-        ES_AR_DANIELA_HIGH,
-        ES_ES_DAVEFX_MEDIUM,
-        ES_MX_ALD_MEDIUM,
-        KOKORO_MULTI_LANG_V1_0_ES
+        ES_ES_SHARVARD_MEDIUM_F,
+        ES_ES_CARLFM_XLOW,
+        KOKORO_MULTI_LANG_V1_0_EM_ALEX,
+        SUPERTONIC_3_INT8_ES_F1
     )
+
+    fun sanitizeVoiceId(id: String?): String =
+        if (id != null && availablePacks.any { it.id == id }) id else defaultPack.id
 
     fun findById(id: String?): NeuralVoicePackSpec =
         availablePacks.firstOrNull { it.id == id } ?: defaultPack
@@ -363,8 +415,20 @@ class NeuralVoicePackManager(
         val tokensOk = spec.tokensUrl.isBlank() || (tokensFile.exists() && tokensFile.length() > 0L)
         val voicesOk = spec.voicesUrl.isBlank() || (voicesFile.exists() && voicesFile.length() > 0L)
         val espeakOk = spec.espeakDataZipUrl.isBlank() || File(espeakDataDir, "phondata").exists()
-        return configOk && tokensOk && voicesOk && espeakOk
+        val extrasOk = spec.extraFiles.all { asset ->
+            val f = File(baseDir, asset.fileName)
+            f.exists() && f.length() == asset.expectedBytes
+        }
+        return configOk && tokensOk && voicesOk && espeakOk && extrasOk
     }
+
+    private fun currentPackSizeBytes(): Long =
+        modelFile.length() +
+            (if (voicesFile.exists()) voicesFile.length() else 0L) +
+            spec.extraFiles.sumOf { asset ->
+                val f = File(baseDir, asset.fileName)
+                if (f.exists()) f.length() else 0L
+            }
 
     fun refreshState(): NeuralVoicePackState {
         if (downloadActive.get()) return _state.value
@@ -377,7 +441,7 @@ class NeuralVoicePackManager(
             runCatching { marker.readText(Charsets.UTF_8).trim() }.getOrNull()
                 ?.equals(spec.expectedModelSha256, ignoreCase = true) == true
         ) {
-            NeuralVoicePackState.Ready(spec.id, model.length() + (if (voicesFile.exists()) voicesFile.length() else 0L), model.absolutePath)
+            NeuralVoicePackState.Ready(spec.id, currentPackSizeBytes(), modelFile.absolutePath)
         } else {
             NeuralVoicePackState.NotDownloaded
         }
@@ -391,14 +455,17 @@ class NeuralVoicePackManager(
             _state.value = NeuralVoicePackState.Error("Archivos del paquete incompletos.")
             return false
         }
-        val ok = verifySha256(modelFile, spec.expectedModelSha256)
+        val ok = verifySha256(modelFile, spec.expectedModelSha256) &&
+            spec.extraFiles.all { asset ->
+                val f = File(baseDir, asset.fileName)
+                asset.expectedSha256.isBlank() || verifySha256(f, asset.expectedSha256)
+            }
         if (ok) {
             runCatching {
                 baseDir.mkdirs()
                 verifiedMarkerFile.writeText(spec.expectedModelSha256.lowercase(Locale.ROOT), Charsets.UTF_8)
             }
-            val totalSz = modelFile.length() + (if (voicesFile.exists()) voicesFile.length() else 0L)
-            _state.value = NeuralVoicePackState.Ready(spec.id, totalSz, modelFile.absolutePath)
+            _state.value = NeuralVoicePackState.Ready(spec.id, currentPackSizeBytes(), modelFile.absolutePath)
             return true
         }
         deletePack()
@@ -412,7 +479,10 @@ class NeuralVoicePackManager(
         worker.execute {
             try {
                 baseDir.mkdirs()
-                val totalExpectedAll = spec.expectedModelBytes + spec.expectedVoicesBytes + spec.expectedEspeakDataZipBytes
+                val totalExpectedAll = spec.expectedModelBytes +
+                    spec.expectedVoicesBytes +
+                    spec.expectedEspeakDataZipBytes +
+                    spec.extraFiles.sumOf { it.expectedBytes }
 
                 // 1) Config JSON (opcional, solo Piper) y tokens.txt
                 if (spec.configUrl.isNotBlank() && (!configFile.exists() || configFile.length() == 0L)) {
@@ -472,14 +542,41 @@ class NeuralVoicePackManager(
                     return@execute
                 }
 
-                // 2) Modelo ONNX con reanudación Range y progreso %
+                // 1d) Archivos adicionales multiparte (ej. Supertonic 3 INT8)
+                var extrasDoneBytes = 0L
+                val extraTotalBeforeModel = spec.expectedEspeakDataZipBytes + spec.expectedVoicesBytes
+                for (asset in spec.extraFiles) {
+                    val dest = File(baseDir, asset.fileName)
+                    if (!dest.exists() || dest.length() != asset.expectedBytes) {
+                        val pctStart = (((extraTotalBeforeModel + extrasDoneBytes) * 100L) / totalExpectedAll.coerceAtLeast(1L)).toInt().coerceIn(0, 98)
+                        _state.value = NeuralVoicePackState.Downloading(pctStart, extraTotalBeforeModel + extrasDoneBytes, totalExpectedAll)
+                        downloadSmallFile(asset.url, dest)
+                        if (cancelRequested.get()) {
+                            dest.delete()
+                            _state.value = NeuralVoicePackState.NotDownloaded
+                            return@execute
+                        }
+                        if (asset.expectedSha256.isNotBlank() && !verifySha256(dest, asset.expectedSha256)) {
+                            dest.delete()
+                            _state.value = NeuralVoicePackState.Error("Falló la integridad SHA-256 de ${asset.fileName}.")
+                            return@execute
+                        }
+                    }
+                    extrasDoneBytes += asset.expectedBytes
+                }
+                if (cancelRequested.get()) {
+                    _state.value = NeuralVoicePackState.NotDownloaded
+                    return@execute
+                }
+
+                // 2) Modelo ONNX principal con reanudación Range y progreso %
                 var existingBytes = if (partFile.exists()) partFile.length() else 0L
                 val totalExpected = spec.expectedModelBytes
                 if (existingBytes > totalExpected) {
                     partFile.delete()
                     existingBytes = 0L
                 }
-                val baseDone = spec.expectedEspeakDataZipBytes + spec.expectedVoicesBytes
+                val baseDone = spec.expectedEspeakDataZipBytes + spec.expectedVoicesBytes + extrasDoneBytes
                 val conn = (URL(spec.modelUrl).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 15_000
                     readTimeout = 30_000
@@ -539,8 +636,7 @@ class NeuralVoicePackManager(
                     throw IllegalStateException("No se pudo mover el modelo verificado.")
                 }
                 verifiedMarkerFile.writeText(spec.expectedModelSha256.lowercase(Locale.ROOT), Charsets.UTF_8)
-                val finalSize = modelFile.length() + (if (voicesFile.exists()) voicesFile.length() else 0L)
-                _state.value = NeuralVoicePackState.Ready(spec.id, finalSize, modelFile.absolutePath)
+                _state.value = NeuralVoicePackState.Ready(spec.id, currentPackSizeBytes(), modelFile.absolutePath)
             } catch (t: Throwable) {
                 if (!cancelRequested.get()) {
                     _state.value = NeuralVoicePackState.Error("Descarga interrumpida: ${t.message ?: "sin conexión"}")

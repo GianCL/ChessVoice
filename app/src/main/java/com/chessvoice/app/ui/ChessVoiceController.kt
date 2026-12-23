@@ -2452,7 +2452,7 @@ class ChessVoiceController(
         val scopeName = if (onlyLastSession) "Última partida" else "Historial completo"
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-13C")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-13D")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
@@ -2469,7 +2469,7 @@ class ChessVoiceController(
         )
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-13C")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-13D")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
@@ -3957,13 +3957,14 @@ class ChessVoiceController(
         openingRepository.loadOpeningGuide()
 
     fun selectNeuralVoice(voiceId: String) {
+        val safeId = com.chessvoice.core.voice.NeuralVoiceCatalog.sanitizeVoiceId(voiceId)
         updatePreferences {
             it.copy(
-                activeNeuralVoiceId = voiceId,
+                activeNeuralVoiceId = safeId,
                 reinaSpeechEngineModeKey = com.chessvoice.core.voice.ReinaSpeechEngineMode.REINA_NEURAL_OFFLINE.key
             )
         }
-        voiceBridge.selectNeuralVoice(voiceId)
+        voiceBridge.selectNeuralVoice(safeId)
     }
 
     fun startNeuralVoiceDownload(voiceId: String = _preferences.value.activeNeuralVoiceId) {
@@ -3983,7 +3984,11 @@ class ChessVoiceController(
     }
 
     private fun applyPreferencesToVoice(prefs: AppPreferences) {
-        voiceBridge.selectNeuralVoice(prefs.activeNeuralVoiceId)
+        val safeVoiceId = com.chessvoice.core.voice.NeuralVoiceCatalog.sanitizeVoiceId(prefs.activeNeuralVoiceId)
+        if (safeVoiceId != prefs.activeNeuralVoiceId) {
+            updatePreferences { it.copy(activeNeuralVoiceId = safeVoiceId) }
+        }
+        voiceBridge.selectNeuralVoice(safeVoiceId)
         voiceBridge.setPreferredSpeechEngineMode(prefs.reinaSpeechEngineModeKey)
         voiceBridge.configureTts(
             enabled = prefs.ttsEnabled,
