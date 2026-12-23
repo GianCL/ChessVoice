@@ -389,6 +389,14 @@ class ChessVoiceController(
         voiceBridge.notifyBoardSoundPlayed(cueMs)
     }
 
+    init {
+        voiceBridge.onListenReadyCueRequested = {
+            if (_preferences.value.playListenReadyCue) {
+                voiceCuePlayer.playListenReadyCue()
+            }
+        }
+    }
+
     private var engineByPly: Map<Int, String> = emptyMap()
     private val clockSnapshotsByPly = HashMap<Int, ClockUiState>()
     private val redoStack = ArrayDeque<Move>()
@@ -2387,6 +2395,16 @@ class ChessVoiceController(
         }
     }
 
+    fun testListenReadyCue() {
+        voiceCuePlayer.ensurePreloadedAsync()
+        if (!voiceCuePlayer.playListenReadyCue()) {
+            scope.launch {
+                delay(180L)
+                voiceCuePlayer.playListenReadyCue()
+            }
+        }
+    }
+
     /**
      * Notifica «Repite» con baja latencia (AUT-CHESSVOICE-12N):
      * - Si `useSoundCueForRepeat = true` (predeterminado): dispara `R.raw.voice_repeat_cue` (180 ms, 5.8 KB)
@@ -2430,7 +2448,7 @@ class ChessVoiceController(
         val scopeName = if (onlyLastSession) "Última partida" else "Historial completo"
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-12Q")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Reporte de fallos ($scopeName) AUT-12R")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
@@ -2447,7 +2465,7 @@ class ChessVoiceController(
         )
         return Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-12Q")
+            putExtra(Intent.EXTRA_SUBJECT, "Reyes del Ajedrez — Diagnóstico de voz AUT-12R")
             putExtra(Intent.EXTRA_TEXT, txt)
         }
     }
@@ -3532,7 +3550,8 @@ class ChessVoiceController(
         val userConfirmationSpoken = ChessMoveSpeechFormatter.formatUserMoveConfirmation(
             boardBefore = boardBefore,
             move = played.move,
-            statusAfter = statusAfter
+            statusAfter = statusAfter,
+            sanHint = played.san
         )
         val speakAllowed = shouldSpeakMovesInModality(st.modality)
         // Si el usuario acaba de confirmar con Reina ("¿Caballo efe tres?" -> "Sí"), no repetimos la misma frase;
@@ -3666,7 +3685,8 @@ class ChessVoiceController(
             val spokenMove = ChessMoveSpeechFormatter.formatOpponentReplyAnnouncement(
                 boardBefore = boardBefore,
                 move = played.move,
-                statusAfter = statusAfter
+                statusAfter = statusAfter,
+                sanHint = played.san
             )
             val queueAfterUser = lastUserMoveSpokenByVoice
             lastUserMoveSpokenByVoice = false
@@ -3746,7 +3766,8 @@ class ChessVoiceController(
         val spokenUser = ChessMoveSpeechFormatter.formatSpokenMove(
             boardBefore = boardBefore,
             move = played.move,
-            statusAfter = tacticsGame.status()
+            statusAfter = tacticsGame.status(),
+            sanHint = played.san
         )
         val nextStep = st.stepIndex + 1
 
@@ -3807,7 +3828,8 @@ class ChessVoiceController(
             val spokenReply = ChessMoveSpeechFormatter.formatSpokenMove(
                 boardBefore = beforeReply,
                 move = replyRec.move,
-                statusAfter = tacticsGame.status()
+                statusAfter = tacticsGame.status(),
+                sanHint = replyRec.san
             )
             val msg = "Rival responde: $spokenReply. Encuentra el remate."
             _tacticsState.value = _tacticsState.value.copy(
@@ -3941,7 +3963,8 @@ class ChessVoiceController(
         )
         voiceCuePlayer.configure(
             enabled = prefs.useSoundCueForRepeat,
-            volume = prefs.soundEffectsVolume
+            volume = prefs.soundEffectsVolume,
+            readyEnabled = prefs.playListenReadyCue
         )
     }
 
@@ -4047,7 +4070,8 @@ class ChessVoiceController(
                     boardBefore = before,
                     move = rec.move,
                     statusAfter = replay.gameStatus(),
-                    verboseFullAnnouncement = _preferences.value.verboseMoveAnnouncement
+                    verboseFullAnnouncement = _preferences.value.verboseMoveAnnouncement,
+                    sanHint = rec.san
                 )
                 lastSan = rec.san
             }

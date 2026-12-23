@@ -79,6 +79,11 @@ data class AppPreferences(
      * en lugar de TTS «Repite.» ante jugada no entendida en modo directo.
      */
     val useSoundCueForRepeat: Boolean = true,
+    /**
+     * AUT-CHESSVOICE-12R: reproducir earcon ascendente breve (`voice_listen_ready_cue`, 120 ms)
+     * al terminar de hablar el TTS y abrir/reanudar el turno de escucha.
+     */
+    val playListenReadyCue: Boolean = true,
     val ttsSpeechRate: Float = 1.0f,
     val ttsPitch: Float = 1.0f,
     val ttsVoiceName: String? = null,

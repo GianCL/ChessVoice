@@ -44,9 +44,9 @@ class Aut12kVoiceDiagnosticsInstrumentedTest {
             runtimeSummary = "salud=Audio real pcm=10",
             benchmarks = emptyList()
         )
-        assertTrue("La cabecera debe decir AUT-12Q: $txt", txt.contains("(AUT-12Q)"))
+        assertTrue("La cabecera debe decir AUT-12R: $txt", txt.contains("(AUT-12R)"))
         assertTrue("Debe incluir aviso cuando notif=false / batSinRestr=false", txt.contains("Aviso permisos:"))
-        assertTrue(!txt.contains("(AUT-12P)"))
+        assertTrue(!txt.contains("(AUT-12Q)"))
 
         // Consenso N-best de columna g intacto
         val hyps = listOf(
@@ -117,8 +117,8 @@ class Aut12kVoiceDiagnosticsInstrumentedTest {
                 runtimeSummary = "salud=Audio real",
                 onlyLastSession = true
             )
-            assertTrue(failTxt.contains("REPORTE DE FALLOS DE VOZ (AUT-12Q)"))
-            assertTrue(failTxt.contains("PARTIDA 1 [AUT-12Q]"))
+            assertTrue(failTxt.contains("REPORTE DE FALLOS DE VOZ (AUT-12R)"))
+            assertTrue(failTxt.contains("PARTIDA 1 [AUT-12R]"))
             assertTrue(failTxt.contains("ge cuatro"))
             reloaded.clear()
             assertEquals(0, reloaded.count.value)
@@ -160,7 +160,21 @@ class Aut12kVoiceDiagnosticsInstrumentedTest {
             val sampleId = pool.load(app, R.raw.voice_repeat_cue, 1)
             assertTrue("SoundPool.load debe devolver sampleId > 0", sampleId > 0)
             assertTrue("SoundPool debe cargar voice_repeat_cue.wav en < 3 s", latch.await(3, TimeUnit.SECONDS))
-            assertEquals("SoundPool debe cargar sin error (status=0)", 0, loadedStatus)
+            assertEquals("SoundPool debe cargar voice_repeat_cue.wav sin error (status=0)", 0, loadedStatus)
+
+            // AUT-12R: verificar también earcon ascendente de «listo para hablar» (120 ms, < 5 KB)
+            val readyBytes = app.resources.openRawResource(R.raw.voice_listen_ready_cue).use { it.readBytes() }
+            assertTrue("voice_listen_ready_cue.wav debe pesar < 5 KB (actual=${readyBytes.size})", readyBytes.size in 1..5_120)
+            val readyLatch = CountDownLatch(1)
+            var readyStatus = -1
+            pool.setOnLoadCompleteListener { _, _, status ->
+                readyStatus = status
+                readyLatch.countDown()
+            }
+            val readyId = pool.load(app, R.raw.voice_listen_ready_cue, 1)
+            assertTrue("SoundPool.load debe devolver readyId > 0", readyId > 0)
+            assertTrue("SoundPool debe cargar voice_listen_ready_cue.wav en < 3 s", readyLatch.await(3, TimeUnit.SECONDS))
+            assertEquals("SoundPool debe cargar voice_listen_ready_cue.wav sin error (status=0)", 0, readyStatus)
         } finally {
             pool.release()
         }

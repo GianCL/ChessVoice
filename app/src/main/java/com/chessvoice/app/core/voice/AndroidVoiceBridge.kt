@@ -173,6 +173,9 @@ class AndroidVoiceBridge(
     private val androidTts: AndroidSystemTtsSynthesizer
     val synthesizer: ReinaReadyVoiceSynthesizer
 
+    /** Callback para disparar el earcon suave de «ya puedes hablar» (120 ms) al reanudar la escucha tras TTS (AUT-12R). */
+    @Volatile var onListenReadyCueRequested: (() -> Unit)? = null
+
     private var useConfirmationOnlyGrammar: Boolean = false
     private var useIsolatedCalibrationGrammar: Boolean = false
     private var currentUserTurnActive: Boolean = false
@@ -784,6 +787,9 @@ class AndroidVoiceBridge(
                 if (isDestroyed) return@launch
                 coordinator.onEchoGuardTimerElapsed()
                 _state.value = _state.value.copy(pipelineState = coordinator.state)
+                if (coordinator.state == VoicePipelineState.LISTENING_USER && currentUserTurnActive) {
+                    onListenReadyCueRequested?.invoke()
+                }
                 syncListeningWithCoordinator()
             }
         }

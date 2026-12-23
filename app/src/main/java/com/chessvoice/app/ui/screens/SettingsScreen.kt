@@ -93,6 +93,7 @@ fun SettingsScreen(
     onTestVoice: () -> Unit,
     onTestBoardSound: () -> Unit = {},
     onTestRepeatCue: () -> Unit = {},
+    onTestListenReadyCue: () -> Unit = {},
     learnedPronunciationsCount: Int = 0,
     learnedEntries: List<LearnedPronunciationEntry> = emptyList(),
     recurringConfusions: List<RecurringConfusionSummary> = emptyList(),
@@ -410,6 +411,19 @@ fun SettingsScreen(
                     } else {
                         "Respaldo: pronuncia «Repite.» mediante síntesis de voz local."
                     },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChessVoiceColors.TextSecondary
+                )
+                SettingSwitchRow(
+                    title = "Sonido al empezar a escuchar",
+                    checked = preferences.playListenReadyCue,
+                    onCheckedChange = { on ->
+                        onUpdatePreferences { it.copy(playListenReadyCue = on) }
+                        if (on) onTestListenReadyCue()
+                    }
+                )
+                Text(
+                    text = "Tono ascendente muy suave (120 ms) al terminar de hablar la app para evitar hablar encima del TTS.",
                     style = MaterialTheme.typography.labelSmall,
                     color = ChessVoiceColors.TextSecondary
                 )

@@ -1847,20 +1847,30 @@ object SpanishChessVoiceParser {
 
 object ChessMoveSpeechFormatter {
 
+    private fun isRealCapture(boardBefore: ChessBoard, move: Move, sanHint: String? = null): Boolean {
+        if (sanHint != null) return sanHint.contains('x')
+        if (move.isEnPassant) return true
+        val moving = boardBefore.pieceAt(move.from) ?: return false
+        val target = boardBefore.pieceAt(move.to) ?: return false
+        return target.color != moving.color
+    }
+
     /**
      * Frase natural y corta en español ajedrecístico SIN preposición "a" innecesaria (AUT-12D Sección 4):
      * p. ej. "caballo efe tres", "peón de cinco", "alfil por ce cuatro", "enroque corto".
+     * AUT-12R: solo pronuncia "por" cuando la jugada es realmente una captura (`isRealCapture`).
      */
     fun formatNaturalMovePhrase(
         boardBefore: ChessBoard,
-        move: Move
+        move: Move,
+        sanHint: String? = null
     ): String = when {
         move.isCastleKingSide -> "enroque corto"
         move.isCastleQueenSide -> "enroque largo"
         else -> {
             val piece = boardBefore.pieceAt(move.from)
             val pieceName = piece?.let { SpanishChessGrammar.pieceWord(it.type) } ?: "pieza"
-            val isCapture = boardBefore.pieceAt(move.to) != null || move.isEnPassant
+            val isCapture = isRealCapture(boardBefore, move, sanHint)
             val toText = SpanishChessGrammar.squarePhrase(move.to)
             val core = if (isCapture) "$pieceName por $toText" else "$pieceName $toText"
             if (move.promotion != null) {
@@ -1877,18 +1887,19 @@ object ChessMoveSpeechFormatter {
      */
     fun formatConfirmationQuestion(
         boardBefore: ChessBoard,
-        move: Move
+        move: Move,
+        sanHint: String? = null
     ): String {
         val phrase = when {
             move.isCastleKingSide -> "enroque corto"
             move.isCastleQueenSide -> "enroque largo"
             else -> {
                 val piece = boardBefore.pieceAt(move.from)
-                val isCapture = boardBefore.pieceAt(move.to) != null || move.isEnPassant
+                val isCapture = isRealCapture(boardBefore, move, sanHint)
                 if (piece?.type == PieceType.PAWN && !isCapture && move.promotion == null) {
                     SpanishChessGrammar.squarePhrase(move.to)
                 } else {
-                    formatNaturalMovePhrase(boardBefore, move)
+                    formatNaturalMovePhrase(boardBefore, move, sanHint)
                 }
             }
         }
@@ -1902,9 +1913,10 @@ object ChessMoveSpeechFormatter {
     fun formatUserMoveConfirmation(
         boardBefore: ChessBoard,
         move: Move,
-        statusAfter: GameStatus
+        statusAfter: GameStatus,
+        sanHint: String? = null
     ): String {
-        val phrase = formatNaturalMovePhrase(boardBefore, move)
+        val phrase = formatNaturalMovePhrase(boardBefore, move, sanHint)
         val suffix = formatStatusSuffix(statusAfter)
         return "${phrase.replaceFirstChar { it.uppercaseChar() }}$suffix."
     }
@@ -1916,9 +1928,10 @@ object ChessMoveSpeechFormatter {
     fun formatOpponentReplyAnnouncement(
         boardBefore: ChessBoard,
         move: Move,
-        statusAfter: GameStatus
+        statusAfter: GameStatus,
+        sanHint: String? = null
     ): String {
-        val phrase = formatNaturalMovePhrase(boardBefore, move)
+        val phrase = formatNaturalMovePhrase(boardBefore, move, sanHint)
         val suffix = formatStatusSuffix(statusAfter)
         return "${phrase.replaceFirstChar { it.uppercaseChar() }}$suffix."
     }
@@ -1927,7 +1940,8 @@ object ChessMoveSpeechFormatter {
         boardBefore: ChessBoard,
         move: Move,
         statusAfter: GameStatus,
-        verboseFullAnnouncement: Boolean = false
+        verboseFullAnnouncement: Boolean = false,
+        sanHint: String? = null
     ): String {
         val base = when {
             move.isCastleKingSide -> "Enroque corto"
@@ -1936,7 +1950,7 @@ object ChessMoveSpeechFormatter {
                 val piece = boardBefore.pieceAt(move.from)
                 val pieceName = piece?.let { spanishPieceName(it.type) } ?: "Pieza"
                 val colorWord = piece?.let { if (it.color == Color.WHITE) "blanco" else "negro" }
-                val isCapture = boardBefore.pieceAt(move.to) != null || move.isEnPassant
+                val isCapture = isRealCapture(boardBefore, move, sanHint)
                 val fromText = SpanishChessGrammar.squarePhrase(move.from)
                 val toText = SpanishChessGrammar.squarePhrase(move.to)
                 val action = if (verboseFullAnnouncement && piece != null) {

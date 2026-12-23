@@ -430,6 +430,7 @@ class MainActivity : ComponentActivity() {
                                     onTestVoice = { controller.testVoiceSynthesis() },
                                     onTestBoardSound = { controller.testBoardSound() },
                                     onTestRepeatCue = { controller.testRepeatCue() },
+                                    onTestListenReadyCue = { controller.testListenReadyCue() },
                                     learnedPronunciationsCount = learnedEntries.size,
                                     learnedEntries = learnedEntries,
                                     recurringConfusions = recurringConfusions,
