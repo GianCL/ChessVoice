@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -56,7 +55,6 @@ fun MoreScreen(
     onOpenPhysicalBoard: () -> Unit,
     onOpenBlindfold: () -> Unit,
     onOpenOpponents: () -> Unit,
-    onOpenScreenScanner: () -> Unit = {},
     onOpenSettings: () -> Unit,
     onNavigateTab: (AppScreen) -> Unit
 ) {
@@ -150,16 +148,6 @@ fun MoreScreen(
                     iconTint = ChessVoiceColors.AccentGold,
                     showChevron = true,
                     onClick = onOpenOpponents
-                )
-                LichessInsetDivider()
-                LichessListRow(
-                    title = "Escáner de pantalla (Beta)",
-                    subtitle = "Detección local 8×8 con MediaProjection · Cero capturas guardadas",
-                    icon = Icons.Default.Radar,
-                    iconTint = ChessVoiceColors.AccentCyan,
-                    trailingText = "BETA",
-                    showChevron = true,
-                    onClick = onOpenScreenScanner
                 )
             }
 

@@ -108,10 +108,6 @@ data class AppPreferences(
     val backgroundMusicTrackId: String = ClassicalMusicCatalog.DEFAULT_TRACK_ID,
     val backgroundMusicOrder: String = MusicPlaybackOrder.PLAYLIST_LOOP.name,
     /**
-     * AUT-CHESSVOICE-12J: preferencias persistentes del Escáner universal de tableros digitales (Beta).
-     */
-    val screenScannerPrefs: ScreenScannerPreferences = ScreenScannerPreferences(),
-    /**
      * AUT-CHESSVOICE-12N: usar sonido corto personalizado (`R.raw.voice_repeat_cue`, 163 ms)
      * en lugar de TTS «Repite.» ante jugada no entendida en modo directo.
      */
