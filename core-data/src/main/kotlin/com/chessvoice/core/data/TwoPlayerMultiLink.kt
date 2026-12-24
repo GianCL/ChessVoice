@@ -176,6 +176,34 @@ class MatchEventJournal(
     fun discrepancyCount(): Int =
         eventsBySeq.values.count { it.discrepancyFlag } + conflictEvents.size
 
+    /**
+     * Resuelve un conflicto `⚑` en `seq` conservando la jugada elegida como canónica
+     * y manteniendo nota de auditoría sin borrar ni perder jugadas.
+     */
+    fun resolveConflict(seq: Long, chosenMoveSan: String, chosenMoveUci: String = ""): Boolean {
+        val current = eventsBySeq[seq] ?: return false
+        val related = conflictEvents.filter { it.seq == seq || (it.ply == current.ply && it.sessionId == sessionId) }
+        if (!current.discrepancyFlag && related.isEmpty()) return false
+        val chosen = related.firstOrNull { it.moveSan == chosenMoveSan }
+        val resolvedUci = chosenMoveUci.ifBlank { chosen?.moveUci ?: current.moveUci }
+        eventsBySeq[seq] = current.copy(
+            moveSan = chosenMoveSan,
+            moveUci = resolvedUci,
+            discrepancyFlag = false,
+            discrepancyReason = "Conflicto resuelto: $chosenMoveSan"
+        )
+        conflictEvents.removeAll { it.seq == seq || (it.ply == current.ply && it.sessionId == sessionId) }
+        // Limpiar bandera en pareja de distinto seq pero mismo ply si existía
+        val samePlyOther = eventsBySeq.entries.firstOrNull { it.key != seq && it.value.ply == current.ply && it.value.discrepancyFlag }
+        if (samePlyOther != null) {
+            eventsBySeq[samePlyOther.key] = samePlyOther.value.copy(
+                discrepancyFlag = false,
+                discrepancyReason = "Resuelto a favor de $chosenMoveSan"
+            )
+        }
+        return true
+    }
+
     fun missingSeqs(): List<Long> {
         val maxSeq = eventsBySeq.keys.maxOrNull() ?: return emptyList()
         val missing = mutableListOf<Long>()
@@ -362,6 +390,7 @@ class MatchTransportRouter(
 sealed interface BroadcastSendOutcome {
     data object Sent : BroadcastSendOutcome
     data class RetryableError(val message: String) : BroadcastSendOutcome
+    data class PermanentError(val message: String) : BroadcastSendOutcome
 }
 
 data class OutboxEntry(
@@ -375,7 +404,8 @@ data class OutboxFlushReport(
     val sentCount: Int,
     val failedCount: Int,
     val skippedNotDueCount: Int,
-    val remainingCount: Int
+    val remainingCount: Int,
+    val droppedPermanentCount: Int = 0
 )
 
 /**
@@ -418,6 +448,7 @@ class BroadcastOutbox(
         var sent = 0
         var failed = 0
         var skipped = 0
+        var droppedPermanent = 0
         val keys = queue.keys.toList()
         for (key in keys) {
             val entry = queue[key] ?: continue
@@ -430,6 +461,10 @@ class BroadcastOutbox(
                     queue.remove(key)
                     acknowledgedKeys.add(key)
                     sent++
+                }
+                is BroadcastSendOutcome.PermanentError -> {
+                    queue.remove(key)
+                    droppedPermanent++
                 }
                 is BroadcastSendOutcome.RetryableError -> {
                     failed++
@@ -447,7 +482,8 @@ class BroadcastOutbox(
             sentCount = sent,
             failedCount = failed,
             skippedNotDueCount = skipped,
-            remainingCount = queue.size
+            remainingCount = queue.size,
+            droppedPermanentCount = droppedPermanent
         )
     }
 
@@ -478,6 +514,20 @@ data class LichessRelayPublishPayload(
 
 object LichessRelayContract {
     fun canPublish(role: MatchDeviceRole): Boolean = role == MatchDeviceRole.ARBITER_BROADCASTER
+
+    /**
+     * Clasifica el código HTTP del relay para `BroadcastOutbox`:
+     * - `2xx`: entregado (o idempotente ya aceptado).
+     * - `429` / `5xx`: reintentable con backoff exponencial.
+     * - Otros `4xx` (`400`, `403`, `409` sin reintento): error permanente / no reintentar en bucle.
+     */
+    fun classifyHttpStatus(httpCode: Int, detail: String = ""): BroadcastSendOutcome = when {
+        httpCode in 200..299 -> BroadcastSendOutcome.Sent
+        httpCode == 429 -> BroadcastSendOutcome.RetryableError("HTTP 429 límite temporal${if (detail.isNotBlank()) ": $detail" else ""}")
+        httpCode in 500..599 -> BroadcastSendOutcome.RetryableError("HTTP $httpCode error relay${if (detail.isNotBlank()) ": $detail" else ""}")
+        httpCode == 409 -> BroadcastSendOutcome.PermanentError("HTTP 409 conflicto de secuencia${if (detail.isNotBlank()) ": $detail" else ""}")
+        else -> BroadcastSendOutcome.PermanentError("HTTP $httpCode rechazado${if (detail.isNotBlank()) ": $detail" else ""}")
+    }
 
     fun isValidRelayUrl(rawUrl: String): Boolean {
         val trimmed = rawUrl.trim()

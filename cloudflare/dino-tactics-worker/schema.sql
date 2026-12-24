@@ -60,3 +60,19 @@ CREATE TABLE IF NOT EXISTS user_progress (
 
 CREATE INDEX IF NOT EXISTS idx_user_progress_player
   ON user_progress (player_id);
+
+-- Tabla idempotente AUT-25 para relay de transmisión Lichess Broadcast (sin tokens en el APK)
+CREATE TABLE IF NOT EXISTS broadcast_events (
+  session_id TEXT NOT NULL,
+  seq INTEGER NOT NULL CHECK (seq > 0),
+  round INTEGER NOT NULL CHECK (round > 0),
+  board INTEGER NOT NULL CHECK (board > 0),
+  pgn TEXT NOT NULL,
+  sender_role TEXT NOT NULL,
+  discrepancy_count INTEGER NOT NULL DEFAULT 0 CHECK (discrepancy_count >= 0),
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (session_id, seq)
+);
+
+CREATE INDEX IF NOT EXISTS idx_broadcast_round_board
+  ON broadcast_events (session_id, round, board, seq DESC);

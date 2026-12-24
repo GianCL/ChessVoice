@@ -64,6 +64,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import com.chessvoice.app.core.sync.BluetoothPermissionHelper
+import com.chessvoice.app.core.sync.BluetoothRfcommTransportAdapter
+import com.chessvoice.app.core.sync.HttpRelayTransportAdapter
+import com.chessvoice.app.core.sync.LanWifiTransportAdapter
 import com.chessvoice.app.core.voice.VoiceBridgeState
 import com.chessvoice.app.ui.components.rememberChessClockSoundPlayer
 import com.chessvoice.app.ui.theme.ChessVoiceColors
@@ -71,14 +79,21 @@ import com.chessvoice.core.chess.ChessClockState
 import com.chessvoice.core.chess.Color as ChessColor
 import com.chessvoice.core.chess.Move
 import com.chessvoice.core.data.BroadcastOutbox
+import com.chessvoice.core.data.BroadcastSendOutcome
 import com.chessvoice.core.data.ClockSwitchMode
 import com.chessvoice.core.data.LichessRelayContract
+import com.chessvoice.core.data.LichessRelayPublishPayload
 import com.chessvoice.core.data.MatchActiveLinkStatus
 import com.chessvoice.core.data.MatchDeviceRole
 import com.chessvoice.core.data.MatchEventJournal
 import com.chessvoice.core.data.MatchPairingInfo
 import com.chessvoice.core.data.MatchSyncEvent
+import com.chessvoice.core.data.MatchTransportAdapter
 import com.chessvoice.core.data.MatchTransportMode
+import com.chessvoice.core.data.MatchTransportRouter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.chessvoice.core.data.SavedGameRecord
 import com.chessvoice.core.data.TableVoiceSensitivity
 import com.chessvoice.core.data.TwoPlayerApplyOutcome
@@ -145,6 +160,79 @@ fun TwoPlayerMatchScreen(
     var outboxPendingCount by remember(pairingInfo.sessionId) { mutableStateOf(0) }
     var linkConflictCount by remember(pairingInfo.sessionId) { mutableStateOf(0) }
     var multiLinkHint by remember { mutableStateOf<String?>(null) }
+    var lanPeerInput by remember { mutableStateOf("") }
+    var btAddressInput by remember { mutableStateOf("") }
+    var btStatus by remember { mutableStateOf(BluetoothPermissionHelper.check(context)) }
+    val ioScope = rememberCoroutineScope()
+
+    val btPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        btStatus = BluetoothPermissionHelper.check(context)
+        multiLinkHint = btStatus.reasonEs
+    }
+
+    val lanAdapter = remember(context) {
+        LanWifiTransportAdapter(context = context.applicationContext) { incoming ->
+            ioScope.launch(Dispatchers.Main) {
+                val res = eventJournal.ingest(incoming)
+                linkConflictCount = eventJournal.discrepancyCount()
+                if (res.conflictDetected) {
+                    matchState = TwoPlayerMatchEngine.toggleMoveFlag(matchState, incoming.ply, res.event.discrepancyReason)
+                    multiLinkHint = res.event.discrepancyReason
+                }
+            }
+        }
+    }
+    val btAdapter = remember(context) {
+        BluetoothRfcommTransportAdapter(context = context.applicationContext) { incoming ->
+            ioScope.launch(Dispatchers.Main) {
+                val res = eventJournal.ingest(incoming)
+                linkConflictCount = eventJournal.discrepancyCount()
+                if (res.conflictDetected) {
+                    matchState = TwoPlayerMatchEngine.toggleMoveFlag(matchState, incoming.ply, res.event.discrepancyReason)
+                    multiLinkHint = res.event.discrepancyReason
+                }
+            }
+        }
+    }
+    val relayAdapter = remember { HttpRelayTransportAdapter() }
+    val transportRouter = remember(lanAdapter, btAdapter, relayAdapter) {
+        val relayAsPeerAdapter = object : MatchTransportAdapter {
+            override val mode: MatchTransportMode = MatchTransportMode.RELAY_ONLY
+            override fun isAvailable(): Boolean =
+                LichessRelayContract.canPublish(relayAdapter.role) &&
+                    LichessRelayContract.isValidRelayUrl(relayAdapter.relayBaseUrl)
+            override fun send(event: MatchSyncEvent): Boolean {
+                val pgn = eventJournal.buildConsolidatedPgn(
+                    eventName = matchState.eventName,
+                    siteName = matchState.siteName,
+                    whiteName = matchState.whiteName,
+                    blackName = matchState.blackName,
+                    resultPgn = matchState.result.pgnValue,
+                    timeControlLabel = sharedClock.preset.label
+                )
+                val payload = LichessRelayPublishPayload(
+                    sessionId = event.sessionId,
+                    round = event.round,
+                    board = event.board,
+                    seq = event.seq,
+                    pgn = pgn,
+                    senderRole = relayAdapter.role,
+                    discrepancyCount = eventJournal.discrepancyCount()
+                )
+                return relayAdapter.publish(payload) is BroadcastSendOutcome.Sent
+            }
+        }
+        MatchTransportRouter(listOf(lanAdapter, btAdapter, relayAsPeerAdapter))
+    }
+
+    DisposableEffect(lanAdapter, btAdapter) {
+        onDispose {
+            lanAdapter.close()
+            btAdapter.close()
+        }
+    }
 
     // Bloqueo half-duplex local ajustado al perfil de sensibilidad/ruido en mesa.
     LaunchedEffect(echoGuardNonce, matchState.voiceSensitivity) {
@@ -201,11 +289,48 @@ fun TwoPlayerMatchScreen(
                     if (ingested.conflictDetected) {
                         matchState = TwoPlayerMatchEngine.toggleMoveFlag(matchState, lastMove.ply, ingested.event.discrepancyReason)
                     }
-                    if (deviceRole == MatchDeviceRole.ARBITER_BROADCASTER && LichessRelayContract.isValidRelayUrl(relayUrlInput)) {
-                        broadcastOutbox.enqueue(ev, nowMs = SystemClock.elapsedRealtime())
-                        outboxPendingCount = broadcastOutbox.pendingCount()
-                        linkStatus = MatchActiveLinkStatus.RECONNECTING
-                        multiLinkHint = "En cola para relay (${outboxPendingCount}) · reloj activo."
+                    // Despacho en hilo IO separado: nunca bloquea reloj, sonido ni eco TTS.
+                    lanAdapter.peerEndpoint = lanPeerInput
+                    btAdapter.targetDeviceAddress = btAddressInput
+                    relayAdapter.relayBaseUrl = relayUrlInput
+                    relayAdapter.role = deviceRole
+                    val reqMode = transportMode
+                    val curRole = deviceRole
+                    val curRelayUrl = relayUrlInput
+                    val curJournal = eventJournal
+                    val curPgnSnap = curJournal.buildConsolidatedPgn(
+                        eventName = outcome.state.eventName,
+                        siteName = outcome.state.siteName,
+                        whiteName = outcome.state.whiteName,
+                        blackName = outcome.state.blackName,
+                        resultPgn = outcome.state.result.pgnValue,
+                        timeControlLabel = outcome.clock.preset.label
+                    )
+                    ioScope.launch(Dispatchers.IO) {
+                        val route = transportRouter.dispatch(reqMode, ev)
+                        if (route.queuedForOutbox && (curRole == MatchDeviceRole.ARBITER_BROADCASTER || lanPeerInput.isNotBlank() || btAddressInput.isNotBlank())) {
+                            broadcastOutbox.enqueue(ev, nowMs = SystemClock.elapsedRealtime())
+                            if (curRole == MatchDeviceRole.ARBITER_BROADCASTER && LichessRelayContract.isValidRelayUrl(curRelayUrl)) {
+                                broadcastOutbox.flushDue(SystemClock.elapsedRealtime()) { pendingEv ->
+                                    relayAdapter.publish(
+                                        LichessRelayPublishPayload(
+                                            sessionId = pendingEv.sessionId,
+                                            round = pendingEv.round,
+                                            board = pendingEv.board,
+                                            seq = pendingEv.seq,
+                                            pgn = curPgnSnap,
+                                            senderRole = curRole,
+                                            discrepancyCount = curJournal.discrepancyCount()
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                        withContext(Dispatchers.Main) {
+                            linkStatus = route.status
+                            outboxPendingCount = broadcastOutbox.pendingCount()
+                            multiLinkHint = route.detailEs
+                        }
                     }
                 }
                 triggerTwoPlayerHaptic(context, illegal = false, enabled = sharedClock.settings.vibratorEnabled)
@@ -380,6 +505,38 @@ fun TwoPlayerMatchScreen(
                         )
                     }
                     OutlinedTextField(
+                        value = lanPeerInput,
+                        onValueChange = { lanPeerInput = it },
+                        label = { Text("IP:puerto par Wi-Fi/LAN (ej. 192.168.1.42:48787)", fontSize = 11.sp) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = btAddressInput,
+                        onValueChange = { btAddressInput = it },
+                        label = { Text("Dirección Bluetooth par (opcional)", fontSize = 11.sp) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (!btStatus.ready && (transportMode == MatchTransportMode.BLUETOOTH || transportMode == MatchTransportMode.AUTO)) {
+                        Surface(
+                            color = ChessVoiceColors.AccentGoldSoft,
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(btStatus.reasonEs, fontSize = 10.5.sp, color = ChessVoiceColors.TextPrimary)
+                                if (btStatus.missingPermissions.isNotEmpty()) {
+                                    TextButton(
+                                        onClick = { btPermissionLauncher.launch(btStatus.missingPermissions.toTypedArray()) }
+                                    ) {
+                                        Text("Permitir Bluetooth", fontSize = 11.sp, color = ChessVoiceColors.AccentGold, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    OutlinedTextField(
                         value = joinCodeInput,
                         onValueChange = { joinCodeInput = it },
                         label = { Text("Unirse con código o URI QR", fontSize = 11.sp) },
@@ -391,6 +548,47 @@ fun TwoPlayerMatchScreen(
                         fontSize = 11.sp,
                         color = if (outboxPendingCount > 0 || linkConflictCount > 0) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentEmerald
                     )
+                    multiLinkHint?.let { hint ->
+                        Text(hint, fontSize = 10.5.sp, color = ChessVoiceColors.TextSecondary)
+                    }
+                    val conflicts = eventJournal.allConflicts()
+                    if (conflicts.isNotEmpty()) {
+                        Text("Resolver conflictos ⚑ (sin perder jugadas):", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ChessVoiceColors.ErrorCoral)
+                        conflicts.take(3).forEach { c ->
+                            val primary = eventJournal.orderedEvents().firstOrNull { it.seq == c.seq }
+                            Surface(
+                                color = ChessVoiceColors.SurfaceElevated,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(c.discrepancyReason, fontSize = 10.sp, color = ChessVoiceColors.AccentGold)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                                        if (primary != null) {
+                                            OutlinedButton(
+                                                onClick = {
+                                                    eventJournal.resolveConflict(c.seq, primary.moveSan, primary.moveUci)
+                                                    linkConflictCount = eventJournal.discrepancyCount()
+                                                    multiLinkHint = "Conflicto seq=${c.seq} resuelto: ${primary.moveSan}."
+                                                },
+                                                modifier = Modifier.weight(1f),
+                                                shape = RoundedCornerShape(6.dp)
+                                            ) { Text("Usar ${primary.moveSan}", fontSize = 10.sp) }
+                                        }
+                                        OutlinedButton(
+                                            onClick = {
+                                                eventJournal.resolveConflict(c.seq, c.moveSan, c.moveUci)
+                                                linkConflictCount = eventJournal.discrepancyCount()
+                                                multiLinkHint = "Conflicto seq=${c.seq} resuelto: ${c.moveSan}."
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(6.dp)
+                                        ) { Text("Usar ${c.moveSan}", fontSize = 10.sp) }
+                                    }
+                                }
+                            }
+                        }
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                         OutlinedButton(
                             onClick = {

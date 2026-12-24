@@ -47,6 +47,13 @@ También se acepta ingresar el código corto alfanumérico (`4–8` caracteres) 
 - **Rol requerido:** solo `ARBITER_BROADCASTER` (`Árbitro / Emisor`) publica al relay externo.
 - **Seguridad:** el **token de Lichess Broadcast nunca se guarda en el APK ni en Git**. El endpoint relay (`https://...` o `http://` solo en red LAN privada) custodia el token en servidor y reenvía el PGN consolidado a la ronda de Lichess.
 - **Endpoint sugerido:** `POST <relayBaseUrl>/api/broadcast/publish`
+- **Idempotencia (Worker D1 `broadcast_events`, PK `(session_id, seq)`):**
+  - `200 { ok: true, idempotent: false }` — primera inserción.
+  - `200 { ok: true, idempotent: true, duplicate: true }` — reintento idéntico seguro.
+  - `409 { ok: false, error: "conflict" }` — mismo `seq` con PGN distinto (no sobrescribe).
+  - `403` — `senderRole !== "ARBITER_BROADCASTER"`.
+  - `400` — payload o PGN inválido (`> 64 KB` o sin cabeceras/jugadas).
+  - `429` (`Retry-After: 4`) / `503` — error temporal reintentable por `BroadcastOutbox` con backoff exponencial (`2s, 4s, 8s, 16s, 32s, 60s`).
 - **Cuerpo (`LichessRelayPublishPayload`):**
 ```json
 {

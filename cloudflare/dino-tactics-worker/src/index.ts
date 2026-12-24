@@ -677,6 +677,78 @@ export default {
       });
     }
 
+    // Relay idempotente AUT-25 compatible con Lichess Broadcast (cero tokens en APK ni Git).
+    if (request.method === "POST" && url.pathname === "/api/broadcast/publish") {
+      let body: Record<string, unknown>;
+      try {
+        body = (await request.json()) as Record<string, unknown>;
+      } catch {
+        return json({ ok: false, error: "JSON inválido" }, 400);
+      }
+
+      const senderRole = typeof body.senderRole === "string" ? body.senderRole.trim() : "";
+      if (senderRole !== "ARBITER_BROADCASTER") {
+        return json({ ok: false, error: "Solo ARBITER_BROADCASTER puede publicar al relay" }, 403);
+      }
+
+      const sessionId = typeof body.sessionId === "string" ? body.sessionId.trim() : "";
+      const round = Number(body.round);
+      const board = Number(body.board);
+      const seq = Number(body.seq);
+      const pgn = typeof body.pgn === "string" ? body.pgn.trim() : "";
+      const discrepancyCount = Number.isInteger(Number(body.discrepancyCount)) ? Math.max(0, Number(body.discrepancyCount)) : 0;
+
+      if (!/^[A-Za-z0-9_-]{4,80}$/.test(sessionId)) {
+        return json({ ok: false, error: "sessionId inválido" }, 400);
+      }
+      if (!Number.isInteger(round) || round < 1 || round > 999) {
+        return json({ ok: false, error: "round inválido" }, 400);
+      }
+      if (!Number.isInteger(board) || board < 1 || board > 999) {
+        return json({ ok: false, error: "board inválido" }, 400);
+      }
+      if (!Number.isInteger(seq) || seq < 1) {
+        return json({ ok: false, error: "seq debe ser entero positivo" }, 400);
+      }
+      const looksLikePgn = pgn.length > 0 && pgn.length <= 65_536 && (/\[[A-Za-z]+\s+"[^"]*"\]/.test(pgn) || /\b1\.\s*\S+/.test(pgn));
+      if (!looksLikePgn) {
+        return json({ ok: false, error: "PGN vacío, demasiado grande o inválido" }, 400);
+      }
+
+      try {
+        const existing = await env.DB.prepare(
+          `SELECT pgn FROM broadcast_events WHERE session_id = ? AND seq = ?`
+        )
+          .bind(sessionId, seq)
+          .first<{ pgn: string }>();
+
+        if (existing) {
+          if (existing.pgn === pgn) {
+            return json({ ok: true, idempotent: true, duplicate: true, sessionId, seq });
+          }
+          return json({ ok: false, error: "conflict", detail: "seq ya existe con PGN distinto", sessionId, seq }, 409);
+        }
+
+        await env.DB.prepare(
+          `INSERT INTO broadcast_events (session_id, seq, round, board, pgn, sender_role, discrepancy_count, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+          .bind(sessionId, seq, round, board, pgn, senderRole, discrepancyCount, Date.now())
+          .run();
+
+        return json({ ok: true, idempotent: false, duplicate: false, sessionId, seq, round, board });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "db_error";
+        if (msg.toLowerCase().includes("rate") || msg.toLowerCase().includes("too many")) {
+          return new Response(JSON.stringify({ ok: false, error: "rate_limited", retryable: true }), {
+            status: 429,
+            headers: { "Content-Type": "application/json; charset=utf-8", "Retry-After": "4" },
+          });
+        }
+        return json({ ok: false, error: "relay_unavailable", retryable: true }, 503);
+      }
+    }
+
     return json({ error: "Ruta no encontrada" }, 404);
   },
 };
