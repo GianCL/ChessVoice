@@ -22,16 +22,21 @@ enum class OtbVoiceUiState(val displayLabel: String) {
 }
 
 /**
- * Parámetros de estabilidad para detección automática de tablero (`BoardQuad`) en memoria.
+ * Parámetros de estabilidad y recorte de bordes para detección automática de `BoardQuad`.
  */
 data class OtbAutoBoardConfig(
     val requiredStableFrames: Int = 4,
-    val stabilityDriftThresholdNorm: Float = 0.035f,
-    val lockedDriftResetThresholdNorm: Float = 0.065f,
-    val maxOcclusionFramesBeforeReset: Int = 4,
-    val minContrastStdDev: Float = 14f,
-    val minQuadSizeNorm: Float = 0.35f,
-    val maxQuadSizeNorm: Float = 0.94f
+    val stabilityDriftThresholdNorm: Float = 0.032f,
+    val lockedDriftResetThresholdNorm: Float = 0.085f,
+    val driftResetFrames: Int = 4,
+    val maxOcclusionFramesBeforeReset: Int = 6,
+    val minContrastStdDev: Float = 16f,
+    val minQuadSizeNorm: Float = 0.30f,
+    val maxQuadWidthNorm: Float = 0.88f,
+    val maxQuadHeightNorm: Float = 0.88f,
+    val minAspectRatio: Float = 0.58f,
+    val maxAspectRatio: Float = 1.65f,
+    val edgeTrimRatio: Float = 0.44f
 )
 
 data class OtbAutoBoardSnapshot(
@@ -45,11 +50,14 @@ data class OtbAutoBoardSnapshot(
 )
 
 /**
- * Detector automático ligero de `BoardQuad` en memoria sobre el plano Y reducido (`<= 320×240`).
- * - Exige `requiredStableFrames` consistentes antes de pasar a `AUTO_LOCKED` (evita vibración).
- * - Si la deriva supera `lockedDriftResetThresholdNorm` o hay oclusión prolongada, vuelve a `SEARCHING`
- *   sin modificar nunca el PGN en curso.
- * - Soporta `MANUAL_OVERRIDE` inmediato al arrastrar esquinas con el dedo.
+ * Detector automático refinado de `BoardQuad` en memoria sobre el plano Y reducido (`<= 320×240`).
+ *
+ * Refinamiento `AUT-20-AUTO-BOARD-REFINE`:
+ * - Combina energía de gradiente horizontal/vertical con densidad de alternancia (patrón de tablero)
+ *   para recortar los 4 costados (L/R/T/B) sin invadir el fondo lateral.
+ * - Rechaza cuadriláteros desbordados hacia ambos bordes laterales o con proporción extrema.
+ * - Exige `driftResetFrames` consecutivos antes de soltar `AUTO_LOCKED` (evita ciclos `L:47 / R:46`).
+ * - Incluye `mapBufferToPreviewNormalized(...)` para respetar `PreviewView` (`FILL_CENTER`) sin estirar.
  */
 class OtbAutoBoardDetector(
     val config: OtbAutoBoardConfig = OtbAutoBoardConfig()
@@ -124,7 +132,9 @@ class OtbAutoBoardDetector(
     fun updateFromCandidate(
         candidate: BoardQuad?,
         confidence: Float,
-        handOccluded: Boolean
+        handOccluded: Boolean,
+        viewWidth: Int = 1,
+        viewHeight: Int = 1
     ): OtbAutoBoardSnapshot {
         if (!autoEnabled || state == OtbBoardCalibrationState.MANUAL_OVERRIDE) {
             return snapshot(confidence = if (lockedQuad != null) 1f else 0f, detail = "Ajuste manual activo.")
@@ -143,7 +153,15 @@ class OtbAutoBoardDetector(
         }
         occlusionStreak = 0
 
-        if (candidate == null || !candidate.isValidQuad(minArea = 0.04f) || confidence < 0.55f) {
+        val aspectOk = candidate != null && isReasonableBoardAspect(
+            quad = candidate,
+            viewWidth = viewWidth,
+            viewHeight = viewHeight,
+            minAspect = config.minAspectRatio,
+            maxAspect = config.maxAspectRatio
+        )
+        val boundsOk = candidate != null && !isOverflowingBothSides(candidate, config.maxQuadWidthNorm)
+        if (candidate == null || !candidate.isValidQuad(minArea = 0.04f) || !aspectOk || !boundsOk || confidence < 0.55f) {
             missedStreak++
             stableStreak = 0
             pendingQuad = null
@@ -152,7 +170,7 @@ class OtbAutoBoardDetector(
             ) {
                 return resetForAutoSearch("Encuadre perdido; re-buscando tablero sin borrar PGN.")
             }
-            return snapshot(confidence = confidence, detail = "Buscando bordes claros del tablero…")
+            return snapshot(confidence = confidence, detail = "Ajustando bordes del tablero…")
         }
         missedStreak = 0
 
@@ -164,17 +182,15 @@ class OtbAutoBoardDetector(
                 return snapshot(confidence = confidence, detail = "Tablero bloqueado automáticamente.")
             }
             driftStreak++
-            if (driftStreak >= 2) {
-                // La deriva superó el umbral en 2 frames seguidos: re-búsqueda controlada preservando PGN.
-                resetForAutoSearch("Deriva detectada; re-buscando encuadre.")
+            if (driftStreak >= config.driftResetFrames) {
+                resetForAutoSearch("Deriva sostenida; re-buscando encuadre.")
                 pendingQuad = candidate
                 stableStreak = 1
                 return snapshot(confidence = confidence, detail = "Re-alineando tablero (1/${config.requiredStableFrames})…")
             }
-            return snapshot(confidence = confidence, detail = "Verificando posible movimiento de cámara…")
+            return snapshot(confidence = confidence, detail = "Confirmando estabilidad de encuadre…")
         }
 
-        // Estado SEARCHING: acumular frames consistentes antes de bloquear
         val pending = pendingQuad
         if (pending == null || pending.maxCornerDriftFrom(candidate) > config.stabilityDriftThresholdNorm) {
             pendingQuad = candidate
@@ -185,7 +201,7 @@ class OtbAutoBoardDetector(
             )
         }
 
-        val smoothed = blendQuad(pending, candidate, weightNew = 0.35f)
+        val smoothed = blendQuad(pending, candidate, weightNew = 0.25f)
         pendingQuad = smoothed
         stableStreak++
         if (stableStreak >= config.requiredStableFrames) {
@@ -206,8 +222,9 @@ class OtbAutoBoardDetector(
     }
 
     /**
-     * Estima un cuadrilátero normalizado (`0f..1f`) desde el plano Y en memoria (`width × height`)
-     * buscando la región rectangular de mayor densidad de bordes horizontales y verticales.
+     * Estima y recorta los 4 costados (L/R/T/B) del tablero sobre el plano Y erguido (`width × height`)
+     * priorizando zonas con densidad de transiciones alternadas (patrón de casillas), y descarta
+     * cajas demasiado anchas que invaden los márgenes laterales del fondo.
      */
     fun detectNormalizedQuadFromLuma(
         luma: ByteArray,
@@ -218,8 +235,8 @@ class OtbAutoBoardDetector(
             return null to 0f
         }
 
-        val cols = width.coerceAtMost(40)
-        val rows = height.coerceAtMost(30)
+        val cols = width.coerceAtMost(48)
+        val rows = height.coerceAtMost(36)
         val stepX = width.toFloat() / cols
         val stepY = height.toFloat() / rows
 
@@ -244,10 +261,13 @@ class OtbAutoBoardDetector(
             return null to 0.2f
         }
 
-        // 2. Energía de gradiente por fila y columna (patrón de tablero / cuadrícula)
-        val colEnergy = FloatArray(cols)
-        val rowEnergy = FloatArray(rows)
-        var maxCellGrad = 1f
+        // 2. Energía combinada: gradiente local + alternancia de contraste por fila/columna
+        val colRaw = FloatArray(cols)
+        val rowRaw = FloatArray(rows)
+        val colTrans = FloatArray(cols)
+        val rowTrans = FloatArray(rows)
+        val edgeStepThresh = (stdDev * 0.42f).coerceIn(14f, 45f)
+
         for (gy in 1 until rows - 1) {
             val y = (gy * stepY).toInt().coerceIn(1, height - 2)
             val yUp = ((gy - 1) * stepY).toInt().coerceIn(0, height - 1)
@@ -259,45 +279,43 @@ class OtbAutoBoardDetector(
                 val dx = abs((luma[y * width + xRt].toInt() and 0xFF) - (luma[y * width + xLt].toInt() and 0xFF))
                 val dy = abs((luma[yDn * width + x].toInt() and 0xFF) - (luma[yUp * width + x].toInt() and 0xFF))
                 val grad = (dx + dy).toFloat()
-                if (grad > maxCellGrad) maxCellGrad = grad
-                colEnergy[gx] += grad
-                rowEnergy[gy] += grad
+                colRaw[gx] += grad
+                rowRaw[gy] += grad
+                if (dy >= edgeStepThresh) colTrans[gx] += 1f
+                if (dx >= edgeStepThresh) rowTrans[gy] += 1f
             }
         }
 
-        val colMax = colEnergy.maxOrNull() ?: 0f
-        val rowMax = rowEnergy.maxOrNull() ?: 0f
-        if (colMax < 120f || rowMax < 120f) {
-            return null to 0.3f
-        }
+        // Puntuación combinada suavizada (favorece cuadrícula densa frente a un borde único del fondo)
+        val colScore = smooth3(FloatArray(cols) { i ->
+            val bonus = 1f + (colTrans[i] / rows.coerceAtLeast(1)) * 1.4f
+            colRaw[i] * bonus
+        })
+        val rowScore = smooth3(FloatArray(rows) { i ->
+            val bonus = 1f + (rowTrans[i] / cols.coerceAtLeast(1)) * 1.4f
+            rowRaw[i] * bonus
+        })
 
-        val colThresh = colMax * 0.32f
-        val rowThresh = rowMax * 0.32f
-        val firstCol = colEnergy.indexOfFirst { it >= colThresh }.coerceAtLeast(1)
-        val lastCol = colEnergy.indexOfLast { it >= colThresh }.coerceAtLeast(firstCol)
-        val firstRow = rowEnergy.indexOfFirst { it >= rowThresh }.coerceAtLeast(1)
-        val lastRow = rowEnergy.indexOfLast { it >= rowThresh }.coerceAtLeast(firstRow)
+        val colSpan = findCoreBand(colScore, config.edgeTrimRatio) ?: return null to 0.3f
+        val rowSpan = findCoreBand(rowScore, config.edgeTrimRatio) ?: return null to 0.3f
 
-        val rawW = (lastCol - firstCol + 1).toFloat() / cols
-        val rawH = (lastRow - firstRow + 1).toFloat() / rows
-        if (rawW < config.minQuadSizeNorm || rawH < config.minQuadSizeNorm) {
-            return null to 0.35f
-        }
+        val left = (colSpan.first.toFloat() / cols).coerceIn(0.02f, 0.48f)
+        val right = ((colSpan.second + 1).toFloat() / cols).coerceIn(0.52f, 0.98f)
+        val top = (rowSpan.first.toFloat() / rows).coerceIn(0.03f, 0.48f)
+        val bottom = ((rowSpan.second + 1).toFloat() / rows).coerceIn(0.52f, 0.97f)
 
-        val left = (firstCol.toFloat() / cols).coerceIn(0.03f, 0.45f)
-        val right = ((lastCol + 1).toFloat() / cols).coerceIn(0.55f, 0.97f)
-        val top = (firstRow.toFloat() / rows).coerceIn(0.04f, 0.45f)
-        val bottom = ((lastRow + 1).toFloat() / rows).coerceIn(0.55f, 0.96f)
         val spanW = right - left
         val spanH = bottom - top
-        if (spanW > config.maxQuadSizeNorm && spanH > config.maxQuadSizeNorm) {
-            // Demasiado abierto: aplicar margen conservador del encuadre
-            return BoardQuad(
-                topLeft = Point2D(0.08f, 0.14f),
-                topRight = Point2D(0.92f, 0.14f),
-                bottomRight = Point2D(0.94f, 0.84f),
-                bottomLeft = Point2D(0.06f, 0.84f)
-            ) to 0.62f
+
+        // Rechazar cajas demasiado pequeñas o desbordadas sobre el fondo lateral/vertical
+        if (spanW < config.minQuadSizeNorm || spanH < config.minQuadSizeNorm) {
+            return null to 0.35f
+        }
+        if (spanW > config.maxQuadWidthNorm || spanH > config.maxQuadHeightNorm) {
+            return null to 0.32f
+        }
+        if (left <= 0.04f && right >= 0.96f) {
+            return null to 0.30f
         }
 
         val quad = BoardQuad(
@@ -306,10 +324,66 @@ class OtbAutoBoardDetector(
             bottomRight = Point2D(right, bottom),
             bottomLeft = Point2D(left, bottom)
         )
-        val coverageScore = ((spanW + spanH) * 0.5f).coerceIn(0f, 1f)
+        val balance = (minOf(spanW, spanH) / maxOf(spanW, spanH)).coerceIn(0f, 1f)
         val contrastScore = (stdDev / 70f).coerceIn(0f, 1f)
-        val confidence = (0.45f + 0.30f * contrastScore + 0.20f * coverageScore).coerceIn(0.45f, 0.95f)
+        val confidence = (0.48f + 0.27f * contrastScore + 0.20f * balance).coerceIn(0.45f, 0.96f)
         return quad to confidence
+    }
+
+    /**
+     * Localiza la banda contigua de mayor energía alrededor del pico central,
+     * recortando costados débiles que suelen pertenecer a la mesa o el fondo.
+     */
+    private fun findCoreBand(profile: FloatArray, trimRatio: Float): Pair<Int, Int>? {
+        val n = profile.size
+        if (n < 6) return null
+        val peak = profile.maxOrNull() ?: 0f
+        if (peak < 160f) return null
+
+        // Usar mediana como suelo de ruido para evitar que un fondo brillante ensanche el marco
+        val sorted = profile.copyOf().also { it.sort() }
+        val floor = sorted[n / 4]
+        val dynamicThresh = floor + (peak - floor) * trimRatio
+
+        var bestStart = -1
+        var bestEnd = -1
+        var bestEnergy = -1f
+        var curStart = -1
+        var curEnergy = 0f
+
+        for (i in 1 until n - 1) {
+            if (profile[i] >= dynamicThresh) {
+                if (curStart < 0) {
+                    curStart = i
+                    curEnergy = 0f
+                }
+                curEnergy += profile[i]
+            } else if (curStart >= 0) {
+                val end = i - 1
+                if (curEnergy > bestEnergy) {
+                    bestEnergy = curEnergy
+                    bestStart = curStart
+                    bestEnd = end
+                }
+                curStart = -1
+            }
+        }
+        if (curStart >= 0 && curEnergy > bestEnergy) {
+            bestStart = curStart
+            bestEnd = n - 2
+        }
+        if (bestStart < 0 || bestEnd <= bestStart) return null
+        return bestStart to bestEnd
+    }
+
+    private fun smooth3(src: FloatArray): FloatArray {
+        val out = FloatArray(src.size)
+        for (i in src.indices) {
+            val l = if (i > 0) src[i - 1] else src[i]
+            val r = if (i + 1 < src.size) src[i + 1] else src[i]
+            out[i] = (l + src[i] * 2f + r) * 0.25f
+        }
+        return out
     }
 
     private fun blendQuad(a: BoardQuad, b: BoardQuad, weightNew: Float): BoardQuad {
@@ -335,4 +409,80 @@ class OtbAutoBoardDetector(
         confidence = confidence,
         detail = detail
     )
+
+    companion object {
+        /**
+         * Proyecta un `BoardQuad` normalizado del buffer de cámara erguido (`bufferWidth × bufferHeight`)
+         * al espacio normalizado del `PreviewView` (`viewWidth × viewHeight`) usando recorte `FILL_CENTER`
+         * sin estiramiento horizontal ni vertical.
+         */
+        fun mapBufferToPreviewNormalized(
+            quad: BoardQuad,
+            bufferWidth: Int,
+            bufferHeight: Int,
+            viewWidth: Int,
+            viewHeight: Int
+        ): BoardQuad {
+            if (bufferWidth <= 0 || bufferHeight <= 0 || viewWidth <= 0 || viewHeight <= 0) {
+                return quad
+            }
+            val srcAspect = bufferWidth.toFloat() / bufferHeight.toFloat()
+            val dstAspect = viewWidth.toFloat() / viewHeight.toFloat()
+            fun mapPt(pt: Point2D): Point2D {
+                return if (srcAspect > dstAspect) {
+                    val visibleW = dstAspect / srcAspect
+                    val cropX = (1f - visibleW) * 0.5f
+                    Point2D(
+                        x = ((pt.x - cropX) / visibleW).coerceIn(0.02f, 0.98f),
+                        y = pt.y.coerceIn(0.02f, 0.98f)
+                    )
+                } else {
+                    val visibleH = srcAspect / dstAspect
+                    val cropY = (1f - visibleH) * 0.5f
+                    Point2D(
+                        x = pt.x.coerceIn(0.02f, 0.98f),
+                        y = ((pt.y - cropY) / visibleH).coerceIn(0.02f, 0.98f)
+                    )
+                }
+            }
+            return BoardQuad(
+                topLeft = mapPt(quad.topLeft),
+                topRight = mapPt(quad.topRight),
+                bottomRight = mapPt(quad.bottomRight),
+                bottomLeft = mapPt(quad.bottomLeft)
+            )
+        }
+
+        /**
+         * Comprueba que la proporción real en píxeles dentro del `PreviewView` corresponda a un tablero
+         * razonable (evitando marcos exageradamente anchos sobre el fondo).
+         */
+        fun isReasonableBoardAspect(
+            quad: BoardQuad,
+            viewWidth: Int,
+            viewHeight: Int,
+            minAspect: Float = 0.58f,
+            maxAspect: Float = 1.65f
+        ): Boolean {
+            val w = viewWidth.coerceAtLeast(1).toFloat()
+            val h = viewHeight.coerceAtLeast(1).toFloat()
+            val topW = kotlin.math.hypot((quad.topRight.x - quad.topLeft.x) * w, (quad.topRight.y - quad.topLeft.y) * h)
+            val botW = kotlin.math.hypot((quad.bottomRight.x - quad.bottomLeft.x) * w, (quad.bottomRight.y - quad.bottomLeft.y) * h)
+            val leftH = kotlin.math.hypot((quad.bottomLeft.x - quad.topLeft.x) * w, (quad.bottomLeft.y - quad.topLeft.y) * h)
+            val rightH = kotlin.math.hypot((quad.bottomRight.x - quad.topRight.x) * w, (quad.bottomRight.y - quad.topRight.y) * h)
+            val avgW = (topW + botW) * 0.5f
+            val avgH = (leftH + rightH) * 0.5f
+            val minDim = if (w <= 1f && h <= 1f) 0.01f else 1f
+            if (avgH <= minDim || avgW <= minDim) return false
+            val aspect = avgW / avgH
+            return aspect in minAspect..maxAspect
+        }
+
+        fun isOverflowingBothSides(quad: BoardQuad, maxSpanNorm: Float = 0.88f): Boolean {
+            val minX = minOf(quad.topLeft.x, quad.bottomLeft.x)
+            val maxX = maxOf(quad.topRight.x, quad.bottomRight.x)
+            val spanW = maxX - minX
+            return spanW > maxSpanNorm || (minX <= 0.04f && maxX >= 0.96f)
+        }
+    }
 }

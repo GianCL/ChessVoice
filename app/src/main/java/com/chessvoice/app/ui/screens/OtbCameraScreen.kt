@@ -160,6 +160,7 @@ fun OtbCameraScreen(
     }
     var cameraActive by remember { mutableStateOf(true) }
     var viewSize by remember { mutableStateOf(IntSize(1, 1)) }
+    val viewSizeRef = remember { AtomicReference(IntSize(1, 1)) }
     var normCorners by remember { mutableStateOf(defaultNormalizedQuad()) }
     val normCornersRef = remember { AtomicReference(defaultNormalizedQuad()) }
     val prevMeanLumaRef = remember { AtomicReference<Float?>(null) }
@@ -379,6 +380,7 @@ fun OtbCameraScreen(
                         lumaWorkBuffer = lumaWorkBuffer,
                         autoDetector = autoDetector,
                         autoEnabled = autoBoardEnabledRef.get(),
+                        viewSize = viewSizeRef.get(),
                         context = context
                     )
                     val autoSnap = obs.autoSnapshot
@@ -567,7 +569,10 @@ fun OtbCameraScreen(
                 .clip(RoundedCornerShape(16.dp))
                 .background(Color.Black)
                 .border(1.5.dp, calibColor.copy(alpha = 0.72f), RoundedCornerShape(16.dp))
-                .onSizeChanged { viewSize = it }
+                .onSizeChanged {
+                    viewSize = it
+                    viewSizeRef.set(it)
+                }
                 .pointerInput(cornerTouchRadiusPx) {
                     detectDragGestures(
                         onDragStart = { start ->
@@ -1265,16 +1270,22 @@ private fun analyzeFrameSafely(
     lumaWorkBuffer: ByteArray,
     autoDetector: OtbAutoBoardDetector,
     autoEnabled: Boolean,
+    viewSize: IntSize,
     context: Context
 ): FrameAnalysisPacket {
     val w = imageProxy.width.coerceAtLeast(1)
     val h = imageProxy.height.coerceAtLeast(1)
+    val rotationDeg = ((imageProxy.imageInfo.rotationDegrees % 360) + 360) % 360
+    val uprightW = if (rotationDeg == 90 || rotationDeg == 270) h else w
+    val uprightH = if (rotationDeg == 90 || rotationDeg == 270) w else h
+
     val plane = imageProxy.planes.firstOrNull()
     var meanLuma = 128f
     var variance = 900f
 
-    val workW = 64
-    val workH = 48
+    // Mantener proporción erguida al muestrear el plano Y reducido en memoria
+    val workW = if (uprightW >= uprightH) 64 else 48
+    val workH = if (uprightW >= uprightH) 48 else 64
     var hasWorkBuffer = false
 
     if (plane != null) {
@@ -1283,15 +1294,29 @@ private fun analyzeFrameSafely(
         val pixelStride = plane.pixelStride
         val limit = buf.limit()
 
+        fun sampleRaw(ux: Int, uy: Int): Byte {
+            val rx: Int
+            val ry: Int
+            when (rotationDeg) {
+                90 -> { rx = uy; ry = h - 1 - ux }
+                180 -> { rx = w - 1 - ux; ry = h - 1 - uy }
+                270 -> { rx = w - 1 - uy; ry = ux }
+                else -> { rx = ux; ry = uy }
+            }
+            val cx = rx.coerceIn(0, w - 1)
+            val cy = ry.coerceIn(0, h - 1)
+            val off = cy * rowStride + cx * pixelStride
+            return if (off in 0 until limit) buf.get(off) else 0
+        }
+
         val samples = FloatArray(64)
         var sum = 0f
         var idx = 0
         for (ry in 0 until 8) {
-            val y = (h * (ry * 2 + 1)) / 16
+            val uy = (uprightH * (ry * 2 + 1)) / 16
             for (rx in 0 until 8) {
-                val x = (w * (rx * 2 + 1)) / 16
-                val off = y * rowStride + x * pixelStride
-                val v = if (off in 0 until limit) (buf.get(off).toInt() and 0xFF).toFloat() else 128f
+                val ux = (uprightW * (rx * 2 + 1)) / 16
+                val v = (sampleRaw(ux, uy).toInt() and 0xFF).toFloat()
                 samples[idx++] = v
                 sum += v
             }
@@ -1301,15 +1326,14 @@ private fun analyzeFrameSafely(
         for (s in samples) sqDiff += (s - meanLuma) * (s - meanLuma)
         variance = sqDiff / 64f
 
-        // Muestreo reducido en memoria (64×48) para OtbAutoBoardDetector sin guardar fotos.
+        // Muestreo Y erguido en memoria (cero escritura a disco) para recorte de bordes L/R/T/B.
         if (autoEnabled && autoDetector.state != OtbBoardCalibrationState.MANUAL_OVERRIDE) {
             var outIdx = 0
             for (gy in 0 until workH) {
-                val y = (h * gy) / workH
+                val uy = (uprightH * gy) / workH
                 for (gx in 0 until workW) {
-                    val x = (w * gx) / workW
-                    val off = y * rowStride + x * pixelStride
-                    lumaWorkBuffer[outIdx++] = if (off in 0 until limit) buf.get(off) else 0
+                    val ux = (uprightW * gx) / workW
+                    lumaWorkBuffer[outIdx++] = sampleRaw(ux, uy)
                 }
             }
             hasWorkBuffer = true
@@ -1325,11 +1349,22 @@ private fun analyzeFrameSafely(
     )
 
     val autoSnap = if (autoEnabled && hasWorkBuffer && autoDetector.state != OtbBoardCalibrationState.MANUAL_OVERRIDE) {
-        val (candQuad, candConf) = autoDetector.detectNormalizedQuadFromLuma(lumaWorkBuffer, workW, workH)
+        val (rawCandQuad, candConf) = autoDetector.detectNormalizedQuadFromLuma(lumaWorkBuffer, workW, workH)
+        val mappedQuad = rawCandQuad?.let {
+            OtbAutoBoardDetector.mapBufferToPreviewNormalized(
+                quad = it,
+                bufferWidth = uprightW,
+                bufferHeight = uprightH,
+                viewWidth = viewSize.width,
+                viewHeight = viewSize.height
+            )
+        }
         autoDetector.updateFromCandidate(
-            candidate = candQuad,
+            candidate = mappedQuad,
             confidence = candConf.coerceAtMost(confidence.coerceAtLeast(candConf * 0.85f)),
-            handOccluded = handOccluded
+            handOccluded = handOccluded,
+            viewWidth = viewSize.width,
+            viewHeight = viewSize.height
         )
     } else {
         null

@@ -71,7 +71,7 @@ class Aut20AutoBoardLabTest {
         assertEquals(1, recorder.moveCount())
 
         val detector = OtbAutoBoardDetector(
-            OtbAutoBoardConfig(requiredStableFrames = 3, maxOcclusionFramesBeforeReset = 3)
+            OtbAutoBoardConfig(requiredStableFrames = 3, maxOcclusionFramesBeforeReset = 3, driftResetFrames = 2)
         )
         repeat(3) {
             detector.updateFromCandidate(sampleQuad(0f), confidence = 0.9f, handOccluded = false)
@@ -195,5 +195,88 @@ class Aut20AutoBoardLabTest {
         assertTrue(report.contains("voice=LISTA"))
         assertTrue(report.contains("lastMove=e4"))
         assertFalse(report.contains("disk=true"))
+    }
+
+    @Test
+    fun trimsLateralExcessRejectsWideOverflowAndMapsFillCenterAspect() {
+        val detector = OtbAutoBoardDetector()
+
+        // Tablero centrado (22%..78%) con ruido suave en los márgenes laterales
+        val w = 64
+        val h = 48
+        val data = ByteArray(w * h)
+        val bx0 = (w * 0.22f).toInt()
+        val bx1 = (w * 0.78f).toInt()
+        val by0 = (h * 0.18f).toInt()
+        val by1 = (h * 0.82f).toInt()
+        val sqW = ((bx1 - bx0) / 8f).coerceAtLeast(1f)
+        val sqH = ((by1 - by0) / 8f).coerceAtLeast(1f)
+        for (y in 0 until h) {
+            for (x in 0 until w) {
+                val inside = x in bx0..bx1 && y in by0..by1
+                val v = if (inside) {
+                    val fx = ((x - bx0) / sqW).toInt()
+                    val fy = ((y - by0) / sqH).toInt()
+                    if ((fx + fy) % 2 == 0) 225 else 25
+                } else {
+                    // Ruido leve de mesa/fondo en los costados
+                    if (x % 3 == 0) 138 else 118
+                }
+                data[y * w + x] = v.toByte()
+            }
+        }
+        val (trimmed, conf) = detector.detectNormalizedQuadFromLuma(data, w, h)
+        assertNotNull(trimmed)
+        assertTrue(conf >= 0.55f)
+        assertTrue("El borde izquierdo debe recortarse (${trimmed!!.topLeft.x})", trimmed.topLeft.x >= 0.14f)
+        assertTrue("El borde derecho debe recortarse (${trimmed.topRight.x})", trimmed.topRight.x <= 0.86f)
+        assertFalse(OtbAutoBoardDetector.isOverflowingBothSides(trimmed))
+
+        // Rechazar caja demasiado ancha que invade ambos costados
+        val wideOverflow = BoardQuad(
+            topLeft = Point2D(0.02f, 0.20f),
+            topRight = Point2D(0.98f, 0.20f),
+            bottomRight = Point2D(0.98f, 0.80f),
+            bottomLeft = Point2D(0.02f, 0.80f)
+        )
+        assertTrue(OtbAutoBoardDetector.isOverflowingBothSides(wideOverflow))
+        val rejected = detector.updateFromCandidate(wideOverflow, confidence = 0.9f, handOccluded = false, viewWidth = 1080, viewHeight = 720)
+        assertEquals(OtbBoardCalibrationState.SEARCHING, rejected.state)
+        assertEquals(0L, rejected.autoBoardLocks)
+
+        // Proyección FILL_CENTER: buffer 4:3 (480x640) mostrado en vista más ancha (640x480)
+        val mapped = OtbAutoBoardDetector.mapBufferToPreviewNormalized(
+            quad = BoardQuad(
+                topLeft = Point2D(0.25f, 0.25f),
+                topRight = Point2D(0.75f, 0.25f),
+                bottomRight = Point2D(0.75f, 0.75f),
+                bottomLeft = Point2D(0.25f, 0.75f)
+            ),
+            bufferWidth = 640,
+            bufferHeight = 480,
+            viewWidth = 480,
+            viewHeight = 480
+        )
+        // Al recortar izquierda/derecha de 640x480 en 480x480, el ancho visible se expande proporcionalmente
+        assertTrue(mapped.topLeft.x < 0.25f)
+        assertTrue(mapped.topRight.x > 0.75f)
+        assertEquals(0.25f, mapped.topLeft.y, 0.001f)
+    }
+
+    @Test
+    fun hysteresisPreventsLockResetThrashingOnBriefDrift() {
+        val detector = OtbAutoBoardDetector()
+        repeat(4) {
+            detector.updateFromCandidate(sampleQuad(0f), confidence = 0.9f, handOccluded = false, viewWidth = 1080, viewHeight = 810)
+        }
+        assertEquals(OtbBoardCalibrationState.AUTO_LOCKED, detector.state)
+        assertEquals(1L, detector.autoBoardLocks)
+
+        // 2 frames con deriva pasajera NO deben resetear AUTO_LOCKED (umbral driftResetFrames=4)
+        repeat(2) {
+            val s = detector.updateFromCandidate(sampleQuad(0.12f), confidence = 0.9f, handOccluded = false, viewWidth = 1080, viewHeight = 810)
+            assertEquals(OtbBoardCalibrationState.AUTO_LOCKED, s.state)
+        }
+        assertEquals(0L, detector.autoBoardResets)
     }
 }
