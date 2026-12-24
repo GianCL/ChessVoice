@@ -50,6 +50,224 @@ data class ClockSettings(
 ) {
     companion object {
         const val MAIN_TIME_WARNING_MS: Long = 30_000L
+        const val FINAL_COUNTDOWN_MS: Long = 10_000L
+    }
+}
+
+/**
+ * Configuración base para sistemas de tiempo adicionales (`Bronstein`, `Byo-yomi`,
+ * `Canadian`, `Hourglass`, `Additional time`). No altera `Sudden death` ni `Fischer`.
+ */
+data class ExtendedClockSystemConfig(
+    val bronsteinDelayMs: Long = 5_000L,
+    val byoYomiPeriodMs: Long = 30_000L,
+    val byoYomiPeriods: Int = 3,
+    val canadianPeriodMs: Long = 5 * 60_000L,
+    val canadianMovesPerPeriod: Int = 20,
+    val additionalTimeAfterMoves: Int = 40,
+    val additionalTimeBonusMs: Long = 15 * 60_000L
+)
+
+/**
+ * Estado puro de soporte para sistemas adicionales (preparado para tests y futura activación en UI).
+ */
+data class ExtendedClockSystemState(
+    val system: ClockTimeSystem,
+    val whiteMs: Long,
+    val blackMs: Long,
+    val activeSide: ClockSide = ClockSide.WHITE,
+    val phase: ClockPhase = ClockPhase.READY,
+    val flaggedSide: ClockSide? = null,
+    val config: ExtendedClockSystemConfig = ExtendedClockSystemConfig(),
+    val whiteBronsteinUsedMs: Long = 0L,
+    val blackBronsteinUsedMs: Long = 0L,
+    val whiteByoYomiPeriodsLeft: Int = config.byoYomiPeriods,
+    val blackByoYomiPeriodsLeft: Int = config.byoYomiPeriods,
+    val whitePeriodMovesRemaining: Int = config.canadianMovesPerPeriod,
+    val blackPeriodMovesRemaining: Int = config.canadianMovesPerPeriod,
+    val whiteTotalMoves: Int = 0,
+    val blackTotalMoves: Int = 0,
+    val whiteAdditionalGranted: Boolean = false,
+    val blackAdditionalGranted: Boolean = false
+) {
+    fun tick(deltaMs: Long): ExtendedClockSystemState {
+        if (phase != ClockPhase.RUNNING || deltaMs <= 0L) return this
+        val d = deltaMs.coerceAtLeast(0L)
+        return when (system) {
+            ClockTimeSystem.SUDDEN_DEATH, ClockTimeSystem.FISCHER -> tickStandard(d)
+            ClockTimeSystem.BRONSTEIN -> tickBronstein(d)
+            ClockTimeSystem.BYO_YOMI -> tickByoYomi(d)
+            ClockTimeSystem.CANADIAN -> tickStandard(d)
+            ClockTimeSystem.HOURGLASS -> tickHourglass(d)
+            ClockTimeSystem.ADDITIONAL_TIME -> tickStandard(d)
+        }
+    }
+
+    fun completeMove(): ExtendedClockSystemState {
+        if (phase != ClockPhase.RUNNING) return this
+        return when (system) {
+            ClockTimeSystem.BRONSTEIN -> {
+                if (activeSide == ClockSide.WHITE) {
+                    val refund = minOf(whiteBronsteinUsedMs, config.bronsteinDelayMs)
+                    copy(
+                        whiteMs = whiteMs + refund,
+                        whiteBronsteinUsedMs = 0L,
+                        whiteTotalMoves = whiteTotalMoves + 1,
+                        activeSide = ClockSide.BLACK
+                    )
+                } else {
+                    val refund = minOf(blackBronsteinUsedMs, config.bronsteinDelayMs)
+                    copy(
+                        blackMs = blackMs + refund,
+                        blackBronsteinUsedMs = 0L,
+                        blackTotalMoves = blackTotalMoves + 1,
+                        activeSide = ClockSide.WHITE
+                    )
+                }
+            }
+            ClockTimeSystem.BYO_YOMI -> {
+                if (activeSide == ClockSide.WHITE) {
+                    val resetMain = if (whiteMs <= config.byoYomiPeriodMs && whiteByoYomiPeriodsLeft > 0) config.byoYomiPeriodMs else whiteMs
+                    copy(whiteMs = resetMain, whiteTotalMoves = whiteTotalMoves + 1, activeSide = ClockSide.BLACK)
+                } else {
+                    val resetMain = if (blackMs <= config.byoYomiPeriodMs && blackByoYomiPeriodsLeft > 0) config.byoYomiPeriodMs else blackMs
+                    copy(blackMs = resetMain, blackTotalMoves = blackTotalMoves + 1, activeSide = ClockSide.WHITE)
+                }
+            }
+            ClockTimeSystem.CANADIAN -> {
+                if (activeSide == ClockSide.WHITE) {
+                    val nextRem = whitePeriodMovesRemaining - 1
+                    val rollover = nextRem <= 0
+                    copy(
+                        whiteMs = if (rollover) config.canadianPeriodMs else whiteMs,
+                        whitePeriodMovesRemaining = if (rollover) config.canadianMovesPerPeriod else nextRem,
+                        whiteTotalMoves = whiteTotalMoves + 1,
+                        activeSide = ClockSide.BLACK
+                    )
+                } else {
+                    val nextRem = blackPeriodMovesRemaining - 1
+                    val rollover = nextRem <= 0
+                    copy(
+                        blackMs = if (rollover) config.canadianPeriodMs else blackMs,
+                        blackPeriodMovesRemaining = if (rollover) config.canadianMovesPerPeriod else nextRem,
+                        blackTotalMoves = blackTotalMoves + 1,
+                        activeSide = ClockSide.WHITE
+                    )
+                }
+            }
+            ClockTimeSystem.ADDITIONAL_TIME -> {
+                if (activeSide == ClockSide.WHITE) {
+                    val nextMoves = whiteTotalMoves + 1
+                    val grant = !whiteAdditionalGranted && nextMoves >= config.additionalTimeAfterMoves
+                    copy(
+                        whiteMs = if (grant) whiteMs + config.additionalTimeBonusMs else whiteMs,
+                        whiteAdditionalGranted = whiteAdditionalGranted || grant,
+                        whiteTotalMoves = nextMoves,
+                        activeSide = ClockSide.BLACK
+                    )
+                } else {
+                    val nextMoves = blackTotalMoves + 1
+                    val grant = !blackAdditionalGranted && nextMoves >= config.additionalTimeAfterMoves
+                    copy(
+                        blackMs = if (grant) blackMs + config.additionalTimeBonusMs else blackMs,
+                        blackAdditionalGranted = blackAdditionalGranted || grant,
+                        blackTotalMoves = nextMoves,
+                        activeSide = ClockSide.WHITE
+                    )
+                }
+            }
+            ClockTimeSystem.HOURGLASS, ClockTimeSystem.SUDDEN_DEATH, ClockTimeSystem.FISCHER -> {
+                if (activeSide == ClockSide.WHITE) {
+                    copy(whiteTotalMoves = whiteTotalMoves + 1, activeSide = ClockSide.BLACK)
+                } else {
+                    copy(blackTotalMoves = blackTotalMoves + 1, activeSide = ClockSide.WHITE)
+                }
+            }
+        }
+    }
+
+    private fun tickStandard(d: Long): ExtendedClockSystemState {
+        return if (activeSide == ClockSide.WHITE) {
+            val next = (whiteMs - d).coerceAtLeast(0L)
+            copy(
+                whiteMs = next,
+                phase = if (next == 0L) ClockPhase.FLAGGED else phase,
+                flaggedSide = if (next == 0L) ClockSide.WHITE else flaggedSide
+            )
+        } else {
+            val next = (blackMs - d).coerceAtLeast(0L)
+            copy(
+                blackMs = next,
+                phase = if (next == 0L) ClockPhase.FLAGGED else phase,
+                flaggedSide = if (next == 0L) ClockSide.BLACK else flaggedSide
+            )
+        }
+    }
+
+    private fun tickBronstein(d: Long): ExtendedClockSystemState {
+        return if (activeSide == ClockSide.WHITE) {
+            val next = (whiteMs - d).coerceAtLeast(0L)
+            copy(
+                whiteMs = next,
+                whiteBronsteinUsedMs = (whiteBronsteinUsedMs + d).coerceAtMost(config.bronsteinDelayMs),
+                phase = if (next == 0L) ClockPhase.FLAGGED else phase,
+                flaggedSide = if (next == 0L) ClockSide.WHITE else flaggedSide
+            )
+        } else {
+            val next = (blackMs - d).coerceAtLeast(0L)
+            copy(
+                blackMs = next,
+                blackBronsteinUsedMs = (blackBronsteinUsedMs + d).coerceAtMost(config.bronsteinDelayMs),
+                phase = if (next == 0L) ClockPhase.FLAGGED else phase,
+                flaggedSide = if (next == 0L) ClockSide.BLACK else flaggedSide
+            )
+        }
+    }
+
+    private fun tickByoYomi(d: Long): ExtendedClockSystemState {
+        if (activeSide == ClockSide.WHITE) {
+            val next = whiteMs - d
+            if (next > 0L) return copy(whiteMs = next)
+            val remainingPeriods = whiteByoYomiPeriodsLeft - 1
+            return if (remainingPeriods >= 0) {
+                copy(whiteMs = config.byoYomiPeriodMs, whiteByoYomiPeriodsLeft = remainingPeriods)
+            } else {
+                copy(whiteMs = 0L, whiteByoYomiPeriodsLeft = 0, phase = ClockPhase.FLAGGED, flaggedSide = ClockSide.WHITE)
+            }
+        } else {
+            val next = blackMs - d
+            if (next > 0L) return copy(blackMs = next)
+            val remainingPeriods = blackByoYomiPeriodsLeft - 1
+            return if (remainingPeriods >= 0) {
+                copy(blackMs = config.byoYomiPeriodMs, blackByoYomiPeriodsLeft = remainingPeriods)
+            } else {
+                copy(blackMs = 0L, blackByoYomiPeriodsLeft = 0, phase = ClockPhase.FLAGGED, flaggedSide = ClockSide.BLACK)
+            }
+        }
+    }
+
+    private fun tickHourglass(d: Long): ExtendedClockSystemState {
+        return if (activeSide == ClockSide.WHITE) {
+            val actual = minOf(d, whiteMs)
+            val nextW = whiteMs - actual
+            val nextB = blackMs + actual
+            copy(
+                whiteMs = nextW,
+                blackMs = nextB,
+                phase = if (nextW == 0L) ClockPhase.FLAGGED else phase,
+                flaggedSide = if (nextW == 0L) ClockSide.WHITE else flaggedSide
+            )
+        } else {
+            val actual = minOf(d, blackMs)
+            val nextB = blackMs - actual
+            val nextW = whiteMs + actual
+            copy(
+                whiteMs = nextW,
+                blackMs = nextB,
+                phase = if (nextB == 0L) ClockPhase.FLAGGED else phase,
+                flaggedSide = if (nextB == 0L) ClockSide.BLACK else flaggedSide
+            )
+        }
     }
 }
 
@@ -90,10 +308,15 @@ data class ChessClockState(
     val blackMoves: Int = 0,
     val flaggedSide: ClockSide? = null,
     val lastTickAtMs: Long? = null,
-    val muted: Boolean = false
+    val muted: Boolean = false,
+    val arbiterPaused: Boolean = false,
+    val arbiterPauseCount: Int = 0
 ) {
     val effectiveIncrementMs: Long
         get() = if (settings.timeSystem == ClockTimeSystem.FISCHER) preset.incrementMs.coerceAtLeast(0L) else 0L
+
+    val isFlagLocked: Boolean
+        get() = phase == ClockPhase.FLAGGED && flaggedSide != null
 
     fun remainingMs(side: ClockSide): Long =
         if (side == ClockSide.WHITE) whiteRemainingMs else blackRemainingMs
@@ -105,6 +328,10 @@ data class ChessClockState(
         settings.mainTimeWarningEnabled &&
             phase != ClockPhase.READY &&
             remainingMs(side) in 1L..ClockSettings.MAIN_TIME_WARNING_MS
+
+    fun isInFinalCountdown(side: ClockSide): Boolean =
+        phase != ClockPhase.READY &&
+            remainingMs(side) in 1L..ClockSettings.FINAL_COUNTDOWN_MS
 
     fun selectPreset(newPreset: ClockPreset): ChessClockState {
         val nextSystem = if (newPreset.incrementMs > 0L) ClockTimeSystem.FISCHER else ClockTimeSystem.SUDDEN_DEATH
@@ -253,14 +480,41 @@ data class ChessClockState(
         ClockPhase.RUNNING -> tick(nowMs).let { after ->
             if (after.phase == ClockPhase.FLAGGED) after else after.copy(
                 phase = ClockPhase.PAUSED,
-                lastTickAtMs = null
+                lastTickAtMs = null,
+                arbiterPaused = false
             )
         }
-        ClockPhase.PAUSED -> copy(
+        ClockPhase.PAUSED -> if (arbiterPaused) this else copy(
             phase = ClockPhase.RUNNING,
             lastTickAtMs = nowMs
         )
         ClockPhase.READY, ClockPhase.FLAGGED -> this
+    }
+
+    /**
+     * Pausa arbitral explícita (distinta de `RESET` y bloqueada tras caída de bandera).
+     * Conserva tiempos, turno y contador de jugadas exactos.
+     */
+    fun toggleArbiterPause(nowMs: Long): ChessClockState = when {
+        phase == ClockPhase.FLAGGED || phase == ClockPhase.READY -> this
+        arbiterPaused -> copy(
+            phase = ClockPhase.RUNNING,
+            lastTickAtMs = nowMs,
+            arbiterPaused = false
+        )
+        phase == ClockPhase.RUNNING -> tick(nowMs).let { after ->
+            if (after.phase == ClockPhase.FLAGGED) after else after.copy(
+                phase = ClockPhase.PAUSED,
+                lastTickAtMs = null,
+                arbiterPaused = true,
+                arbiterPauseCount = arbiterPauseCount + 1
+            )
+        }
+        phase == ClockPhase.PAUSED -> copy(
+            arbiterPaused = true,
+            arbiterPauseCount = arbiterPauseCount + 1
+        )
+        else -> this
     }
 
     /**

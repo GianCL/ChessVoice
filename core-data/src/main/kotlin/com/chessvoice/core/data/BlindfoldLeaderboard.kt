@@ -23,6 +23,13 @@ enum class BlindfoldOutcome(val labelEs: String, val rankPriority: Int) {
     ONGOING("En curso", -1)
 }
 
+@Serializable
+data class BlindfoldIllegalEvent(
+    val ply: Int,
+    val moveNumber: Int,
+    val reasonLabel: String
+)
+
 /**
  * Registro persistido en el ranking local separado de partidas A ciegas.
  */
@@ -36,13 +43,20 @@ data class BlindfoldRecord(
     val assistedRun: Boolean,
     val visibilityModeName: String,
     val peeksUsed: Int = 0,
-    val recordedAtEpochMs: Long = System.currentTimeMillis()
+    val recordedAtEpochMs: Long = System.currentTimeMillis(),
+    val firstIllegalPly: Int? = null
 ) {
     val outcome: BlindfoldOutcome
         get() = BlindfoldOutcome.entries.firstOrNull { it.name == outcomeName } ?: BlindfoldOutcome.ONGOING
 
     val displayTagEs: String
         get() = if (assistedRun) "Asistida" else "Puntuada"
+
+    val isCleanRun: Boolean
+        get() = !assistedRun &&
+            illegalMovesCount == 0 &&
+            outcome != BlindfoldOutcome.MAX_ILLEGALS &&
+            outcome != BlindfoldOutcome.ONGOING
 }
 
 /**
@@ -53,6 +67,7 @@ data class BlindfoldSessionState(
     val maxIllegalMoves: Int = DEFAULT_MAX_ILLEGALS,
     val illegalMovesCount: Int = 0,
     val illegalMoveHistory: List<String> = emptyList(),
+    val illegalMoveEvents: List<BlindfoldIllegalEvent> = emptyList(),
     val visibilityMode: BlindfoldVisibilityMode = BlindfoldVisibilityMode.HIDDEN,
     val maxPeeks: Int = DEFAULT_MAX_PEEKS,
     val peeksUsed: Int = 0,
@@ -65,6 +80,12 @@ data class BlindfoldSessionState(
 ) {
     val finished: Boolean get() = outcome != BlindfoldOutcome.ONGOING
     val peeksRemaining: Int get() = (maxPeeks - peeksUsed).coerceAtLeast(0)
+    val firstIllegalEvent: BlindfoldIllegalEvent? get() = illegalMoveEvents.firstOrNull()
+    val isCleanCompletedRun: Boolean
+        get() = finished &&
+            !assistedRun &&
+            illegalMovesCount == 0 &&
+            outcome != BlindfoldOutcome.MAX_ILLEGALS
 
     fun canPeekNow(): Boolean = when (visibilityMode) {
         BlindfoldVisibilityMode.HIDDEN -> false
@@ -96,14 +117,23 @@ data class BlindfoldSessionState(
         )
     }
 
-    fun onIllegalMove(reasonLabel: String): BlindfoldSessionState {
+    fun onIllegalMove(reasonLabel: String, plyAtOccurrence: Int = movesPlayed): BlindfoldSessionState {
         if (finished) return this
         val nextCount = illegalMovesCount + 1
-        val nextHistory = illegalMoveHistory + reasonLabel.ifBlank { "Ilegal #$nextCount" }
+        val label = reasonLabel.ifBlank { "Ilegal #$nextCount" }
+        val safePly = plyAtOccurrence.coerceAtLeast(0)
+        val moveNum = (safePly / 2) + 1
+        val nextHistory = illegalMoveHistory + label
+        val nextEvents = illegalMoveEvents + BlindfoldIllegalEvent(
+            ply = safePly,
+            moveNumber = moveNum,
+            reasonLabel = label
+        )
         val hitLimit = nextCount >= maxIllegalMoves
         return copy(
             illegalMovesCount = nextCount,
             illegalMoveHistory = nextHistory,
+            illegalMoveEvents = nextEvents,
             outcome = if (hitLimit) BlindfoldOutcome.MAX_ILLEGALS else outcome
         )
     }
@@ -144,7 +174,8 @@ data class BlindfoldSessionState(
             assistedRun = assistedRun || visibilityMode == BlindfoldVisibilityMode.EVERY_N_MOVES,
             visibilityModeName = visibilityMode.name,
             peeksUsed = peeksUsed,
-            recordedAtEpochMs = timestampMs
+            recordedAtEpochMs = timestampMs,
+            firstIllegalPly = illegalMoveEvents.firstOrNull()?.ply
         )
 
     fun reset(): BlindfoldSessionState = BlindfoldSessionState(
@@ -194,6 +225,54 @@ data class BlindfoldLeaderboard(
         .sortedWith(COMPARATOR)
         .take(limit.coerceAtLeast(1))
         .toList()
+
+    /**
+     * Racha actual de partidas limpias consecutivas (`0` ilegales, `assistedRun = false`)
+     * ordenadas por fecha más reciente.
+     */
+    fun currentCleanStreak(timeControlLabel: String? = null): Int {
+        val chronological = entries
+            .asSequence()
+            .filter { timeControlLabel == null || it.timeControlLabel == timeControlLabel }
+            .filter { !it.assistedRun && it.outcome != BlindfoldOutcome.ONGOING }
+            .sortedByDescending { it.recordedAtEpochMs }
+            .toList()
+        var streak = 0
+        for (r in chronological) {
+            if (r.isCleanRun) streak++ else break
+        }
+        return streak
+    }
+
+    fun bestCleanStreak(timeControlLabel: String? = null): Int {
+        val chronological = entries
+            .asSequence()
+            .filter { timeControlLabel == null || it.timeControlLabel == timeControlLabel }
+            .filter { !it.assistedRun && it.outcome != BlindfoldOutcome.ONGOING }
+            .sortedBy { it.recordedAtEpochMs }
+            .toList()
+        var cur = 0
+        var best = 0
+        for (r in chronological) {
+            if (r.isCleanRun) {
+                cur++
+                if (cur > best) best = cur
+            } else {
+                cur = 0
+            }
+        }
+        return best
+    }
+
+    fun cleanBadgeLabel(timeControlLabel: String? = null): String? {
+        val streak = currentCleanStreak(timeControlLabel)
+        return when {
+            streak >= 5 -> "Maestro limpio ($streak)"
+            streak >= 3 -> "Mente limpia ($streak)"
+            streak >= 1 -> "Racha limpia ($streak)"
+            else -> null
+        }
+    }
 
     companion object {
         val COMPARATOR: Comparator<BlindfoldRecord> = Comparator { a, b ->

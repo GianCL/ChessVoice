@@ -29,12 +29,61 @@ enum class TwoPlayerMatchResult(val pgnValue: String, val labelEs: String) {
     DRAW("1/2-1/2", "1/2-1/2 Tablas")
 }
 
+/**
+ * Perfil breve de sensibilidad/ruido para dictado en mesa (`AUT-23-MESA-Y-ANALISIS`).
+ */
+enum class TableVoiceSensitivity(
+    val labelEs: String,
+    val descriptionEs: String,
+    val minTokenLength: Int,
+    val postTtsGuardMs: Long,
+    val rejectSingleSyllableNoise: Boolean
+) {
+    QUIET(
+        labelEs = "Silenciosa",
+        descriptionEs = "Acepta dictados cortos y responde rápido.",
+        minTokenLength = 2,
+        postTtsGuardMs = 550L,
+        rejectSingleSyllableNoise = false
+    ),
+    BALANCED(
+        labelEs = "Mesa normal",
+        descriptionEs = "Filtra ruidos breves manteniendo fluidez.",
+        minTokenLength = 2,
+        postTtsGuardMs = 750L,
+        rejectSingleSyllableNoise = true
+    ),
+    NOISY(
+        labelEs = "Ruidosa",
+        descriptionEs = "Exige frases claras y mayor pausa anti-eco.",
+        minTokenLength = 3,
+        postTtsGuardMs = 1_100L,
+        rejectSingleSyllableNoise = true
+    );
+
+    fun acceptsTranscript(raw: String): Boolean {
+        val cleaned = raw.trim().lowercase(Locale.ROOT)
+        if (cleaned.length < minTokenLength) return false
+        if (rejectSingleSyllableNoise && cleaned in NOISE_TOKENS) return false
+        return true
+    }
+
+    companion object {
+        private val NOISE_TOKENS = setOf("eh", "em", "ah", "mm", "mmm", "ok", "um", "uy", "si?", "no?", "hm")
+        val QUICK_WHITE_PROFILES: List<String> = listOf("Blancas", "Jugador 1", "Local", "Alumno")
+        val QUICK_BLACK_PROFILES: List<String> = listOf("Negras", "Jugador 2", "Visitante", "Entrenador")
+        val QUICK_EVENT_PROFILES: List<String> = listOf("Partida 2 jugadores", "Amistosa en mesa", "Torneo local", "Clase práctica")
+    }
+}
+
 data class TwoPlayerMoveEntry(
     val ply: Int,
     val moveNumber: Int,
     val color: Color,
     val san: String,
-    val uci: String
+    val uci: String,
+    val flaggedForReview: Boolean = false,
+    val note: String = ""
 )
 
 data class TwoPlayerMatchState(
@@ -44,19 +93,27 @@ data class TwoPlayerMatchState(
     val result: TwoPlayerMatchResult = TwoPlayerMatchResult.ONGOING,
     val whiteName: String = "Blancas",
     val blackName: String = "Negras",
+    val eventName: String = "Partida 2 jugadores",
+    val siteName: String = "Reyes del Ajedrez",
+    val voiceSensitivity: TableVoiceSensitivity = TableVoiceSensitivity.BALANCED,
     val lastFeedback: String = "",
     val lastIsError: Boolean = false
 ) {
     val currentBoard: ChessBoard
-        get() {
-            val b = ChessBoard.fromFen(initialFen).getOrElse { ChessBoard.initial() }
-            for (m in moves) {
-                val mv = b.legalMoves().firstOrNull { it.toUci().equals(m.uci, ignoreCase = true) }
-                if (mv != null) b.makeMove(mv)
-            }
-            return b
-        }
+        get() = boardAtPly(moves.size)
 
+    fun boardAtPly(ply: Int): ChessBoard {
+        val b = ChessBoard.fromFen(initialFen).getOrElse { ChessBoard.initial() }
+        val limit = ply.coerceIn(0, moves.size)
+        for (i in 0 until limit) {
+            val m = moves[i]
+            val mv = b.legalMoves().firstOrNull { it.toUci().equals(m.uci, ignoreCase = true) }
+            if (mv != null) b.makeMove(mv)
+        }
+        return b
+    }
+
+    val flaggedMoveCount: Int get() = moves.count { it.flaggedForReview }
     val sideToMove: Color get() = currentBoard.sideToMove
     val activeClockSide: ClockSide get() = if (sideToMove == Color.WHITE) ClockSide.WHITE else ClockSide.BLACK
     val moveNumber: Int get() = (moves.size / 2) + 1
@@ -73,6 +130,11 @@ sealed interface TwoPlayerApplyOutcome {
     ) : TwoPlayerApplyOutcome
 
     data class PromotionRequired(
+        val candidates: List<Move>,
+        val displayLabel: String
+    ) : TwoPlayerApplyOutcome
+
+    data class DisambiguationRequired(
         val candidates: List<Move>,
         val displayLabel: String
     ) : TwoPlayerApplyOutcome
@@ -94,6 +156,13 @@ object TwoPlayerMatchEngine {
         // 1. Intentar SAN directo o UCI directo (e4, Nf3, dxc6, O-O, e7e8q)
         val sanRes = SanCodec.parseSan(board, cleaned)
         if (sanRes is MoveResolution.Resolved || sanRes is MoveResolution.Ambiguous) return sanRes
+
+        // 1b. Intentar SAN compacto en español (Ce2, Af4, Tfe1, Dd3, Re2) si no coincidió en inglés
+        val esSanCandidate = mapCompactSpanishSanToEnglish(cleaned)
+        if (esSanCandidate != null) {
+            val esSanRes = SanCodec.parseSan(board, esSanCandidate)
+            if (esSanRes is MoveResolution.Resolved || esSanRes is MoveResolution.Ambiguous) return esSanRes
+        }
 
         val lower = cleaned.lowercase(Locale.ROOT).replace(" ", "")
         val uciMatches = board.legalMoves().filter { it.toUci().equals(lower, ignoreCase = true) }
@@ -124,6 +193,21 @@ object TwoPlayerMatchEngine {
         }
     }
 
+    private fun mapCompactSpanishSanToEnglish(input: String): String? {
+        if (input.length < 2) return null
+        val mapped = when (input[0]) {
+            'C' -> 'N'
+            'A' -> 'B'
+            'T' -> 'R'
+            'D' -> 'Q'
+            'R' -> 'K'
+            else -> return null
+        }
+        val tail = input.substring(1)
+        if (!tail.matches(Regex("^[a-h]?[1-8]?x?[a-h][1-8](=[CATDRNBRQ])?[+#]?$"))) return null
+        return mapped + tail
+    }
+
     /**
      * Aplica una jugada desde voz/texto validando legalidad estricta.
      * - Si es ilegal o requiere elegir coronación: **NO cambia el reloj**.
@@ -149,7 +233,7 @@ object TwoPlayerMatchEngine {
                 if (allSameOriginDest) {
                     TwoPlayerApplyOutcome.PromotionRequired(res.candidates, rawInput.trim())
                 } else {
-                    TwoPlayerApplyOutcome.Illegal("Jugada ambigua: especifica pieza u origen (${res.candidates.size} opciones).")
+                    TwoPlayerApplyOutcome.DisambiguationRequired(res.candidates, rawInput.trim())
                 }
             }
             is MoveResolution.Resolved -> applyResolvedMove(state, clock, board, res.move, nowMs)
@@ -202,6 +286,109 @@ object TwoPlayerMatchEngine {
         )
     }
 
+    fun updateHeaders(
+        state: TwoPlayerMatchState,
+        whiteName: String = state.whiteName,
+        blackName: String = state.blackName,
+        eventName: String = state.eventName,
+        siteName: String = state.siteName
+    ): TwoPlayerMatchState = state.copy(
+        whiteName = whiteName.trim().ifBlank { "Blancas" },
+        blackName = blackName.trim().ifBlank { "Negras" },
+        eventName = eventName.trim().ifBlank { "Partida 2 jugadores" },
+        siteName = siteName.trim().ifBlank { "Reyes del Ajedrez" },
+        lastFeedback = "Cabeceras PGN actualizadas.",
+        lastIsError = false
+    )
+
+    fun toggleMoveFlag(state: TwoPlayerMatchState, ply: Int, note: String? = null): TwoPlayerMatchState {
+        val idx = state.moves.indexOfFirst { it.ply == ply }
+        if (idx < 0) return state
+        val target = state.moves[idx]
+        val nextFlag = !target.flaggedForReview
+        val updated = state.moves.toMutableList()
+        updated[idx] = target.copy(
+            flaggedForReview = nextFlag,
+            note = note?.trim() ?: target.note
+        )
+        return state.copy(
+            moves = updated,
+            lastFeedback = if (nextFlag) "Jugada #${target.ply} (${target.san}) marcada para revisar." else "Marca quitada de #${target.ply} (${target.san}).",
+            lastIsError = false
+        )
+    }
+
+    fun setMoveNote(state: TwoPlayerMatchState, ply: Int, note: String): TwoPlayerMatchState {
+        val idx = state.moves.indexOfFirst { it.ply == ply }
+        if (idx < 0) return state
+        val target = state.moves[idx]
+        val updated = state.moves.toMutableList()
+        updated[idx] = target.copy(note = note.trim())
+        return state.copy(moves = updated, lastFeedback = "Nota guardada en #${target.ply}.", lastIsError = false)
+    }
+
+    /**
+     * Corrige una jugada intermedia (`ply` 1-indexed) **conservando todo el historial posterior**.
+     * - Si alguna jugada posterior deja de ser legal, **no modifica ni trunca** el historial y devuelve `Illegal`.
+     * - No altera el reloj (corrección administrativa de planilla).
+     */
+    fun replaceMoveAt(
+        state: TwoPlayerMatchState,
+        clock: ChessClockState,
+        ply: Int,
+        newRawInput: String,
+        nowMs: Long
+    ): TwoPlayerApplyOutcome {
+        val idx = state.moves.indexOfFirst { it.ply == ply }
+        if (idx < 0) return TwoPlayerApplyOutcome.Illegal("No existe la jugada #$ply en la planilla.")
+        val target = state.moves[idx]
+        val boardBefore = state.boardAtPly(idx)
+        val res = resolveMoveInput(boardBefore, newRawInput, target.moveNumber)
+        return when (res) {
+            is MoveResolution.Invalid -> TwoPlayerApplyOutcome.Illegal("Jugada ilegal o no reconocida en #$ply: «${newRawInput.trim()}».")
+            is MoveResolution.Ambiguous -> {
+                val allSameOriginDest = res.candidates.size > 1 &&
+                    res.candidates.all { it.from == res.candidates.first().from && it.to == res.candidates.first().to && it.promotion != null }
+                if (allSameOriginDest) TwoPlayerApplyOutcome.PromotionRequired(res.candidates, newRawInput.trim())
+                else TwoPlayerApplyOutcome.DisambiguationRequired(res.candidates, newRawInput.trim())
+            }
+            is MoveResolution.Resolved -> {
+                val newSan = SanCodec.toSan(boardBefore, res.move)
+                val replayBoard = boardBefore.copy()
+                replayBoard.makeMove(res.move)
+
+                val rebuiltSuffix = mutableListOf<TwoPlayerMoveEntry>()
+                for (subIdx in (idx + 1) until state.moves.size) {
+                    val sub = state.moves[subIdx]
+                    val match = replayBoard.legalMoves().firstOrNull { it.toUci().equals(sub.uci, ignoreCase = true) }
+                        ?: return TwoPlayerApplyOutcome.Illegal(
+                            "Corregir #$ply a $newSan invalida la jugada posterior ${sub.moveNumber}. ${sub.san}; el historial se conservó intacto."
+                        )
+                    val refreshedSan = SanCodec.toSan(replayBoard, match)
+                    replayBoard.makeMove(match)
+                    rebuiltSuffix.add(sub.copy(san = refreshedSan, uci = match.toUci()))
+                }
+
+                val nextMoves = buildList {
+                    addAll(state.moves.subList(0, idx))
+                    add(target.copy(san = newSan, uci = res.move.toUci()))
+                    addAll(rebuiltSuffix)
+                }
+                TwoPlayerApplyOutcome.Applied(
+                    state = state.copy(
+                        moves = nextMoves,
+                        lastFeedback = "Jugada #$ply corregida a $newSan (${rebuiltSuffix.size} posteriores conservadas).",
+                        lastIsError = false
+                    ),
+                    clock = clock,
+                    clockSwitched = false,
+                    move = res.move,
+                    san = newSan
+                )
+            }
+        }
+    }
+
     /**
      * Reemplaza manualmente la última jugada de la planilla validando contra el tablero previo.
      */
@@ -214,25 +401,7 @@ object TwoPlayerMatchEngine {
         if (state.moves.isEmpty()) {
             return TwoPlayerApplyOutcome.Illegal("No hay jugadas para editar.")
         }
-        val baseState = undoLastMove(state)
-        // Al corregir la planilla no debemos volver a descontar/avanzar el reloj automáticamente.
-        val outcome = applyMoveInput(
-            state = baseState.copy(clockSwitchMode = ClockSwitchMode.MANUAL_TAP),
-            clock = clock,
-            rawInput = newRawInput,
-            nowMs = nowMs
-        )
-        return when (outcome) {
-            is TwoPlayerApplyOutcome.Applied -> outcome.copy(
-                state = outcome.state.copy(
-                    clockSwitchMode = state.clockSwitchMode,
-                    lastFeedback = "Última jugada corregida a ${outcome.san}.",
-                    lastIsError = false
-                ),
-                clockSwitched = false
-            )
-            else -> outcome
-        }
+        return replaceMoveAt(state, clock, state.moves.last().ply, newRawInput, nowMs)
     }
 
     fun closeWithResult(state: TwoPlayerMatchState, result: TwoPlayerMatchResult): TwoPlayerMatchState =
@@ -248,11 +417,11 @@ object TwoPlayerMatchEngine {
         dateStr: String = SimpleDateFormat("yyyy.MM.dd", Locale.US).format(Date())
     ): String {
         val sb = StringBuilder()
-        sb.appendLine("""[Event "Partida 2 jugadores"]""")
-        sb.appendLine("""[Site "Reyes del Ajedrez"]""")
+        sb.appendLine("""[Event "${state.eventName.replace("\"", "'")}"]""")
+        sb.appendLine("""[Site "${state.siteName.replace("\"", "'")}"]""")
         sb.appendLine("""[Date "$dateStr"]""")
-        sb.appendLine("""[White "${state.whiteName}"]""")
-        sb.appendLine("""[Black "${state.blackName}"]""")
+        sb.appendLine("""[White "${state.whiteName.replace("\"", "'")}"]""")
+        sb.appendLine("""[Black "${state.blackName.replace("\"", "'")}"]""")
         sb.appendLine("""[TimeControl "$timeControlLabel"]""")
         sb.appendLine("""[ClockMode "${state.clockSwitchMode.name}"]""")
         sb.appendLine("""[Result "${state.result.pgnValue}"]""")

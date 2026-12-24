@@ -70,6 +70,8 @@ import com.chessvoice.app.ui.components.OpponentPortrait
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.app.ui.theme.toBoardPalette
 import com.chessvoice.core.data.AppPreferences
+import com.chessvoice.core.data.PgnGameSummary
+import com.chessvoice.core.data.PgnGameSummaryBuilder
 import com.chessvoice.core.data.SavedGameRecord
 import com.chessvoice.core.engine.GameReviewSummary
 import com.chessvoice.core.engine.MoveClassification
@@ -207,6 +209,16 @@ fun HistoryAnalysisScreen(
                                 Icon(Icons.Default.Share, contentDescription = "Exportar PGN", tint = ChessVoiceColors.AccentGold)
                             }
                         }
+
+                        val autoSummary = remember(rec.id, rec.pgn, rec.snapshot.uciMoves.size) {
+                            PgnGameSummaryBuilder.fromSavedRecord(rec)
+                        }
+                        AutoGameSummaryCard(
+                            summary = autoSummary,
+                            onShareSummaryAndPgn = {
+                                onSharePgn(autoSummary.formatShareText(), rec.title)
+                            }
+                        )
 
                         // === REVISIÓN INTELIGENTE ESTILO CHESS.COM (AUT-CHESSVOICE-17) ===
                         val review = analysisState.reviewSummary
@@ -710,6 +722,74 @@ private fun ReplayStepButton(
         ) {
             Icon(icon, contentDescription = label, tint = ChessVoiceColors.TextPrimary, modifier = Modifier.size(18.dp))
             Text(label, fontSize = 10.sp, color = ChessVoiceColors.TextSecondary)
+        }
+    }
+}
+
+@Composable
+private fun AutoGameSummaryCard(
+    summary: PgnGameSummary,
+    onShareSummaryAndPgn: () -> Unit
+) {
+    Surface(
+        color = ChessVoiceColors.SurfaceElevated,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, ChessVoiceColors.AccentGold.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Resumen PGN",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = ChessVoiceColors.AccentGold
+                )
+                Text(
+                    text = summary.resultLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    color = ChessVoiceColors.AccentEmerald
+                )
+            }
+            Text(
+                text = "Apertura: ${summary.openingDisplay}",
+                style = MaterialTheme.typography.bodySmall,
+                color = ChessVoiceColors.TextPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "Jugadas: ${summary.fullMoveCount} (${summary.plyCount} semijugadas) · Capturas: ${summary.capturesCount} · Jaques: ${summary.checksCount}",
+                style = MaterialTheme.typography.labelSmall,
+                color = ChessVoiceColors.TextSecondary
+            )
+            Text(
+                text = "Fase / final: ${summary.phaseOrEndgameLabel}" +
+                    if (summary.castlingCount > 0 || summary.promotionsCount > 0) {
+                        " · Enroques: ${summary.castlingCount} · Coronaciones: ${summary.promotionsCount}"
+                    } else "",
+                style = MaterialTheme.typography.labelSmall,
+                color = ChessVoiceColors.TextSecondary
+            )
+            OutlinedButton(
+                onClick = onShareSummaryAndPgn,
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier.fillMaxWidth().height(34.dp)
+            ) {
+                Icon(Icons.Default.Share, contentDescription = null, tint = ChessVoiceColors.AccentGold, modifier = Modifier.size(14.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Compartir resumen + PGN", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
     }
 }

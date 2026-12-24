@@ -127,6 +127,7 @@ fun BlindfoldGameScreen(
 ) {
     var showNewGameDialog by remember { mutableStateOf(false) }
     var showLeaderboardDialog by remember { mutableStateOf(false) }
+    var showFirstIllegalDialog by remember { mutableStateOf(false) }
     var includeAssistedInRanking by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val leaderboardStore = remember(context) {
@@ -148,7 +149,7 @@ fun BlindfoldGameScreen(
             lastObservedIllegals = gameState.sessionChessErrors
             triggerBlindfoldHaptic(context, illegal = true)
             val reason = gameState.feedbackBanner.ifBlank { "Ilegal #${gameState.sessionChessErrors}" }
-            blindSession = blindSession.onIllegalMove(reason)
+            blindSession = blindSession.onIllegalMove(reason, plyAtOccurrence = gameState.moveHistorySan.size)
         }
         if (gameState.isGameOver && !blindSession.finished) {
             val st = gameState.status
@@ -179,6 +180,9 @@ fun BlindfoldGameScreen(
             timeControlLabel = blindSession.timeControlLabel,
             includeAssisted = includeAssistedInRanking
         )
+        val curStreak = leaderboard.currentCleanStreak(blindSession.timeControlLabel)
+        val bestStreak = leaderboard.bestCleanStreak(blindSession.timeControlLabel)
+        val badgeLabel = leaderboard.cleanBadgeLabel(blindSession.timeControlLabel)
         AlertDialog(
             onDismissRequest = { showLeaderboardDialog = false },
             containerColor = ChessVoiceColors.Surface,
@@ -187,6 +191,19 @@ fun BlindfoldGameScreen(
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(
+                        color = if (curStreak > 0) ChessVoiceColors.AccentEmeraldSoft else ChessVoiceColors.SurfaceElevated,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "${badgeLabel ?: "Sin racha limpia aún"} · Mejor racha: $bestStreak",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (curStreak > 0) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        )
+                    }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -232,6 +249,55 @@ fun BlindfoldGameScreen(
                 TextButton(onClick = { showLeaderboardDialog = false }) { Text("Cerrar") }
             }
         )
+    }
+
+    if (showFirstIllegalDialog) {
+        val firstErr = blindSession.firstIllegalEvent
+        if (firstErr != null) {
+            val replayBoard = remember(gameState.moveHistorySan, firstErr.ply) {
+                val b = com.chessvoice.core.chess.ChessBoard.initial()
+                for (san in gameState.moveHistorySan.take(firstErr.ply)) {
+                    val res = com.chessvoice.core.chess.SanCodec.parseSan(b, san)
+                    if (res is com.chessvoice.core.chess.MoveResolution.Resolved) {
+                        b.makeMove(res.move)
+                    } else break
+                }
+                b
+            }
+            AlertDialog(
+                onDismissRequest = { showFirstIllegalDialog = false },
+                containerColor = ChessVoiceColors.Surface,
+                title = {
+                    Text("1.ª ilegalidad · Jugada ${firstErr.moveNumber}", fontWeight = FontWeight.Bold, color = ChessVoiceColors.TextPrimary)
+                },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "Motivo: ${firstErr.reasonLabel} (tras ${firstErr.ply} semijugadas)",
+                            fontSize = 12.sp,
+                            color = ChessVoiceColors.ErrorCoral
+                        )
+                        ChessBoardView(
+                            board = replayBoard,
+                            palette = preferences.toBoardPalette(),
+                            pieceSet = preferences.pieceSet,
+                            flipped = gameState.flipped,
+                            selectedSquare = null,
+                            legalTargets = emptySet(),
+                            lastMove = null,
+                            showCoordinates = preferences.showCoordinates,
+                            showLegalHints = false,
+                            enabled = false,
+                            edgeToEdge = false,
+                            onSquareClick = {}
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showFirstIllegalDialog = false }) { Text("Cerrar") }
+                }
+            )
+        }
     }
 
     val phase = resolveVoiceDisplayPhase(
@@ -470,7 +536,9 @@ fun BlindfoldGameScreen(
                 }
             }
 
-            // Contadores separados: Ilegales X/max, Errores de voz y Aprendizajes (AUT-21-BLINDFOLD-MODE)
+            // Contadores separados: Ilegales X/max, Errores de voz y Racha limpia / Modo (AUT-23)
+            val cleanBadge = leaderboard.cleanBadgeLabel(blindSession.timeControlLabel)
+            val curCleanStreak = leaderboard.currentCleanStreak(blindSession.timeControlLabel)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -488,8 +556,8 @@ fun BlindfoldGameScreen(
                     modifier = Modifier.weight(1f)
                 )
                 BlindfoldStatPill(
-                    label = if (blindSession.assistedRun) "Modo" else "Aprendizajes",
-                    value = if (blindSession.assistedRun) "Asistida" else gameState.learnedCorrectionsCount.toString(),
+                    label = if (blindSession.assistedRun) "Modo" else (cleanBadge ?: "Racha limpia"),
+                    value = if (blindSession.assistedRun) "Asistida" else curCleanStreak.toString(),
                     accent = if (blindSession.assistedRun) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentEmerald,
                     modifier = Modifier.weight(1f)
                 )
@@ -596,6 +664,32 @@ fun BlindfoldGameScreen(
                                 fontSize = 11.sp,
                                 color = ChessVoiceColors.ErrorCoral
                             )
+                        }
+                        if (blindSession.isCleanCompletedRun) {
+                            Surface(
+                                color = ChessVoiceColors.AccentEmeraldSoft,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = "🏅 Partida limpia: 0 ilegales y sin ayudas.",
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ChessVoiceColors.AccentEmerald,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                        blindSession.firstIllegalEvent?.let { firstErr ->
+                            OutlinedButton(
+                                onClick = { showFirstIllegalDialog = true },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Icon(Icons.Default.Visibility, contentDescription = null, tint = ChessVoiceColors.AccentGold, modifier = Modifier.size(15.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Ir a 1.ª ilegal (Jug. ${firstErr.moveNumber})", fontSize = 11.5.sp, color = ChessVoiceColors.AccentGold)
+                            }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             OutlinedButton(onClick = { showLeaderboardDialog = true }, modifier = Modifier.weight(1f)) {

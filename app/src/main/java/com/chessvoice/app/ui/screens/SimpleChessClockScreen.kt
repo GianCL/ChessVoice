@@ -189,11 +189,25 @@ fun SimpleChessClockScreen(
         )
     }
 
-    val primaryActionLabel = when (clock.phase) {
-        ClockPhase.READY -> "START"
-        ClockPhase.RUNNING -> "PAUSE"
-        ClockPhase.PAUSED -> "RESUME"
-        ClockPhase.FLAGGED -> "RESET"
+    val primaryActionLabel = when {
+        clock.phase == ClockPhase.READY -> "START"
+        clock.arbiterPaused -> "ARBITRO"
+        clock.phase == ClockPhase.RUNNING -> "PAUSE"
+        clock.phase == ClockPhase.PAUSED -> "RESUME"
+        else -> "FLAGGED"
+    }
+
+    // Alerta breve al entrar en los últimos 10 segundos del turno activo.
+    val activeInFinal10 = clock.phase == ClockPhase.RUNNING &&
+        clock.activeSide != null &&
+        clock.isInFinalCountdown(clock.activeSide!!)
+    LaunchedEffect(activeInFinal10) {
+        if (activeInFinal10) {
+            triggerStrongClockVibration(context, view, enabled = clock.settings.vibratorEnabled)
+            if (clock.settings.soundsEnabled) {
+                runCatching { toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP2, 120) }
+            }
+        }
     }
 
     Column(
@@ -215,17 +229,21 @@ fun SimpleChessClockScreen(
             CompactClockControlBar(
                 primaryLabel = primaryActionLabel,
                 phase = clock.phase,
+                arbiterPaused = clock.arbiterPaused,
+                flaggedSide = clock.flaggedSide,
                 onBack = onBack,
                 onPrimaryAction = {
                     val now = SystemClock.elapsedRealtime()
                     updateClock(
-                        when (clock.phase) {
-                            ClockPhase.READY -> clock.startIfReady(now)
-                            ClockPhase.RUNNING, ClockPhase.PAUSED -> clock.togglePause(now)
-                            ClockPhase.FLAGGED -> clock.reset()
+                        when {
+                            clock.phase == ClockPhase.READY -> clock.startIfReady(now)
+                            clock.arbiterPaused -> clock
+                            clock.phase == ClockPhase.RUNNING || clock.phase == ClockPhase.PAUSED -> clock.togglePause(now)
+                            else -> clock
                         }
                     )
                 },
+                onArbiterPause = { updateClock(clock.toggleArbiterPause(SystemClock.elapsedRealtime())) },
                 onReset = { updateClock(clock.reset()) },
                 onOpenSettings = { showSettings = true }
             )
@@ -241,17 +259,21 @@ fun SimpleChessClockScreen(
             CompactClockControlBar(
                 primaryLabel = primaryActionLabel,
                 phase = clock.phase,
+                arbiterPaused = clock.arbiterPaused,
+                flaggedSide = clock.flaggedSide,
                 onBack = onBack,
                 onPrimaryAction = {
                     val now = SystemClock.elapsedRealtime()
                     updateClock(
-                        when (clock.phase) {
-                            ClockPhase.READY -> clock.startIfReady(now)
-                            ClockPhase.RUNNING, ClockPhase.PAUSED -> clock.togglePause(now)
-                            ClockPhase.FLAGGED -> clock.reset()
+                        when {
+                            clock.phase == ClockPhase.READY -> clock.startIfReady(now)
+                            clock.arbiterPaused -> clock
+                            clock.phase == ClockPhase.RUNNING || clock.phase == ClockPhase.PAUSED -> clock.togglePause(now)
+                            else -> clock
                         }
                     )
                 },
+                onArbiterPause = { updateClock(clock.toggleArbiterPause(SystemClock.elapsedRealtime())) },
                 onReset = { updateClock(clock.reset()) },
                 onOpenSettings = { showSettings = true }
             )
@@ -285,15 +307,19 @@ fun SimpleChessClockScreen(
 private fun CompactClockControlBar(
     primaryLabel: String,
     phase: ClockPhase,
+    arbiterPaused: Boolean,
+    flaggedSide: ClockSide?,
     onBack: () -> Unit,
     onPrimaryAction: () -> Unit,
+    onArbiterPause: () -> Unit,
     onReset: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
+    val isFlagLocked = phase == ClockPhase.FLAGGED
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(38.dp)
+            .height(40.dp)
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -308,31 +334,79 @@ private fun CompactClockControlBar(
         }
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Surface(
-                color = if (phase == ClockPhase.RUNNING) Color(0xFF3A4245) else ClockAmber,
-                shape = RoundedCornerShape(8.dp),
-                modifier = Modifier.clickable(onClick = onPrimaryAction)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+            if (isFlagLocked) {
+                Surface(
+                    color = ClockWarningCoral.copy(alpha = 0.25f),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.border(1.dp, ClockWarningCoral, RoundedCornerShape(8.dp))
                 ) {
-                    Icon(
-                        imageVector = if (phase == ClockPhase.RUNNING) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = primaryLabel,
-                        tint = if (phase == ClockPhase.RUNNING) ClockAmber else Color(0xFF1A1E20),
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Text(
-                        text = primaryLabel,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.8.sp,
-                        color = if (phase == ClockPhase.RUNNING) ClockAmber else Color(0xFF1A1E20)
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(Icons.Default.Flag, contentDescription = null, tint = ClockWarningCoral, modifier = Modifier.size(14.dp))
+                        val sideName = if (flaggedSide == ClockSide.WHITE) "BLANCAS" else "NEGRAS"
+                        Text("BANDERA $sideName · BLOQUEADO", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFD8D6))
+                    }
+                }
+            } else {
+                Surface(
+                    color = when {
+                        arbiterPaused -> Color(0xFF2B3539)
+                        phase == ClockPhase.RUNNING -> Color(0xFF3A4245)
+                        else -> ClockAmber
+                    },
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.clickable(enabled = !arbiterPaused, onClick = onPrimaryAction)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (phase == ClockPhase.RUNNING) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            contentDescription = primaryLabel,
+                            tint = if (phase == ClockPhase.RUNNING || arbiterPaused) ClockAmber else Color(0xFF1A1E20),
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = primaryLabel,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.6.sp,
+                            color = if (phase == ClockPhase.RUNNING || arbiterPaused) ClockAmber else Color(0xFF1A1E20)
+                        )
+                    }
+                }
+                Surface(
+                    color = if (arbiterPaused) Color(0xFF1E4C7A) else ClockPanelFill,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier
+                        .border(1.dp, if (arbiterPaused) Color(0xFF64B5F6) else ClockAmber.copy(alpha = 0.65f), RoundedCornerShape(8.dp))
+                        .clickable(enabled = phase == ClockPhase.RUNNING || phase == ClockPhase.PAUSED, onClick = onArbiterPause)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (arbiterPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                            contentDescription = "Pausa arbitral",
+                            tint = if (arbiterPaused) Color.White else ClockAmber,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            text = if (arbiterPaused) "Reanudar árbitro" else "Pausa arbitral",
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (arbiterPaused) Color.White else ClockAmber
+                        )
+                    }
                 }
             }
             Surface(
@@ -343,12 +417,12 @@ private fun CompactClockControlBar(
                     .clickable(onClick = onReset)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Icon(Icons.Default.Refresh, contentDescription = "RESET", tint = ClockMutedLabel, modifier = Modifier.size(14.dp))
-                    Text("RESET", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = ClockMutedLabel)
+                    Text("RESET", fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, color = ClockMutedLabel)
                 }
             }
         }
@@ -374,13 +448,16 @@ private fun ClockPanelWithBar(
     val isActive = clock.phase == ClockPhase.RUNNING && clock.activeSide == side
     val isFlagged = clock.phase == ClockPhase.FLAGGED && clock.flaggedSide == side
     val isWarning = clock.isInMainTimeWarning(side)
+    val isFinal10 = clock.isInFinalCountdown(side)
     val accentColor = when {
-        isFlagged || (isActive && isWarning) -> ClockWarningCoral
+        isFlagged || (isActive && (isFinal10 || isWarning)) -> ClockWarningCoral
+        clock.arbiterPaused -> Color(0xFF64B5F6)
         isActive -> ClockAmber
         else -> ClockInactiveBorder
     }
     val glowColor = when {
-        isFlagged || (isActive && isWarning) -> ClockWarningCoral
+        isFlagged || (isActive && (isFinal10 || isWarning)) -> ClockWarningCoral
+        clock.arbiterPaused -> Color(0xFF64B5F6)
         isActive -> ClockAmberGlow
         else -> Color.Transparent
     }
@@ -394,7 +471,7 @@ private fun ClockPanelWithBar(
     Column(
         modifier = modifier
             .rotate(if (rotated) 180f else 0f)
-            .clickable(onClick = onTap),
+            .clickable(enabled = !clock.isFlagLocked && !clock.arbiterPaused, onClick = onTap),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Bloque principal oscuro con borde ámbar + halo glow cuando está activo
@@ -460,11 +537,44 @@ private fun ClockPanelWithBar(
                     val targetH = (maxHeight * 0.50f).coerceIn(48.dp, 124.dp)
                     SevenSegmentClockText(
                         text = displayText,
-                        color = if (isWarning && isActive) Color(0xFFFFD8D6) else Color.White,
+                        color = when {
+                            isFinal10 && isActive -> Color(0xFFFF6B63)
+                            isWarning && isActive -> Color(0xFFFFD8D6)
+                            else -> Color.White
+                        },
                         modifier = Modifier
                             .fillMaxWidth(0.90f)
                             .height(targetH)
                     )
+                    if (isFinal10 && isActive) {
+                        Surface(
+                            color = ClockWarningCoral,
+                            shape = RoundedCornerShape(6.dp),
+                            modifier = Modifier.align(Alignment.TopEnd)
+                        ) {
+                            Text(
+                                text = "¡ÚLTIMOS 10 s!",
+                                color = Color.White,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            )
+                        }
+                    } else if (clock.arbiterPaused && clock.activeSide == side) {
+                        Surface(
+                            color = Color(0xFF1E4C7A),
+                            shape = RoundedCornerShape(6.dp),
+                            modifier = Modifier.align(Alignment.TopEnd)
+                        ) {
+                            Text(
+                                text = "PAUSA ARBITRAL",
+                                color = Color.White,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
                 }
             }
         }

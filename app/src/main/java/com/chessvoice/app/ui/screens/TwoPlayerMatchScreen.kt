@@ -71,12 +71,16 @@ import com.chessvoice.core.chess.Color as ChessColor
 import com.chessvoice.core.chess.Move
 import com.chessvoice.core.data.ClockSwitchMode
 import com.chessvoice.core.data.SavedGameRecord
+import com.chessvoice.core.data.TableVoiceSensitivity
 import com.chessvoice.core.data.TwoPlayerApplyOutcome
 import com.chessvoice.core.data.TwoPlayerMatchEngine
 import com.chessvoice.core.data.TwoPlayerMatchResult
 import com.chessvoice.core.data.TwoPlayerMatchState
+import com.chessvoice.core.data.TwoPlayerMoveEntry
 import com.chessvoice.core.voice.ChessMoveSpeechFormatter
 import com.chessvoice.core.voice.VoicePipelineState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material.icons.filled.Flag
 import kotlinx.coroutines.delay
 
 /**
@@ -102,8 +106,15 @@ fun TwoPlayerMatchScreen(
     var matchState by remember { mutableStateOf(TwoPlayerMatchState()) }
     var moveInput by remember { mutableStateOf("") }
     var pendingPromotions by remember { mutableStateOf<List<Move>>(emptyList()) }
-    var showEditLastDialog by remember { mutableStateOf(false) }
-    var editLastText by remember { mutableStateOf("") }
+    var pendingDisambiguation by remember { mutableStateOf<List<Move>>(emptyList()) }
+    var disambiguationLabel by remember { mutableStateOf("") }
+    var showHeadersDialog by remember { mutableStateOf(false) }
+    var draftWhite by remember { mutableStateOf(matchState.whiteName) }
+    var draftBlack by remember { mutableStateOf(matchState.blackName) }
+    var draftEvent by remember { mutableStateOf(matchState.eventName) }
+    var editingEntry by remember { mutableStateOf<TwoPlayerMoveEntry?>(null) }
+    var editMoveText by remember { mutableStateOf("") }
+    var editMoveNote by remember { mutableStateOf("") }
     var lastConsumedTranscript by remember { mutableStateOf("") }
     var lastRecognizedText by remember { mutableStateOf("") }
     var voiceEchoEnabled by remember { mutableStateOf(true) }
@@ -111,11 +122,11 @@ fun TwoPlayerMatchScreen(
     var localEchoBlocking by remember { mutableStateOf(false) }
     var bannerText by remember { mutableStateOf<String?>(null) }
 
-    // Bloqueo half-duplex local breve mientras TTS arranca para evitar auto-eco en Vosk.
-    LaunchedEffect(echoGuardNonce) {
+    // Bloqueo half-duplex local ajustado al perfil de sensibilidad/ruido en mesa.
+    LaunchedEffect(echoGuardNonce, matchState.voiceSensitivity) {
         if (echoGuardNonce > 0L) {
             localEchoBlocking = true
-            delay(700L)
+            delay(matchState.voiceSensitivity.postTtsGuardMs)
             localEchoBlocking = false
         }
     }
@@ -147,16 +158,27 @@ fun TwoPlayerMatchScreen(
                 triggerTwoPlayerHaptic(context, illegal = false, enabled = sharedClock.settings.vibratorEnabled)
                 moveInput = ""
                 pendingPromotions = emptyList()
+                pendingDisambiguation = emptyList()
+                disambiguationLabel = ""
                 bannerText = outcome.state.lastFeedback
                 speakIfEnabled(spoken)
             }
             is TwoPlayerApplyOutcome.PromotionRequired -> {
                 pendingPromotions = outcome.candidates
+                pendingDisambiguation = emptyList()
                 bannerText = "Elige pieza de coronación (el reloj NO cambia todavía)."
                 speakIfEnabled("Elige pieza de coronación.")
             }
+            is TwoPlayerApplyOutcome.DisambiguationRequired -> {
+                pendingDisambiguation = outcome.candidates
+                disambiguationLabel = outcome.displayLabel
+                pendingPromotions = emptyList()
+                bannerText = "Jugada ambigua («${outcome.displayLabel}»): elige una opción de 1 toque."
+                speakIfEnabled("Elige cuál de las ${outcome.candidates.size} jugadas quisiste decir.")
+            }
             is TwoPlayerApplyOutcome.Illegal -> {
                 matchState = matchState.copy(lastFeedback = outcome.reason, lastIsError = true)
+                pendingDisambiguation = emptyList()
                 triggerTwoPlayerHaptic(context, illegal = true, enabled = sharedClock.settings.vibratorEnabled)
                 bannerText = outcome.reason
                 speakIfEnabled(if (outcome.reason.contains("ambigua", ignoreCase = true)) "Jugada ambigua. Especifica pieza." else "Jugada ilegal.")
@@ -164,11 +186,15 @@ fun TwoPlayerMatchScreen(
         }
     }
 
-    // Consume transcripción final de voz si llega desde VoiceBridge (sin cambiar reloj si es ilegal)
+    // Consume transcripción final de voz aplicando filtro de sensibilidad de mesa.
     LaunchedEffect(voiceState.lastFinalTranscript) {
         val t = voiceState.lastFinalTranscript.trim()
         if (t.isNotEmpty() && t != lastConsumedTranscript) {
             lastConsumedTranscript = t
+            if (!matchState.voiceSensitivity.acceptsTranscript(t)) {
+                bannerText = "Ruido breve descartado (${matchState.voiceSensitivity.labelEs}): «$t»"
+                return@LaunchedEffect
+            }
             lastRecognizedText = t
             moveInput = t
             val boardBefore = matchState.currentBoard
@@ -216,36 +242,160 @@ fun TwoPlayerMatchScreen(
         )
     }
 
-    if (showEditLastDialog) {
+    if (showHeadersDialog) {
         AlertDialog(
-            onDismissRequest = { showEditLastDialog = false },
+            onDismissRequest = { showHeadersDialog = false },
             containerColor = ChessVoiceColors.Surface,
-            title = { Text("Corregir última jugada", color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.Bold) },
+            title = { Text("Perfiles y cabecera PGN", color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.Bold) },
             text = {
-                OutlinedTextField(
-                    value = editLastText,
-                    onValueChange = { editLastText = it },
-                    label = { Text("Nueva jugada (SAN / ES / EN)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = draftWhite,
+                        onValueChange = { draftWhite = it },
+                        label = { Text("Blancas") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TableVoiceSensitivity.QUICK_WHITE_PROFILES.forEach { preset ->
+                            Surface(
+                                color = if (draftWhite == preset) ChessVoiceColors.AccentEmeraldSoft else ChessVoiceColors.SurfaceElevated,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.clickable { draftWhite = preset }
+                            ) { Text(preset, fontSize = 10.5.sp, color = ChessVoiceColors.TextPrimary, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = draftBlack,
+                        onValueChange = { draftBlack = it },
+                        label = { Text("Negras") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TableVoiceSensitivity.QUICK_BLACK_PROFILES.forEach { preset ->
+                            Surface(
+                                color = if (draftBlack == preset) ChessVoiceColors.AccentEmeraldSoft else ChessVoiceColors.SurfaceElevated,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.clickable { draftBlack = preset }
+                            ) { Text(preset, fontSize = 10.5.sp, color = ChessVoiceColors.TextPrimary, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = draftEvent,
+                        onValueChange = { draftEvent = it },
+                        label = { Text("Evento PGN") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TableVoiceSensitivity.QUICK_EVENT_PROFILES.forEach { preset ->
+                            Surface(
+                                color = if (draftEvent == preset) ChessVoiceColors.AccentGoldSoft else ChessVoiceColors.SurfaceElevated,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.clickable { draftEvent = preset }
+                            ) { Text(preset, fontSize = 10.5.sp, color = ChessVoiceColors.TextPrimary, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) }
+                        }
+                    }
+                }
             },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        val out = TwoPlayerMatchEngine.replaceLastMove(
+                        matchState = TwoPlayerMatchEngine.updateHeaders(
                             state = matchState,
-                            clock = sharedClock,
-                            newRawInput = editLastText,
-                            nowMs = SystemClock.elapsedRealtime()
+                            whiteName = draftWhite,
+                            blackName = draftBlack,
+                            eventName = draftEvent
                         )
-                        showEditLastDialog = false
-                        handleApplyOutcome(out)
+                        bannerText = matchState.lastFeedback
+                        showHeadersDialog = false
+                    }
+                ) { Text("Guardar", color = ChessVoiceColors.AccentEmerald, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showHeadersDialog = false }) { Text("Cancelar") }
+            }
+        )
+    }
+
+    editingEntry?.let { entry ->
+        AlertDialog(
+            onDismissRequest = { editingEntry = null },
+            containerColor = ChessVoiceColors.Surface,
+            title = { Text("Jugada #${entry.ply} (${entry.moveNumber}. ${entry.san})", color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = if (entry.ply == matchState.moves.size) {
+                            "Reemplaza la última jugada o márcala para revisar."
+                        } else {
+                            "Conserva las jugadas posteriores si siguen siendo legales."
+                        },
+                        fontSize = 11.5.sp,
+                        color = ChessVoiceColors.TextSecondary
+                    )
+                    OutlinedTextField(
+                        value = editMoveText,
+                        onValueChange = { editMoveText = it },
+                        label = { Text("Corregir jugada (SAN / ES / EN)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = editMoveNote,
+                        onValueChange = { editMoveNote = it },
+                        label = { Text("Nota de mesa (opcional)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            matchState = TwoPlayerMatchEngine.toggleMoveFlag(matchState, entry.ply, editMoveNote)
+                            bannerText = matchState.lastFeedback
+                            editingEntry = null
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Icon(Icons.Default.Flag, contentDescription = null, tint = ChessVoiceColors.AccentGold, modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(if (entry.flaggedForReview) "Quitar marca de revisión" else "Marcar para revisar", fontSize = 12.sp)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val trimmed = editMoveText.trim()
+                        if (trimmed.equals(entry.san, ignoreCase = true) || trimmed.isEmpty()) {
+                            matchState = TwoPlayerMatchEngine.setMoveNote(matchState, entry.ply, editMoveNote)
+                            bannerText = matchState.lastFeedback
+                            editingEntry = null
+                        } else {
+                            val boardBefore = matchState.boardAtPly(entry.ply - 1)
+                            val out = TwoPlayerMatchEngine.replaceMoveAt(
+                                state = matchState,
+                                clock = sharedClock,
+                                ply = entry.ply,
+                                newRawInput = trimmed,
+                                nowMs = SystemClock.elapsedRealtime()
+                            )
+                            if (out is TwoPlayerApplyOutcome.Applied && editMoveNote.isNotBlank()) {
+                                handleApplyOutcome(
+                                    out.copy(state = TwoPlayerMatchEngine.setMoveNote(out.state, entry.ply, editMoveNote)),
+                                    boardBefore
+                                )
+                            } else {
+                                handleApplyOutcome(out, boardBefore)
+                            }
+                            editingEntry = null
+                        }
                     }
                 ) { Text("Aplicar", color = ChessVoiceColors.AccentEmerald, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { showEditLastDialog = false }) { Text("Cancelar") }
+                TextButton(onClick = { editingEntry = null }) { Text("Cerrar") }
             }
         )
     }
@@ -443,7 +593,122 @@ fun TwoPlayerMatchScreen(
             }
         }
 
-        // Planilla numerada en vivo
+        // Chip compacto de perfiles/evento PGN + calibración de sensibilidad/ruido de mesa
+        Surface(
+            color = ChessVoiceColors.Surface.copy(alpha = 0.90f),
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(10.dp))
+                .clickable {
+                    draftWhite = matchState.whiteName
+                    draftBlack = matchState.blackName
+                    draftEvent = matchState.eventName
+                    showHeadersDialog = true
+                }
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "${matchState.whiteName} vs ${matchState.blackName} · ${matchState.eventName}",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = ChessVoiceColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Text("Editar PGN", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = ChessVoiceColors.AccentGold)
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Ruido:", fontSize = 10.5.sp, color = ChessVoiceColors.TextSecondary)
+            TableVoiceSensitivity.entries.forEach { sens ->
+                val sel = matchState.voiceSensitivity == sens
+                Surface(
+                    color = if (sel) ChessVoiceColors.AccentCyan.copy(alpha = 0.24f) else ChessVoiceColors.SurfaceElevated,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .border(1.dp, if (sel) ChessVoiceColors.AccentCyan else ChessVoiceColors.Divider, RoundedCornerShape(8.dp))
+                        .clickable {
+                            matchState = matchState.copy(voiceSensitivity = sens)
+                            bannerText = "${sens.labelEs}: ${sens.descriptionEs}"
+                        }
+                ) {
+                    Text(
+                        text = sens.labelEs,
+                        fontSize = 10.sp,
+                        fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
+                        color = if (sel) ChessVoiceColors.AccentCyan else ChessVoiceColors.TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
+                    )
+                }
+            }
+        }
+
+        // Chips de desambiguación de 1 toque (cuando el dictado coincide con > 1 jugada legal)
+        if (pendingDisambiguation.isNotEmpty()) {
+            Surface(
+                color = ChessVoiceColors.AccentBlueSoft,
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, ChessVoiceColors.AccentBlue, RoundedCornerShape(10.dp))
+            ) {
+                Column(
+                    modifier = Modifier.padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "Elige jugada exacta para «$disambiguationLabel»:",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ChessVoiceColors.TextPrimary
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        val boardBefore = matchState.currentBoard
+                        pendingDisambiguation.forEach { cand ->
+                            Button(
+                                onClick = {
+                                    val out = TwoPlayerMatchEngine.applyResolvedMove(
+                                        state = matchState,
+                                        clock = sharedClock,
+                                        boardBefore = boardBefore,
+                                        move = cand,
+                                        nowMs = SystemClock.elapsedRealtime()
+                                    )
+                                    handleApplyOutcome(out, boardBefore)
+                                },
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                modifier = Modifier.height(32.dp)
+                            ) {
+                                Text(
+                                    text = ChessMoveSpeechFormatter.formatDisambiguationChipLabel(boardBefore, cand),
+                                    fontSize = 11.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Planilla numerada en vivo (toca cualquier jugada para corregir o marcar)
         Surface(
             color = ChessVoiceColors.Surface.copy(alpha = 0.94f),
             shape = RoundedCornerShape(12.dp),
@@ -458,19 +723,72 @@ fun TwoPlayerMatchScreen(
                     .padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Text("Planilla en vivo", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ChessVoiceColors.AccentGold)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Planilla en vivo (toca para editar/marcar)", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = ChessVoiceColors.AccentGold)
+                    if (matchState.flaggedMoveCount > 0) {
+                        Text("⚑ ${matchState.flaggedMoveCount}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ChessVoiceColors.ErrorCoral)
+                    }
+                }
                 if (matchState.moves.isEmpty()) {
                     Text("Sin jugadas todavía. Dicta o escribe la primera jugada.", fontSize = 12.sp, color = ChessVoiceColors.TextSecondary)
                 } else {
                     matchState.moves.chunked(2).forEach { pair ->
                         val w = pair[0]
                         val b = pair.getOrNull(1)
-                        Text(
-                            text = "${w.moveNumber}. ${w.san}${b?.let { "   ${it.san}" } ?: ""}",
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 13.sp,
-                            color = ChessVoiceColors.TextPrimary
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "${w.moveNumber}.",
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 12.5.sp,
+                                color = ChessVoiceColors.TextSecondary
+                            )
+                            Surface(
+                                color = if (w.flaggedForReview) ChessVoiceColors.AccentGoldSoft else Color.Transparent,
+                                shape = RoundedCornerShape(6.dp),
+                                modifier = Modifier.clickable {
+                                    editMoveText = w.san
+                                    editMoveNote = w.note
+                                    editingEntry = w
+                                }
+                            ) {
+                                Text(
+                                    text = "${w.san}${if (w.flaggedForReview) " ⚑" else ""}",
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 13.sp,
+                                    fontWeight = if (w.flaggedForReview) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (w.flaggedForReview) ChessVoiceColors.AccentGold else ChessVoiceColors.TextPrimary,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                            if (b != null) {
+                                Surface(
+                                    color = if (b.flaggedForReview) ChessVoiceColors.AccentGoldSoft else Color.Transparent,
+                                    shape = RoundedCornerShape(6.dp),
+                                    modifier = Modifier.clickable {
+                                        editMoveText = b.san
+                                        editMoveNote = b.note
+                                        editingEntry = b
+                                    }
+                                ) {
+                                    Text(
+                                        text = "${b.san}${if (b.flaggedForReview) " ⚑" else ""}",
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 13.sp,
+                                        fontWeight = if (b.flaggedForReview) FontWeight.Bold else FontWeight.Normal,
+                                        color = if (b.flaggedForReview) ChessVoiceColors.AccentGold else ChessVoiceColors.TextPrimary,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -493,8 +811,10 @@ fun TwoPlayerMatchScreen(
             }
             OutlinedButton(
                 onClick = {
-                    editLastText = matchState.moves.lastOrNull()?.san ?: ""
-                    showEditLastDialog = true
+                    val last = matchState.moves.lastOrNull() ?: return@OutlinedButton
+                    editMoveText = last.san
+                    editMoveNote = last.note
+                    editingEntry = last
                 },
                 enabled = matchState.moves.isNotEmpty(),
                 modifier = Modifier.weight(1f).height(38.dp),
