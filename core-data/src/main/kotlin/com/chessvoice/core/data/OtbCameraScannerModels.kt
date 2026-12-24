@@ -181,7 +181,9 @@ data class OtbTelemetrySnapshot(
     val autoMovesPendingManual: Long = 0L,
     val autoMoveLowConfidenceSkips: Long = 0L,
     val classifierBackend: OtbClassifierBackendKind = OtbClassifierBackendKind.STUB,
-    val lastSquareConfidence: Float = 0f
+    val lastSquareConfidence: Float = 0f,
+    val highConfSquaresCount: Int = 0,
+    val lastRejectReason: OtbRejectionReason = OtbRejectionReason.NONE
 ) {
     /**
      * Resumen compacto de telemetría en memoria para pegar en reportes de QA de campo.
@@ -193,6 +195,8 @@ data class OtbTelemetrySnapshot(
         append(" | resets=").append(autoBoardResets)
         append(" | clf=").append(classifierBackend.displayLabel)
         append(" | sqConf=").append(String.format(java.util.Locale.US, "%.2f", lastSquareConfidence))
+        append(" | hiConfSq=").append(highConfSquaresCount)
+        append(" | reject=").append(lastRejectReason.code)
         append(" | eval=").append(framesEvaluated)
         append(" | quadReuses=").append(quadReuses)
         append(" | motionSkip=").append(framesSkippedMotionGate)

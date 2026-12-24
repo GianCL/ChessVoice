@@ -81,6 +81,10 @@ class OtbAutoMoveCoordinator(
     var autoMoveLowConfidenceSkips: Long = 0L
         private set
 
+    @Volatile
+    var lastRejectionReason: OtbRejectionReason = OtbRejectionReason.NONE
+        private set
+
     private var lastCommittedSignature: String? = null
     private var lastCommittedPly: Int = -1
     private var lastCommitAtMs: Long = Long.MIN_VALUE
@@ -116,6 +120,7 @@ class OtbAutoMoveCoordinator(
             frame.currentSignature == lastCommittedSignature &&
             (now - lastCommitAtMs) < duplicateCooldownMs
         if (sameStateAndPly || withinCooldown) {
+            lastRejectionReason = OtbRejectionReason.COOLDOWN
             return OtbAutoMoveResult(
                 kind = OtbAutoCommitOutcomeKind.SKIPPED_DUPLICATE,
                 detail = "Estado duplicado ignorado."
@@ -133,16 +138,20 @@ class OtbAutoMoveCoordinator(
             previousSignature = frame.previousSignature,
             newSignature = proposal.uci,
             confidence = proposal.confidence
-        ) ?: return OtbAutoMoveResult(
-            kind = OtbAutoCommitOutcomeKind.SKIPPED_INVALID,
-            detail = "Propuesta rechazada por OtbMoveValidator."
-        )
+        ) ?: run {
+            lastRejectionReason = OtbRejectionReason.ILLEGAL
+            return OtbAutoMoveResult(
+                kind = OtbAutoCommitOutcomeKind.SKIPPED_INVALID,
+                detail = "Propuesta rechazada por OtbMoveValidator."
+            )
+        }
 
         if (proposal.ambiguous || proposal.confidence < autoCommitConfidenceThreshold) {
             autoMovesPendingManual++
             if (proposal.confidence < autoCommitConfidenceThreshold) {
                 autoMoveLowConfidenceSkips++
             }
+            lastRejectionReason = if (proposal.ambiguous) OtbRejectionReason.AMBIGUOUS else OtbRejectionReason.LOW_CONF
             val reason = if (proposal.ambiguous) {
                 "ambigua"
             } else {
@@ -172,6 +181,7 @@ class OtbAutoMoveCoordinator(
 
         // 3) Voz de Reina respetando cooldown de 1200 ms
         val shouldSpeak = voiceEnabled && voiceCooldownGate.tryAcquire()
+        lastRejectionReason = if (voiceEnabled && !shouldSpeak) OtbRejectionReason.COOLDOWN else OtbRejectionReason.NONE
 
         // 4) Encolar push Lichess si se solicitó directamente (DRY_RUN por defecto)
         if (broadcastEnabled && autoEnqueueBroadcast && pgn != null) {
@@ -203,5 +213,6 @@ class OtbAutoMoveCoordinator(
         autoMovesCommitted = 0L
         autoMovesPendingManual = 0L
         autoMoveLowConfidenceSkips = 0L
+        lastRejectionReason = OtbRejectionReason.NONE
     }
 }

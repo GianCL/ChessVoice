@@ -115,12 +115,15 @@ import com.chessvoice.core.data.OtbFrameObservation
 import com.chessvoice.core.data.OtbLichessBroadcaster
 import com.chessvoice.core.data.OtbLifecycleContext
 import com.chessvoice.core.data.OtbLightingHeuristics
+import com.chessvoice.core.data.OtbModelDescriptor
 import com.chessvoice.core.data.OtbPgnRecorder
 import com.chessvoice.core.data.OtbPipelineResult
+import com.chessvoice.core.data.OtbRejectionReason
 import com.chessvoice.core.data.OtbSamplingConfig
 import com.chessvoice.core.data.OtbScannerStatus
 import com.chessvoice.core.data.OtbSquareCropper
 import com.chessvoice.core.data.OtbStabilizedFrame
+import com.chessvoice.core.data.LocalFileOtbModelRunner
 import com.chessvoice.core.data.OptionalModelOtbPieceClassifier
 import com.chessvoice.core.data.OtbThermalLevel
 import com.chessvoice.core.data.OtbValidatedMove
@@ -207,8 +210,19 @@ fun OtbCameraScreen(
     val pgnRecorder = remember { OtbPgnRecorder(persistFramesToDisk = false) }
     val broadcaster = remember { OtbLichessBroadcaster() }
     val voiceCooldownGate = remember { OtbVoiceCooldownGate(OtbSamplingConfig().narrationCooldownMs) }
-    // Cargador condicional: usa HEURISTIC en memoria si no hay modelo .tflite/.onnx empaquetado.
-    val pieceClassifier = remember { OptionalModelOtbPieceClassifier(modelAvailable = false) }
+    // Cargador condicional: usa LocalFileOtbModelRunner (respaldo HEURISTIC si no hay modelo local).
+    val pieceClassifier = remember {
+        OptionalModelOtbPieceClassifier(
+            batchRunner = LocalFileOtbModelRunner(
+                OtbModelDescriptor(
+                    modelName = "chess_13_states_int8",
+                    modelPath = "",
+                    format = "tflite",
+                    inputSize = 64
+                )
+            )
+        )
+    }
     val classifierMoveProvider = remember {
         OtbClassifierMoveProvider(
             pgnRecorder = pgnRecorder,
@@ -217,6 +231,8 @@ fun OtbCameraScreen(
         )
     }
     var lastSquareConfidence by remember { mutableStateOf(0f) }
+    var highConfSquaresCount by remember { mutableIntStateOf(0) }
+    var lastRejectReason by remember { mutableStateOf(OtbRejectionReason.NONE) }
     val autoMoveCoordinator = remember {
         OtbAutoMoveCoordinator(
             pgnRecorder = pgnRecorder,
@@ -427,6 +443,10 @@ fun OtbCameraScreen(
                     mainExecutor.execute {
                         latestResult = res
                         lastSquareConfidence = classifierMoveProvider.lastSquareConfidence
+                        highConfSquaresCount = classifierMoveProvider.highConfidenceSquaresCount
+                        if (classifierMoveProvider.lastRejectionReason != OtbRejectionReason.NONE) {
+                            lastRejectReason = classifierMoveProvider.lastRejectionReason
+                        }
                         if (autoSnap != null) {
                             calibrationState = autoSnap.state
                             autoBoardLocks = autoSnap.autoBoardLocks
@@ -467,6 +487,7 @@ fun OtbCameraScreen(
                             autoMovesCommitted = autoMoveCoordinator.autoMovesCommitted
                             autoMovesPendingManual = autoMoveCoordinator.autoMovesPendingManual
                             autoMoveLowConfidenceSkips = autoMoveCoordinator.autoMoveLowConfidenceSkips
+                            lastRejectReason = autoMoveCoordinator.lastRejectionReason
                             when (autoOutcome.kind) {
                                 OtbAutoCommitOutcomeKind.COMMITTED -> {
                                     pendingCandidate = null
@@ -564,6 +585,7 @@ fun OtbCameraScreen(
             latestResult = pipeline.onCloseCameraSession()
             tokenInput = ""
             broadcaster.clearSecrets()
+            pieceClassifier.close()
             analysisExecutor.shutdown()
             broadcastExecutor.shutdown()
         }
@@ -601,7 +623,9 @@ fun OtbCameraScreen(
         autoMovesPendingManual = autoMovesPendingManual,
         autoMoveLowConfidenceSkips = autoMoveLowConfidenceSkips,
         classifierBackend = classifierMoveProvider.backendKind,
-        lastSquareConfidence = lastSquareConfidence
+        lastSquareConfidence = lastSquareConfidence,
+        highConfSquaresCount = highConfSquaresCount,
+        lastRejectReason = lastRejectReason
     )
 
     Column(
@@ -1173,6 +1197,8 @@ fun OtbCameraScreen(
                             autoMoveCoordinator.resetAll()
                             classifierMoveProvider.resetBaseline()
                             lastSquareConfidence = 0f
+                            highConfSquaresCount = 0
+                            lastRejectReason = OtbRejectionReason.NONE
                             pendingCandidate = null
                             applyBoardSnapshotAndPgn(spokenText = null, sanLabel = null)
                             broadcastPushCount = 0L
@@ -1223,7 +1249,7 @@ fun OtbCameraScreen(
                             color = ChessVoiceColors.TextSecondary
                         )
                         Text(
-                            text = "clf=${tel.classifierBackend.displayLabel} · sqConf=${String.format(java.util.Locale.US, "%.2f", tel.lastSquareConfidence)} · autoCommit=${tel.autoMovesCommitted} · autoPend=${tel.autoMovesPendingManual} · autoLowConf=${tel.autoMoveLowConfidenceSkips}",
+                            text = "clf=${tel.classifierBackend.displayLabel} · sqConf=${String.format(java.util.Locale.US, "%.2f", tel.lastSquareConfidence)} · hiConfSq=${tel.highConfSquaresCount} · reject=${tel.lastRejectReason.code} · auto=${tel.autoMovesCommitted}/${tel.autoMovesPendingManual}/${tel.autoMoveLowConfidenceSkips}",
                             fontFamily = FontFamily.Monospace,
                             fontSize = 10.sp,
                             color = ChessVoiceColors.TextSecondary
@@ -1303,6 +1329,8 @@ fun OtbCameraScreen(
                             normCornersRef.set(reset)
                             classifierMoveProvider.resetBaseline()
                             lastSquareConfidence = 0f
+                            highConfSquaresCount = 0
+                            lastRejectReason = OtbRejectionReason.NONE
                             if (autoBoardEnabled) {
                                 val snap = autoDetector.resetForAutoSearch("Esquinas restablecidas; re-buscando tablero sin borrar PGN.")
                                 calibrationState = snap.state

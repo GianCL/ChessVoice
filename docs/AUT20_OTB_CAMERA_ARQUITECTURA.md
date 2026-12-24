@@ -123,3 +123,28 @@ Tras retirar el escáner de pantalla (`MediaProjection`, `AUT-12J`), el esfuerzo
   - `StubOtbPieceClassifier` (`STUB`), `HeuristicOtbPieceClassifier` (`HEURISTIC`, sin `.onnx`/`.tflite`) y `OptionalModelOtbPieceClassifier` (`MODEL` condicional si se aporta runner de modelo, con respaldo automático a `HEURISTIC`).
 - **`OtbClassifierMoveProvider : OtbBoardStateProvider`:** compara la matriz previa vs. actual, valida todas las transiciones contra `:core-chess` (`legalMoves()`: simple, captura, *en passant* y enroque), descarta cambios ilegales y entrega `OtbMoveCandidateProposal` con confianza/ambigüedad a `OtbAutoMoveCoordinator` (umbral `>= 0.85f`).
 - **HUD:** muestra `clf=STUB|HEURISTIC|MODEL` y `sqConf=<0.00>`. `Simular jugada (Lab)` permanece oculto dentro de **Pruebas internas (Lab) ▸**.
+
+---
+
+## 9. Pipeline de dataset local y runner de modelo (`AUT-20-MODEL-RUNNER-PREP`)
+
+- **Runner desacoplado:** `OtbPieceModelRunner` (`loadIfAvailable()`, `predictBatch(crops)`, `close()`) conectado a `OptionalModelOtbPieceClassifier`. Sin archivo de modelo válido (`LocalFileOtbModelRunner`), cae automáticamente a `HEURISTIC` sin romper `-PenableOtbCameraLab=false`.
+- **Telemetría de rechazo:** `OtbTelemetrySnapshot` y `toCompactQaReport()` exponen `clf`, `sqConf`, `hiConfSq` (casillas `>= 0.85f`) y `reject` (`LOW_CONF` / `ILLEGAL` / `AMBIGUOUS` / `COOLDOWN`). Si cualquier casilla clave de la jugada baja de `0.85f`, se frena la auto-anotación.
+
+### Estructura recomendada del dataset local *(no subir fotos al repo)*
+
+```text
+E:\Datasets\ChessOTB_13States\
+├── train\
+│   ├── empty\   (casillas vacías: claras/oscuras, sombras y reflejos)
+│   ├── wP\  wN\  wB\  wR\  wQ\  wK\
+│   └── bP\  bN\  bB\  bR\  bQ\  bK\
+├── val\     (mismas 13 carpetas; juegos/iluminación distintos a train)
+└── test\    (mismas 13 carpetas; ángulo real 45°–85° en teléfono)
+```
+
+### Criterios de exportación (`.tflite` / `.onnx`, 16 KiB)
+- **Entrada:** lote de recortes `64×64` (RGB o luminancia normalizada `[0, 1]`).
+- **Salida:** vector softmax de `13` clases en el orden exacto de `OtbSquareClass` (`EMPTY, WHITE_PAWN..WHITE_KING, BLACK_PAWN..BLACK_KING`).
+- **Cuantización y tamaño:** preferir **INT8** o **FP16** (`<= 3–5 MiB`) para dispositivos de 3 GB de RAM (Galaxy A12) y baja temperatura.
+- **Compatibilidad Google Play / Android 15+:** cualquier runtime nativo (`.so` de LiteRT / ONNX Runtime) debe verificarse con `p_align >= 0x4000` (16 KiB `arm64-v8a`) y `zipalign -c -P 16 4`.

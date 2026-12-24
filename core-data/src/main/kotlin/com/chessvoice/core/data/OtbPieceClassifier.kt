@@ -239,26 +239,137 @@ class HeuristicOtbPieceClassifier : OtbPieceClassifier {
 }
 
 /**
- * Cargador condicional seguro: si existe un modelo `.tflite`/`.onnx` y delegado real se expone `MODEL`,
+ * Motivo del último rechazo o retención manual en el flujo de inferencia/auto-anotación.
+ */
+enum class OtbRejectionReason(val code: String) {
+    NONE("-"),
+    LOW_CONF("LOW_CONF"),
+    ILLEGAL("ILLEGAL"),
+    AMBIGUOUS("AMBIGUOUS"),
+    COOLDOWN("COOLDOWN")
+}
+
+/**
+ * Metadatos del modelo local de 13 estados (sin subir pesos ni fotos al repositorio).
+ */
+data class OtbModelDescriptor(
+    val modelName: String = "chess_13_states_int8",
+    val modelPath: String = "",
+    val format: String = "tflite",
+    val inputSize: Int = 64
+)
+
+/**
+ * Predicción individual de `OtbPieceModelRunner` para una casilla recortada.
+ */
+data class OtbModelPrediction(
+    val squareClass: OtbSquareClass,
+    val confidence: Float
+)
+
+/**
+ * Interfaz desacoplada de inferencia por lote de 64 casillas (`AUT-20-MODEL-RUNNER-PREP`).
+ */
+interface OtbPieceModelRunner : AutoCloseable {
+    val descriptor: OtbModelDescriptor
+    val isLoaded: Boolean
+    fun loadIfAvailable(): Boolean
+    fun predictBatch(crops: List<OtbSquareCrop>): List<OtbModelPrediction>
+    override fun close() {}
+}
+
+/**
+ * Runner de verificación segura para modelos externos `.tflite`/`.onnx` en ruta local de laboratorio.
+ * Sin archivo de modelo válido en disco, devuelve `loadIfAvailable() = false` para activar el respaldo `HEURISTIC`.
+ */
+class LocalFileOtbModelRunner(
+    override val descriptor: OtbModelDescriptor
+) : OtbPieceModelRunner {
+    @Volatile
+    override var isLoaded: Boolean = false
+        private set
+
+    override fun loadIfAvailable(): Boolean {
+        val path = descriptor.modelPath.trim()
+        if (path.isEmpty()) {
+            isLoaded = false
+            return false
+        }
+        val exists = runCatching {
+            val f = java.io.File(path)
+            f.exists() && f.isFile && f.length() > 0L
+        }.getOrDefault(false)
+        // Nota: el enlace nativo LiteRT/ONNX (16 KiB) se adjunta cuando el modelo entrenado esté disponible.
+        isLoaded = false && exists
+        return isLoaded
+    }
+
+    override fun predictBatch(crops: List<OtbSquareCrop>): List<OtbModelPrediction> = emptyList()
+
+    override fun close() {
+        isLoaded = false
+    }
+}
+
+/**
+ * Cargador condicional seguro: si existe un `OtbPieceModelRunner` cargado se expone `MODEL`,
  * de lo contrario cae automáticamente a `HeuristicOtbPieceClassifier` sin romper builds sin modelo.
  */
 class OptionalModelOtbPieceClassifier(
     modelAvailable: Boolean,
     private val modelRunner: ((List<OtbSquareCrop>) -> List<SquareClassification>)? = null,
+    private val batchRunner: OtbPieceModelRunner? = null,
     private val fallback: OtbPieceClassifier = HeuristicOtbPieceClassifier()
-) : OtbPieceClassifier {
+) : OtbPieceClassifier, AutoCloseable {
 
-    private val activeModel = modelAvailable && modelRunner != null
+    constructor(
+        batchRunner: OtbPieceModelRunner?,
+        fallback: OtbPieceClassifier = HeuristicOtbPieceClassifier()
+    ) : this(
+        modelAvailable = tryLoadRunner(batchRunner),
+        modelRunner = null,
+        batchRunner = batchRunner,
+        fallback = fallback
+    )
+
+    companion object {
+        private fun tryLoadRunner(runner: OtbPieceModelRunner?): Boolean =
+            runner != null && runCatching { runner.loadIfAvailable() }.getOrDefault(false)
+    }
+
+    private val activeLambdaModel = modelAvailable && modelRunner != null
+    private val activeBatchModel = batchRunner != null && batchRunner.isLoaded
 
     override val backendKind: OtbClassifierBackendKind
-        get() = if (activeModel) OtbClassifierBackendKind.MODEL else fallback.backendKind
+        get() = if (activeBatchModel || activeLambdaModel) OtbClassifierBackendKind.MODEL else fallback.backendKind
 
     override fun classifySquares(crops: List<OtbSquareCrop>): List<SquareClassification> {
+        val batch = batchRunner
+        if (activeBatchModel && batch != null) {
+            val preds = runCatching { batch.predictBatch(crops) }.getOrNull()
+            if (preds != null && preds.size == crops.size) {
+                return crops.zip(preds) { crop, pred ->
+                    val conf = pred.confidence.coerceIn(0f, 1f)
+                    SquareClassification(
+                        file = crop.file,
+                        rank = crop.rank,
+                        predictedClass = pred.squareClass,
+                        confidence = conf,
+                        occupancyProb = if (pred.squareClass.isOccupied) conf else (1f - conf)
+                    )
+                }
+            }
+            return fallback.classifySquares(crops)
+        }
         val runner = modelRunner
-        if (activeModel && runner != null) {
+        if (activeLambdaModel && runner != null) {
             return runCatching { runner.invoke(crops) }.getOrElse { fallback.classifySquares(crops) }
         }
         return fallback.classifySquares(crops)
+    }
+
+    override fun close() {
+        runCatching { batchRunner?.close() }
     }
 }
 
@@ -280,6 +391,14 @@ class OtbClassifierMoveProvider(
     var lastSquareConfidence: Float = 0f
         private set
 
+    @Volatile
+    var highConfidenceSquaresCount: Int = 0
+        private set
+
+    @Volatile
+    var lastRejectionReason: OtbRejectionReason = OtbRejectionReason.NONE
+        private set
+
     private var baselineClassifications: List<SquareClassification>? = null
     private var latestClassifications: List<SquareClassification>? = null
     private var baselinePly: Int = -1
@@ -289,6 +408,8 @@ class OtbClassifierMoveProvider(
         latestClassifications = null
         baselinePly = -1
         lastSquareConfidence = 0f
+        highConfidenceSquaresCount = 0
+        lastRejectionReason = OtbRejectionReason.NONE
     }
 
     /**
@@ -306,6 +427,7 @@ class OtbClassifierMoveProvider(
         val classified = classifier.classifySquares(crops)
         if (classified.size == 64) {
             lastSquareConfidence = classified.map { it.confidence }.average().toFloat()
+            highConfidenceSquaresCount = classified.count { it.confidence >= AUTO_COMMIT_THRESHOLD }
             val currentPly = pgnRecorder.moveCount()
             if (baselineClassifications == null || baselinePly != currentPly) {
                 baselineClassifications = classified
@@ -336,6 +458,7 @@ class OtbClassifierMoveProvider(
 
         val avgConf = after.map { it.confidence }.average().toFloat()
         lastSquareConfidence = avgConf
+        highConfidenceSquaresCount = after.count { it.confidence >= AUTO_COMMIT_THRESHOLD }
 
         val changedIndices = HashSet<Int>()
         for (i in 0 until 64) {
@@ -348,6 +471,7 @@ class OtbClassifierMoveProvider(
             }
         }
         if (changedIndices.size < 2 || changedIndices.size > 6) {
+            if (changedIndices.size > 6) lastRejectionReason = OtbRejectionReason.ILLEGAL
             return null
         }
 
@@ -367,10 +491,12 @@ class OtbClassifierMoveProvider(
 
             var semanticMatches = 0
             var confSum = 0f
+            var minKeyConf = 1f
             for (idx in expected) {
                 val b = before[idx]
                 val a = after[idx]
                 confSum += a.confidence
+                if (a.confidence < minKeyConf) minKeyConf = a.confidence
                 when {
                     idx == mv.from.index -> {
                         if (a.predictedClass.isEmpty || a.occupancyProb < b.occupancyProb) semanticMatches++
@@ -400,21 +526,34 @@ class OtbClassifierMoveProvider(
 
             val meanInvolvedConf = (confSum / expected.size.coerceAtLeast(1)).coerceIn(0f, 1f)
             val purity = 1f - extras * 0.28f
-            val finalScore = (meanInvolvedConf * purity).coerceIn(0f, 0.99f)
-            scored.add(ScoredMove(move = mv, score = finalScore, conf = finalScore))
+            // Si alguna casilla clave baja de 0.85, limitar la confianza final para impedir auto-anotación dudosa.
+            val effectiveConf = minOf(meanInvolvedConf * purity, minKeyConf).coerceIn(0f, 0.99f)
+            scored.add(ScoredMove(move = mv, score = effectiveConf, conf = effectiveConf))
         }
 
-        if (scored.isEmpty()) return null
+        if (scored.isEmpty()) {
+            lastRejectionReason = OtbRejectionReason.ILLEGAL
+            return null
+        }
         scored.sortByDescending { it.score }
         val best = scored[0]
         val second = scored.getOrNull(1)
         val ambiguous = second != null && (best.score - second.score) < 0.08f
         val emittedConf = if (ambiguous) minOf(best.conf, 0.72f) else best.conf
+        lastRejectionReason = when {
+            ambiguous -> OtbRejectionReason.AMBIGUOUS
+            emittedConf < AUTO_COMMIT_THRESHOLD -> OtbRejectionReason.LOW_CONF
+            else -> OtbRejectionReason.NONE
+        }
         return OtbMoveCandidateProposal(
             uci = best.move.toUci(),
             confidence = emittedConf,
             ambiguous = ambiguous
         )
+    }
+
+    companion object {
+        const val AUTO_COMMIT_THRESHOLD: Float = 0.85f
     }
 
     private fun expectedChangedSquares(boardBefore: ChessBoard, move: Move): Set<Int> {
