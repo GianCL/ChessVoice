@@ -1,6 +1,6 @@
 # Registro Maestro — Reyes del Ajedrez (Chess Voice)
 
-Última actualización: **2026-12-23** · Fase activa: **AUT-CHESSVOICE-25B (Google Sign-In nativo con Credential Manager + WEB_CLIENT_ID oficial)**
+Última actualización: **2026-12-23** · Fase activa: **AUT-CHESSVOICE-26 — Cierre oficial Reyes del Ajedrez v1.3 (versionCode 4, tag local `v1.3`)**
 
 ---
 
@@ -8,14 +8,14 @@
 
 | Elemento | Valor | Estado |
 |---|---|---|
-| Repositorio principal | `E:\Proyectos\ChessVoice` (`main @ 39c7cc4`) | VERIFICADO (intacto, v1.1 publicada en GitHub) |
+| Repositorio principal | `E:\Proyectos\ChessVoice` (`main`, respaldo `backup/main-pre-v1.3 @ 39c7cc4`, tag local **`v1.3`**) | **VERIFICADO (cierre v1.3 local, sin push)** |
 | Worktree AUT-21 | `E:\Proyectos\ChessVoice-AUT21` (`2b54ff4`) | VERIFICADO (intacto) |
 | Worktree AUT-22C | `E:\Proyectos\ChessVoice-AUT22` (`f157c63`) | VERIFICADO (intacto, icono 3D + Worker en vivo) |
 | Worktree AUT-23 | `E:\Proyectos\ChessVoice-AUT23` (`d363afb`, `release/reyes-del-ajedrez-1.3-perfil-gmail`) | VERIFICADO (intacto) |
 | Worktree AUT-24 | `E:\Proyectos\ChessVoice-AUT24` (`287a0b5`, `release/reyes-del-ajedrez-1.3-reinicio-y-podio`) | VERIFICADO (intacto) |
 | **Worktree AUT-25** | **`E:\Proyectos\ChessVoice-AUT25`** (`release/reyes-del-ajedrez-1.3-temas-tablero`) | **VERIFICADO (activo)** |
 | Aplicación / `applicationId` | **Reyes del Ajedrez** (`com.chessvoice.app`) | VERIFICADO |
-| Versión / `versionCode` | `1.2` / `versionCode = 3` (`minSdk = 26`, `targetSdk = 37`) | VERIFICADO |
+| Versión / `versionCode` | **`1.3` / `versionCode = 4`** (`minSdk = 26`, `targetSdk = 37`) | **VERIFICADO** |
 | Certificado oficial | `CN=Chess Voice, OU=Android, O=Chess Voice, L=Local, C=ES` (`4d0de234d4422ed2f869bf362d8fab77a2edc708b10f811a02ffca4afbc222f1`) | VERIFICADO |
 | Motor ASR offline | **Vosk Small ES 0.42** único (`6,536 B / 4 ms` partida · `184 B / 2 ms` calibración) | VERIFICADO |
 | Voz neuronal Reina | **Única: `supertonic-3-int8-es-f1` (44.1 kHz, MIT, `THREAD_PRIORITY_AUDIO`, buffer `3x`)** + serialización `half-duplex` | VERIFICADO |
@@ -44,7 +44,8 @@
 | `ReyesDelAjedrez-1.3-PERFIL-GMAIL-CANDIDATO.apk` | AUT-23 | 143.42 | `418ddcdbb88076c4…` | Perfil Google/Gmail sin alias, nombre abreviado (`Mateo G.`), categoría auto, `app_logo_3d.png` raster |
 | `ReyesDelAjedrez-1.3-REINICIO-PODIO-CANDIDATO.apk` | AUT-24 | 143.42 | `b97d790d4c530a53…` | D1 migrado en vivo, «Volver a empezar» en todos los modos, mini-podio `🏆/🥈/🥉`, vitrina real, TXT `(AUT-24)` |
 | `ReyesDelAjedrez-1.3-TEMAS-TABLERO-CANDIDATO.apk` | AUT-25 | 143.43 | `59e46494c33a3db3…` | 8 temas oficiales web (`E:\ReyesDelAjedrez-Web`) + 5 clásicos, miniatura `4×4`, botón 🎨, coordenadas adaptativas WCAG, TXT `(AUT-25)` |
-| **`ReyesDelAjedrez-1.3-GOOGLE-OAUTH-CANDIDATO.apk`** | **AUT-25B** | **144.10** | **`a34dbc2bb60b676a…`** | **Google Sign-In nativo (Credential Manager `1.6.0` + `googleid:1.1.1` + `fragment:1.6.2`), `GOOGLE_WEB_CLIENT_ID` en `local.properties`** |
+| `ReyesDelAjedrez-1.3-GOOGLE-OAUTH-CANDIDATO.apk` | AUT-25B | 144.10 | `a34dbc2bb60b676a…` | Google Sign-In nativo (Credential Manager `1.6.0` + `googleid:1.1.1` + `fragment:1.6.2`), `GOOGLE_WEB_CLIENT_ID` en `local.properties` |
+| **`ReyesDelAjedrez-1.3-FINAL.apk`** | **AUT-26** | **144.10** | **`98bfa1637a8db068…`** | **Lanzamiento oficial v1.3 (`versionCode = 4`) compilado desde `main`, tag local `v1.3`, `web_client_id_in_dex=True`** |
 
 ---
 
@@ -62,5 +63,6 @@
 - **AUT-24 (Reinicio universal + Podio + Vitrina real):** **`207` tests JVM** (`0` fallos, `0` errores, `3` omitidos), **`lintRelease`: `0` errores** (`57` avisos), **`9/9` tests instrumentados Android 17** (`5.091 s`), upgrade `23 → 24` **`UPGRADE_CRASHES=0`**, arranque en frío `1,819 ms`, **`6/6` `.so` `arm64-v8a` en `0x4000`**, `zipalign -c -P 16 4` `RC=0`.
 - **AUT-25 (Temas globales de tablero + Auditoría Web):** `BoardThemeCatalog.kt` (`8` temas exactos de `E:\ReyesDelAjedrez-Web` + `5` clásicos Android, contraste adaptativo WCAG 2.1 ≥ `3.0`), `BoardThemePicker.kt` (`4×4` en Ajustes + diálogo rápido 🎨 en Partida y Dino Tácticas), vetas de madera en `ChessBoardView.kt`. **`212` tests JVM** (`0` fallos, `0` errores, `3` omitidos), **`lintRelease`: `0` errores** (`57` avisos), **`9/9` tests instrumentados Android 17** (`4.635 s`), upgrade `24 → 25` **`UPGRADE_CRASHES=0`** (`2,965 ms`), **`6/6` `.so` `arm64-v8a` en `0x4000`**, `zipalign -c -P 16 4` `RC=0`.
 - **AUT-25B (Google Sign-In nativo / Credential Manager):** `GOOGLE_WEB_CLIENT_ID` guardado únicamente en `local.properties` (ignorado por Git) y expuesto vía `BuildConfig.GOOGLE_WEB_CLIENT_ID` (`web_client_id_in_dex=True`). `GoogleSignInHelper.kt` + `PlayerOnboardingScreen.kt` (sin aviso gris, autocompleta `email`/`fullName`, fallback manual/offline). **`215` tests JVM** (`0` fallos, `0` errores, `3` omitidos), **`lintRelease`: `0` errores** (`60` avisos), **`9/9` tests instrumentados Android 17** (`4.358 s`), upgrade `25 → 25B` **`UPGRADE_CRASHES=0`**, pulsación real de «Continuar con Google (Gmail)» **`TAP_CRASHES=0`** (Credential Manager devolvió `NoCredentialException` real en emulador sin cuenta). **`6/6` `.so` `arm64-v8a` en `0x4000`**, `zipalign -c -P 16 4` `RC=0`.
-- **PENDIENTE (prueba física):** instalar encima `ReyesDelAjedrez-1.3-GOOGLE-OAUTH-CANDIDATO.apk` en el Redmi Note 10 Pro y pulsar «Continuar con Google (Gmail)» para confirmar el selector nativo de cuentas de Google.
-- **No autorizado todavía:** fusión a `main`, publicación en GitHub Releases ni incremento de versión.
+- **AUT-26 (Cierre oficial v1.3 local):** merge `--no-ff` de `release/reyes-del-ajedrez-1.3-temas-tablero` en `main` (`337f916`), respaldo `backup/main-pre-v1.3 @ 39c7cc4`, bump a **`versionName = "1.3"` / `versionCode = 4`**, tag local **`v1.3`**. **`215` tests JVM** (`0` fallos, `0` errores, `3` omitidos), **`lintRelease`: `0` errores** (`61` avisos), **`CN=Chess Voice` (`APKSIGNER_RC=0`)**, `zipalign -c -P 16 4` `RC=0`, **`6/6` `.so` `arm64-v8a` en `0x4000`**, `web_client_id_in_dex=True`.
+- **Worker en vivo (\$0):** `https://dino-tactics-leaderboard.gifer64.workers.dev` con `/`, `/privacidad` y `/api/tactics/leaderboard` respondiendo `HTTP 200` (Version ID `ac2cdb94-338d-4ffe-9894-b292f8dff049`).
+- **Pendiente confirmación del propietario:** `git push origin main --tags` y publicación oficial de `v1.3` en GitHub Releases.
