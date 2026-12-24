@@ -101,3 +101,15 @@ Tras retirar el escáner de pantalla (`MediaProjection`, `AUT-12J`), el esfuerzo
   - **Confirmar** revalida vía `OtbMoveValidator`, aplica la jugada en memoria, dispara Reina respetando `1200 ms` y encola Lichess Broadcast.
   - **Deshacer** revierte tablero y PGN y ejecuta `broadcaster.cancelPendingPush()` para cancelar cualquier push aún en cola.
   - El HUD muestra `calib`, `locks`, `resets`, **último movimiento aplicado** y **estado de voz (`LISTA` / `COOLDOWN` / `SILENCIO`)** junto con el resto de contadores (`disk=false`).
+
+---
+
+## 7. Orquestador de auto-anotación (`AUT-20-AUTO-COMMIT-LAB`)
+
+- **`OtbAutoMoveCoordinator` + `OtbBoardStateProvider`:**
+  - Recibe fotogramas estabilizados tras `PAUSED_OCCLUSION` (`500 ms`) con `BoardQuad` en `AUTO_LOCKED` o `MANUAL_OVERRIDE`.
+  - Si la propuesta es inequívoca, pasa `OtbMoveValidator` y tiene confianza `>= 0.85f`: aplica en tablero (`ChessBoardView`) → actualiza `OtbPgnRecorder` → narra con Reina (`1200 ms`) → encola `OtbLichessBroadcaster` (`DRY_RUN` por defecto).
+  - Si la confianza es inferior o hay ambigüedad, **no auto-confirma**: deja la jugada pendiente para **Confirmar** o **Deshacer** manualmente.
+  - Incluye guarda anti-duplicados por firma/ply y enfriamiento temporal (`resetDuplicateGuard()` en **Deshacer**).
+  - El botón **Simular jugada (Lab)** queda aislado dentro de la sección colapsable **Pruebas internas (Lab)** (cerrada por defecto y tras `BuildConfig.ENABLE_OTB_CAMERA_LAB`).
+  - Contadores en `OtbTelemetrySnapshot`: `autoMovesCommitted`, `autoMovesPendingManual`, `autoMoveLowConfidenceSkips`.

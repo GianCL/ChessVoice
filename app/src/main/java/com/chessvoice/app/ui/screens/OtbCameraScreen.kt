@@ -104,7 +104,10 @@ import com.chessvoice.app.ui.theme.toBoardPalette
 import com.chessvoice.core.data.AppPreferences
 import com.chessvoice.core.data.BoardQuad
 import com.chessvoice.core.data.OtbAutoBoardDetector
+import com.chessvoice.core.data.OtbAutoCommitOutcomeKind
+import com.chessvoice.core.data.OtbAutoMoveCoordinator
 import com.chessvoice.core.data.OtbBoardCalibrationState
+import com.chessvoice.core.data.OtbBoardStateProvider
 import com.chessvoice.core.data.OtbBroadcastConfig
 import com.chessvoice.core.data.OtbBroadcastMode
 import com.chessvoice.core.data.OtbCameraPipelineController
@@ -116,6 +119,7 @@ import com.chessvoice.core.data.OtbPgnRecorder
 import com.chessvoice.core.data.OtbPipelineResult
 import com.chessvoice.core.data.OtbSamplingConfig
 import com.chessvoice.core.data.OtbScannerStatus
+import com.chessvoice.core.data.OtbStabilizedFrame
 import com.chessvoice.core.data.OtbThermalLevel
 import com.chessvoice.core.data.OtbValidatedMove
 import com.chessvoice.core.data.OtbVoiceCooldownGate
@@ -178,6 +182,15 @@ fun OtbCameraScreen(
     var autoBoardLocks by remember { mutableLongStateOf(0L) }
     var autoBoardResets by remember { mutableLongStateOf(0L) }
 
+    // Interruptor Auto-anotar jugadas (activo por defecto en ENABLE_OTB_CAMERA_LAB)
+    var autoCommitEnabled by remember { mutableStateOf(BuildConfig.ENABLE_OTB_CAMERA_LAB) }
+    var showLabSimulatorSection by remember { mutableStateOf(false) }
+    var autoMovesCommitted by remember { mutableLongStateOf(0L) }
+    var autoMovesPendingManual by remember { mutableLongStateOf(0L) }
+    var autoMoveLowConfidenceSkips by remember { mutableLongStateOf(0L) }
+    val wasOccludedRef = remember { AtomicReference(false) }
+    val lastPipelineStatusRef = remember { AtomicReference(OtbScannerStatus.IDLE) }
+
     // Interruptores de flujo OTB (todos apagados por defecto hasta calibrar esquinas).
     var voiceEnabled by remember { mutableStateOf(false) }
     var recordPgnEnabled by remember { mutableStateOf(false) }
@@ -187,9 +200,21 @@ fun OtbCameraScreen(
     var tokenInput by remember { mutableStateOf("") }
 
     val voiceEnabledRef = remember { AtomicReference(false) }
+    val recordPgnEnabledRef = remember { AtomicReference(false) }
+    val broadcastEnabledRef = remember { AtomicReference(false) }
     val pgnRecorder = remember { OtbPgnRecorder(persistFramesToDisk = false) }
     val broadcaster = remember { OtbLichessBroadcaster() }
     val voiceCooldownGate = remember { OtbVoiceCooldownGate(OtbSamplingConfig().narrationCooldownMs) }
+    // Proveedor desacoplado (null en esta fase hasta integrar el clasificador neuronal de 13 estados).
+    val autoMoveCoordinator = remember {
+        OtbAutoMoveCoordinator(
+            pgnRecorder = pgnRecorder,
+            broadcaster = broadcaster,
+            voiceCooldownGate = voiceCooldownGate,
+            candidateSource = OtbBoardStateProvider { null },
+            autoCommitConfidenceThreshold = 0.85f
+        ).also { it.autoCommitEnabled = BuildConfig.ENABLE_OTB_CAMERA_LAB }
+    }
 
     // Estado sincronizado del tablero visible en sesión OTB
     var sessionBoard by remember { mutableStateOf(pgnRecorder.currentBoard()) }
@@ -399,11 +424,69 @@ fun OtbCameraScreen(
                                 normCornersRef.set(updated)
                             }
                         }
-                        res.moveToNarrate?.let { mv ->
-                            pendingCandidate = mv
-                            // Si se aplica automáticamente desde el clasificador futuro, mantener validación y cooldown.
-                            bannerMessage = "Candidata detectada: ${mv.san} (${mv.spokenSpanish})."
-                            bannerIsPositive = true
+                        val prevStatus = lastPipelineStatusRef.getAndSet(res.status)
+                        if (res.status == OtbScannerStatus.PAUSED_OCCLUSION) {
+                            wasOccludedRef.set(true)
+                        }
+                        val justExitedOcclusion = prevStatus == OtbScannerStatus.PAUSED_OCCLUSION &&
+                            res.status == OtbScannerStatus.OBSERVING
+                        val activeQ = res.activeQuad
+                        if ((justExitedOcclusion || res.moveToNarrate != null) &&
+                            activeQ != null &&
+                            autoMoveCoordinator.autoCommitEnabled
+                        ) {
+                            val stabilized = OtbStabilizedFrame(
+                                boardQuad = activeQ,
+                                calibrationState = calibrationState,
+                                previousSignature = pgnRecorder.currentFen(),
+                                currentSignature = activeObs.occupancySignature,
+                                wasRecentlyOccluded = wasOccludedRef.getAndSet(false),
+                                timestampMs = activeObs.timestampMs
+                            )
+                            val autoOutcome = autoMoveCoordinator.onStabilizedFrame(
+                                frame = stabilized,
+                                voiceEnabled = voiceEnabledRef.get(),
+                                recordPgnEnabled = recordPgnEnabledRef.get(),
+                                broadcastEnabled = broadcastEnabledRef.get(),
+                                autoEnqueueBroadcast = false
+                            )
+                            autoMovesCommitted = autoMoveCoordinator.autoMovesCommitted
+                            autoMovesPendingManual = autoMoveCoordinator.autoMovesPendingManual
+                            autoMoveLowConfidenceSkips = autoMoveCoordinator.autoMoveLowConfidenceSkips
+                            when (autoOutcome.kind) {
+                                OtbAutoCommitOutcomeKind.COMMITTED -> {
+                                    pendingCandidate = null
+                                    applyBoardSnapshotAndPgn(autoOutcome.spokenText, autoOutcome.recordedSan)
+                                    val spoken = autoOutcome.spokenText
+                                    if (autoOutcome.shouldSpeak && spoken != null) {
+                                        onSpeakValidatedMove(spoken)
+                                        voiceCooldownNonce++
+                                    }
+                                    voiceUiState = voiceCooldownGate.uiState(voiceEnabledRef.get())
+                                    voiceThrottledUiCount = voiceCooldownGate.throttledCount
+                                    autoOutcome.pgn?.let { pushPgnIfBroadcastEnabled(it, pgnMovesCount) }
+                                    bannerMessage = autoOutcome.detail
+                                    bannerIsPositive = true
+                                }
+                                OtbAutoCommitOutcomeKind.PENDING_MANUAL -> {
+                                    pendingCandidate = autoOutcome.candidate
+                                    bannerMessage = autoOutcome.detail
+                                    bannerIsPositive = false
+                                }
+                                else -> {
+                                    res.moveToNarrate?.let { mv ->
+                                        pendingCandidate = mv
+                                        bannerMessage = "Candidata detectada: ${mv.san} (${mv.spokenSpanish})."
+                                        bannerIsPositive = true
+                                    }
+                                }
+                            }
+                        } else {
+                            res.moveToNarrate?.let { mv ->
+                                pendingCandidate = mv
+                                bannerMessage = "Candidata detectada: ${mv.san} (${mv.spokenSpanish})."
+                                bannerIsPositive = true
+                            }
                         }
                     }
                 }
@@ -499,7 +582,10 @@ fun OtbCameraScreen(
         autoBoardLocks = autoBoardLocks,
         autoBoardResets = autoBoardResets,
         lastAppliedMoveLabel = lastAppliedMoveLabel,
-        voiceUiState = voiceUiState
+        voiceUiState = voiceUiState,
+        autoMovesCommitted = autoMovesCommitted,
+        autoMovesPendingManual = autoMovesPendingManual,
+        autoMoveLowConfidenceSkips = autoMoveLowConfidenceSkips
     )
 
     Column(
@@ -880,6 +966,7 @@ fun OtbCameraScreen(
                             if (undone != null) {
                                 pendingCandidate = null
                                 val canceledPushes = broadcaster.cancelPendingPush("Push cancelado por Deshacer")
+                                autoMoveCoordinator.resetDuplicateGuard()
                                 applyBoardSnapshotAndPgn(
                                     spokenText = null,
                                     sanLabel = pgnRecorder.lastSan()
@@ -905,38 +992,7 @@ fun OtbCameraScreen(
                     }
                 }
 
-                // Botón de laboratorio: Simular jugada (solo detrás de ENABLE_OTB_CAMERA_LAB)
-                if (BuildConfig.ENABLE_OTB_CAMERA_LAB) {
-                    OutlinedButton(
-                        onClick = {
-                            val next = pgnRecorder.pickNextSimulatedCandidate()
-                            if (next == null) {
-                                bannerMessage = "No hay jugadas legales disponibles (fin de partida)."
-                                bannerIsPositive = false
-                            } else {
-                                val validator = pgnRecorder.createMoveValidator()
-                                val validated = validator.validateCandidateTransition(
-                                    previousSignature = pgnRecorder.currentFen(),
-                                    newSignature = next.uci,
-                                    confidence = next.confidence
-                                )
-                                pendingCandidate = validated
-                                bannerMessage = validated?.let {
-                                    "Simulada: ${it.san} · Pulsa «Confirmar»."
-                                } ?: "Jugada simulada rechazada por validador."
-                                bannerIsPositive = validated != null
-                            }
-                        },
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth().height(36.dp)
-                    ) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp), tint = ChessVoiceColors.AccentCyan)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Simular jugada (Lab)", fontSize = 12.sp, color = ChessVoiceColors.AccentCyan, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-
-                // Interruptores: Auto-tablero + Voz + Grabar PGN + Transmitir a Lichess
+                // Interruptores: Auto-tablero + Auto-anotar jugadas + Voz + Grabar PGN + Transmitir a Lichess
                 Surface(
                     color = ChessVoiceColors.SurfaceElevated,
                     shape = RoundedCornerShape(12.dp),
@@ -963,6 +1019,17 @@ fun OtbCameraScreen(
                             }
                         )
                         OtbCompactToggleRow(
+                            title = "Auto-anotar jugadas",
+                            subtitle = "Umbral ${(autoMoveCoordinator.autoCommitConfidenceThreshold * 100).toInt()}% · Sin clasificador aún",
+                            checked = autoCommitEnabled,
+                            onCheckedChange = { enabled ->
+                                autoCommitEnabled = enabled
+                                autoMoveCoordinator.autoCommitEnabled = enabled
+                                bannerMessage = if (enabled) "Auto-anotación activada (esperando detector de piezas)." else "Auto-anotación en modo manual."
+                                bannerIsPositive = true
+                            }
+                        )
+                        OtbCompactToggleRow(
                             title = "Voz (Reina)",
                             subtitle = "Estado: ${voiceUiState.displayLabel} · Enfriamiento 1200 ms",
                             checked = voiceEnabled,
@@ -976,7 +1043,10 @@ fun OtbCameraScreen(
                             title = "Grabar PGN",
                             subtitle = "Solo memoria (:core-chess)",
                             checked = recordPgnEnabled,
-                            onCheckedChange = { recordPgnEnabled = it }
+                            onCheckedChange = {
+                                recordPgnEnabled = it
+                                recordPgnEnabledRef.set(it)
+                            }
                         )
                         OtbCompactToggleRow(
                             title = "Transmitir a Lichess",
@@ -984,6 +1054,7 @@ fun OtbCameraScreen(
                             checked = broadcastEnabled,
                             onCheckedChange = { enabled ->
                                 broadcastEnabled = enabled
+                                broadcastEnabledRef.set(enabled)
                                 if (enabled && broadcastMode == OtbBroadcastMode.OFF) {
                                     broadcastMode = OtbBroadcastMode.DRY_RUN
                                 }
@@ -1083,11 +1154,15 @@ fun OtbCameraScreen(
                             pgnRecorder.reset()
                             broadcaster.resetState()
                             voiceCooldownGate.reset()
+                            autoMoveCoordinator.resetAll()
                             pendingCandidate = null
                             applyBoardSnapshotAndPgn(spokenText = null, sanLabel = null)
                             broadcastPushCount = 0L
                             lastBroadcastStatus = broadcaster.lastStatus
                             voiceThrottledUiCount = 0L
+                            autoMovesCommitted = 0L
+                            autoMovesPendingManual = 0L
+                            autoMoveLowConfidenceSkips = 0L
                             voiceUiState = voiceCooldownGate.uiState(voiceEnabled)
                             bannerMessage = "Partida reiniciada en memoria."
                             bannerIsPositive = true
@@ -1130,6 +1205,12 @@ fun OtbCameraScreen(
                             color = ChessVoiceColors.TextSecondary
                         )
                         Text(
+                            text = "autoCommit=${tel.autoMovesCommitted} · autoPend=${tel.autoMovesPendingManual} · autoLowConf=${tel.autoMoveLowConfidenceSkips} · disk=${tel.persistFramesToDisk}",
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.sp,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                        Text(
                             text = "pgn=${tel.pgnMovesCount} · broadcast=${tel.broadcastMode.name} · pushes=${tel.broadcastPushCount} · ${tel.lastBroadcastStatus}",
                             fontFamily = FontFamily.Monospace,
                             fontSize = 10.sp,
@@ -1137,6 +1218,58 @@ fun OtbCameraScreen(
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
+                    }
+                }
+
+                // Sección colapsable secundaria: Pruebas internas (Lab) — oculta en uso normal.
+                if (BuildConfig.ENABLE_OTB_CAMERA_LAB) {
+                    Surface(
+                        color = ChessVoiceColors.SurfaceElevated,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                            Text(
+                                text = if (showLabSimulatorSection) "Pruebas internas (Lab) ▾" else "Pruebas internas (Lab) ▸",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = ChessVoiceColors.TextSecondary,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { showLabSimulatorSection = !showLabSimulatorSection }
+                                    .padding(vertical = 2.dp)
+                            )
+                            if (showLabSimulatorSection) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                OutlinedButton(
+                                    onClick = {
+                                        val next = pgnRecorder.pickNextSimulatedCandidate()
+                                        if (next == null) {
+                                            bannerMessage = "No hay jugadas legales disponibles (fin de partida)."
+                                            bannerIsPositive = false
+                                        } else {
+                                            val validator = pgnRecorder.createMoveValidator()
+                                            val validated = validator.validateCandidateTransition(
+                                                previousSignature = pgnRecorder.currentFen(),
+                                                newSignature = next.uci,
+                                                confidence = next.confidence
+                                            )
+                                            pendingCandidate = validated
+                                            bannerMessage = validated?.let {
+                                                "Simulada: ${it.san} · Pulsa «Confirmar»."
+                                            } ?: "Jugada simulada rechazada por validador."
+                                            bannerIsPositive = validated != null
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.fillMaxWidth().height(36.dp)
+                                ) {
+                                    Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp), tint = ChessVoiceColors.AccentCyan)
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Simular jugada (Lab)", fontSize = 12.sp, color = ChessVoiceColors.AccentCyan, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                        }
                     }
                 }
 

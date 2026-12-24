@@ -176,7 +176,10 @@ data class OtbTelemetrySnapshot(
     val autoBoardLocks: Long = 0L,
     val autoBoardResets: Long = 0L,
     val lastAppliedMoveLabel: String = "—",
-    val voiceUiState: OtbVoiceUiState = OtbVoiceUiState.SILENCE
+    val voiceUiState: OtbVoiceUiState = OtbVoiceUiState.SILENCE,
+    val autoMovesCommitted: Long = 0L,
+    val autoMovesPendingManual: Long = 0L,
+    val autoMoveLowConfidenceSkips: Long = 0L
 ) {
     /**
      * Resumen compacto de telemetría en memoria para pegar en reportes de QA de campo.
@@ -196,6 +199,9 @@ data class OtbTelemetrySnapshot(
         append(" | voice=").append(voiceUiState.displayLabel)
         append(" | voiceThrottled=").append(narrationThrottledCount)
         append(" | lastMove=").append(lastAppliedMoveLabel)
+        append(" | autoCommit=").append(autoMovesCommitted)
+        append(" | autoPend=").append(autoMovesPendingManual)
+        append(" | autoLowConf=").append(autoMoveLowConfidenceSkips)
         append(" | pgnMoves=").append(pgnMovesCount)
         append(" | broadcast=").append(broadcastMode.name)
         append(" | pushes=").append(broadcastPushCount)
