@@ -9,7 +9,10 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.BatteryManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Size
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -134,6 +137,8 @@ import com.chessvoice.core.data.Point2D
 import com.chessvoice.core.data.withTransientFrameBuffer
 import kotlinx.coroutines.delay
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -153,6 +158,7 @@ import kotlin.math.sqrt
 fun OtbCameraScreen(
     boardPalette: BoardPalette = AppPreferences().toBoardPalette(),
     pieceSet: PieceSetId = PieceSetId.CBURNETT,
+    configuredModelPath: String = "",
     onBack: () -> Unit,
     onSpeakValidatedMove: (String) -> Unit = {}
 ) {
@@ -211,12 +217,12 @@ fun OtbCameraScreen(
     val broadcaster = remember { OtbLichessBroadcaster() }
     val voiceCooldownGate = remember { OtbVoiceCooldownGate(OtbSamplingConfig().narrationCooldownMs) }
     // Cargador condicional: usa LocalFileOtbModelRunner (respaldo HEURISTIC si no hay modelo local).
-    val pieceClassifier = remember {
+    val pieceClassifier = remember(configuredModelPath) {
         OptionalModelOtbPieceClassifier(
             batchRunner = LocalFileOtbModelRunner(
                 OtbModelDescriptor(
                     modelName = "chess_13_states_int8",
-                    modelPath = "",
+                    modelPath = configuredModelPath,
                     format = "tflite",
                     inputSize = 64
                 )
@@ -264,6 +270,12 @@ fun OtbCameraScreen(
     val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
     val cameraProviderRef = remember { AtomicReference<ProcessCameraProvider?>(null) }
     val previewViewRef = remember { AtomicReference<PreviewView?>(null) }
+    val mainHandler = remember { Handler(Looper.getMainLooper()) }
+    val pendingRebindRef = remember { AtomicReference<Runnable?>(null) }
+    val isDisposedRef = remember { AtomicBoolean(false) }
+    val isCameraBoundRef = remember { AtomicBoolean(false) }
+    val lastUnbindAtMsRef = remember { AtomicLong(0L) }
+    val cameraRebindCooldownMs = 320L
 
     val pipeline = remember {
         OtbCameraPipelineController(
@@ -403,9 +415,24 @@ fun OtbCameraScreen(
         bannerIsPositive = true
     }
 
+    fun cancelPendingCameraRebind() {
+        pendingRebindRef.getAndSet(null)?.let { mainHandler.removeCallbacks(it) }
+    }
+
+    fun unbindCameraSafely() {
+        cancelPendingCameraRebind()
+        if (isCameraBoundRef.getAndSet(false)) {
+            runCatching { cameraProviderRef.get()?.unbindAll() }
+            lastUnbindAtMsRef.set(SystemClock.elapsedRealtime())
+        }
+    }
+
     fun bindCameraSession(pv: PreviewView) {
+        if (isDisposedRef.get()) return
         val providerFuture = ProcessCameraProvider.getInstance(context)
         providerFuture.addListener({
+            if (isDisposedRef.get() || !cameraActive) return@addListener
+            if (!lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return@addListener
             val provider = runCatching { providerFuture.get() }.getOrNull() ?: return@addListener
             cameraProviderRef.set(provider)
             val preview = Preview.Builder().build().also {
@@ -527,15 +554,42 @@ fun OtbCameraScreen(
                 }
             }
             runCatching {
-                provider.unbindAll()
+                if (isCameraBoundRef.getAndSet(false)) {
+                    provider.unbindAll()
+                }
                 provider.bindToLifecycle(
                     lifecycleOwner,
                     CameraSelector.DEFAULT_BACK_CAMERA,
                     preview,
                     analysis
                 )
+                isCameraBoundRef.set(true)
             }
         }, mainExecutor)
+    }
+
+    /**
+     * Serializa el re-bind de `CameraX` tras `unbindAll()` para evitar contenciones
+     * de `CameraDeviceImpl.close()` (224–310 ms) al reanudar rápido con `am start`.
+     */
+    fun scheduleBindCameraSession(pv: PreviewView) {
+        cancelPendingCameraRebind()
+        val elapsedSinceUnbind = SystemClock.elapsedRealtime() - lastUnbindAtMsRef.get()
+        val delayMs = if (lastUnbindAtMsRef.get() == 0L) 0L else (cameraRebindCooldownMs - elapsedSinceUnbind).coerceAtLeast(0L)
+        val task = Runnable {
+            pendingRebindRef.set(null)
+            if (!isDisposedRef.get() && hasCameraPermission && cameraActive &&
+                lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+            ) {
+                bindCameraSession(pv)
+            }
+        }
+        pendingRebindRef.set(task)
+        if (delayMs == 0L) {
+            mainHandler.post(task)
+        } else {
+            mainHandler.postDelayed(task, delayMs)
+        }
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -546,7 +600,7 @@ fun OtbCameraScreen(
             cameraActive = true
             prevMeanLumaRef.set(null)
             latestResult = pipeline.startCalibration()
-            previewViewRef.get()?.let { bindCameraSession(it) }
+            previewViewRef.get()?.let { scheduleBindCameraSession(it) }
         }
     }
 
@@ -566,13 +620,14 @@ fun OtbCameraScreen(
                         )
                     )
                     latestResult = pausedRes
-                    runCatching { cameraProviderRef.get()?.unbindAll() }
+                    unbindCameraSafely()
                 }
                 Lifecycle.Event.ON_RESUME -> {
-                    if (hasCameraPermission && cameraActive && pipeline.status == OtbScannerStatus.PAUSED_LIFECYCLE) {
+                    val needsRebind = pipeline.status == OtbScannerStatus.PAUSED_LIFECYCLE || !isCameraBoundRef.get()
+                    if (hasCameraPermission && cameraActive && needsRebind) {
                         prevMeanLumaRef.set(null)
                         latestResult = pipeline.startCalibration()
-                        previewViewRef.get()?.let { bindCameraSession(it) }
+                        previewViewRef.get()?.let { scheduleBindCameraSession(it) }
                     }
                 }
                 else -> Unit
@@ -580,8 +635,9 @@ fun OtbCameraScreen(
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
+            isDisposedRef.set(true)
             lifecycleOwner.lifecycle.removeObserver(observer)
-            runCatching { cameraProviderRef.get()?.unbindAll() }
+            unbindCameraSafely()
             latestResult = pipeline.onCloseCameraSession()
             tokenInput = ""
             broadcaster.clearSecrets()
@@ -641,7 +697,7 @@ fun OtbCameraScreen(
         ) {
             IconButton(
                 onClick = {
-                    runCatching { cameraProviderRef.get()?.unbindAll() }
+                    unbindCameraSafely()
                     pipeline.onCloseCameraSession()
                     tokenInput = ""
                     broadcaster.clearSecrets()
@@ -745,7 +801,7 @@ fun OtbCameraScreen(
                         PreviewView(ctx).apply {
                             scaleType = PreviewView.ScaleType.FILL_CENTER
                             previewViewRef.set(this)
-                            bindCameraSession(this)
+                            scheduleBindCameraSession(this)
                         }
                     },
                     modifier = Modifier.fillMaxSize()
@@ -1356,7 +1412,7 @@ fun OtbCameraScreen(
                             bannerMessage = null
                             if (cameraActive) {
                                 cameraActive = false
-                                runCatching { cameraProviderRef.get()?.unbindAll() }
+                                unbindCameraSafely()
                                 latestResult = pipeline.onCloseCameraSession()
                             } else if (hasCameraPermission) {
                                 cameraActive = true

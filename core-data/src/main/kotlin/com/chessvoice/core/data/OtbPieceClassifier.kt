@@ -574,3 +574,126 @@ class OtbClassifierMoveProvider(
         return out
     }
 }
+
+data class OtbDatasetManifestReport(
+    val valid: Boolean,
+    val totalRows: Int,
+    val splitCounts: Map<String, Int>,
+    val classCounts: Map<String, Int>,
+    val leakedSessions: Set<String>,
+    val invalidClasses: Set<String>,
+    val issues: List<String>
+)
+
+/**
+ * Validador puro en memoria del `manifest.csv` local del dataset de 13 estados
+ * (`AUT-20-MODEL-RUNNER-NEXT`). Garantiza splits `train`/`val`/`test` por `session_id`
+ * sin fuga de datos entre conjuntos y nombres canónicos de las 13 clases.
+ */
+object OtbDatasetManifestValidator {
+    val CANONICAL_CLASSES: Set<String> = linkedSetOf(
+        "empty",
+        "wP", "wN", "wB", "wR", "wQ", "wK",
+        "bP", "bN", "bB", "bR", "bQ", "bK"
+    )
+    private val VALID_SPLITS: Set<String> = setOf("train", "val", "test")
+
+    fun validateCsv(csvContent: String): OtbDatasetManifestReport {
+        val lines = csvContent.lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .toList()
+        if (lines.size < 2) {
+            return OtbDatasetManifestReport(
+                valid = false,
+                totalRows = 0,
+                splitCounts = emptyMap(),
+                classCounts = emptyMap(),
+                leakedSessions = emptySet(),
+                invalidClasses = emptySet(),
+                issues = listOf("manifest.csv vacío o sin filas de datos.")
+            )
+        }
+
+        val header = lines.first().split(',').map { it.trim().lowercase() }
+        val splitIdx = header.indexOf("split")
+        val sessionIdx = header.indexOf("session_id")
+        val classIdx = header.indexOfFirst { it == "label" || it == "class" || it == "square_class" }
+        val issues = mutableListOf<String>()
+        if (splitIdx < 0 || sessionIdx < 0 || classIdx < 0) {
+            issues.add("Cabecera requerida: split,session_id,label (o class).")
+            return OtbDatasetManifestReport(
+                valid = false,
+                totalRows = 0,
+                splitCounts = emptyMap(),
+                classCounts = emptyMap(),
+                leakedSessions = emptySet(),
+                invalidClasses = emptySet(),
+                issues = issues
+            )
+        }
+
+        val splitCounts = linkedMapOf<String, Int>()
+        val classCounts = linkedMapOf<String, Int>()
+        val sessionsBySplit = mutableMapOf<String, MutableSet<String>>()
+        val invalidClasses = linkedSetOf<String>()
+        var totalRows = 0
+
+        for (raw in lines.drop(1)) {
+            val cols = raw.split(',').map { it.trim() }
+            if (cols.size <= maxOf(splitIdx, sessionIdx, classIdx)) {
+                issues.add("Fila malformada: $raw")
+                continue
+            }
+            val split = cols[splitIdx].lowercase()
+            val session = cols[sessionIdx]
+            val label = cols[classIdx]
+            totalRows++
+
+            if (split !in VALID_SPLITS) {
+                issues.add("Split inválido '$split'.")
+                continue
+            }
+            if (session.isEmpty()) {
+                issues.add("session_id vacío en fila $totalRows.")
+                continue
+            }
+            if (label !in CANONICAL_CLASSES) {
+                invalidClasses.add(label)
+            }
+            splitCounts[split] = (splitCounts[split] ?: 0) + 1
+            classCounts[label] = (classCounts[label] ?: 0) + 1
+            sessionsBySplit.getOrPut(split) { mutableSetOf() }.add(session)
+        }
+
+        val leaked = linkedSetOf<String>()
+        val splitKeys = sessionsBySplit.keys.toList()
+        for (i in splitKeys.indices) {
+            for (j in i + 1 until splitKeys.size) {
+                val a = sessionsBySplit[splitKeys[i]].orEmpty()
+                val b = sessionsBySplit[splitKeys[j]].orEmpty()
+                leaked.addAll(a.intersect(b))
+            }
+        }
+        if (leaked.isNotEmpty()) {
+            issues.add("Fuga de sesión entre splits: ${leaked.joinToString()}.")
+        }
+        if (invalidClasses.isNotEmpty()) {
+            issues.add("Clases no canónicas: ${invalidClasses.joinToString()}.")
+        }
+        for (req in VALID_SPLITS) {
+            if ((splitCounts[req] ?: 0) == 0) {
+                issues.add("Falta el split '$req'.")
+            }
+        }
+        return OtbDatasetManifestReport(
+            valid = issues.isEmpty() && totalRows > 0,
+            totalRows = totalRows,
+            splitCounts = splitCounts,
+            classCounts = classCounts,
+            leakedSessions = leaked,
+            invalidClasses = invalidClasses,
+            issues = issues
+        )
+    }
+}

@@ -22,6 +22,8 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -84,6 +86,13 @@ fun MoreScreen(
                     text = "Entrena como un maestro · Tecnología Chess Voice · v${BuildConfig.VERSION_NAME}",
                     style = MaterialTheme.typography.labelSmall,
                     color = ChessVoiceColors.TextSecondary
+                )
+            }
+            IconButton(onClick = onOpenSettings) {
+                Icon(
+                    imageVector = Icons.Default.Settings,
+                    contentDescription = "Preferencias / Ajustes",
+                    tint = ChessVoiceColors.TextPrimary
                 )
             }
         }
@@ -168,7 +177,7 @@ fun MoreScreen(
             LichessSectionHeader(title = "Aplicación")
             LichessListSection {
                 LichessListRow(
-                    title = "Preferencias",
+                    title = "Preferencias / Ajustes",
                     subtitle = "Tema oscuro/claro, piezas, tablero, voz Vosk/TTS y motor ${engineDiagnostics.engineIdName}",
                     icon = Icons.Default.Settings,
                     iconTint = ChessVoiceColors.AccentBlue,
