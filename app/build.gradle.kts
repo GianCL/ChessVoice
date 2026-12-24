@@ -13,6 +13,17 @@ val releaseSigningProps = Properties().apply {
     }
 }
 
+val localPropsFile = rootProject.file("local.properties")
+val localProps = Properties().apply {
+    if (localPropsFile.exists()) {
+        localPropsFile.inputStream().use { load(it) }
+    }
+}
+val googleWebClientId = (localProps.getProperty("GOOGLE_WEB_CLIENT_ID")
+    ?: System.getenv("GOOGLE_WEB_CLIENT_ID")
+    ?: "").trim()
+val escapedGoogleWebClientId = googleWebClientId.replace("\\", "\\\\").replace("\"", "\\\"")
+
 val overrideVersionCode = (project.findProperty("chessvoiceVersionCode") as String?)?.toIntOrNull()
 val overrideVersionName = (project.findProperty("chessvoiceVersionName") as String?)?.trim()?.takeIf { it.isNotEmpty() }
 
@@ -27,6 +38,7 @@ android {
         versionCode = overrideVersionCode ?: 3
         versionName = overrideVersionName ?: "1.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$escapedGoogleWebClientId\"")
     }
 
     signingConfigs {
@@ -129,6 +141,10 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.google.identity.googleid)
+    implementation("androidx.fragment:fragment:1.6.2")
     implementation("net.java.dev.jna:jna:5.18.1@aar")
     implementation("com.alphacephei:vosk-android:0.3.75@aar")
     implementation(files("libs/sherpa-onnx-static-link-onnxruntime-1.13.8.aar"))

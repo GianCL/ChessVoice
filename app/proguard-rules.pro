@@ -45,3 +45,9 @@
 # Keep core data/updater/resource model classes for safe JSON round-trips
 -keep class com.chessvoice.core.data.** { *; }
 -keep class com.chessvoice.app.core.updater.** { *; }
+
+# 4. AndroidX Credential Manager + Google Sign-In (AUT-CHESSVOICE-25B)
+-keep class androidx.credentials.** { *; }
+-keep class com.google.android.libraries.identity.googleid.** { *; }
+-dontwarn androidx.credentials.**
+-dontwarn com.google.android.gms.**

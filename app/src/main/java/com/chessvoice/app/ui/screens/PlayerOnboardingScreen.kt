@@ -26,6 +26,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,19 +38,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.chessvoice.app.BuildConfig
 import com.chessvoice.app.R
+import com.chessvoice.app.core.auth.GoogleSignInHelper
+import com.chessvoice.app.core.auth.GoogleSignInResult
 import com.chessvoice.app.ui.components.TrophyShowcaseCard
+import kotlinx.coroutines.launch
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.core.data.DinoRankingComparator
 import com.chessvoice.core.data.DinoTrophySummary
@@ -77,8 +84,13 @@ fun PlayerOnboardingScreen(
     var academy by remember(initialProfile.academy) { mutableStateOf(initialProfile.academy) }
     var countryCode by remember(initialProfile.countryCode) { mutableStateOf(initialProfile.countryCode) }
     var city by remember(initialProfile.city) { mutableStateOf(initialProfile.city) }
-    var showGmailHookNote by remember { mutableStateOf(false) }
+    var isGoogleSignInBusy by remember { mutableStateOf(false) }
+    var googleStatusMessage by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
     var validationError by remember { mutableStateOf<String?>(null) }
+
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val googleOAuthConfigured = BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotBlank()
 
     val parsedAge = ageText.toIntOrNull() ?: 0
     val previewDisplay = remember(fullName) { PlayerProfileState.formatPublicDisplayName(fullName) }
@@ -140,26 +152,82 @@ fun PlayerOnboardingScreen(
                 TrophyShowcaseCard(summary = trophySummary)
             }
 
-            // Botón oficial Google (Gmail) con hook listo para Credential Manager / WEB_CLIENT_ID
+            // Botón oficial Google (Gmail) con Credential Manager nativo (AUT-CHESSVOICE-25B)
             Button(
-                onClick = { showGmailHookNote = true },
+                onClick = {
+                    if (isGoogleSignInBusy) return@Button
+                    isGoogleSignInBusy = true
+                    googleStatusMessage = null
+                    coroutineScope.launch {
+                        val result = GoogleSignInHelper.signIn(
+                            context = context,
+                            webClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID
+                        )
+                        isGoogleSignInBusy = false
+                        when (result) {
+                            is GoogleSignInResult.Success -> {
+                                if (result.email.isNotBlank()) {
+                                    email = result.email.take(120)
+                                }
+                                if (result.fullName.isNotBlank()) {
+                                    fullName = result.fullName.take(80)
+                                }
+                                validationError = null
+                                googleStatusMessage = true to "Cuenta Google seleccionada (${result.email}). Completa los datos restantes y pulsa Guardar."
+                            }
+                            GoogleSignInResult.Cancelled -> Unit
+                            is GoogleSignInResult.Unavailable -> {
+                                googleStatusMessage = false to result.message
+                            }
+                            is GoogleSignInResult.Error -> {
+                                googleStatusMessage = false to result.message
+                            }
+                        }
+                    }
+                },
+                enabled = !isGoogleSignInBusy,
                 modifier = Modifier.fillMaxWidth().height(46.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentBlue)
             ) {
-                Icon(Icons.Default.AccountCircle, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Continuar con Google (Gmail)", color = Color.White, fontWeight = FontWeight.SemiBold)
+                if (isGoogleSignInBusy) {
+                    CircularProgressIndicator(
+                        color = Color.White,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Abriendo cuentas Google…", color = Color.White, fontWeight = FontWeight.SemiBold)
+                } else {
+                    Icon(Icons.Default.AccountCircle, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Continuar con Google (Gmail)", color = Color.White, fontWeight = FontWeight.SemiBold)
+                }
             }
 
-            if (showGmailHookNote) {
+            googleStatusMessage?.let { (isSuccess, msg) ->
+                Surface(
+                    color = if (isSuccess) ChessVoiceColors.AccentEmeraldSoft else ChessVoiceColors.AccentBlueSoft,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = msg,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (isSuccess) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextPrimary,
+                        modifier = Modifier.padding(10.dp)
+                    )
+                }
+            }
+
+            if (!googleOAuthConfigured && googleStatusMessage == null) {
                 Surface(
                     color = ChessVoiceColors.AccentBlueSoft,
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "OAuth de Google Cloud (WEB_CLIENT_ID) pendiente de activar en consola. Confirma tu correo Gmail abajo para guardar tu cuenta ahora.",
+                        text = "OAuth de Google no está configurado en esta compilación. Confirma tu correo Gmail abajo para guardar tu cuenta.",
                         style = MaterialTheme.typography.labelSmall,
                         color = ChessVoiceColors.TextPrimary,
                         modifier = Modifier.padding(10.dp)
