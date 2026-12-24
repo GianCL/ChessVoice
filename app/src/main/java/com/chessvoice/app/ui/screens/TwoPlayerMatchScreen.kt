@@ -65,6 +65,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chessvoice.app.core.voice.VoiceBridgeState
+import com.chessvoice.app.ui.components.rememberChessClockSoundPlayer
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.core.chess.ChessClockState
 import com.chessvoice.core.chess.Color as ChessColor
@@ -103,6 +104,7 @@ fun TwoPlayerMatchScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val clockSoundPlayer = rememberChessClockSoundPlayer()
     var matchState by remember { mutableStateOf(TwoPlayerMatchState()) }
     var moveInput by remember { mutableStateOf("") }
     var pendingPromotions by remember { mutableStateOf<List<Move>>(emptyList()) }
@@ -154,6 +156,7 @@ fun TwoPlayerMatchScreen(
                 matchState = outcome.state
                 if (outcome.clockSwitched) {
                     onSharedClockChange(outcome.clock)
+                    clockSoundPlayer.playClick(enabled = outcome.clock.settings.soundsEnabled && !outcome.clock.muted)
                 }
                 triggerTwoPlayerHaptic(context, illegal = false, enabled = sharedClock.settings.vibratorEnabled)
                 moveInput = ""
@@ -438,10 +441,19 @@ fun TwoPlayerMatchScreen(
         }
 
         // Mini-barra compartida del reloj 7-segmentos (sin duplicar máquina de estados)
+        val switchClockTurnManually: () -> Unit = {
+            val next = sharedClock.tapSide(matchState.activeClockSide, SystemClock.elapsedRealtime())
+            if (next != sharedClock) {
+                onSharedClockChange(next)
+                clockSoundPlayer.playClick(enabled = next.settings.soundsEnabled && !next.muted)
+                triggerTwoPlayerHaptic(context, illegal = false, enabled = next.settings.vibratorEnabled)
+            }
+        }
         OtbMiniClockStrip(
             clock = sharedClock,
             onOpenFullClock = onOpenFullClock,
-            onTogglePause = { onSharedClockChange(sharedClock.togglePause(SystemClock.elapsedRealtime())) }
+            onTogglePause = { onSharedClockChange(sharedClock.togglePause(SystemClock.elapsedRealtime())) },
+            onSwitchTurn = switchClockTurnManually
         )
 
         // Selector en vivo: AUTO_ON_VOICE_MOVE vs MANUAL_TAP + toggle Eco TTS
@@ -510,10 +522,7 @@ fun TwoPlayerMatchScreen(
         }
         if (matchState.clockSwitchMode == ClockSwitchMode.MANUAL_TAP) {
             Button(
-                onClick = {
-                    onSharedClockChange(sharedClock.tapSide(matchState.activeClockSide, SystemClock.elapsedRealtime()))
-                    triggerTwoPlayerHaptic(context, illegal = false, enabled = sharedClock.settings.vibratorEnabled)
-                },
+                onClick = switchClockTurnManually,
                 colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentBlue),
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.fillMaxWidth().height(34.dp)

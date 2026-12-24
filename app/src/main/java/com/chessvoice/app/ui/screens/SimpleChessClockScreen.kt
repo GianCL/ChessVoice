@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.chessvoice.app.ui.components.rememberChessClockSoundPlayer
 import com.chessvoice.core.chess.ChessClockState
 import com.chessvoice.core.chess.ClockPhase
 import com.chessvoice.core.chess.ClockPreset
@@ -114,6 +115,7 @@ fun SimpleChessClockScreen(
     val toneGenerator = remember {
         runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 65) }.getOrNull()
     }
+    val clockSoundPlayer = rememberChessClockSoundPlayer()
 
     var localClock by remember { mutableStateOf(ChessClockState()) }
     val clock = externalClock ?: localClock
@@ -168,9 +170,7 @@ fun SimpleChessClockScreen(
             view = view,
             enabled = clock.settings.vibratorEnabled
         )
-        if (clock.settings.soundsEnabled) {
-            runCatching { toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 35) }
-        }
+        clockSoundPlayer.playClick(enabled = clock.settings.soundsEnabled && !clock.muted)
     }
 
     fun handleTap(side: ClockSide) {
@@ -952,6 +952,7 @@ fun OtbMiniClockStrip(
     clock: ChessClockState,
     onOpenFullClock: () -> Unit,
     onTogglePause: () -> Unit,
+    onSwitchTurn: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val whiteActive = clock.phase == ClockPhase.RUNNING && clock.activeSide == ClockSide.WHITE
@@ -990,6 +991,23 @@ fun OtbMiniClockStrip(
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (onSwitchTurn != null && (clock.phase == ClockPhase.RUNNING || clock.phase == ClockPhase.READY)) {
+                    Surface(
+                        color = ClockAmber.copy(alpha = 0.22f),
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier
+                            .border(1.dp, ClockAmber, RoundedCornerShape(6.dp))
+                            .clickable(onClick = onSwitchTurn)
+                    ) {
+                        Text(
+                            text = "Turno",
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ClockAmber,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                        )
+                    }
+                }
                 if (clock.phase == ClockPhase.RUNNING || clock.phase == ClockPhase.PAUSED) {
                     Icon(
                         imageVector = if (clock.phase == ClockPhase.RUNNING) Icons.Default.Pause else Icons.Default.PlayArrow,
