@@ -73,6 +73,7 @@ fun DinoTacticsScreen(
     state: DinoTacticsUiState,
     progress: DinoTacticsProgressState,
     preferences: AppPreferences,
+    isGoogleSignedIn: Boolean = true,
     onBack: () -> Unit,
     onSelectMode: (DinoTacticsMode) -> Unit,
     onOpenProfileEditor: () -> Unit,
@@ -121,6 +122,7 @@ fun DinoTacticsScreen(
         else -> DinoTaskBrowserView(
             state = state,
             progress = progress,
+            isGoogleSignedIn = isGoogleSignedIn,
             onBack = onBack,
             onSelectMode = onSelectMode,
             onOpenProfileEditor = onOpenProfileEditor,
@@ -134,6 +136,7 @@ fun DinoTacticsScreen(
 private fun DinoTaskBrowserView(
     state: DinoTacticsUiState,
     progress: DinoTacticsProgressState,
+    isGoogleSignedIn: Boolean = true,
     onBack: () -> Unit,
     onSelectMode: (DinoTacticsMode) -> Unit,
     onOpenProfileEditor: () -> Unit,
@@ -224,7 +227,11 @@ private fun DinoTaskBrowserView(
                             )
                         }
                         OutlinedButton(onClick = onOpenProfileEditor, shape = RoundedCornerShape(8.dp)) {
-                            Text("Editar perfil", fontSize = 11.sp)
+                            Text(
+                                text = if (isGoogleSignedIn) "Editar perfil" else "Continuar con Google",
+                                fontSize = 11.sp,
+                                maxLines = 1
+                            )
                         }
                     }
                 }

@@ -41,6 +41,39 @@ data class PlayerProfileState(
             age in MIN_AGE..MAX_AGE &&
             DinoRankingComparator.cleanCityDisplay(city).length >= 2
 
+    /**
+     * AUT-CHESSVOICE-28: determina si el usuario tiene una sesión de Google activa
+     * (por correo vinculado o token cifrado disponible) y no está en modo invitado.
+     */
+    fun isGoogleSessionActive(hasStoredToken: Boolean): Boolean =
+        !offlineOnly && (email.isNotBlank() || hasStoredToken)
+
+    /**
+     * AUT-CHESSVOICE-28 (estándar Chess.com / Lichess):
+     * - Quien ya inició sesión con Google entra directo al menú principal.
+     * - Quien está como invitado ve la pantalla amable al iniciar en frío.
+     */
+    fun shouldShowWelcomePromptOnLaunch(hasStoredToken: Boolean): Boolean =
+        !isGoogleSessionActive(hasStoredToken)
+
+    /**
+     * AUT-CHESSVOICE-28: el botón «Cerrar sesión» solo aparece con sesión Google activa.
+     */
+    fun shouldShowSignOutButton(hasStoredToken: Boolean): Boolean =
+        isGoogleSessionActive(hasStoredToken)
+
+    /**
+     * Cierra la sesión local de Google volviendo a estado invitado sin borrar progreso local
+     * ni el respaldo en Cloudflare D1.
+     */
+    fun signOutToGuest(nowMs: Long = System.currentTimeMillis()): PlayerProfileState = copy(
+        onboardingCompleted = true,
+        offlineOnly = true,
+        email = "",
+        fullName = "",
+        updatedAtEpochMs = nowMs
+    )
+
     fun ensurePlayerId(fallback: String = ""): PlayerProfileState = when {
         playerId.length >= 8 -> this
         fallback.length >= 8 -> copy(playerId = fallback)

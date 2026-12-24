@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -34,6 +35,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -75,8 +77,10 @@ fun PlayerOnboardingScreen(
     isEditingExisting: Boolean,
     trophySummary: DinoTrophySummary = DinoTrophySummary(),
     cloudSyncStatus: CloudSyncStatus = CloudSyncStatus(),
+    isGoogleSignedIn: Boolean = false,
     onGoogleIdTokenReceived: (String) -> Unit = {},
     onSyncCloudNow: () -> Unit = {},
+    onSignOutGoogle: () -> Unit = {},
     onBack: () -> Unit,
     onSaveProfile: (email: String, fullName: String, age: Int, academy: String, countryCode: String, city: String) -> Unit,
     onContinueOffline: () -> Unit
@@ -91,7 +95,42 @@ fun PlayerOnboardingScreen(
     var city by remember(initialProfile.city) { mutableStateOf(initialProfile.city) }
     var isGoogleSignInBusy by remember { mutableStateOf(false) }
     var googleStatusMessage by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+    var showSignOutConfirmDialog by remember { mutableStateOf(false) }
     var validationError by remember { mutableStateOf<String?>(null) }
+
+    if (showSignOutConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showSignOutConfirmDialog = false },
+            title = { Text("¿Cerrar sesión?", color = ChessVoiceColors.TextPrimary) },
+            text = {
+                Text(
+                    "Tu progreso guardado en la nube seguirá seguro en tu cuenta de Google.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ChessVoiceColors.TextSecondary
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showSignOutConfirmDialog = false
+                        email = ""
+                        fullName = ""
+                        googleStatusMessage = null
+                        onSignOutGoogle()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.ErrorCoral)
+                ) {
+                    Text("Cerrar sesión", color = Color.White, fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSignOutConfirmDialog = false }) {
+                    Text("Cancelar", color = ChessVoiceColors.TextSecondary)
+                }
+            },
+            containerColor = ChessVoiceColors.Surface
+        )
+    }
 
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -159,6 +198,20 @@ fun PlayerOnboardingScreen(
                     status = cloudSyncStatus,
                     onSyncNow = onSyncCloudNow
                 )
+                if (isGoogleSignedIn) {
+                    OutlinedButton(
+                        onClick = { showSignOutConfirmDialog = true },
+                        modifier = Modifier.fillMaxWidth().height(40.dp),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text(
+                            text = "Cerrar sesión",
+                            color = ChessVoiceColors.ErrorCoral,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
             }
 
             // Botón oficial Google (Gmail) con Credential Manager nativo (AUT-CHESSVOICE-25B)
@@ -402,7 +455,7 @@ fun PlayerOnboardingScreen(
                     modifier = Modifier.fillMaxWidth().height(42.dp),
                     shape = RoundedCornerShape(10.dp)
                 ) {
-                    Text("Seguir sin cuenta (modo offline)")
+                    Text("Continuar como invitado")
                 }
             }
             Spacer(modifier = Modifier.height(10.dp))

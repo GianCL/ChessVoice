@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -42,7 +43,12 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -127,7 +133,9 @@ fun SettingsScreen(
     playerProfile: PlayerProfileState = PlayerProfileState(),
     trophySummary: DinoTrophySummary = DinoTrophySummary(),
     cloudSyncStatus: CloudSyncStatus = CloudSyncStatus(),
+    isGoogleSignedIn: Boolean = false,
     onSyncCloudNow: () -> Unit = {},
+    onSignOutGoogle: () -> Unit = {},
     onOpenPlayerProfile: () -> Unit = {},
     onResetGuidedCalibration: () -> Unit = {},
     calibrationProfile: VoiceCalibrationProfile = VoiceCalibrationProfile(),
@@ -142,6 +150,39 @@ fun SettingsScreen(
     onOpenUnknownSourcesSettings: () -> Unit,
     onNavigateTab: (AppScreen) -> Unit
 ) {
+    var showSignOutConfirmDialog by remember { mutableStateOf(false) }
+
+    if (showSignOutConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showSignOutConfirmDialog = false },
+            title = { Text("¿Cerrar sesión?", color = ChessVoiceColors.TextPrimary) },
+            text = {
+                Text(
+                    "Tu progreso guardado en la nube seguirá seguro en tu cuenta de Google.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ChessVoiceColors.TextSecondary
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showSignOutConfirmDialog = false
+                        onSignOutGoogle()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.ErrorCoral)
+                ) {
+                    Text("Cerrar sesión", color = Color.White, fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSignOutConfirmDialog = false }) {
+                    Text("Cancelar", color = ChessVoiceColors.TextSecondary)
+                }
+            },
+            containerColor = ChessVoiceColors.Surface
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -202,6 +243,34 @@ fun SettingsScreen(
                     status = cloudSyncStatus,
                     onSyncNow = onSyncCloudNow
                 )
+                if (isGoogleSignedIn) {
+                    OutlinedButton(
+                        onClick = { showSignOutConfirmDialog = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text(
+                            text = "Cerrar sesión",
+                            color = ChessVoiceColors.ErrorCoral,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp
+                        )
+                    }
+                } else {
+                    Button(
+                        onClick = onOpenPlayerProfile,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentBlue)
+                    ) {
+                        Text(
+                            text = "Continuar con Google (Gmail)",
+                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
             }
 
             // === 1. APARIENCIA, TEMA CLARO/OSCURO, PIEZAS Y TABLEROS CON VISTA PREVIA ===

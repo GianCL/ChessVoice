@@ -157,14 +157,17 @@ class MainActivity : ComponentActivity() {
                                 val editing by controller.editingExistingProfile.collectAsState()
                                 val dinoProgress by controller.dinoTacticsProgress.collectAsState()
                                 val cloudSyncStatus by controller.cloudSyncStatus.collectAsState()
+                                val isGoogleSignedIn = prof.isGoogleSessionActive(cloudSyncStatus.isSignedIn)
                                 val trophySummary = remember(dinoProgress) { dinoProgress.computeTrophySummary() }
                                 PlayerOnboardingScreen(
                                     initialProfile = prof,
                                     isEditingExisting = editing,
                                     trophySummary = trophySummary,
                                     cloudSyncStatus = cloudSyncStatus,
+                                    isGoogleSignedIn = isGoogleSignedIn,
                                     onGoogleIdTokenReceived = { controller.onGoogleIdTokenReceived(it) },
                                     onSyncCloudNow = { controller.syncCloudProgressNow() },
+                                    onSignOutGoogle = { controller.signOutGoogleAccount() },
                                     onBack = { controller.navigateTo(AppScreen.SETTINGS) },
                                     onSaveProfile = { email, fullName, age, academy, cc, city ->
                                         controller.savePlayerProfile(email, fullName, age, academy, cc, city)
@@ -220,10 +223,13 @@ class MainActivity : ComponentActivity() {
                             AppScreen.DINO_TACTICS -> {
                                 val dinoState by controller.dinoTacticsState.collectAsState()
                                 val dinoProgress by controller.dinoTacticsProgress.collectAsState()
+                                val dinoProfile by controller.playerProfile.collectAsState()
+                                val dinoSync by controller.cloudSyncStatus.collectAsState()
                                 DinoTacticsScreen(
                                     state = dinoState,
                                     progress = dinoProgress,
                                     preferences = preferences,
+                                    isGoogleSignedIn = dinoProfile.isGoogleSessionActive(dinoSync.isSignedIn),
                                     onBack = { controller.navigateTo(AppScreen.TACTICS_HUB) },
                                     onSelectMode = { controller.selectDinoTacticsMode(it) },
                                     onOpenProfileEditor = { controller.openPlayerProfileEditor() },
@@ -541,13 +547,16 @@ class MainActivity : ComponentActivity() {
                                 val playerProfile by controller.playerProfile.collectAsState()
                                 val dinoProgress by controller.dinoTacticsProgress.collectAsState()
                                 val cloudSyncStatus by controller.cloudSyncStatus.collectAsState()
+                                val isGoogleSignedIn = playerProfile.isGoogleSessionActive(cloudSyncStatus.isSignedIn)
                                 val trophySummary = remember(dinoProgress) { dinoProgress.computeTrophySummary() }
                                 SettingsScreen(
                                     preferences = preferences,
                                     playerProfile = playerProfile,
                                     trophySummary = trophySummary,
                                     cloudSyncStatus = cloudSyncStatus,
+                                    isGoogleSignedIn = isGoogleSignedIn,
                                     onSyncCloudNow = { controller.syncCloudProgressNow() },
+                                    onSignOutGoogle = { controller.signOutGoogleAccount() },
                                     onOpenPlayerProfile = { controller.openPlayerProfileEditor() },
                                     voiceState = voiceState,
                                     engineDiagnostics = engineDiagnostics,

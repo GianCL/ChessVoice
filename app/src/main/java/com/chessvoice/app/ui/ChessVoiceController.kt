@@ -688,7 +688,8 @@ class ChessVoiceController(
             _playerProfile.value = loaded.playerProf
             val loadedHasToken = withContext(Dispatchers.IO) { secureTokenStore.hasToken() }
             cloudSyncManager.setSignedIn(loadedHasToken)
-            if (!loaded.playerProf.onboardingCompleted && _screen.value == AppScreen.MENU) {
+            // AUT-CHESSVOICE-28: usuarios con Google entran directo al menú; invitados ven la bienvenida amable.
+            if (loaded.playerProf.shouldShowWelcomePromptOnLaunch(loadedHasToken) && _screen.value == AppScreen.MENU) {
                 _editingExistingProfile.value = false
                 _screen.value = AppScreen.PLAYER_ONBOARDING
             }
@@ -1602,6 +1603,34 @@ class ChessVoiceController(
             )
             if (ok) {
                 secureTokenStore.saveLastSyncEpochMs(cloudSyncManager.status.value.lastSyncEpochMs)
+            }
+        }
+    }
+
+    /**
+     * AUT-CHESSVOICE-28: cierra la sesión de Google en este dispositivo:
+     * 1. Intenta un último `push` best-effort si hay internet y token válido.
+     * 2. Limpia el token cifrado local y marca al usuario como invitado.
+     * 3. No borra el progreso guardado en Cloudflare D1 ni bloquea el uso offline.
+     */
+    fun signOutGoogleAccount() {
+        cloudPushJob?.cancel()
+        scope.launch(Dispatchers.IO) {
+            val token = secureTokenStore.loadToken()
+            if (!token.isNullOrBlank()) {
+                runCatching {
+                    cloudSyncManager.pushBestEffort(
+                        idToken = token,
+                        local = buildLocalProgressBundle()
+                    )
+                }
+            }
+            secureTokenStore.clearToken()
+            cloudSyncManager.setSignedIn(false)
+            val guestProf = _playerProfile.value.signOutToGuest()
+            _playerProfile.value = guestProf
+            withContext(persistDispatcher) {
+                runCatching { playerProfileStore.save(guestProf) }
             }
         }
     }
