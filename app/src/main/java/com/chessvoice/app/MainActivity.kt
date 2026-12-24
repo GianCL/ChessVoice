@@ -530,6 +530,7 @@ class MainActivity : ComponentActivity() {
                                     onOpenPhysicalBoard = { controller.openMatchSetup(physicalBoardMode = true, blindfoldMode = false) },
                                     onOpenBlindfold = { controller.openMatchSetup(physicalBoardMode = false, blindfoldMode = true) },
                                     onOpenOpponents = { controller.navigateTo(AppScreen.OPPONENTS) },
+                                    onOpenOtbCameraLab = { controller.navigateTo(AppScreen.OTB_CAMERA_LAB) },
                                     onOpenSettings = { controller.navigateTo(AppScreen.SETTINGS) },
                                     onNavigateTab = { controller.navigateTo(it) }
                                 )
@@ -574,6 +575,15 @@ class MainActivity : ComponentActivity() {
                                     onBack = { controller.navigateTo(AppScreen.MORE) },
                                     onOpenHistory = { controller.navigateTo(AppScreen.HISTORY) },
                                     onNavigateTab = { controller.navigateTo(it) }
+                                )
+                            }
+
+                            AppScreen.OTB_CAMERA_LAB -> {
+                                com.chessvoice.app.ui.screens.OtbCameraScreen(
+                                    onBack = { controller.navigateTo(AppScreen.MORE) },
+                                    onSpeakValidatedMove = { spoken ->
+                                        controller.voiceBridge.speak(spoken, forceEvenIfDisabled = true)
+                                    }
                                 )
                             }
 

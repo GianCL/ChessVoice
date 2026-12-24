@@ -26,6 +26,7 @@ val escapedGoogleWebClientId = googleWebClientId.replace("\\", "\\\\").replace("
 
 val overrideVersionCode = (project.findProperty("chessvoiceVersionCode") as String?)?.toIntOrNull()
 val overrideVersionName = (project.findProperty("chessvoiceVersionName") as String?)?.trim()?.takeIf { it.isNotEmpty() }
+val enableOtbCameraLab = (project.findProperty("enableOtbCameraLab") as String?)?.toBooleanStrictOrNull() ?: true
 
 android {
     namespace = "com.chessvoice.app"
@@ -39,6 +40,7 @@ android {
         versionName = overrideVersionName ?: "1.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$escapedGoogleWebClientId\"")
+        buildConfigField("boolean", "ENABLE_OTB_CAMERA_LAB", enableOtbCameraLab.toString())
     }
 
     signingConfigs {
@@ -144,6 +146,10 @@ dependencies {
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services)
     implementation(libs.google.identity.googleid)
+    implementation(libs.androidx.camera.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
     implementation("androidx.fragment:fragment:1.6.2")
     implementation("net.java.dev.jna:jna:5.18.1@aar")
     implementation("com.alphacephei:vosk-android:0.3.75@aar")

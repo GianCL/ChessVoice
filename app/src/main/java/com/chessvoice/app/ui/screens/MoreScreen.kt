@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Groups
@@ -55,6 +56,7 @@ fun MoreScreen(
     onOpenPhysicalBoard: () -> Unit,
     onOpenBlindfold: () -> Unit,
     onOpenOpponents: () -> Unit,
+    onOpenOtbCameraLab: () -> Unit = {},
     onOpenSettings: () -> Unit,
     onNavigateTab: (AppScreen) -> Unit
 ) {
@@ -149,6 +151,18 @@ fun MoreScreen(
                     showChevron = true,
                     onClick = onOpenOpponents
                 )
+                if (BuildConfig.ENABLE_OTB_CAMERA_LAB) {
+                    LichessInsetDivider()
+                    LichessListRow(
+                        title = "Cámara OTB (Beta)",
+                        subtitle = "CameraX · Guía 4 esquinas 8×8 · Solo memoria y telemetría",
+                        icon = Icons.Default.CameraAlt,
+                        iconTint = ChessVoiceColors.AccentCyan,
+                        trailingText = "LAB",
+                        showChevron = true,
+                        onClick = onOpenOtbCameraLab
+                    )
+                }
             }
 
             LichessSectionHeader(title = "Aplicación")
