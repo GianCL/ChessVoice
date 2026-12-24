@@ -60,6 +60,7 @@ import com.chessvoice.app.core.voice.VoiceBridgeState
 import com.chessvoice.app.ui.AppScreen
 import com.chessvoice.app.ui.GameUiState
 import com.chessvoice.app.ui.TacticsUiState
+import com.chessvoice.app.ui.components.AppBackgroundLayer
 import com.chessvoice.app.ui.components.AppThemeQuickDialog
 import com.chessvoice.app.ui.components.ChessVoiceBottomNavBar
 import com.chessvoice.app.ui.components.ChessVoiceLogoMark
@@ -101,6 +102,7 @@ fun MainMenuScreen(
     savedGames: List<SavedGameRecord>,
     themeMode: AppThemeMode,
     selectedAppThemeId: String = "",
+    selectedBackgroundId: String = "chessboard",
     backgroundMusicEnabled: Boolean = false,
     backgroundMusicTrackId: String = ClassicalMusicCatalog.DEFAULT_TRACK_ID,
     backgroundMusicOrder: MusicPlaybackOrder = MusicPlaybackOrder.PLAYLIST_LOOP,
@@ -111,6 +113,7 @@ fun MainMenuScreen(
     onOpenAccountSettings: () -> Unit = {},
     onOpenGoogleSignIn: () -> Unit = {},
     onSelectAppTheme: (String) -> Unit = {},
+    onSelectBackground: (String) -> Unit = {},
     onSyncBoardTheme: (String) -> Unit = {},
     onToggleMusicEnabled: (Boolean) -> Unit = {},
     onSelectMusicTrack: (String) -> Unit = {},
@@ -138,6 +141,8 @@ fun MainMenuScreen(
             selectedThemeId = selectedAppThemeId.ifBlank { if (themeMode == AppThemeMode.LIGHT) "claro" else "clasico" },
             onSelectTheme = onSelectAppTheme,
             onSyncBoardTheme = onSyncBoardTheme,
+            selectedBackgroundId = selectedBackgroundId,
+            onSelectBackground = onSelectBackground,
             onDismiss = { showAppThemeDialog = false }
         )
     }
@@ -155,7 +160,6 @@ fun MainMenuScreen(
     }
 
     val isDark = ChessVoiceColors.current.isDark
-    val checkerColor = ChessVoiceColors.TextPrimary.copy(alpha = if (isDark) 0.03f else 0.032f)
     val activeTrack = remember(backgroundMusicTrackId) { ClassicalMusicCatalog.resolve(backgroundMusicTrackId) }
     val bannerDinoTier = remember(gameState.hasActiveGame, gameState.difficultyTier) {
         if (gameState.hasActiveGame) gameState.difficultyTier else DifficultyLevels30.all.first()
@@ -167,23 +171,11 @@ fun MainMenuScreen(
             .background(ChessVoiceColors.Background)
     ) {
         Box(modifier = Modifier.weight(1f)) {
-            // Fondo sutil de ajedrez translúcido que respeta contraste WCAG AA en los 9 temas
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val cols = 6
-                val sq = size.width / cols
-                val rows = (size.height / sq).toInt() + 1
-                for (r in 0..rows) {
-                    for (c in 0 until cols) {
-                        if ((r + c) % 2 == 0) {
-                            drawRect(
-                                color = checkerColor,
-                                topLeft = Offset(c * sq, r * sq),
-                                size = Size(sq, sq)
-                            )
-                        }
-                    }
-                }
-            }
+            // Fondo vectorial seleccionado por el usuario (0 KB, adaptado a los 9 temas y contraste WCAG AA)
+            AppBackgroundLayer(
+                backgroundId = selectedBackgroundId,
+                modifier = Modifier.fillMaxSize()
+            )
 
             Column(
                 modifier = Modifier

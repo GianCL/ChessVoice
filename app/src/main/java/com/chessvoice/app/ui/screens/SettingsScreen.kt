@@ -67,6 +67,7 @@ import com.chessvoice.app.core.voice.VoiceBridgeState
 import com.chessvoice.app.core.voice.VoicePermissionStatus
 import com.chessvoice.app.ui.AppScreen
 import com.chessvoice.app.ui.UpdaterUiState
+import com.chessvoice.app.ui.components.AppBackgroundPreviewGrid
 import com.chessvoice.app.ui.components.AppThemePreviewGrid
 import com.chessvoice.app.ui.components.BoardThemePreviewGrid
 import com.chessvoice.app.ui.components.PieceSetPreviewGrid
@@ -293,6 +294,18 @@ fun SettingsScreen(
                     selectedThemeId = resolvedAppTheme.id,
                     onSelectTheme = { themeId ->
                         onUpdatePreferences { it.withSelectedAppTheme(themeId) }
+                    },
+                    columns = 3
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    "Fondo de la pantalla de Inicio (vectorial · 0 KB)",
+                    style = MaterialTheme.typography.labelMedium
+                )
+                AppBackgroundPreviewGrid(
+                    selectedBackgroundId = preferences.selectedBackgroundId,
+                    onSelectBackground = { bgId ->
+                        onUpdatePreferences { it.copy(selectedBackgroundId = bgId) }
                     },
                     columns = 3
                 )

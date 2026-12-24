@@ -25,6 +25,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -175,9 +179,14 @@ fun AppThemeQuickDialog(
     selectedThemeId: String,
     onSelectTheme: (String) -> Unit,
     onSyncBoardTheme: ((String) -> Unit)? = null,
+    selectedBackgroundId: String? = null,
+    onSelectBackground: ((String) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val active = AppThemeCatalog.resolve(selectedThemeId)
+    val hasBackgroundTab = selectedBackgroundId != null && onSelectBackground != null
+    var activeTab by remember { mutableIntStateOf(0) }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -194,35 +203,75 @@ fun AppThemeQuickDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = "Los 8 temas oficiales de Reyes del Ajedrez Web más el modo Claro. Se aplican al instante en toda la aplicación.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ChessVoiceColors.TextSecondary
-                )
-                AppThemePreviewGrid(
-                    selectedThemeId = selectedThemeId,
-                    onSelectTheme = onSelectTheme,
-                    columns = 3
-                )
-                val matchingBoard = active.matchingBoardThemeId
-                if (matchingBoard != null && onSyncBoardTheme != null) {
-                    Surface(
-                        color = ChessVoiceColors.SurfaceElevated,
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(10.dp))
-                            .clickable { onSyncBoardTheme(matchingBoard) }
+                if (hasBackgroundTab) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(
-                            text = "Aplicar también tablero «${active.displayName}»",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = ChessVoiceColors.AccentBlue,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(vertical = 8.dp, horizontal = 10.dp)
-                        )
+                        listOf("Tema de color", "Fondo de Inicio").forEachIndexed { idx, label ->
+                            val isTab = activeTab == idx
+                            Surface(
+                                color = if (isTab) ChessVoiceColors.AccentBlue else ChessVoiceColors.SurfaceElevated,
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable { activeTab = idx }
+                            ) {
+                                Text(
+                                    text = label,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isTab) MaterialTheme.colorScheme.onPrimary else ChessVoiceColors.TextPrimary,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(vertical = 8.dp, horizontal = 6.dp)
+                                )
+                            }
+                        }
                     }
+                }
+
+                if (!hasBackgroundTab || activeTab == 0) {
+                    Text(
+                        text = "Los 8 temas oficiales de Reyes del Ajedrez Web más el modo Claro. Se aplican al instante en toda la aplicación.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ChessVoiceColors.TextSecondary
+                    )
+                    AppThemePreviewGrid(
+                        selectedThemeId = selectedThemeId,
+                        onSelectTheme = onSelectTheme,
+                        columns = 3
+                    )
+                    val matchingBoard = active.matchingBoardThemeId
+                    if (matchingBoard != null && onSyncBoardTheme != null) {
+                        Surface(
+                            color = ChessVoiceColors.SurfaceElevated,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(10.dp))
+                                .clickable { onSyncBoardTheme(matchingBoard) }
+                        ) {
+                            Text(
+                                text = "Aplicar también tablero «${active.displayName}»",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = ChessVoiceColors.AccentBlue,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(vertical = 8.dp, horizontal = 10.dp)
+                            )
+                        }
+                    }
+                } else {
+                    Text(
+                        text = "Elige un fondo vectorial ligero (0 KB de imágenes) que se adapta automáticamente al tema activo.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ChessVoiceColors.TextSecondary
+                    )
+                    AppBackgroundPreviewGrid(
+                        selectedBackgroundId = selectedBackgroundId.orEmpty(),
+                        onSelectBackground = { id -> onSelectBackground?.invoke(id) },
+                        columns = 3
+                    )
                 }
             }
         },

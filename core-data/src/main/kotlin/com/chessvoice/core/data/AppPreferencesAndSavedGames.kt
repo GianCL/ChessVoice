@@ -61,6 +61,10 @@ data class AppPreferences(
      * Si está vacío o no existe, resuelve automáticamente según `themeMode` (`clasico` o `claro`).
      */
     val selectedAppThemeId: String = "",
+    /**
+     * AUT-CHESSVOICE-38: fondo vectorial ligero para la pantalla de Inicio (`AppBackgroundCatalog`).
+     */
+    val selectedBackgroundId: String = AppBackgroundCatalog.DEFAULT_BACKGROUND_ID,
     val boardTheme: BoardThemeId = BoardThemeId.TOURNAMENT_GREEN,
     /**
      * AUT-CHESSVOICE-25: identificador global del tema de tablero (`BoardThemeCatalog`).

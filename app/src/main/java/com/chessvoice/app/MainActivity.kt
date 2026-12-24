@@ -198,6 +198,7 @@ class MainActivity : ComponentActivity() {
                                     savedGames = savedGames,
                                     themeMode = preferences.themeMode,
                                     selectedAppThemeId = resolvedAppTheme.id,
+                                    selectedBackgroundId = preferences.selectedBackgroundId,
                                     backgroundMusicEnabled = preferences.backgroundMusicEnabled,
                                     backgroundMusicTrackId = preferences.backgroundMusicTrackId,
                                     backgroundMusicOrder = com.chessvoice.core.data.MusicPlaybackOrder.fromKey(preferences.backgroundMusicOrder),
@@ -209,6 +210,9 @@ class MainActivity : ComponentActivity() {
                                     onOpenGoogleSignIn = { controller.openPlayerProfileEditor() },
                                     onSelectAppTheme = { id ->
                                         controller.updatePreferences { it.withSelectedAppTheme(id) }
+                                    },
+                                    onSelectBackground = { id ->
+                                        controller.updatePreferences { it.copy(selectedBackgroundId = id) }
                                     },
                                     onSyncBoardTheme = { boardId ->
                                         controller.updatePreferences { it.withSelectedBoardTheme(boardId) }
