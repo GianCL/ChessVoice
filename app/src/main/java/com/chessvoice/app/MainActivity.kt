@@ -649,6 +649,9 @@ class MainActivity : ComponentActivity() {
                                     onSharedClockChange = { sharedOtbClock = it },
                                     voiceState = voiceState,
                                     onMicClick = handleMicClick,
+                                    onSpeakMoveEcho = { spoken ->
+                                        controller.voiceBridge.speak(spoken, forceEvenIfDisabled = true)
+                                    },
                                     onOpenFullClock = {
                                         clockReturnScreen = AppScreen.TWO_PLAYER_MATCH
                                         controller.navigateTo(AppScreen.SIMPLE_CLOCK)

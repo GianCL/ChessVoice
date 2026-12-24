@@ -27,13 +27,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -48,6 +51,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -71,6 +75,9 @@ import com.chessvoice.core.data.TwoPlayerApplyOutcome
 import com.chessvoice.core.data.TwoPlayerMatchEngine
 import com.chessvoice.core.data.TwoPlayerMatchResult
 import com.chessvoice.core.data.TwoPlayerMatchState
+import com.chessvoice.core.voice.ChessMoveSpeechFormatter
+import com.chessvoice.core.voice.VoicePipelineState
+import kotlinx.coroutines.delay
 
 /**
  * Modo **Partida 2 jugadores** (`AUT-22-TWO-PLAYER-VOICE-PGN`):
@@ -85,6 +92,7 @@ fun TwoPlayerMatchScreen(
     onSharedClockChange: (ChessClockState) -> Unit,
     voiceState: VoiceBridgeState,
     onMicClick: () -> Unit,
+    onSpeakMoveEcho: (String) -> Unit = {},
     onOpenFullClock: () -> Unit,
     onSaveAndOpenAnalysis: (SavedGameRecord) -> Unit,
     onSaveToLibrary: (SavedGameRecord) -> Unit,
@@ -97,11 +105,41 @@ fun TwoPlayerMatchScreen(
     var showEditLastDialog by remember { mutableStateOf(false) }
     var editLastText by remember { mutableStateOf("") }
     var lastConsumedTranscript by remember { mutableStateOf("") }
+    var lastRecognizedText by remember { mutableStateOf("") }
+    var voiceEchoEnabled by remember { mutableStateOf(true) }
+    var echoGuardNonce by remember { mutableLongStateOf(0L) }
+    var localEchoBlocking by remember { mutableStateOf(false) }
     var bannerText by remember { mutableStateOf<String?>(null) }
 
-    fun handleApplyOutcome(outcome: TwoPlayerApplyOutcome) {
+    // Bloqueo half-duplex local breve mientras TTS arranca para evitar auto-eco en Vosk.
+    LaunchedEffect(echoGuardNonce) {
+        if (echoGuardNonce > 0L) {
+            localEchoBlocking = true
+            delay(700L)
+            localEchoBlocking = false
+        }
+    }
+    val micBlockedByTts = voiceState.pipelineState == VoicePipelineState.SPEAKING_TTS || localEchoBlocking
+
+    fun speakIfEnabled(text: String) {
+        if (voiceEchoEnabled && text.isNotBlank()) {
+            echoGuardNonce++
+            onSpeakMoveEcho(text)
+        }
+    }
+
+    fun handleApplyOutcome(outcome: TwoPlayerApplyOutcome, boardBefore: com.chessvoice.core.chess.ChessBoard = matchState.currentBoard) {
         when (outcome) {
             is TwoPlayerApplyOutcome.Applied -> {
+                val statusAfter = outcome.state.currentBoard.gameStatus()
+                val spoken = runCatching {
+                    ChessMoveSpeechFormatter.formatSpokenMove(
+                        boardBefore = boardBefore,
+                        move = outcome.move,
+                        statusAfter = statusAfter,
+                        sanHint = outcome.san
+                    )
+                }.getOrDefault(outcome.san)
                 matchState = outcome.state
                 if (outcome.clockSwitched) {
                     onSharedClockChange(outcome.clock)
@@ -110,15 +148,18 @@ fun TwoPlayerMatchScreen(
                 moveInput = ""
                 pendingPromotions = emptyList()
                 bannerText = outcome.state.lastFeedback
+                speakIfEnabled(spoken)
             }
             is TwoPlayerApplyOutcome.PromotionRequired -> {
                 pendingPromotions = outcome.candidates
                 bannerText = "Elige pieza de coronación (el reloj NO cambia todavía)."
+                speakIfEnabled("Elige pieza de coronación.")
             }
             is TwoPlayerApplyOutcome.Illegal -> {
                 matchState = matchState.copy(lastFeedback = outcome.reason, lastIsError = true)
                 triggerTwoPlayerHaptic(context, illegal = true, enabled = sharedClock.settings.vibratorEnabled)
                 bannerText = outcome.reason
+                speakIfEnabled(if (outcome.reason.contains("ambigua", ignoreCase = true)) "Jugada ambigua. Especifica pieza." else "Jugada ilegal.")
             }
         }
     }
@@ -128,14 +169,16 @@ fun TwoPlayerMatchScreen(
         val t = voiceState.lastFinalTranscript.trim()
         if (t.isNotEmpty() && t != lastConsumedTranscript) {
             lastConsumedTranscript = t
+            lastRecognizedText = t
             moveInput = t
+            val boardBefore = matchState.currentBoard
             val outcome = TwoPlayerMatchEngine.applyMoveInput(
                 state = matchState,
                 clock = sharedClock,
                 rawInput = t,
                 nowMs = SystemClock.elapsedRealtime()
             )
-            handleApplyOutcome(outcome)
+            handleApplyOutcome(outcome, boardBefore)
         }
     }
 
@@ -150,14 +193,15 @@ fun TwoPlayerMatchScreen(
                         val p = mv.promotion ?: return@forEach
                         Button(
                             onClick = {
+                                val boardBefore = matchState.currentBoard
                                 val out = TwoPlayerMatchEngine.applyResolvedMove(
                                     state = matchState,
                                     clock = sharedClock,
-                                    boardBefore = matchState.currentBoard,
+                                    boardBefore = boardBefore,
                                     move = mv,
                                     nowMs = SystemClock.elapsedRealtime()
                                 )
-                                handleApplyOutcome(out)
+                                handleApplyOutcome(out, boardBefore)
                             },
                             modifier = Modifier.weight(1f)
                         ) {
@@ -250,8 +294,12 @@ fun TwoPlayerMatchScreen(
             onTogglePause = { onSharedClockChange(sharedClock.togglePause(SystemClock.elapsedRealtime())) }
         )
 
-        // Selector en vivo: AUTO_ON_VOICE_MOVE vs MANUAL_TAP
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        // Selector en vivo: AUTO_ON_VOICE_MOVE vs MANUAL_TAP + toggle Eco TTS
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             ClockSwitchMode.entries.forEach { mode ->
                 val sel = matchState.clockSwitchMode == mode
                 Surface(
@@ -267,28 +315,60 @@ fun TwoPlayerMatchScreen(
                 ) {
                     Text(
                         text = mode.labelEs,
-                        fontSize = 11.5.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (sel) ChessVoiceColors.OnEmerald else ChessVoiceColors.TextSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp)
                     )
                 }
             }
-            if (matchState.clockSwitchMode == ClockSwitchMode.MANUAL_TAP) {
-                Button(
-                    onClick = {
-                        onSharedClockChange(sharedClock.tapSide(matchState.activeClockSide, SystemClock.elapsedRealtime()))
-                        triggerTwoPlayerHaptic(context, illegal = false, enabled = sharedClock.settings.vibratorEnabled)
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentBlue),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                    modifier = Modifier.height(34.dp)
+            Surface(
+                color = if (voiceEchoEnabled) ChessVoiceColors.AccentCyan.copy(alpha = 0.22f) else ChessVoiceColors.SurfaceElevated,
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier
+                    .border(
+                        1.dp,
+                        if (voiceEchoEnabled) ChessVoiceColors.AccentCyan else ChessVoiceColors.Divider,
+                        RoundedCornerShape(10.dp)
+                    )
+                    .clickable {
+                        voiceEchoEnabled = !voiceEchoEnabled
+                        bannerText = if (voiceEchoEnabled) "Eco TTS activado." else "Eco TTS silenciado."
+                    }
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    Text("Cambiar", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                    Icon(
+                        imageVector = if (voiceEchoEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+                        contentDescription = "Eco TTS",
+                        tint = if (voiceEchoEnabled) ChessVoiceColors.AccentCyan else ChessVoiceColors.TextSecondary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        text = if (voiceEchoEnabled) "TTS" else "Mute",
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (voiceEchoEnabled) ChessVoiceColors.AccentCyan else ChessVoiceColors.TextSecondary
+                    )
                 }
+            }
+        }
+        if (matchState.clockSwitchMode == ClockSwitchMode.MANUAL_TAP) {
+            Button(
+                onClick = {
+                    onSharedClockChange(sharedClock.tapSide(matchState.activeClockSide, SystemClock.elapsedRealtime()))
+                    triggerTwoPlayerHaptic(context, illegal = false, enabled = sharedClock.settings.vibratorEnabled)
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentBlue),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.fillMaxWidth().height(34.dp)
+            ) {
+                Text("Cambiar turno de reloj manualmente", fontSize = 11.5.sp, color = Color.White, fontWeight = FontWeight.Bold)
             }
         }
 
@@ -307,28 +387,45 @@ fun TwoPlayerMatchScreen(
             )
             IconButton(
                 onClick = onMicClick,
+                enabled = !micBlockedByTts,
                 modifier = Modifier
                     .size(44.dp)
-                    .background(ChessVoiceColors.AccentEmerald, RoundedCornerShape(10.dp))
+                    .background(
+                        if (micBlockedByTts) ChessVoiceColors.SurfaceElevated else ChessVoiceColors.AccentEmerald,
+                        RoundedCornerShape(10.dp)
+                    )
             ) {
-                Icon(Icons.Default.Mic, contentDescription = "Dictar jugada", tint = ChessVoiceColors.OnEmerald)
+                Icon(
+                    imageVector = if (micBlockedByTts) Icons.Default.MicOff else Icons.Default.Mic,
+                    contentDescription = if (micBlockedByTts) "Micrófono bloqueado durante eco TTS" else "Dictar jugada",
+                    tint = if (micBlockedByTts) ChessVoiceColors.TextSecondary else ChessVoiceColors.OnEmerald
+                )
             }
             IconButton(
                 onClick = {
+                    val boardBefore = matchState.currentBoard
                     val out = TwoPlayerMatchEngine.applyMoveInput(
                         state = matchState,
                         clock = sharedClock,
                         rawInput = moveInput,
                         nowMs = SystemClock.elapsedRealtime()
                     )
-                    handleApplyOutcome(out)
+                    handleApplyOutcome(out, boardBefore)
                 },
                 modifier = Modifier
                     .size(44.dp)
                     .background(ChessVoiceColors.AccentBlue, RoundedCornerShape(10.dp))
             ) {
-                Icon(Icons.Default.Send, contentDescription = "Confirmar jugada", tint = Color.White)
+                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Confirmar jugada", tint = Color.White)
             }
+        }
+
+        if (lastRecognizedText.isNotBlank()) {
+            Text(
+                text = "Reconocido: «$lastRecognizedText»${if (micBlockedByTts) " · Micrófono pausado (eco TTS)" else ""}",
+                fontSize = 11.sp,
+                color = ChessVoiceColors.AccentCyan
+            )
         }
 
         bannerText?.let { msg ->
