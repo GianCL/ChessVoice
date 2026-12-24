@@ -1,0 +1,437 @@
+package com.chessvoice.core.data
+
+import com.chessvoice.core.chess.ChessBoard
+import com.chessvoice.core.chess.Color
+import com.chessvoice.core.chess.Move
+import com.chessvoice.core.chess.Piece
+import com.chessvoice.core.chess.PieceType
+import com.chessvoice.core.chess.Square
+import kotlin.math.abs
+import kotlin.math.sqrt
+
+/**
+ * 13 estados posibles por casilla en el tablero físico (`AUT-20-PIECE-CLASSIFIER-LAB`):
+ * casilla vacía + 6 piezas blancas + 6 piezas negras.
+ */
+enum class OtbSquareClass(
+    val fenChar: Char,
+    val color: Color?,
+    val pieceType: PieceType?
+) {
+    EMPTY('.', null, null),
+    WHITE_PAWN('P', Color.WHITE, PieceType.PAWN),
+    WHITE_KNIGHT('N', Color.WHITE, PieceType.KNIGHT),
+    WHITE_BISHOP('B', Color.WHITE, PieceType.BISHOP),
+    WHITE_ROOK('R', Color.WHITE, PieceType.ROOK),
+    WHITE_QUEEN('Q', Color.WHITE, PieceType.QUEEN),
+    WHITE_KING('K', Color.WHITE, PieceType.KING),
+    BLACK_PAWN('p', Color.BLACK, PieceType.PAWN),
+    BLACK_KNIGHT('n', Color.BLACK, PieceType.KNIGHT),
+    BLACK_BISHOP('b', Color.BLACK, PieceType.BISHOP),
+    BLACK_ROOK('r', Color.BLACK, PieceType.ROOK),
+    BLACK_QUEEN('q', Color.BLACK, PieceType.QUEEN),
+    BLACK_KING('k', Color.BLACK, PieceType.KING);
+
+    val isEmpty: Boolean get() = this == EMPTY
+    val isOccupied: Boolean get() = this != EMPTY
+
+    companion object {
+        fun fromPiece(piece: Piece?): OtbSquareClass = when (piece) {
+            null -> EMPTY
+            else -> when (piece.color) {
+                Color.WHITE -> when (piece.type) {
+                    PieceType.PAWN -> WHITE_PAWN
+                    PieceType.KNIGHT -> WHITE_KNIGHT
+                    PieceType.BISHOP -> WHITE_BISHOP
+                    PieceType.ROOK -> WHITE_ROOK
+                    PieceType.QUEEN -> WHITE_QUEEN
+                    PieceType.KING -> WHITE_KING
+                }
+                Color.BLACK -> when (piece.type) {
+                    PieceType.PAWN -> BLACK_PAWN
+                    PieceType.KNIGHT -> BLACK_KNIGHT
+                    PieceType.BISHOP -> BLACK_BISHOP
+                    PieceType.ROOK -> BLACK_ROOK
+                    PieceType.QUEEN -> BLACK_QUEEN
+                    PieceType.KING -> BLACK_KING
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Backend activo del clasificador de 13 estados mostrado en el HUD.
+ */
+enum class OtbClassifierBackendKind(val displayLabel: String) {
+    STUB("STUB"),
+    HEURISTIC("HEURISTIC"),
+    MODEL("MODEL")
+}
+
+/**
+ * Recorte en memoria de una casilla individual (plano Y normalizado `size × size`).
+ * Nunca se persiste a disco.
+ */
+class OtbSquareCrop(
+    val file: Int,
+    val rank: Int,
+    val luma: FloatArray,
+    val size: Int
+) {
+    val meanLuma: Float
+    val stdDev: Float
+    val centerMean: Float
+    val borderMean: Float
+    val centerBorderDelta: Float
+
+    init {
+        val n = luma.size.coerceAtLeast(1)
+        var sum = 0f
+        var cSum = 0f
+        var cCount = 0
+        var bSum = 0f
+        var bCount = 0
+        val lo = (size / 4).coerceAtLeast(1)
+        val hi = (size - lo - 1).coerceAtLeast(lo)
+        for (y in 0 until size) {
+            for (x in 0 until size) {
+                val v = luma[y * size + x]
+                sum += v
+                if (x in lo..hi && y in lo..hi) {
+                    cSum += v
+                    cCount++
+                } else {
+                    bSum += v
+                    bCount++
+                }
+            }
+        }
+        meanLuma = sum / n
+        var sq = 0f
+        for (v in luma) sq += (v - meanLuma) * (v - meanLuma)
+        stdDev = sqrt(sq / n)
+        centerMean = cSum / cCount.coerceAtLeast(1)
+        borderMean = bSum / bCount.coerceAtLeast(1)
+        centerBorderDelta = abs(centerMean - borderMean)
+    }
+}
+
+data class SquareClassification(
+    val file: Int,
+    val rank: Int,
+    val predictedClass: OtbSquareClass,
+    val confidence: Float,
+    val occupancyProb: Float
+) {
+    val squareIndex: Int get() = rank * 8 + file
+}
+
+/**
+ * Extractor de 64 casillas en memoria a partir del `BoardQuad` estabilizado.
+ * Respeta orientación (`flipped = false` blancas abajo, `flipped = true` negras abajo).
+ */
+class OtbSquareCropper(val patchSize: Int = 8) {
+
+    fun crop64Squares(
+        luma: ByteArray,
+        width: Int,
+        height: Int,
+        normQuad: BoardQuad,
+        flipped: Boolean = false
+    ): List<OtbSquareCrop> {
+        require(width > 0 && height > 0) { "Dimensiones de imagen inválidas." }
+        val out = ArrayList<OtbSquareCrop>(64)
+        for (rank in 0..7) {
+            for (file in 0..7) {
+                val patch = FloatArray(patchSize * patchSize)
+                val gridX = if (flipped) 7 - file else file
+                val gridY = if (flipped) rank else 7 - rank
+                for (py in 0 until patchSize) {
+                    val v = (gridY + (py + 0.5f) / patchSize) / 8f
+                    for (px in 0 until patchSize) {
+                        val u = (gridX + (px + 0.5f) / patchSize) / 8f
+                        val topX = normQuad.topLeft.x + (normQuad.topRight.x - normQuad.topLeft.x) * u
+                        val topY = normQuad.topLeft.y + (normQuad.topRight.y - normQuad.topLeft.y) * u
+                        val botX = normQuad.bottomLeft.x + (normQuad.bottomRight.x - normQuad.bottomLeft.x) * u
+                        val botY = normQuad.bottomLeft.y + (normQuad.bottomRight.y - normQuad.bottomLeft.y) * u
+                        val nx = (topX + (botX - topX) * v).coerceIn(0f, 1f)
+                        val ny = (topY + (botY - topY) * v).coerceIn(0f, 1f)
+                        val sx = (nx * (width - 1)).toInt().coerceIn(0, width - 1)
+                        val sy = (ny * (height - 1)).toInt().coerceIn(0, height - 1)
+                        val off = sy * width + sx
+                        val raw = if (off in luma.indices) (luma[off].toInt() and 0xFF).toFloat() else 0f
+                        patch[py * patchSize + px] = raw
+                    }
+                }
+                out.add(OtbSquareCrop(file = file, rank = rank, luma = patch, size = patchSize))
+            }
+        }
+        return out
+    }
+}
+
+/**
+ * Interfaz desacoplada del clasificador de 13 estados por casilla.
+ */
+interface OtbPieceClassifier {
+    val backendKind: OtbClassifierBackendKind
+    fun classifySquares(crops: List<OtbSquareCrop>): List<SquareClassification>
+}
+
+/**
+ * Implementación mínima `STUB` para pruebas o desactivación explícita.
+ */
+class StubOtbPieceClassifier : OtbPieceClassifier {
+    override val backendKind: OtbClassifierBackendKind = OtbClassifierBackendKind.STUB
+    override fun classifySquares(crops: List<OtbSquareCrop>): List<SquareClassification> =
+        crops.map {
+            SquareClassification(
+                file = it.file,
+                rank = it.rank,
+                predictedClass = OtbSquareClass.EMPTY,
+                confidence = 0f,
+                occupancyProb = 0f
+            )
+        }
+}
+
+/**
+ * Backend heurístico ligero en memoria (sin `.onnx` ni `.tflite`).
+ * Estima ocupación por contraste centro-vs-borde y desviación interna respecto al suelo mediano
+ * de las casillas vacías; la confianza se mantiene prudente para evitar falsos auto-disparos.
+ */
+class HeuristicOtbPieceClassifier : OtbPieceClassifier {
+    override val backendKind: OtbClassifierBackendKind = OtbClassifierBackendKind.HEURISTIC
+
+    override fun classifySquares(crops: List<OtbSquareCrop>): List<SquareClassification> {
+        if (crops.isEmpty()) return emptyList()
+        val stds = crops.map { it.stdDev }.sorted()
+        val quietFloor = stds[(stds.size / 4).coerceIn(0, stds.lastIndex)]
+        val means = crops.map { it.meanLuma }.sorted()
+        val midLuma = means[means.size / 2]
+
+        return crops.map { c ->
+            val textureExcess = (c.stdDev - quietFloor).coerceAtLeast(0f)
+            val occScore = ((textureExcess / 32f) * 0.65f + (c.centerBorderDelta / 38f) * 0.35f)
+                .coerceIn(0f, 1f)
+            val occupied = occScore >= 0.45f
+            val guessedClass = if (!occupied) {
+                OtbSquareClass.EMPTY
+            } else {
+                // Heurística mínima blanco/negro solo como pista de color; identidad exacta exige modelo.
+                if (c.centerMean >= midLuma) OtbSquareClass.WHITE_PAWN else OtbSquareClass.BLACK_PAWN
+            }
+            val conf = if (occupied) {
+                (0.45f + occScore * 0.30f).coerceIn(0.45f, 0.78f)
+            } else {
+                (0.50f + (1f - occScore) * 0.25f).coerceIn(0.50f, 0.78f)
+            }
+            SquareClassification(
+                file = c.file,
+                rank = c.rank,
+                predictedClass = guessedClass,
+                confidence = conf,
+                occupancyProb = occScore
+            )
+        }
+    }
+}
+
+/**
+ * Cargador condicional seguro: si existe un modelo `.tflite`/`.onnx` y delegado real se expone `MODEL`,
+ * de lo contrario cae automáticamente a `HeuristicOtbPieceClassifier` sin romper builds sin modelo.
+ */
+class OptionalModelOtbPieceClassifier(
+    modelAvailable: Boolean,
+    private val modelRunner: ((List<OtbSquareCrop>) -> List<SquareClassification>)? = null,
+    private val fallback: OtbPieceClassifier = HeuristicOtbPieceClassifier()
+) : OtbPieceClassifier {
+
+    private val activeModel = modelAvailable && modelRunner != null
+
+    override val backendKind: OtbClassifierBackendKind
+        get() = if (activeModel) OtbClassifierBackendKind.MODEL else fallback.backendKind
+
+    override fun classifySquares(crops: List<OtbSquareCrop>): List<SquareClassification> {
+        val runner = modelRunner
+        if (activeModel && runner != null) {
+            return runCatching { runner.invoke(crops) }.getOrElse { fallback.classifySquares(crops) }
+        }
+        return fallback.classifySquares(crops)
+    }
+}
+
+/**
+ * Puente entre `OtbPieceClassifier` (64 casillas) y `OtbBoardStateProvider` / `OtbAutoMoveCoordinator`.
+ * Compara la matriz previa vs. actual, valida contra `:core-chess` (`legalMoves()`) y emite
+ * `OtbMoveCandidateProposal` con confianza y bandera de ambigüedad.
+ */
+class OtbClassifierMoveProvider(
+    private val pgnRecorder: OtbPgnRecorder,
+    private val classifier: OtbPieceClassifier,
+    private val cropper: OtbSquareCropper = OtbSquareCropper(),
+    private val occupancyChangeThreshold: Float = 0.28f
+) : OtbBoardStateProvider {
+
+    val backendKind: OtbClassifierBackendKind get() = classifier.backendKind
+
+    @Volatile
+    var lastSquareConfidence: Float = 0f
+        private set
+
+    private var baselineClassifications: List<SquareClassification>? = null
+    private var latestClassifications: List<SquareClassification>? = null
+    private var baselinePly: Int = -1
+
+    fun resetBaseline() {
+        baselineClassifications = null
+        latestClassifications = null
+        baselinePly = -1
+        lastSquareConfidence = 0f
+    }
+
+    /**
+     * Actualiza la clasificación de 64 casillas en memoria a partir del plano Y erguido.
+     * Solo mantiene los vectores numéricos en RAM (cero fotos en disco).
+     */
+    fun ingestLumaFrame(
+        luma: ByteArray,
+        width: Int,
+        height: Int,
+        normQuad: BoardQuad,
+        flipped: Boolean = false
+    ): List<SquareClassification> {
+        val crops = cropper.crop64Squares(luma, width, height, normQuad, flipped)
+        val classified = classifier.classifySquares(crops)
+        if (classified.size == 64) {
+            lastSquareConfidence = classified.map { it.confidence }.average().toFloat()
+            val currentPly = pgnRecorder.moveCount()
+            if (baselineClassifications == null || baselinePly != currentPly) {
+                baselineClassifications = classified
+                baselinePly = currentPly
+            }
+            latestClassifications = classified
+        }
+        return classified
+    }
+
+    override fun proposeMoveCandidate(frame: OtbStabilizedFrame): OtbMoveCandidateProposal? {
+        val before = baselineClassifications ?: return null
+        val after = latestClassifications ?: return null
+        if (before.size != 64 || after.size != 64) return null
+        return evaluateSquareTransition(before, after, pgnRecorder.currentBoard())
+    }
+
+    /**
+     * Evalúa una transición de 64 casillas frente a todas las jugadas legales de `boardBefore`
+     * (movimientos simples, capturas, captura al paso y enroques). Descarta cualquier cambio ilegal.
+     */
+    fun evaluateSquareTransition(
+        before: List<SquareClassification>,
+        after: List<SquareClassification>,
+        boardBefore: ChessBoard = pgnRecorder.currentBoard()
+    ): OtbMoveCandidateProposal? {
+        if (before.size != 64 || after.size != 64) return null
+
+        val avgConf = after.map { it.confidence }.average().toFloat()
+        lastSquareConfidence = avgConf
+
+        val changedIndices = HashSet<Int>()
+        for (i in 0 until 64) {
+            val b = before[i]
+            val a = after[i]
+            val occChanged = abs(a.occupancyProb - b.occupancyProb) >= occupancyChangeThreshold
+            val classChanged = a.predictedClass != b.predictedClass
+            if (occChanged || classChanged) {
+                changedIndices.add(i)
+            }
+        }
+        if (changedIndices.size < 2 || changedIndices.size > 6) {
+            return null
+        }
+
+        val legalMoves = boardBefore.legalMoves()
+        if (legalMoves.isEmpty()) return null
+
+        data class ScoredMove(val move: Move, val score: Float, val conf: Float)
+        val scored = ArrayList<ScoredMove>()
+
+        for (mv in legalMoves) {
+            val expected = expectedChangedSquares(boardBefore, mv)
+            val matched = expected.count { it in changedIndices }
+            if (matched < expected.size) continue
+
+            val extras = (changedIndices - expected).size
+            if (extras > 1) continue
+
+            var semanticMatches = 0
+            var confSum = 0f
+            for (idx in expected) {
+                val b = before[idx]
+                val a = after[idx]
+                confSum += a.confidence
+                when {
+                    idx == mv.from.index -> {
+                        if (a.predictedClass.isEmpty || a.occupancyProb < b.occupancyProb) semanticMatches++
+                    }
+                    mv.isCastleKingSide && idx == (mv.from.rank * 8 + 7) -> {
+                        if (a.predictedClass.isEmpty || a.occupancyProb < b.occupancyProb) semanticMatches++
+                    }
+                    mv.isCastleQueenSide && idx == (mv.from.rank * 8 + 0) -> {
+                        if (a.predictedClass.isEmpty || a.occupancyProb < b.occupancyProb) semanticMatches++
+                    }
+                    mv.isEnPassant && idx == (mv.from.rank * 8 + mv.to.file) -> {
+                        if (a.predictedClass.isEmpty || a.occupancyProb < b.occupancyProb) semanticMatches++
+                    }
+                    else -> {
+                        // Casilla de destino (simple, captura, torre en enroque o coronación)
+                        val isCapture = boardBefore.pieceAt(mv.to) != null && idx == mv.to.index
+                        if (isCapture) {
+                            if (a.predictedClass.isOccupied && a.predictedClass != b.predictedClass) semanticMatches++
+                        } else {
+                            if (a.predictedClass.isOccupied || a.occupancyProb > b.occupancyProb) semanticMatches++
+                        }
+                    }
+                }
+            }
+
+            if (semanticMatches < expected.size) continue
+
+            val meanInvolvedConf = (confSum / expected.size.coerceAtLeast(1)).coerceIn(0f, 1f)
+            val purity = 1f - extras * 0.28f
+            val finalScore = (meanInvolvedConf * purity).coerceIn(0f, 0.99f)
+            scored.add(ScoredMove(move = mv, score = finalScore, conf = finalScore))
+        }
+
+        if (scored.isEmpty()) return null
+        scored.sortByDescending { it.score }
+        val best = scored[0]
+        val second = scored.getOrNull(1)
+        val ambiguous = second != null && (best.score - second.score) < 0.08f
+        val emittedConf = if (ambiguous) minOf(best.conf, 0.72f) else best.conf
+        return OtbMoveCandidateProposal(
+            uci = best.move.toUci(),
+            confidence = emittedConf,
+            ambiguous = ambiguous
+        )
+    }
+
+    private fun expectedChangedSquares(boardBefore: ChessBoard, move: Move): Set<Int> {
+        val out = LinkedHashSet<Int>(4)
+        out.add(move.from.index)
+        out.add(move.to.index)
+        if (move.isEnPassant) {
+            out.add(Square.of(move.to.file, move.from.rank).index)
+        } else if (move.isCastleKingSide) {
+            val rank = move.from.rank
+            out.add(Square.of(7, rank).index)
+            out.add(Square.of(5, rank).index)
+        } else if (move.isCastleQueenSide) {
+            val rank = move.from.rank
+            out.add(Square.of(0, rank).index)
+            out.add(Square.of(3, rank).index)
+        }
+        return out
+    }
+}

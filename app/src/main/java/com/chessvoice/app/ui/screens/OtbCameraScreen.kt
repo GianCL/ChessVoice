@@ -107,10 +107,10 @@ import com.chessvoice.core.data.OtbAutoBoardDetector
 import com.chessvoice.core.data.OtbAutoCommitOutcomeKind
 import com.chessvoice.core.data.OtbAutoMoveCoordinator
 import com.chessvoice.core.data.OtbBoardCalibrationState
-import com.chessvoice.core.data.OtbBoardStateProvider
 import com.chessvoice.core.data.OtbBroadcastConfig
 import com.chessvoice.core.data.OtbBroadcastMode
 import com.chessvoice.core.data.OtbCameraPipelineController
+import com.chessvoice.core.data.OtbClassifierMoveProvider
 import com.chessvoice.core.data.OtbFrameObservation
 import com.chessvoice.core.data.OtbLichessBroadcaster
 import com.chessvoice.core.data.OtbLifecycleContext
@@ -119,7 +119,9 @@ import com.chessvoice.core.data.OtbPgnRecorder
 import com.chessvoice.core.data.OtbPipelineResult
 import com.chessvoice.core.data.OtbSamplingConfig
 import com.chessvoice.core.data.OtbScannerStatus
+import com.chessvoice.core.data.OtbSquareCropper
 import com.chessvoice.core.data.OtbStabilizedFrame
+import com.chessvoice.core.data.OptionalModelOtbPieceClassifier
 import com.chessvoice.core.data.OtbThermalLevel
 import com.chessvoice.core.data.OtbValidatedMove
 import com.chessvoice.core.data.OtbVoiceCooldownGate
@@ -205,13 +207,22 @@ fun OtbCameraScreen(
     val pgnRecorder = remember { OtbPgnRecorder(persistFramesToDisk = false) }
     val broadcaster = remember { OtbLichessBroadcaster() }
     val voiceCooldownGate = remember { OtbVoiceCooldownGate(OtbSamplingConfig().narrationCooldownMs) }
-    // Proveedor desacoplado (null en esta fase hasta integrar el clasificador neuronal de 13 estados).
+    // Cargador condicional: usa HEURISTIC en memoria si no hay modelo .tflite/.onnx empaquetado.
+    val pieceClassifier = remember { OptionalModelOtbPieceClassifier(modelAvailable = false) }
+    val classifierMoveProvider = remember {
+        OtbClassifierMoveProvider(
+            pgnRecorder = pgnRecorder,
+            classifier = pieceClassifier,
+            cropper = OtbSquareCropper(patchSize = 8)
+        )
+    }
+    var lastSquareConfidence by remember { mutableStateOf(0f) }
     val autoMoveCoordinator = remember {
         OtbAutoMoveCoordinator(
             pgnRecorder = pgnRecorder,
             broadcaster = broadcaster,
             voiceCooldownGate = voiceCooldownGate,
-            candidateSource = OtbBoardStateProvider { null },
+            candidateSource = classifierMoveProvider,
             autoCommitConfidenceThreshold = 0.85f
         ).also { it.autoCommitEnabled = BuildConfig.ENABLE_OTB_CAMERA_LAB }
     }
@@ -406,6 +417,8 @@ fun OtbCameraScreen(
                         autoDetector = autoDetector,
                         autoEnabled = autoBoardEnabledRef.get(),
                         viewSize = viewSizeRef.get(),
+                        classifierMoveProvider = classifierMoveProvider,
+                        calibrationStateHint = autoDetector.state,
                         context = context
                     )
                     val autoSnap = obs.autoSnapshot
@@ -413,6 +426,7 @@ fun OtbCameraScreen(
                     val res = pipeline.onFrame(activeObs)
                     mainExecutor.execute {
                         latestResult = res
+                        lastSquareConfidence = classifierMoveProvider.lastSquareConfidence
                         if (autoSnap != null) {
                             calibrationState = autoSnap.state
                             autoBoardLocks = autoSnap.autoBoardLocks
@@ -585,7 +599,9 @@ fun OtbCameraScreen(
         voiceUiState = voiceUiState,
         autoMovesCommitted = autoMovesCommitted,
         autoMovesPendingManual = autoMovesPendingManual,
-        autoMoveLowConfidenceSkips = autoMoveLowConfidenceSkips
+        autoMoveLowConfidenceSkips = autoMoveLowConfidenceSkips,
+        classifierBackend = classifierMoveProvider.backendKind,
+        lastSquareConfidence = lastSquareConfidence
     )
 
     Column(
@@ -1020,7 +1036,7 @@ fun OtbCameraScreen(
                         )
                         OtbCompactToggleRow(
                             title = "Auto-anotar jugadas",
-                            subtitle = "Umbral ${(autoMoveCoordinator.autoCommitConfidenceThreshold * 100).toInt()}% · Sin clasificador aún",
+                            subtitle = "Umbral ${(autoMoveCoordinator.autoCommitConfidenceThreshold * 100).toInt()}% · Backend: ${classifierMoveProvider.backendKind.displayLabel}",
                             checked = autoCommitEnabled,
                             onCheckedChange = { enabled ->
                                 autoCommitEnabled = enabled
@@ -1155,6 +1171,8 @@ fun OtbCameraScreen(
                             broadcaster.resetState()
                             voiceCooldownGate.reset()
                             autoMoveCoordinator.resetAll()
+                            classifierMoveProvider.resetBaseline()
+                            lastSquareConfidence = 0f
                             pendingCandidate = null
                             applyBoardSnapshotAndPgn(spokenText = null, sanLabel = null)
                             broadcastPushCount = 0L
@@ -1205,7 +1223,7 @@ fun OtbCameraScreen(
                             color = ChessVoiceColors.TextSecondary
                         )
                         Text(
-                            text = "autoCommit=${tel.autoMovesCommitted} · autoPend=${tel.autoMovesPendingManual} · autoLowConf=${tel.autoMoveLowConfidenceSkips} · disk=${tel.persistFramesToDisk}",
+                            text = "clf=${tel.classifierBackend.displayLabel} · sqConf=${String.format(java.util.Locale.US, "%.2f", tel.lastSquareConfidence)} · autoCommit=${tel.autoMovesCommitted} · autoPend=${tel.autoMovesPendingManual} · autoLowConf=${tel.autoMoveLowConfidenceSkips}",
                             fontFamily = FontFamily.Monospace,
                             fontSize = 10.sp,
                             color = ChessVoiceColors.TextSecondary
@@ -1283,6 +1301,8 @@ fun OtbCameraScreen(
                             val reset = defaultNormalizedQuad()
                             normCorners = reset
                             normCornersRef.set(reset)
+                            classifierMoveProvider.resetBaseline()
+                            lastSquareConfidence = 0f
                             if (autoBoardEnabled) {
                                 val snap = autoDetector.resetForAutoSearch("Esquinas restablecidas; re-buscando tablero sin borrar PGN.")
                                 calibrationState = snap.state
@@ -1404,6 +1424,8 @@ private fun analyzeFrameSafely(
     autoDetector: OtbAutoBoardDetector,
     autoEnabled: Boolean,
     viewSize: IntSize,
+    classifierMoveProvider: OtbClassifierMoveProvider,
+    calibrationStateHint: OtbBoardCalibrationState,
     context: Context
 ): FrameAnalysisPacket {
     val w = imageProxy.width.coerceAtLeast(1)
@@ -1459,8 +1481,10 @@ private fun analyzeFrameSafely(
         for (s in samples) sqDiff += (s - meanLuma) * (s - meanLuma)
         variance = sqDiff / 64f
 
-        // Muestreo Y erguido en memoria (cero escritura a disco) para recorte de bordes L/R/T/B.
-        if (autoEnabled && autoDetector.state != OtbBoardCalibrationState.MANUAL_OVERRIDE) {
+        // Muestreo Y erguido en memoria (cero escritura a disco) para recorte de bordes y 64 casillas.
+        if (autoEnabled && autoDetector.state != OtbBoardCalibrationState.MANUAL_OVERRIDE ||
+            calibrationStateHint == OtbBoardCalibrationState.MANUAL_OVERRIDE
+        ) {
             var outIdx = 0
             for (gy in 0 until workH) {
                 val uy = (uprightH * gy) / workH
@@ -1508,6 +1532,21 @@ private fun analyzeFrameSafely(
         listOf(autoQuad.topLeft, autoQuad.topRight, autoQuad.bottomRight, autoQuad.bottomLeft)
     } else {
         normQuad
+    }
+
+    // Alimentar el extractor de 64 casillas solo con encuadre calibrado y sin mano encima.
+    val effCalibState = autoSnap?.state ?: calibrationStateHint
+    if (hasWorkBuffer && !handOccluded &&
+        (effCalibState == OtbBoardCalibrationState.AUTO_LOCKED || effCalibState == OtbBoardCalibrationState.MANUAL_OVERRIDE)
+    ) {
+        val normBoardQuad = BoardQuad(activeNorm[0], activeNorm[1], activeNorm[2], activeNorm[3])
+        classifierMoveProvider.ingestLumaFrame(
+            luma = lumaWorkBuffer,
+            width = workW,
+            height = workH,
+            normQuad = normBoardQuad,
+            flipped = false
+        )
     }
 
     val quad = BoardQuad(

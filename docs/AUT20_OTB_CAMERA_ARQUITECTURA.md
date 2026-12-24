@@ -113,3 +113,13 @@ Tras retirar el escáner de pantalla (`MediaProjection`, `AUT-12J`), el esfuerzo
   - Incluye guarda anti-duplicados por firma/ply y enfriamiento temporal (`resetDuplicateGuard()` en **Deshacer**).
   - El botón **Simular jugada (Lab)** queda aislado dentro de la sección colapsable **Pruebas internas (Lab)** (cerrada por defecto y tras `BuildConfig.ENABLE_OTB_CAMERA_LAB`).
   - Contadores en `OtbTelemetrySnapshot`: `autoMovesCommitted`, `autoMovesPendingManual`, `autoMoveLowConfidenceSkips`.
+
+---
+
+## 8. Clasificador de 13 estados desacoplado (`AUT-20-PIECE-CLASSIFIER-LAB`)
+
+- **`OtbSquareCropper`:** recorta las 64 casillas (`8×8` luma normalizado en memoria, `persistFramesToDisk = false`) respetando el `BoardQuad` estabilizado y la orientación (`flipped`).
+- **`OtbPieceClassifier` (13 clases: vacía + 6 blancas + 6 negras):**
+  - `StubOtbPieceClassifier` (`STUB`), `HeuristicOtbPieceClassifier` (`HEURISTIC`, sin `.onnx`/`.tflite`) y `OptionalModelOtbPieceClassifier` (`MODEL` condicional si se aporta runner de modelo, con respaldo automático a `HEURISTIC`).
+- **`OtbClassifierMoveProvider : OtbBoardStateProvider`:** compara la matriz previa vs. actual, valida todas las transiciones contra `:core-chess` (`legalMoves()`: simple, captura, *en passant* y enroque), descarta cambios ilegales y entrega `OtbMoveCandidateProposal` con confianza/ambigüedad a `OtbAutoMoveCoordinator` (umbral `>= 0.85f`).
+- **HUD:** muestra `clf=STUB|HEURISTIC|MODEL` y `sqConf=<0.00>`. `Simular jugada (Lab)` permanece oculto dentro de **Pruebas internas (Lab) ▸**.
