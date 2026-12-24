@@ -63,6 +63,7 @@ import com.chessvoice.app.ui.AppScreen
 import com.chessvoice.app.ui.UpdaterUiState
 import com.chessvoice.app.ui.components.BoardThemePreviewGrid
 import com.chessvoice.app.ui.components.ChessVoiceBottomNavBar
+import com.chessvoice.app.ui.components.CloudSyncStatusRow
 import com.chessvoice.app.ui.components.TrophyShowcaseCard
 import com.chessvoice.app.ui.components.toDrawableRes
 import com.chessvoice.app.ui.theme.ChessVoiceColors
@@ -71,6 +72,7 @@ import com.chessvoice.core.chess.Piece
 import com.chessvoice.core.data.AppPreferences
 import com.chessvoice.core.data.AppThemeMode
 import com.chessvoice.core.data.BoardThemeId
+import com.chessvoice.core.data.CloudSyncStatus
 import com.chessvoice.core.data.DinoTrophySummary
 import com.chessvoice.core.data.PerformanceMode
 import com.chessvoice.core.data.PieceSetId
@@ -124,6 +126,8 @@ fun SettingsScreen(
     onOpenGuidedCalibration: () -> Unit = {},
     playerProfile: PlayerProfileState = PlayerProfileState(),
     trophySummary: DinoTrophySummary = DinoTrophySummary(),
+    cloudSyncStatus: CloudSyncStatus = CloudSyncStatus(),
+    onSyncCloudNow: () -> Unit = {},
     onOpenPlayerProfile: () -> Unit = {},
     onResetGuidedCalibration: () -> Unit = {},
     calibrationProfile: VoiceCalibrationProfile = VoiceCalibrationProfile(),
@@ -194,6 +198,10 @@ fun SettingsScreen(
                     }
                 }
                 TrophyShowcaseCard(summary = trophySummary)
+                CloudSyncStatusRow(
+                    status = cloudSyncStatus,
+                    onSyncNow = onSyncCloudNow
+                )
             }
 
             // === 1. APARIENCIA, TEMA CLARO/OSCURO, PIEZAS Y TABLEROS CON VISTA PREVIA ===

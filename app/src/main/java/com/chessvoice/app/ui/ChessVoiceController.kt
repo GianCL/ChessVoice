@@ -49,6 +49,9 @@ import com.chessvoice.core.data.AcademyProgressState
 import com.chessvoice.core.data.ActiveSessionSnapshot
 import com.chessvoice.core.data.AppPreferences
 import com.chessvoice.core.data.AppThemeMode
+import com.chessvoice.core.data.CloudProgressSyncManager
+import com.chessvoice.core.data.CloudSyncStatus
+import com.chessvoice.core.data.LocalProgressBundle
 import com.chessvoice.core.data.BuiltInTacticsPack
 import com.chessvoice.core.data.CoachProgressState
 import com.chessvoice.core.data.CompletedMatchRecord
@@ -445,6 +448,13 @@ class ChessVoiceController(
     private val dinoTacticsStore = FileDinoTacticsStore(File(appContext.filesDir, "dino_tactics_progress_v1.json"))
     private val playerProfileStore = FilePlayerProfileStore(File(appContext.filesDir, "player_profile_v1.json"))
     private val dinoLeaderboardClient = com.chessvoice.app.core.tactics.DinoLeaderboardClient()
+    private val secureTokenStore = com.chessvoice.app.core.auth.SecureGoogleTokenStore(appContext)
+    private val cloudSyncManager = CloudProgressSyncManager(
+        transport = com.chessvoice.app.core.sync.CloudSyncHttpTransport(),
+        initialLastSyncEpochMs = secureTokenStore.loadLastSyncEpochMs()
+    )
+    val cloudSyncStatus: StateFlow<CloudSyncStatus> = cloudSyncManager.status
+    private var cloudPushJob: Job? = null
 
     private val initialLoadedPrefs = prefsStore.load()
     val healthMonitor = AndroidDeviceHealthMonitor(appContext)
@@ -676,6 +686,8 @@ class ChessVoiceController(
             _academyProgress.value = loaded.academyProg
             _dinoTacticsProgress.value = loaded.dinoProg
             _playerProfile.value = loaded.playerProf
+            val loadedHasToken = withContext(Dispatchers.IO) { secureTokenStore.hasToken() }
+            cloudSyncManager.setSignedIn(loadedHasToken)
             if (!loaded.playerProf.onboardingCompleted && _screen.value == AppScreen.MENU) {
                 _editingExistingProfile.value = false
                 _screen.value = AppScreen.PLAYER_ONBOARDING
@@ -1288,6 +1300,7 @@ class ChessVoiceController(
                 scope.launch(persistDispatcher) {
                     runCatching { coachProgressStore.save(updatedCoach) }
                 }
+                scheduleCloudPushBestEffort()
             }
         }
     }
@@ -1476,6 +1489,7 @@ class ChessVoiceController(
             scope.launch(persistDispatcher) {
                 runCatching { academyProgressStore.save(updated) }
             }
+            scheduleCloudPushBestEffort()
             voiceBridge.ensureTtsReadyIfNeeded()
             voiceBridge.speak("Correcto. ${st.lesson.explanation}", forceEvenIfDisabled = true)
         }
@@ -1526,6 +1540,85 @@ class ChessVoiceController(
         _academyProgress.value = updated
         scope.launch(persistDispatcher) {
             runCatching { academyProgressStore.save(updated) }
+        }
+        scheduleCloudPushBestEffort()
+    }
+
+    // === SINCRONIZACIÓN EN LA NUBE (AUT-CHESSVOICE-27 · OFFLINE-FIRST) ===
+
+    private fun buildLocalProgressBundle(): LocalProgressBundle = LocalProgressBundle(
+        profile = _playerProfile.value.ensurePlayerId(_dinoTacticsProgress.value.playerId),
+        preferences = _preferences.value,
+        academy = _academyProgress.value,
+        coach = _coachProgress.value,
+        dino = _dinoTacticsProgress.value.ensurePlayerId(),
+        updatedAtEpochMs = maxOf(
+            _playerProfile.value.updatedAtEpochMs,
+            _coachProgress.value.lastReviewedAtEpochMs,
+            _dinoTacticsProgress.value.bestByTask.values.maxOfOrNull { it.recordedAtEpochMs } ?: 0L,
+            System.currentTimeMillis()
+        )
+    )
+
+    private suspend fun applyMergedProgressBundle(merged: LocalProgressBundle) {
+        _playerProfile.value = merged.profile
+        _preferences.value = merged.preferences
+        _academyProgress.value = merged.academy
+        _coachProgress.value = merged.coach
+        _dinoTacticsProgress.value = merged.dino
+        withContext(persistDispatcher) {
+            runCatching { playerProfileStore.save(merged.profile) }
+            runCatching { prefsStore.save(merged.preferences) }
+            runCatching { academyProgressStore.save(merged.academy) }
+            runCatching { coachProgressStore.save(merged.coach) }
+            runCatching { dinoTacticsStore.save(merged.dino) }
+        }
+    }
+
+    fun onGoogleIdTokenReceived(idToken: String) {
+        val clean = idToken.trim()
+        if (clean.isEmpty()) return
+        scope.launch(Dispatchers.IO) {
+            secureTokenStore.saveToken(clean)
+            cloudSyncManager.setSignedIn(true)
+            val ok = cloudSyncManager.syncNow(
+                idToken = clean,
+                readLocal = { buildLocalProgressBundle() },
+                onMerged = { merged -> applyMergedProgressBundle(merged) }
+            )
+            if (ok) {
+                secureTokenStore.saveLastSyncEpochMs(cloudSyncManager.status.value.lastSyncEpochMs)
+            }
+        }
+    }
+
+    fun syncCloudProgressNow() {
+        scope.launch(Dispatchers.IO) {
+            val token = secureTokenStore.loadToken()
+            val ok = cloudSyncManager.syncNow(
+                idToken = token,
+                readLocal = { buildLocalProgressBundle() },
+                onMerged = { merged -> applyMergedProgressBundle(merged) }
+            )
+            if (ok) {
+                secureTokenStore.saveLastSyncEpochMs(cloudSyncManager.status.value.lastSyncEpochMs)
+            }
+        }
+    }
+
+    private fun scheduleCloudPushBestEffort() {
+        cloudPushJob?.cancel()
+        cloudPushJob = scope.launch(Dispatchers.IO) {
+            delay(1_200L)
+            val token = secureTokenStore.loadToken() ?: return@launch
+            val ok = cloudSyncManager.pushBestEffort(
+                idToken = token,
+                local = buildLocalProgressBundle(),
+                onMerged = { merged -> applyMergedProgressBundle(merged) }
+            )
+            if (ok) {
+                secureTokenStore.saveLastSyncEpochMs(cloudSyncManager.status.value.lastSyncEpochMs)
+            }
         }
     }
 
@@ -1596,6 +1689,7 @@ class ChessVoiceController(
             runCatching { dinoTacticsStore.save(updatedDino) }
             runCatching { dinoLeaderboardClient.syncProfile(updatedProf) }
         }
+        scheduleCloudPushBestEffort()
         val wasEditing = _editingExistingProfile.value
         _editingExistingProfile.value = false
         navigateTo(if (wasEditing) AppScreen.SETTINGS else AppScreen.MENU)
@@ -1909,6 +2003,7 @@ class ChessVoiceController(
                     runCatching { dinoTacticsStore.save(synced) }
                 }
             }
+            scheduleCloudPushBestEffort()
         }
     }
 
@@ -3148,7 +3243,8 @@ class ChessVoiceController(
     // === AJUSTES Y ACTUALIZACIONES ===
 
     fun updatePreferences(transform: (AppPreferences) -> AppPreferences) {
-        val updated = transform(_preferences.value)
+        val prev = _preferences.value
+        val updated = transform(prev)
         _preferences.value = updated
         applyPreferencesToVoice(updated)
         resourceManager.updatePerformanceSettings(
@@ -3162,6 +3258,12 @@ class ChessVoiceController(
             delay(220L)
             withContext(persistDispatcher) {
                 prefsStore.save(updated)
+            }
+            if (prev.selectedBoardThemeId != updated.selectedBoardThemeId ||
+                prev.themeMode != updated.themeMode ||
+                prev.pieceSet != updated.pieceSet
+            ) {
+                scheduleCloudPushBestEffort()
             }
         }
     }

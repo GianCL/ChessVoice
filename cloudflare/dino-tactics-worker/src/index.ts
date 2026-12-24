@@ -1,5 +1,31 @@
 export interface Env {
   DB: D1Database;
+  GOOGLE_WEB_CLIENT_ID?: string;
+}
+
+interface UserProgressRow {
+  google_sub: string;
+  player_id: string;
+  profile_json: string;
+  academy_json: string;
+  coach_json: string;
+  dino_records_json: string;
+  updated_at: number;
+}
+
+interface SyncPushPayload {
+  playerId?: string;
+  profileJson?: string;
+  academyJson?: string;
+  coachJson?: string;
+  dinoRecordsJson?: string;
+  updatedAt?: number;
+}
+
+interface VerifiedGoogleUser {
+  sub: string;
+  aud: string;
+  exp: number;
 }
 
 interface ScorePayload {
@@ -41,8 +67,46 @@ const MAX_RANK = 100;
 const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
 };
+
+const MAX_SYNC_FIELD_BYTES = 131_072; // 128 KB por sección para proteger el plan gratuito D1
+
+async function verifyGoogleIdToken(request: Request, env: Env): Promise<VerifiedGoogleUser | null> {
+  const auth = request.headers.get("Authorization") ?? "";
+  if (!auth.startsWith("Bearer ")) return null;
+  const token = auth.slice(7).trim();
+  if (token.length < 40 || token.length > 4096) return null;
+
+  try {
+    const resp = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(token)}`);
+    if (!resp.ok) return null;
+    const data = (await resp.json()) as Record<string, unknown>;
+    const sub = typeof data.sub === "string" ? data.sub.trim() : "";
+    const aud = typeof data.aud === "string" ? data.aud.trim() : "";
+    const iss = typeof data.iss === "string" ? data.iss.trim() : "";
+    const exp = Number(data.exp ?? 0);
+    const nowSec = Math.floor(Date.now() / 1000);
+
+    if (!sub || sub.length > 128) return null;
+    if (iss !== "https://accounts.google.com" && iss !== "accounts.google.com") return null;
+    if (!Number.isFinite(exp) || exp <= nowSec) return null;
+
+    const expectedAud = (env.GOOGLE_WEB_CLIENT_ID ?? "").trim();
+    if (expectedAud && aud !== expectedAud) return null;
+
+    return { sub, aud, exp };
+  } catch {
+    return null;
+  }
+}
+
+function safeJsonText(raw: unknown, fallback = "{}"): string {
+  if (typeof raw !== "string") return fallback;
+  if (raw.length > MAX_SYNC_FIELD_BYTES) return fallback;
+  const trimmed = raw.trim();
+  return trimmed.length === 0 ? fallback : trimmed;
+}
 
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
@@ -327,6 +391,99 @@ export default {
 
     if (request.method === "GET" && (url.pathname === "/privacidad" || url.pathname === "/privacidad/")) {
       return html(PRIVACY_HTML, 200);
+    }
+
+    // === AUT-CHESSVOICE-27: Sincronización privada en la nube (Google ID Token + D1) ===
+    if (request.method === "GET" && url.pathname === "/api/sync/pull") {
+      const user = await verifyGoogleIdToken(request, env);
+      if (!user) return json({ error: "No autorizado: Google ID Token inválido o expirado" }, 401);
+
+      const row = await env.DB.prepare(
+        `SELECT player_id, profile_json, academy_json, coach_json, dino_records_json, updated_at
+         FROM user_progress
+         WHERE google_sub = ?`
+      )
+        .bind(user.sub)
+        .first<Omit<UserProgressRow, "google_sub">>();
+
+      if (!row) {
+        return json({ exists: false }, 200);
+      }
+
+      return json({
+        exists: true,
+        playerId: row.player_id,
+        profileJson: row.profile_json,
+        academyJson: row.academy_json,
+        coachJson: row.coach_json,
+        dinoRecordsJson: row.dino_records_json,
+        updatedAt: row.updated_at,
+      });
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/sync/push") {
+      const user = await verifyGoogleIdToken(request, env);
+      if (!user) return json({ error: "No autorizado: Google ID Token inválido o expirado" }, 401);
+
+      let body: SyncPushPayload;
+      try {
+        body = (await request.json()) as SyncPushPayload;
+      } catch {
+        return json({ error: "JSON inválido" }, 400);
+      }
+
+      const incomingPlayerId = cleanPlayerId(body.playerId);
+      if (!incomingPlayerId) return json({ error: "playerId inválido" }, 400);
+
+      const rawUpdatedAt = Number(body.updatedAt ?? Date.now());
+      const now = Date.now();
+      const updatedAt = Number.isFinite(rawUpdatedAt) && rawUpdatedAt > 0
+        ? Math.min(Math.floor(rawUpdatedAt), now + 300_000)
+        : now;
+
+      const profileJson = safeJsonText(body.profileJson);
+      const academyJson = safeJsonText(body.academyJson);
+      const coachJson = safeJsonText(body.coachJson);
+      const dinoRecordsJson = safeJsonText(body.dinoRecordsJson);
+
+      const existing = await env.DB.prepare(
+        `SELECT player_id, updated_at FROM user_progress WHERE google_sub = ?`
+      )
+        .bind(user.sub)
+        .first<{ player_id: string; updated_at: number }>();
+
+      if (existing && updatedAt < existing.updated_at) {
+        return json({
+          ok: true,
+          updated: false,
+          updatedAt: existing.updated_at,
+          playerId: existing.player_id,
+        });
+      }
+
+      // Conservar siempre el `player_id` original de la cuenta si ya existía en la nube
+      const canonicalPlayerId = existing?.player_id || incomingPlayerId;
+
+      await env.DB.prepare(
+        `INSERT INTO user_progress (google_sub, player_id, profile_json, academy_json, coach_json, dino_records_json, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(google_sub) DO UPDATE SET
+           player_id = excluded.player_id,
+           profile_json = excluded.profile_json,
+           academy_json = excluded.academy_json,
+           coach_json = excluded.coach_json,
+           dino_records_json = excluded.dino_records_json,
+           updated_at = excluded.updated_at`
+      )
+        .bind(user.sub, canonicalPlayerId, profileJson, academyJson, coachJson, dinoRecordsJson, updatedAt)
+        .run();
+
+      return json({
+        ok: true,
+        updated: true,
+        updatedAt,
+        playerId: canonicalPlayerId,
+      });
     }
 
     if (request.method === "GET" && url.pathname === "/api/tactics/leaderboard") {

@@ -1,6 +1,6 @@
 # Registro Maestro — Reyes del Ajedrez (Chess Voice)
 
-Última actualización: **2026-12-23** · Fase activa: **AUT-CHESSVOICE-26 — Cierre oficial Reyes del Ajedrez v1.3 (versionCode 4, tag local `v1.3`)**
+Última actualización: **2026-12-24** · Fase activa: **AUT-CHESSVOICE-27 — Sincronización en la nube v1.4 (Cloudflare D1 + Google ID Token, offline-first, \$0)**
 
 ---
 
@@ -8,7 +8,8 @@
 
 | Elemento | Valor | Estado |
 |---|---|---|
-| Repositorio principal | `E:\Proyectos\ChessVoice` (`main`, respaldo `backup/main-pre-v1.3 @ 39c7cc4`, tag local **`v1.3`**) | **VERIFICADO (cierre v1.3 local, sin push)** |
+| Repositorio principal | `E:\Proyectos\ChessVoice` (`main @ ecb7473`, tag `v1.3`, respaldo `backup/main-pre-v1.3 @ 39c7cc4`) | **VERIFICADO (publicado v1.3)** |
+| **Worktree AUT-27** | **`E:\Proyectos\ChessVoice-AUT27`** (`feat/v1.4-cloud-sync-d1`, desde `ecb7473`) | **VERIFICADO (local, sin push)** |
 | Worktree AUT-21 | `E:\Proyectos\ChessVoice-AUT21` (`2b54ff4`) | VERIFICADO (intacto) |
 | Worktree AUT-22C | `E:\Proyectos\ChessVoice-AUT22` (`f157c63`) | VERIFICADO (intacto, icono 3D + Worker en vivo) |
 | Worktree AUT-23 | `E:\Proyectos\ChessVoice-AUT23` (`d363afb`, `release/reyes-del-ajedrez-1.3-perfil-gmail`) | VERIFICADO (intacto) |
@@ -45,7 +46,8 @@
 | `ReyesDelAjedrez-1.3-REINICIO-PODIO-CANDIDATO.apk` | AUT-24 | 143.42 | `b97d790d4c530a53…` | D1 migrado en vivo, «Volver a empezar» en todos los modos, mini-podio `🏆/🥈/🥉`, vitrina real, TXT `(AUT-24)` |
 | `ReyesDelAjedrez-1.3-TEMAS-TABLERO-CANDIDATO.apk` | AUT-25 | 143.43 | `59e46494c33a3db3…` | 8 temas oficiales web (`E:\ReyesDelAjedrez-Web`) + 5 clásicos, miniatura `4×4`, botón 🎨, coordenadas adaptativas WCAG, TXT `(AUT-25)` |
 | `ReyesDelAjedrez-1.3-GOOGLE-OAUTH-CANDIDATO.apk` | AUT-25B | 144.10 | `a34dbc2bb60b676a…` | Google Sign-In nativo (Credential Manager `1.6.0` + `googleid:1.1.1` + `fragment:1.6.2`), `GOOGLE_WEB_CLIENT_ID` en `local.properties` |
-| **`ReyesDelAjedrez-1.3-FINAL.apk`** | **AUT-26** | **144.10** | **`98bfa1637a8db068…`** | **Lanzamiento oficial v1.3 (`versionCode = 4`) compilado desde `main`, tag local `v1.3`, `web_client_id_in_dex=True`** |
+| `ReyesDelAjedrez-1.3-FINAL.apk` | AUT-26 | 144.10 | `98bfa1637a8db068…` | Lanzamiento oficial v1.3 (`versionCode = 4`) publicado en GitHub Releases (`v1.3`), `web_client_id_in_dex=True` |
+| **`ReyesDelAjedrez-1.4-CLOUD-SYNC-CANDIDATO.apk`** | **AUT-27** | **144.12** | **`9894769619f4d0bb…`** | **Sincronización en la nube (`user_progress` D1 + Google ID Token, AES-256-GCM, merge offline-first, «Sincronizar ahora»)** |
 
 ---
 
@@ -65,4 +67,5 @@
 - **AUT-25B (Google Sign-In nativo / Credential Manager):** `GOOGLE_WEB_CLIENT_ID` guardado únicamente en `local.properties` (ignorado por Git) y expuesto vía `BuildConfig.GOOGLE_WEB_CLIENT_ID` (`web_client_id_in_dex=True`). `GoogleSignInHelper.kt` + `PlayerOnboardingScreen.kt` (sin aviso gris, autocompleta `email`/`fullName`, fallback manual/offline). **`215` tests JVM** (`0` fallos, `0` errores, `3` omitidos), **`lintRelease`: `0` errores** (`60` avisos), **`9/9` tests instrumentados Android 17** (`4.358 s`), upgrade `25 → 25B` **`UPGRADE_CRASHES=0`**, pulsación real de «Continuar con Google (Gmail)» **`TAP_CRASHES=0`** (Credential Manager devolvió `NoCredentialException` real en emulador sin cuenta). **`6/6` `.so` `arm64-v8a` en `0x4000`**, `zipalign -c -P 16 4` `RC=0`.
 - **AUT-26 (Cierre oficial v1.3 local):** merge `--no-ff` de `release/reyes-del-ajedrez-1.3-temas-tablero` en `main` (`337f916`), respaldo `backup/main-pre-v1.3 @ 39c7cc4`, bump a **`versionName = "1.3"` / `versionCode = 4`**, tag local **`v1.3`**. **`215` tests JVM** (`0` fallos, `0` errores, `3` omitidos), **`lintRelease`: `0` errores** (`61` avisos), **`CN=Chess Voice` (`APKSIGNER_RC=0`)**, `zipalign -c -P 16 4` `RC=0`, **`6/6` `.so` `arm64-v8a` en `0x4000`**, `web_client_id_in_dex=True`.
 - **Worker en vivo (\$0):** `https://dino-tactics-leaderboard.gifer64.workers.dev` con `/`, `/privacidad` y `/api/tactics/leaderboard` respondiendo `HTTP 200` (Version ID `ac2cdb94-338d-4ffe-9894-b292f8dff049`).
-- **Pendiente confirmación del propietario:** `git push origin main --tags` y publicación oficial de `v1.3` en GitHub Releases.
+- **AUT-27 (Sincronización en la nube v1.4, offline-first, \$0):** tabla D1 `user_progress` (`google_sub` PK, `num_tables: 3`), endpoints `GET /api/sync/pull` y `POST /api/sync/push` desplegados (**Version ID `5730bbe5-0633-4dca-a672-a71d69d4e475`**), `SecureGoogleTokenStore.kt` (Android Keystore AES-256-GCM), `CloudProgressSync.kt` (merge conservador + unificación `playerId`), `CloudSyncHttpTransport.kt` y `CloudSyncStatusRow` («Sincronizar ahora»). **`220` tests JVM** (`0` fallos, `0` errores, `3` omitidos), **`lintRelease`: `0` errores** (`63` avisos), `CN=Chess Voice` (`APKSIGNER_RC=0`), `zipalign -c -P 16 4` `RC=0`, **`6/6` `.so` `arm64-v8a` en `0x4000`**.
+- **Pendiente confirmación del propietario:** probar `ReyesDelAjedrez-1.4-CLOUD-SYNC-CANDIDATO.apk` en 2 dispositivos con la misma cuenta Google (sin push ni merge a `main`).

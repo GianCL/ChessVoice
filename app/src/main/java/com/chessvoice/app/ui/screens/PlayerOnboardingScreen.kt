@@ -55,9 +55,11 @@ import com.chessvoice.app.BuildConfig
 import com.chessvoice.app.R
 import com.chessvoice.app.core.auth.GoogleSignInHelper
 import com.chessvoice.app.core.auth.GoogleSignInResult
+import com.chessvoice.app.ui.components.CloudSyncStatusRow
 import com.chessvoice.app.ui.components.TrophyShowcaseCard
 import kotlinx.coroutines.launch
 import com.chessvoice.app.ui.theme.ChessVoiceColors
+import com.chessvoice.core.data.CloudSyncStatus
 import com.chessvoice.core.data.DinoRankingComparator
 import com.chessvoice.core.data.DinoTrophySummary
 import com.chessvoice.core.data.PlayerProfileState
@@ -72,6 +74,9 @@ fun PlayerOnboardingScreen(
     initialProfile: PlayerProfileState,
     isEditingExisting: Boolean,
     trophySummary: DinoTrophySummary = DinoTrophySummary(),
+    cloudSyncStatus: CloudSyncStatus = CloudSyncStatus(),
+    onGoogleIdTokenReceived: (String) -> Unit = {},
+    onSyncCloudNow: () -> Unit = {},
     onBack: () -> Unit,
     onSaveProfile: (email: String, fullName: String, age: Int, academy: String, countryCode: String, city: String) -> Unit,
     onContinueOffline: () -> Unit
@@ -150,6 +155,10 @@ fun PlayerOnboardingScreen(
 
             if (isEditingExisting) {
                 TrophyShowcaseCard(summary = trophySummary)
+                CloudSyncStatusRow(
+                    status = cloudSyncStatus,
+                    onSyncNow = onSyncCloudNow
+                )
             }
 
             // Botón oficial Google (Gmail) con Credential Manager nativo (AUT-CHESSVOICE-25B)
@@ -171,6 +180,9 @@ fun PlayerOnboardingScreen(
                                 }
                                 if (result.fullName.isNotBlank()) {
                                     fullName = result.fullName.take(80)
+                                }
+                                if (result.idToken.isNotBlank()) {
+                                    onGoogleIdTokenReceived(result.idToken)
                                 }
                                 validationError = null
                                 googleStatusMessage = true to "Cuenta Google seleccionada (${result.email}). Completa los datos restantes y pulsa Guardar."

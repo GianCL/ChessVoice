@@ -21,7 +21,9 @@ dependencies {
     implementation(project(":core-engine"))
     implementation(project(":core-personalities"))
     implementation(project(":core-voice"))
+    implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

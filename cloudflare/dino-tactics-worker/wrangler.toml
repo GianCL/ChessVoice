@@ -2,6 +2,9 @@ name = "dino-tactics-leaderboard"
 main = "src/index.ts"
 compatibility_date = "2025-12-01"
 
+[vars]
+GOOGLE_WEB_CLIENT_ID = "821458669191-59gg7n76iredl5hbqnt3om591vm10n7o.apps.googleusercontent.com"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "dino_tactics_db"

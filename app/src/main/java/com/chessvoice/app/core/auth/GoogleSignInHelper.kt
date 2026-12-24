@@ -14,7 +14,11 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 
 sealed interface GoogleSignInResult {
-    data class Success(val email: String, val fullName: String) : GoogleSignInResult
+    data class Success(
+        val email: String,
+        val fullName: String,
+        val idToken: String = ""
+    ) : GoogleSignInResult
     data object Cancelled : GoogleSignInResult
     data class Unavailable(val message: String) : GoogleSignInResult
     data class Error(val message: String) : GoogleSignInResult
@@ -69,7 +73,11 @@ object GoogleSignInHelper {
                     givenName = googleCred.givenName,
                     familyName = googleCred.familyName
                 )
-                GoogleSignInResult.Success(email = email, fullName = fullName)
+                GoogleSignInResult.Success(
+                    email = email,
+                    fullName = fullName,
+                    idToken = googleCred.idToken
+                )
             } else {
                 GoogleSignInResult.Error(
                     "Google devolvió una credencial no esperada. Puedes escribir tu correo manualmente."
