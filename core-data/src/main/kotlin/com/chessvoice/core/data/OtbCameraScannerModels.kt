@@ -1,6 +1,9 @@
 package com.chessvoice.core.data
 
 import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * Coordenada normalizada o en píxeles de imagen de cámara (`CameraX`).
@@ -44,6 +47,16 @@ data class BoardQuad(
     }
 
     /**
+     * Desplazamiento máximo entre las 4 esquinas respecto a otro `BoardQuad` válido.
+     */
+    fun maxCornerDriftFrom(other: BoardQuad): Float = maxOf(
+        hypot(topLeft.x - other.topLeft.x, topLeft.y - other.topLeft.y),
+        hypot(topRight.x - other.topRight.x, topRight.y - other.topRight.y),
+        hypot(bottomRight.x - other.bottomRight.x, bottomRight.y - other.bottomRight.y),
+        hypot(bottomLeft.x - other.bottomLeft.x, bottomLeft.y - other.bottomLeft.y)
+    )
+
+    /**
      * Proyecta el centro de una casilla `(file 0..7, rank 0..7)` desde el tablero lógico
      * hacia las coordenadas de cámara (orientación blancas abajo).
      */
@@ -76,7 +89,47 @@ enum class OtbScannerStatus(val displayLabel: String) {
     CALIBRATING_CORNERS("Calibrando esquinas"),
     OBSERVING("Observando tablero"),
     PAUSED_OCCLUSION("Pausado · Mano detectada"),
-    PAUSED_LOW_CONFIDENCE("Pausado · Baja confianza")
+    PAUSED_LOW_CONFIDENCE("Pausado · Baja confianza"),
+    PAUSED_THERMAL("Pausado · Temperatura alta"),
+    PAUSED_LIFECYCLE("Pausado · Cámara en segundo plano")
+}
+
+enum class OtbThermalLevel {
+    NORMAL,
+    ELEVATED,
+    CRITICAL
+}
+
+data class OtbLifecycleContext(
+    val cameraScreenActive: Boolean = true,
+    val screenInteractive: Boolean = true,
+    val thermalLevel: OtbThermalLevel = OtbThermalLevel.NORMAL,
+    val lowBattery: Boolean = false
+)
+
+data class OtbSamplingConfig(
+    val maxWorkingWidth: Int = 320,
+    val maxWorkingHeight: Int = 240,
+    val idleIntervalMs: Long = 750L,
+    val activeIntervalMs: Long = 220L,
+    val thermalThrottledIntervalMs: Long = 1500L,
+    val lumaDiffThreshold: Float = 6.0f,
+    val quadReuseDriftPx: Float = 8.0f,
+    val narrationCooldownMs: Long = 1200L
+) {
+    /**
+     * Calcula una resolución reducida segura en memoria (evita procesar captura nativa máxima).
+     */
+    fun computeWorkingSize(srcWidth: Int, srcHeight: Int): Pair<Int, Int> {
+        val w = srcWidth.coerceAtLeast(1)
+        val h = srcHeight.coerceAtLeast(1)
+        val scale = min(
+            1f,
+            min(maxWorkingWidth.toFloat() / w, maxWorkingHeight.toFloat() / h)
+        )
+        return (w * scale).roundToInt().coerceAtLeast(64) to
+            (h * scale).roundToInt().coerceAtLeast(48)
+    }
 }
 
 data class OtbFrameObservation(
@@ -84,7 +137,9 @@ data class OtbFrameObservation(
     val confidence: Float,
     val handOccluded: Boolean,
     val occupancySignature: String,
-    val timestampMs: Long
+    val timestampMs: Long,
+    val meanLuma: Float? = null,
+    val lifecycle: OtbLifecycleContext = OtbLifecycleContext()
 )
 
 data class OtbValidatedMove(
@@ -92,6 +147,21 @@ data class OtbValidatedMove(
     val san: String,
     val spokenSpanish: String,
     val confidence: Float
+)
+
+data class OtbTelemetrySnapshot(
+    val framesEvaluated: Long = 0L,
+    val framesSkippedIdle: Long = 0L,
+    val framesSkippedMotionGate: Long = 0L,
+    val framesSkippedThermal: Long = 0L,
+    val framesSkippedLifecycle: Long = 0L,
+    val quadReuses: Long = 0L,
+    val lastPauseReason: String? = null,
+    val boardQuadCached: Boolean = false,
+    val activeSamplingIntervalMs: Long = 750L,
+    val narratedMovesCount: Long = 0L,
+    val narrationThrottledCount: Long = 0L,
+    val persistFramesToDisk: Boolean = false
 )
 
 /**
@@ -109,111 +179,217 @@ data class OtbPipelineResult(
     val status: OtbScannerStatus,
     val detail: String,
     val moveToNarrate: OtbValidatedMove? = null,
-    val persistFramesToDisk: Boolean = false
+    val activeQuad: BoardQuad? = null,
+    val skipped: Boolean = false,
+    val persistFramesToDisk: Boolean = false,
+    val telemetry: OtbTelemetrySnapshot = OtbTelemetrySnapshot()
 )
 
 /**
- * Fundación del pipeline OTB en memoria (AUT-20):
+ * Garantiza la liberación inmediata de cada `ImageProxy` / buffer de cámara en `finally`.
+ */
+inline fun <T> withTransientFrameBuffer(
+    frameResource: AutoCloseable,
+    block: () -> T
+): T = try {
+    block()
+} finally {
+    runCatching { frameResource.close() }
+}
+
+/**
+ * Pipeline OTB en memoria optimizado térmicamente (AUT-20 / AUT-20-OPT):
  * - Nunca guarda fotografías por defecto (`persistFramesToDisk = false`).
- * - Pausa ante oclusión de mano o baja confianza.
- * - Exige estabilización temporal antes de invocar `OtbMoveValidator`.
- * - Solo emite `moveToNarrate` cuando el motor de reglas confirma una jugada legal inequívoca.
+ * - Muestreo adaptativo (`750 ms` reposo, `220 ms` cambio activo, `1500 ms` térmico/batería baja).
+ * - Freno inmediato ante `CRITICAL`, pantalla apagada o salida de la vista de cámara.
+ * - Puerta rápida por diferencia de luminancia antes de reevaluar las 64 casillas.
+ * - Reutilización del último `BoardQuad` válido con tolerancia de deriva (`<= quadReuseDriftPx`).
+ * - Cola corta/throttled (`narrationCooldownMs`) para narración de Reina sin bucles.
  */
 class OtbCameraPipelineController(
     private val validator: OtbMoveValidator,
     private val stabilizationMs: Long = 500L,
     private val minConfidence: Float = 0.65f,
-    val persistFramesToDisk: Boolean = false
+    val persistFramesToDisk: Boolean = false,
+    val samplingConfig: OtbSamplingConfig = OtbSamplingConfig()
 ) {
     var status: OtbScannerStatus = OtbScannerStatus.IDLE
         private set
+
+    private var cachedQuad: BoardQuad? = null
     private var stableSignature: String? = null
     private var pendingSignature: String? = null
     private var pendingSinceMs: Long = 0L
+    private var lastMeanLuma: Float? = null
+    private var lastEvaluatedMs: Long = Long.MIN_VALUE
+    private var lastNarrationMs: Long = Long.MIN_VALUE
+
+    // Contadores mínimos de telemetría exclusivamente en memoria
+    private var framesEvaluated: Long = 0L
+    private var framesSkippedIdle: Long = 0L
+    private var framesSkippedMotionGate: Long = 0L
+    private var framesSkippedThermal: Long = 0L
+    private var framesSkippedLifecycle: Long = 0L
+    private var quadReuses: Long = 0L
+    private var lastPauseReason: String? = null
+    private var narratedMovesCount: Long = 0L
+    private var narrationThrottledCount: Long = 0L
+    private var currentIntervalMs: Long = samplingConfig.idleIntervalMs
 
     fun startCalibration(): OtbPipelineResult {
         status = OtbScannerStatus.CALIBRATING_CORNERS
+        cachedQuad = null
         stableSignature = null
         pendingSignature = null
-        return OtbPipelineResult(
-            status = status,
-            detail = "Alinea las 4 esquinas del tablero físico en la guía de cámara.",
-            persistFramesToDisk = persistFramesToDisk
-        )
+        lastMeanLuma = null
+        lastEvaluatedMs = Long.MIN_VALUE
+        lastPauseReason = null
+        currentIntervalMs = samplingConfig.activeIntervalMs
+        return buildResult("Alinea las 4 esquinas del tablero físico en la guía de cámara.")
     }
 
-    fun stop(): OtbPipelineResult {
+    /**
+     * Cierra limpiamente la sesión de cámara (`CameraX`) y libera cachés en memoria.
+     */
+    fun onCloseCameraSession(): OtbPipelineResult = stop("Sesión CameraX cerrada y buffers liberados.")
+
+    fun stop(reason: String = "Escáner OTB detenido."): OtbPipelineResult {
         status = OtbScannerStatus.IDLE
+        cachedQuad = null
         stableSignature = null
         pendingSignature = null
-        return OtbPipelineResult(
-            status = status,
-            detail = "Escáner OTB detenido.",
-            persistFramesToDisk = persistFramesToDisk
-        )
+        lastMeanLuma = null
+        lastEvaluatedMs = Long.MIN_VALUE
+        lastPauseReason = reason
+        currentIntervalMs = samplingConfig.idleIntervalMs
+        return buildResult(reason)
     }
+
+    fun telemetrySnapshot(): OtbTelemetrySnapshot = OtbTelemetrySnapshot(
+        framesEvaluated = framesEvaluated,
+        framesSkippedIdle = framesSkippedIdle,
+        framesSkippedMotionGate = framesSkippedMotionGate,
+        framesSkippedThermal = framesSkippedThermal,
+        framesSkippedLifecycle = framesSkippedLifecycle,
+        quadReuses = quadReuses,
+        lastPauseReason = lastPauseReason,
+        boardQuadCached = cachedQuad != null,
+        activeSamplingIntervalMs = currentIntervalMs,
+        narratedMovesCount = narratedMovesCount,
+        narrationThrottledCount = narrationThrottledCount,
+        persistFramesToDisk = persistFramesToDisk
+    )
 
     fun onFrame(obs: OtbFrameObservation): OtbPipelineResult {
         if (status == OtbScannerStatus.IDLE) {
-            return OtbPipelineResult(status, "Inicia el escáner para observar.", persistFramesToDisk = persistFramesToDisk)
-        }
-        if (obs.handOccluded) {
-            status = OtbScannerStatus.PAUSED_OCCLUSION
-            pendingSignature = null
-            return OtbPipelineResult(
-                status = status,
-                detail = "Mano detectada sobre el tablero; esperando a que se despeje.",
-                persistFramesToDisk = persistFramesToDisk
-            )
-        }
-        val quad = obs.quad
-        if (quad == null || !quad.isValidQuad() || obs.confidence < minConfidence) {
-            status = OtbScannerStatus.PAUSED_LOW_CONFIDENCE
-            pendingSignature = null
-            return OtbPipelineResult(
-                status = status,
-                detail = "Confianza baja o esquinas no válidas; mejora luz o ángulo (45°–85°).",
-                persistFramesToDisk = persistFramesToDisk
-            )
+            return buildResult("Inicia el escáner para observar.", skipped = true)
         }
 
+        // 1. Control de ciclo de vida (pantalla apagada / salida de la vista de cámara)
+        if (!obs.lifecycle.cameraScreenActive || !obs.lifecycle.screenInteractive) {
+            framesSkippedLifecycle++
+            pendingSignature = null
+            status = OtbScannerStatus.PAUSED_LIFECYCLE
+            lastPauseReason = if (!obs.lifecycle.screenInteractive) "Pantalla apagada" else "Vista de cámara inactiva"
+            return buildResult("Pausado: $lastPauseReason.", skipped = true)
+        }
+
+        // 2. Freno térmico crítico
+        if (obs.lifecycle.thermalLevel == OtbThermalLevel.CRITICAL) {
+            framesSkippedThermal++
+            pendingSignature = null
+            status = OtbScannerStatus.PAUSED_THERMAL
+            lastPauseReason = "Presión térmica crítica"
+            currentIntervalMs = samplingConfig.thermalThrottledIntervalMs
+            return buildResult("Pausado temporalmente por temperatura alta del dispositivo.", skipped = true)
+        }
+
+        // 3. Intervalo adaptativo de muestreo
+        val thermalThrottled = obs.lifecycle.thermalLevel == OtbThermalLevel.ELEVATED || obs.lifecycle.lowBattery
+        currentIntervalMs = when {
+            thermalThrottled -> samplingConfig.thermalThrottledIntervalMs
+            pendingSignature != null || status == OtbScannerStatus.CALIBRATING_CORNERS -> samplingConfig.activeIntervalMs
+            else -> samplingConfig.idleIntervalMs
+        }
+
+        val hasPriorEval = lastEvaluatedMs != Long.MIN_VALUE
+        val isChangePending = pendingSignature != null
+        // No omitir si se detecta oclusión de mano (pausa inmediata prioritaria) o transición de estado
+        if (!obs.handOccluded &&
+            hasPriorEval &&
+            !isChangePending &&
+            obs.occupancySignature == stableSignature &&
+            (obs.timestampMs - lastEvaluatedMs) < currentIntervalMs
+        ) {
+            if (thermalThrottled) framesSkippedThermal++ else framesSkippedIdle++
+            return buildResult("Fotograma omitido por muestreo adaptativo.", skipped = true)
+        }
+
+        // 4. Pausa inmediata por oclusión de mano
+        if (obs.handOccluded) {
+            lastEvaluatedMs = obs.timestampMs
+            framesEvaluated++
+            status = OtbScannerStatus.PAUSED_OCCLUSION
+            pendingSignature = null
+            lastPauseReason = "Mano detectada sobre el tablero"
+            return buildResult("Mano detectada sobre el tablero; esperando a que se despeje.")
+        }
+
+        // 5. Reutilización del último BoardQuad válido cuando la cámara permanece fija
+        val resolvedQuad = resolveQuadWithReuse(obs.quad)
+        if (resolvedQuad == null || obs.confidence < minConfidence) {
+            lastEvaluatedMs = obs.timestampMs
+            framesEvaluated++
+            status = OtbScannerStatus.PAUSED_LOW_CONFIDENCE
+            pendingSignature = null
+            lastPauseReason = "Confianza baja o esquinas no válidas"
+            return buildResult("Confianza baja o esquinas no válidas; mejora luz o ángulo (45°–85°).")
+        }
+
+        // 6. Puerta rápida de luminancia (si ya hay estado estable y no hay cambio pendiente)
+        val prevLuma = lastMeanLuma
+        if (status == OtbScannerStatus.OBSERVING &&
+            stableSignature != null &&
+            pendingSignature == null &&
+            obs.meanLuma != null &&
+            prevLuma != null &&
+            obs.occupancySignature == stableSignature &&
+            abs(obs.meanLuma - prevLuma) < samplingConfig.lumaDiffThreshold
+        ) {
+            lastEvaluatedMs = obs.timestampMs
+            framesSkippedMotionGate++
+            return buildResult("Sin cambio relevante de luminancia (puerta rápida).", skipped = true)
+        }
+
+        lastEvaluatedMs = obs.timestampMs
+        obs.meanLuma?.let { lastMeanLuma = it }
+        framesEvaluated++
         status = OtbScannerStatus.OBSERVING
+        lastPauseReason = null
+
         val currentStable = stableSignature
         if (currentStable == null) {
             stableSignature = obs.occupancySignature
-            return OtbPipelineResult(
-                status = status,
-                detail = "Posición inicial calibrada en memoria.",
-                persistFramesToDisk = persistFramesToDisk
-            )
+            currentIntervalMs = samplingConfig.idleIntervalMs
+            return buildResult("Posición inicial calibrada en memoria.")
         }
 
         if (obs.occupancySignature == currentStable) {
             pendingSignature = null
-            return OtbPipelineResult(
-                status = status,
-                detail = "Tablero estable.",
-                persistFramesToDisk = persistFramesToDisk
-            )
+            currentIntervalMs = if (thermalThrottled) samplingConfig.thermalThrottledIntervalMs else samplingConfig.idleIntervalMs
+            return buildResult("Tablero estable.")
         }
 
         if (pendingSignature != obs.occupancySignature) {
             pendingSignature = obs.occupancySignature
             pendingSinceMs = obs.timestampMs
-            return OtbPipelineResult(
-                status = status,
-                detail = "Estabilizando posible jugada…",
-                persistFramesToDisk = persistFramesToDisk
-            )
+            currentIntervalMs = if (thermalThrottled) samplingConfig.thermalThrottledIntervalMs else samplingConfig.activeIntervalMs
+            return buildResult("Estabilizando posible jugada…")
         }
 
         val elapsed = obs.timestampMs - pendingSinceMs
         if (elapsed < stabilizationMs) {
-            return OtbPipelineResult(
-                status = status,
-                detail = "Estabilizando (${elapsed} ms / $stabilizationMs ms)…",
-                persistFramesToDisk = persistFramesToDisk
-            )
+            return buildResult("Estabilizando (${elapsed} ms / $stabilizationMs ms)…")
         }
 
         val validated = validator.validateCandidateTransition(
@@ -222,21 +398,55 @@ class OtbCameraPipelineController(
             confidence = obs.confidence
         )
         pendingSignature = null
+        currentIntervalMs = if (thermalThrottled) samplingConfig.thermalThrottledIntervalMs else samplingConfig.idleIntervalMs
+
         return if (validated != null) {
             stableSignature = obs.occupancySignature
-            OtbPipelineResult(
-                status = status,
-                detail = "Jugada validada: ${validated.san}.",
-                moveToNarrate = validated,
-                persistFramesToDisk = persistFramesToDisk
-            )
+            // Cola corta / throttle para narración de Reina (evitar bucles repetitivos)
+            val canNarrateNow = lastNarrationMs == Long.MIN_VALUE ||
+                (obs.timestampMs - lastNarrationMs) >= samplingConfig.narrationCooldownMs
+            if (canNarrateNow) {
+                lastNarrationMs = obs.timestampMs
+                narratedMovesCount++
+                buildResult("Jugada validada: ${validated.san}.", moveToNarrate = validated)
+            } else {
+                narrationThrottledCount++
+                buildResult("Jugada validada (${validated.san}); narración diferida por enfriamiento.", moveToNarrate = null)
+            }
         } else {
-            OtbPipelineResult(
-                status = OtbScannerStatus.PAUSED_LOW_CONFIDENCE,
-                detail = "Cambio no válido según las reglas; verifica la posición.",
-                moveToNarrate = null,
-                persistFramesToDisk = persistFramesToDisk
-            )
+            status = OtbScannerStatus.PAUSED_LOW_CONFIDENCE
+            lastPauseReason = "Cambio no válido según reglas"
+            buildResult("Cambio no válido según las reglas; verifica la posición.")
         }
     }
+
+    private fun resolveQuadWithReuse(incoming: BoardQuad?): BoardQuad? {
+        val current = cachedQuad
+        if (incoming == null) {
+            return current
+        }
+        if (!incoming.isValidQuad()) {
+            return null
+        }
+        if (current != null && current.maxCornerDriftFrom(incoming) <= samplingConfig.quadReuseDriftPx) {
+            quadReuses++
+            return current
+        }
+        cachedQuad = incoming
+        return incoming
+    }
+
+    private fun buildResult(
+        detail: String,
+        moveToNarrate: OtbValidatedMove? = null,
+        skipped: Boolean = false
+    ): OtbPipelineResult = OtbPipelineResult(
+        status = status,
+        detail = detail,
+        moveToNarrate = moveToNarrate,
+        activeQuad = cachedQuad,
+        skipped = skipped,
+        persistFramesToDisk = persistFramesToDisk,
+        telemetry = telemetrySnapshot()
+    )
 }

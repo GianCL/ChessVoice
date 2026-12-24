@@ -40,6 +40,17 @@ Tras retirar el escáner de pantalla (`MediaProjection`, `AUT-12J`), el esfuerzo
 
 ---
 
+## 2B. Optimización térmica, ciclo de vida y telemetría (`AUT-20-OPT`)
+
+- **Resolución reducida de trabajo:** `OtbSamplingConfig.computeWorkingSize()` escala a un máximo de `320×240` en memoria antes de muestrear luminancia o proyectar casillas.
+- **Muestreo adaptativo:** `750 ms` en reposo, `220 ms` cuando hay un cambio en estabilización y `1500 ms` ante temperatura `ELEVATED` o batería baja.
+- **Puerta rápida de luminancia y reutilización de `BoardQuad`:** omite la reevaluación completa si `|Δluma| < 6.0` y reutiliza el último `BoardQuad` válido cuando el desplazamiento máximo de esquinas es `<= 8 px`.
+- **Freno térmico y de ciclo de vida:** pausa inmediatamente en `PAUSED_LIFECYCLE` (pantalla apagada / salida de vista), `PAUSED_THERMAL` (`CRITICAL`), `PAUSED_OCCLUSION` (mano) o `PAUSED_LOW_CONFIDENCE`.
+- **Liberación garantizada y cola corta de voz:** `withTransientFrameBuffer` cierra cada buffer en `finally`, `onCloseCameraSession()` limpia cachés al salir y `narrationCooldownMs = 1200 ms` evita bucles de narración en Reina.
+- **Telemetría en memoria (`OtbTelemetrySnapshot`):** expone `framesEvaluated`, `framesSkippedIdle`, `framesSkippedMotionGate`, `framesSkippedThermal`, `framesSkippedLifecycle`, `quadReuses`, `lastPauseReason`, `boardQuadCached` y `activeSamplingIntervalMs` sin escribir imágenes a disco.
+
+---
+
 ## 3. Límites físicos reales (honestidad técnica)
 
 1. **Ángulo de cámara:** por debajo de ~30° de elevación, las piezas altas (Rey, Dama, Alfil) tapan las casillas traseras y disparan errores de identidad. Se recomienda soporte lateral/cenital moderado (**45°–85°**).
