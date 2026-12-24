@@ -188,6 +188,7 @@ class MainActivity : ComponentActivity() {
                                 val savedGames by controller.savedGames.collectAsState()
                                 val homeProfile by controller.playerProfile.collectAsState()
                                 val homeSync by controller.cloudSyncStatus.collectAsState()
+                                val homeAcademy by controller.academyProgress.collectAsState()
                                 MainMenuScreen(
                                     gameState = gameState,
                                     tacticsState = tacticsState,
@@ -197,6 +198,9 @@ class MainActivity : ComponentActivity() {
                                     savedGames = savedGames,
                                     themeMode = preferences.themeMode,
                                     selectedAppThemeId = resolvedAppTheme.id,
+                                    backgroundMusicEnabled = preferences.backgroundMusicEnabled,
+                                    academyCompletedLessons = homeAcademy.completedLessonIds.size,
+                                    academyTotalLessons = com.chessvoice.core.data.AcademyCatalog.allLessons.size,
                                     playerProfile = homeProfile,
                                     cloudSyncStatus = homeSync,
                                     onOpenAccountSettings = { controller.navigateTo(AppScreen.SETTINGS) },
@@ -207,9 +211,13 @@ class MainActivity : ComponentActivity() {
                                     onSyncBoardTheme = { boardId ->
                                         controller.updatePreferences { it.withSelectedBoardTheme(boardId) }
                                     },
+                                    onToggleMusic = { controller.toggleBackgroundMusic() },
                                     onToggleTheme = { controller.toggleThemeMode() },
                                     onResumeActiveGame = { controller.resumeActiveGame() },
                                     onOpenPlaySetup = { controller.openMatchSetup(physicalBoardMode = false, blindfoldMode = false) },
+                                    onOpenDinoTactics = { controller.openDinoTacticsHub() },
+                                    onOpenAcademy = { controller.navigateTo(AppScreen.LEARN) },
+                                    onOpenSettings = { controller.navigateTo(AppScreen.SETTINGS) },
                                     onOpenPhysicalBoardSetup = { controller.openMatchSetup(physicalBoardMode = true, blindfoldMode = false) },
                                     onOpenBlindfoldSetup = { controller.openMatchSetup(physicalBoardMode = false, blindfoldMode = true) },
                                     onOpenTactics = { controller.navigateTo(AppScreen.TACTICS_HUB) },

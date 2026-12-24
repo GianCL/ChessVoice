@@ -71,3 +71,11 @@ Todos los conjuntos integrados en Reyes del Ajedrez permiten uso comercial y dis
 - Las 16 personalidades integradas de Chess Voice (8 originales conservadas + 8 personalidades avanzadas: *Nora Alba*, *Tomás Lago*, *Elisa Robles*, *Leo Rivas*, *Inés Montes*, *Saúl Vidal*, *Ada Bernal* y *Bruno Pazos*), sus retratos `.webp` y las 5 paletas geométricas de tablero son originales de Chess Voice.
 - El paquete de repertorios SQLite (`app/src/main/assets/openings/repertoires_v1.db`, generado por `scripts/build_opening_repertoires_db.py`) contiene únicamente teoría clásica abierta y preferencias propias de Chess Voice con códigos ECO estándar; no incorpora libros ni parámetros propietarios de Chessmaster.
 - El sistema visual y la interacción del tablero en Kotlin / Jetpack Compose de Chess Voice v1.1+ toman como referencia de calidad y ergonomía los proyectos abiertos **Lichess Mobile** (`https://github.com/lichess-org/mobile`, GNU GPLv3) y **flutter-chessground** (`https://github.com/lichess-org/flutter-chessground`, GNU GPLv3), implementados desde cero en código nativo Android Kotlin/Compose.
+
+## 6. Música clásica de fondo opcional (Dominio Público)
+
+- **Obra:** Wolfgang Amadeus Mozart — *Piano Sonata No. 16 in C major, K. 545 («Sonata facile»), I. Allegro* (extracto en bucle suave de `115 s` con fade-in `1.2 s` / fade-out `2.5 s`).
+- **Archivo integrado:** `app/src/main/res/raw/bg_mozart_k545.ogg` (`637,109` bytes, `48 kbps` mono Vorbis, `22050 Hz`).
+- **Fuente oficial:** Wikimedia Commons (`File:Wolfgang_Amadeus_Mozart_-_sonata_no._16_in_c_major,_k.545_'sonata_facile'_-_i._allegro.ogg`), procedente originalmente de **Musopen** (`http://www.musopen.com`).
+- **URL directa verificada:** https://commons.wikimedia.org/wiki/File:Wolfgang_Amadeus_Mozart_-_sonata_no._16_in_c_major,_k.545_%27sonata_facile%27_-_i._allegro.ogg
+- **Licencia:** **Dominio Público (`Public domain` / `pd`, `AttributionRequired: false`)** — 100 % apta para distribución comercial en Google Play.

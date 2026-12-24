@@ -96,6 +96,12 @@ data class AppPreferences(
     val soundEffectsVolume: Float = 0.85f,
     val hapticFeedbackEnabled: Boolean = true,
     /**
+     * AUT-CHESSVOICE-36: música clásica de fondo opcional (Mozart K.545, dominio público / Musopen).
+     * Se pausa automáticamente en segundo plano y mientras escucha Vosk, y baja volumen (ducking)
+     * cuando habla Reina (Supertonic 3).
+     */
+    val backgroundMusicEnabled: Boolean = false,
+    /**
      * AUT-CHESSVOICE-12N: usar sonido corto personalizado (`R.raw.voice_repeat_cue`, 163 ms)
      * en lugar de TTS «Repite.» ante jugada no entendida en modo directo.
      */

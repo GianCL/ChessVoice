@@ -459,6 +459,8 @@ class ChessVoiceController(
     private var cloudPushJob: Job? = null
 
     private val initialLoadedPrefs = prefsStore.load()
+    val backgroundMusicManager = com.chessvoice.app.core.audio.BackgroundMusicManager(appContext)
+    private var appInForegroundForMusic: Boolean = true
     val healthMonitor = AndroidDeviceHealthMonitor(appContext)
     val resourceManager = AppResourceManager(
         healthMonitor = healthMonitor,
@@ -659,6 +661,20 @@ class ChessVoiceController(
 
     init {
         applyPreferencesToVoice(_preferences.value)
+        backgroundMusicManager.updateState(
+            enabled = _preferences.value.backgroundMusicEnabled,
+            appInForeground = true,
+            voicePipelineState = voiceBridge.state.value.pipelineState
+        )
+        scope.launch {
+            voiceBridge.state.collect { st ->
+                backgroundMusicManager.updateState(
+                    enabled = _preferences.value.backgroundMusicEnabled,
+                    appInForeground = appInForegroundForMusic,
+                    voicePipelineState = st.pipelineState
+                )
+            }
+        }
         // AUT-CHESSVOICE-12C (low-end first): arranque frío instantáneo en hilo principal (< 16 ms).
         // NO arrancar Stockfish 19, Rodent IV, SHA-256 NNUE ni Vosk al abrir Inicio.
         // Cargar discos locales y sensores térmicos/batería de forma asíncrona en Dispatchers.IO.
@@ -878,6 +894,18 @@ class ChessVoiceController(
         updatePreferences { prefs ->
             val current = prefs.resolvedAppTheme()
             prefs.withSelectedAppTheme(if (current.isDark) AppThemeCatalog.DEFAULT_LIGHT_THEME_ID else AppThemeCatalog.DEFAULT_DARK_THEME_ID)
+        }
+    }
+
+    fun toggleBackgroundMusic() {
+        updatePreferences { prefs ->
+            val next = !prefs.backgroundMusicEnabled
+            backgroundMusicManager.updateState(
+                enabled = next,
+                appInForeground = appInForegroundForMusic,
+                voicePipelineState = voiceBridge.state.value.pipelineState
+            )
+            prefs.copy(backgroundMusicEnabled = next)
         }
     }
 
@@ -3374,6 +3402,13 @@ class ChessVoiceController(
         val updated = transform(prev)
         _preferences.value = updated
         applyPreferencesToVoice(updated)
+        if (prev.backgroundMusicEnabled != updated.backgroundMusicEnabled) {
+            backgroundMusicManager.updateState(
+                enabled = updated.backgroundMusicEnabled,
+                appInForeground = appInForegroundForMusic,
+                voicePipelineState = voiceBridge.state.value.pipelineState
+            )
+        }
         resourceManager.updatePerformanceSettings(
             mode = updated.performanceMode,
             custom = updated.customPerformanceLimits
@@ -3488,6 +3523,12 @@ class ChessVoiceController(
     fun buildUnknownSourcesIntent(): Intent = updater.buildUnknownSourcesSettingsIntent()
 
     fun onResumeApp() {
+        appInForegroundForMusic = true
+        backgroundMusicManager.updateState(
+            enabled = _preferences.value.backgroundMusicEnabled,
+            appInForeground = true,
+            voicePipelineState = voiceBridge.state.value.pipelineState
+        )
         dinoAppPaused = false
         if (_screen.value == AppScreen.DINO_TACTICS &&
             !dinoTimerPausedByDialog &&
@@ -4024,6 +4065,8 @@ class ChessVoiceController(
     }
 
     fun onPauseApp() {
+        appInForegroundForMusic = false
+        backgroundMusicManager.updateState(appInForeground = false)
         dinoAppPaused = true
         dinoTimerJob?.cancel()
         dinoTimerJob = null
@@ -4048,6 +4091,8 @@ class ChessVoiceController(
     }
 
     fun onStopApp() {
+        appInForegroundForMusic = false
+        backgroundMusicManager.updateState(appInForeground = false)
         if (isBackgroundContinuityRunning()) {
             // Continuidad autorizada: liberar motores ociosos pero mantener Vosk/TTS/reloj/turno rival
             resourceManager.onAppBackgrounded()

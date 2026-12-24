@@ -969,6 +969,11 @@ fun SettingsScreen(
                     checked = preferences.hapticFeedbackEnabled,
                     onCheckedChange = { on -> onUpdatePreferences { it.copy(hapticFeedbackEnabled = on) } }
                 )
+                SettingSwitchRow(
+                    title = "Música clásica de fondo (Mozart K.545 · Dominio Público)",
+                    checked = preferences.backgroundMusicEnabled,
+                    onCheckedChange = { on -> onUpdatePreferences { it.copy(backgroundMusicEnabled = on) } }
+                )
                 OutlinedButton(
                     onClick = onTestBoardSound,
                     modifier = Modifier.fillMaxWidth().height(42.dp),
