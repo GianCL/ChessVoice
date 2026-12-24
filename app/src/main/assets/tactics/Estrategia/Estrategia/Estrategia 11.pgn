@@ -1,0 +1,1200 @@
+[Event "11.ESTRATEGIA 3.3: Estrategia 121"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 121"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/m8qFR1S9"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bqnrk1/ppp1ppbp/2np2p1/4P3/3P1P2/2NBBN2/PPP3PP/R2QK2R b KQ - 0 8"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "14:59:57"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gc6] }
+8... Nb4 { Con la idea de tomar el alfil blanco y al mismo tiempo liberar un posible avance del peón c. y, si las blancas salen de la diagonal b1-h7, desarrollar el alfil negro por f5, con ganancia de tiempo. } { [%cal Gb4d3] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 122"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 122"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/jA5DAJh2"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3rr1k1/3nbppp/2b2n2/1p1p1BB1/2p5/P1N1PN2/1P3PPP/2RR2K1 b - - 0 20"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:00:56"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gb5] }
+20... b4 { Librándose de una debilidad y abriendo la columna b, donde está el peón blanco que podrá ser atacado. } { [%cal Gb8b2] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 123"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 123"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/XQSHXvaX"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1q2k2r/1b1nbppp/4p3/1Nn1P3/1p1N1B2/1B6/1P2QPPP/5RK1 w k - 0 18"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:04:40"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gb3][%cal Rc5b3] }
+18. Bc2 { Evitando que las negras cambien esta pieza, que será muy importante para atacar el rey negro después del enroque. } { [%cal Gc2a4,Gc2h7] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 124"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 124"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/2k1dKtek"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "5rk1/R5bp/3Q4/1p2r1q1/5p2/2P1pP2/1P2B1PP/3R2K1 b - - 0 29"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:05:03"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gg8] }
+29... Kh8 { Para jugar ...Tg8 y presionar sobre g2. } { [%cal Gf8g8,Gg8g2] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 125"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 125"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/5Lt0RMzF"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r3r1k1/pppq1ppp/2n5/3p4/1b1P1N2/3QB3/PPP2PPP/R4RK1 b - - 0 13"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:05:25"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gb4] }
+13... Bd6 { Con la idea de cambiar esta pieza por el caballo y conseguir una posición en la que el caballo negro es superior al alfil blanco. } { [%cal Gd6f4] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 126"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 126"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/pVG2vHCg"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "8/1p1k3p/p5p1/P1P1Kp2/2P2P2/5bPB/7P/8 w - - 0 43"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:05:54"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge5] }
+43. Kf6 { Para tomar el peón de h7 y debilitar el flanco rey de las negras. } { [%cal Gf6g7,Gg7h7] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 127"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 127"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/vCLIMCsq"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bq1k1r/1p3pb1/p2p3p/2pPn1p1/8/2N1P1P1/PPQNBPP1/R3K2R w KQ - 0 16"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:06:16"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ga2][%cal Rb7b5] }
+16. a4 { Para evitar la expansión de las negras en el flanco dama. } { [%cal Ga4b5] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 128"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 128"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/t23vQQH2"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2b2nk1/1p4pp/1q1p4/3P4/1PP1p3/2N5/4B1PP/2Q4K w - - 0 24"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:09:33"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gc3] }
+24. Nb5 { Para jugar c5 y valorizar la mayoría de peones en el ala dama. } { [%cal Gc4c5] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 129"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 129"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/YINevXZB"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1k1r4/p3p2p/1q4p1/8/1PB1Q3/4P2P/Pn4P1/5RK1 w - - 0 33"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:12:08"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gc4] }
+33. Be2 { Para jugar Af3 y atacar por la diagonal h1-a8. } { [%cal Ge2f3,Gf3a8] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 130"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 130"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/imzUYvAg"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "rr2b2k/2q1bp1p/3p1np1/ppnPp1N1/2p1P1P1/P1P3NP/1PBBQP2/R3R2K w - - 0 22"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:12:53"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gf2] }
+22. f4 { Intensificando el ataque en el flanco rey y posibilitando la apertura de la columna f. } { [%cal Gf4e5,Ge1f1,Gf1f7] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 131"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 131"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/2nIUIGds"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bq1nk1/ppp3rp/3b1n2/PNNPp1p1/1P2Pp2/5P2/4BBPP/R2Q1RK1 b - - 0 20"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:13:16"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gg5] }
+20... g4 { Abriendo líneas para atacar en el flanco rey. } { [%cal Gg7g2,Gg4f3] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 132"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 132"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/17Fav5FJ"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r3r1k1/p1p2pp1/1p1b4/1Q1p1q1p/3P3P/4B1P1/PP2RP2/4R1K1 b - - 0 21"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:15:59"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge8] }
+21... Re4 { Para doblar las torres en la columna y al mismo tiempo crear amenazas en el flanco rey. } { [%cal Ga8e8,Ge4h4,Ge8e2] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 133"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 133"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/3gl3PTTc"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2rr2k1/p2q2b1/1p1pb1pp/4p3/2P5/1PN1Q1P1/P4PBP/2RR2K1 w - - 0 24"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:16:49"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gg2][%cal Re6d5] }
+24. Bd5 { Después del cambio de alfiles el caballo podrá instalarse, inexpugnablemente, en d5. } { [%cal Gc3d5] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 134"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 134"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/qSbj1PgR"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "6rr/1p1bkp2/1n2p3/p2pP1p1/P4P2/1PNB2P1/2PK4/4R2R b - - 0 20"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:21:04"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gd7] }
+20... Bc6 { Ocupando una diagonal importante y liberando la casilla d7 para mejorar la posición del caballo. } { [%cal Gb6d7,Gd7c5,Gc6h1] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 135"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 135"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/Wh3dJ4nH"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "rn1qkb1r/p4ppp/1p2pn2/3p4/2PN4/6P1/PP2PPKP/RNBQ1R2 w kq - 0 9"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:21:42"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gd1] }
+9. Qa4+ { Empezando un ataque sobre el rey negro. } { [%cal Ga4e8] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 136"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 136"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/LRDIPJ0N"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "5k2/1p3pp1/p6p/3P4/1q6/4Q2P/PP2KPP1/8 w - - 0 31"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:22:08"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge3] }
+31. Qa3 { Para forzar el cambio de damas y entrar en un final de peones ganado. } { [%cal Ga3f8,Gb2a3] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 137"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 137"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/Zox5GpOr"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "rn1qkb1r/p3pppp/1p3n2/3p4/3N4/6P1/PPP1PPKP/RNBQ1R2 w kq - 0 8"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:22:41"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gc2] }
+8. c4 { Abriendo el centro y preparando Da4, para explotar la posición central del rey negro. } { [%cal Gd1a4,Gc4d5,Ga4e8,Ga4c4] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 138"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 138"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/AURrOhWD"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bq1rk1/ppp1npbp/3p1np1/3Pp3/2P1P3/2N5/PP2BPPP/R1BQNRK1 b - - 0 9"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:23:05"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gf6] }
+9... Nd7 { Para jugar f5 y al mismo tiempo controlar una futura ruptura blanca en c5. } { [%cal Gf7f5,Gd7c5] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 139"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 139"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/ToefGDYM"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3r4/2q2pk1/5bp1/pp5p/2p5/P1P2QP1/1PB2P1P/2K1R3 b - - 0 29"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:25:59"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gb5] }
+29... b4 { Valorando el alfil de f6 y preparando un ataque al rey blanco. } { [%cal Gf6b2,Gb4c3] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 140"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 140"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/lq7RoDTz"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3r1rk1/p1q2pb1/2p3pp/1p2n3/8/1B2N1Q1/PPP2PPP/2KR3R b - - 0 20"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:27:07"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ga7] }
+20... a5 { Amenazando a4 y forzando a las blancas a debilitar su flanco dama. } { [%cal Ga5a4] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 141"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 141"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/tDW0BEkW"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bq1rk1/pp1n2bp/3p4/2pP3n/2P1Pp2/2NB4/PPQ1NBPP/R3K2R w KQ - 0 4"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:27:48"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge2] }
+4. Ng1 { Para jugar Cf3 y cambiar el caballo negro que podrá ocupar la casilla e5. } { [%cal Gg1f3] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 142"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 142"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/F8CfepcF"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bq1rk1/1p1nb1pp/p2p4/3Ppp2/2P5/2NBBP2/PP4PP/R2Q1RK1 b - - 0 14"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:30:27"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge7] }
+14... Bg5 { Proponiendo el cambio del alfil malo por el alfil bueno del adversario y ganando tiempo para llevar la dama al flanco rey. } { [%cal Gg5e3,Gd8g5] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 143"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 143"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/uZsGvSHx"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r5rk/p1p5/2Ppbq1b/PP2p1pp/4Pp2/5P2/4BBPP/R2Q1RK1 w - - 0 25"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:31:54"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gh2][%cal Rg5g4] }
+25. h3 { Evitando la ruptura en g4. } { [%cal Gh3g4,Gf3g4] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 144"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 144"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/pFDdA1ka"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1r3k1/2q1bppp/pn1p1n2/4pP2/2b1P3/1NN1B3/1PP1B1PP/R2Q1R1K w - - 0 16"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:35:00"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge3][%cal Rb6d5] }
+16. Bxb6 { Eliminando uno de los defensores de la casilla d5. } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 145"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 145"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/xeOBhrBB"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "rr5k/2qn1bbp/3p1pp1/ppnP4/2pNP1P1/P1P1B1NP/1PB1Q3/R4R1K w - - 0 28"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:36:21"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gh3] }
+28. h4 { Con la idea de avanzar el peón y debilitar la posición del rey negro a través de la apertura de otra columna más. } { [%cal Gh4h5] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 146"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 146"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/RydAwUnH"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1r3rn1/1p1b1p1k/p2p3p/P1pPq1p1/4P3/1RN4P/1P3PP1/1BQ1R1K1 w - - 0 21"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:37:34"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gc3] }
+21. Nd1 { Para ir a e3 y tener las opciones de ir a c4 o f5. } { [%cal Gd1e3,Ge3c4,Ge3f5] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 147"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 147"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/LYL7G0ul"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r2q1rk1/1Q2ppbp/3pbnp1/p7/P3P3/2N3P1/1PP2PBP/R1B2RK1 b - - 0 12"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:38:42"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gf6] }
+12... Nd7 { Con el objetivo de maniobrar el caballo hasta c4, donde actuará en conjunto con los alfiles y posiblemente las torres a través de las columnas abiertas. } { [%cal Gd7e5,Ge5c4,Gg7b2,Gc4b2] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 148"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 148"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/JzUv8XWf"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2q2rk1/1b2bpp1/p3p2p/1p1n4/1PnNN3/PQ2PBB1/5PPP/2R3K1 b - - 0 21"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:41:11"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gc8] }
+21... Qa8 { Creando amenazas en la gran diagonal y preparando Tc8. } { [%cal Gf8c8,Ga8f3] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 149"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 149"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/s58tR3Vx"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4r1k1/2q2ppp/1pp2n2/n2p4/3P4/BPQ2PPB/4PK1P/2R5 b - - 0 30"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "15:41:36"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gh7] }
+30... h5 { Con la idea de debilitar la posición del rey blanco después de ...h4. } { [%cal Gh5h4] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 150"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 150"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/mp0LMK1F"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "7r/1p1rq1k1/pR1p1p1p/P1pP1Rp1/2NbPPP1/6P1/1PK5/7Q w - - 0 51"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:09:58"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge4] }
+51. e5 { Abriendo la posición del rey negro y conectando las torres blancas. } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 151"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 151"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/e48Xv0cW"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r2qr1k1/1p2bppp/p1ppnn2/8/2P1P3/1PN2PB1/P3N1PP/R2Q1R1K b - - 0 15"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:13:14"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gb7] }
+15... b5 { Para ganar espacio en el ala dama. } { [%csl Gb5,Ga6,Gc6] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 152"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 152"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/ss6fTJAG"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4r1k1/5p2/2R3p1/p2p2Qn/3q4/1P3PP1/4P1K1/5B2 b - - 0 40"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:13:56"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gh5] }
+40... Ng7 { Maniobrando el caballo para llegar a e3 (vía f5) y, si las blancas juegan ahora g4, entonces seguiría ...Ce6-f4. } { [%cal Gg7f5,Gf5e3] } 41. g4 { [%csl Gg7] } 41... Ne6 { [%cal Ge6f4] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 153"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 153"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/9Q8wLga9"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r4rk1/pp2bppp/3p1n2/4pP2/2q1P3/2N1B3/PPP3PP/R3QRK1 w - - 0 14"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:15:53"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge3] }
+14. Bg5 { Para cambiar en f6 y conquistar definitivamente la casilla d5 para el caballo. } { [%cal Gg5f6,Gc3d5] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 154"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 154"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/y9TzkT5V"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1r3rn1/1p3p1k/p2p3p/P1pPq1p1/4P3/5R1P/1P3PP1/1BQbR1K1 w - - 0 23"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:16:23"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gf3] }
+23. Rf5 { Importante jugada intermedia para expulsar la dama negra, jugar e5 y desbloquear la diagonal b1-h7. } { [%cal Ge4e5,Gb1h7] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 155"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 155"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/ax3LczMr"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1r3k1/p2bp1bp/3p1np1/q7/2pNP1P1/2N1BP2/PPPQ4/2KR3R w - - 0 17"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:17:01"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gc1] }
+17. Kb1 { El ataque blanco en el flanco rey es fuerte, pero no hay un camino para vencer inmediatamente, por lo tanto es necesario defender primero el propio rey. Esta jugada tiene la idea de jugar Ra1 y dejar la casilla b1 para que una de las torres defiend el vulnerable peón en b2. } { [%cal Gb1a1,Gd1b1] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 156"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 156"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/V6AibG4c"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3q1rk1/4npbp/p2p4/1prP1N1Q/4pp2/2P5/PP2BPPP/R4RK1 w - - 0 20"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:17:46"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ga2] }
+20. a4 { Para abrir la columna a y debilitar el peón de b5. } { [%cal Ge2a6,Ga4b5] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 157"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 157"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/SjE4VNui"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bq1rk1/pp2bppp/2n1p3/4P3/8/3B1N2/PP3PPP/R1BQ1RK1 w - - 0 13"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:18:40"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gd1] }
+13. Qe2 { Preparando De4 y evitando al mismo tiempo la jugada ...Cb4, seguido de cambio de damas. } { [%cal Ge2e4,Gd3h7] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 158"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 158"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/SKMmI9xD"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "q4rk1/1bpn1ppp/2np1b2/4p3/3PP3/2P2N2/2B2PPP/2BQRNK1 w - - 0 18"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:19:17"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gd4][%cal Ra8e4] }
+18. d5 { Antes de iniciar un ataque en el flanco rey las blancas deben cerrar el centro. Esta jugada también reduce la acción de la dama y alfil negros. } { [%csl Ge4,Gd5][%cal Gd5c6] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 159"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 159"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/2of6EdKo"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r4rk1/1p1b2bp/p2p1n2/2pPq3/2P1Pp2/2NB3P/PPQ2BP1/2KR3R w - - 0 11"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:19:45"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gc3] }
+11. Nb1 { Para llevar el caballo a f3 (vía d2) y expulsar la dama contraria. } { [%cal Gb1d2,Gd2f3] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 160"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 160"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/kXbXWtBd"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r2qr1k1/4bppp/p1pp1n2/1p6/2PQP3/1PN2PB1/P5PP/R4R1K b - - 0 17"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:20:23"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gf6] }
+17... Nh5 { Eliminando el alfil blanco, pues si las blancas lo retiran perderán la calidad con la secuencia ...Af6-b4. } { [%cal Ge7f6,Gf6a1,Gh5g3] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 161"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 161"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/Cb9KUlQ8"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "qnb2rk1/2p2ppp/3p1b2/2nPp3/4P2P/2P2NN1/2B2PP1/2BQR1K1 w - - 0 21"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:21:20"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gf3] }
+21. Ng5 { Iniciando el ataque al flanco rey y amenazando Dh5. } { [%cal Gd1h5,Gg5h7,Gh5h7] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 162"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 162"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/2PO0p4fn"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4rr1k/1ppb3p/2q1n1p1/p7/3b4/1BP1B3/PP3PP1/2KR1Q1R w - - 0 23"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:22:00"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gd1] }
+23. Rxd4 { Manteniendo el alfil de casillas negras y amenazando al mismo tiempo doblar las torres en la columna h. } { [%cal Ge3d4,Gd4h8] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 163"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 163"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/SA3MnTzO"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4rr1k/1ppb2bp/2q1n1p1/p3p3/8/1BPPBN2/PP3PP1/2KR1Q1R w - - 0 21"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:22:38"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gd3] }
+21. d4 { Abriendo líneas para el ataque y amenazando d5. } { [%cal Gd4d5,Gd4e5] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 164"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 164"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/L27O92e8"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b2rn1/1p3p1k/p2p2pp/2pPq3/P3P3/R1N4P/1P3PP1/1B1QR1K1 w - - 0 18"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:23:05"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ga4] }
+18. a5 { Fijando la estructura de peones en el flanco dama y asegurando el dominio de la casilla b6, que podrá ser usada, en el futuro, por la torre o por el caballo. } { [%csl Gb6][%cal Ga5b6,Ga3b3,Gc3a4] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 165"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 165"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/LcpMFu2Q"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bq2k1/2p2r2/3p1nnb/P2Pp1pp/PN2Pp2/2N2P1P/4BBP1/R2Q1RK1 b - - 0 21"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:24:54"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gg5] }
+21... g4 { Abriendo líneas para atacar el rey blanco. } { [%cal Gg4h3] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 166"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 166"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/VzisN5Id"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r2qr1k1/1b2bpp1/1np1p2p/4P3/1p1PB3/4BN2/1PQ2PPP/R4RK1 w - - 0 19"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:36:14"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gf3] }
+19. Nd2 { Para ir a b3 y controlar la casilla c5, fijando la debilidad en c6. } { [%cal Gd2b3,Gb3c5] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 167"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 167"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/0mImMDBj"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bqk2r/1p1n1p1p/n1pp2p1/p2Pp3/2P1P3/2NBQP2/PP2N1PP/R3K2R w KQkq - 0 12"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:36:52"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge3][%cal Re8g8] }
+12. Qh6 { Evitando que las negras enroquen y planeando h4-h5. } { [%cal Gh6f8,Gh2h4,Gh4h5] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 168"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 168"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/347J8ceT"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2rr2k1/1b1nqpbp/p4np1/2pp4/8/1P2PN2/PB2NPPP/1QRR1BK1 b - - 0 17"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:39:03"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gg7] }
+17... Bh6 { Con esta jugada las negras presionan a través de la diagonal y amenazan abrir líneas de ataque para las torres y el alfil de casillas blancas con ...d4. } { [%cal Gh6c1,Gd5d4,Gd4e3] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 169"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 169"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/P5Gbfdyv"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b1qrnk/1pp3bp/n2p2p1/p2PppBP/2P1P3/2N2B2/PP1N1PP1/R2QK2R b KQ - 0 13"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:40:40"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gg7] }
+13... Bf6 { El cambio de este alfil favorece a las negras, que además conseguirán activar el caballo de g8. } { [%cal Gf6g5,Gg8f6] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 170"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 170"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/wlGfQ6vv"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2r5/4kp2/p1Pp2p1/1p2p1bp/n7/R4P2/PPP3PP/1K3B1R w - - 0 25"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:42:24"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gc2] }
+25. c4 { Presionando el flanco dama negro y abriendo una columna más para las torres. } { [%cal Ga3a4,Gc4b5] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 171"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 171"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/kSlsgcoR"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "R4nrk/2p1q1r1/3b4/3Pp3/4Pppp/3N1P2/3N1RPP/3Q3K w - - 0 32"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:42:56"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gf3] }
+32. fxg4 { Para liberar la casilla f3 para el caballo y presionar de esta forma sobre e5 y h4. } { [%cal Gd2f3,Gf3e5,Gf3h4] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 172"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 172"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/7i9Aqa43"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1r6/Rb3pk1/3p2p1/1p1Pp1n1/1Pp1PqP1/2P1NP2/5QB1/5K2 b - - 0 37"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:43:32"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gb8] }
+37... Ra8 { Aprovechando el momento táctico para cambiar la pieza más activa del adversario. } { [%cal Ga8a1] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 173"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 173"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/2MmlWcjU"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b1r1k1/1p1n1pbp/1qp3p1/2n5/1PP2P2/2N1B2P/1RNQ2B1/4R1K1 b - - 0 25"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:43:51"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge8] }
+25... Rxe3 { Eliminando el importante alfil de las casillas negras del blanco. El dominio de la diagonal a7-g1 y la posición abierta del rey blanco son compensaciones suficientes por la pérdida de la calidad. } { [%cal Gb6g1] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 174"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 174"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/B3O5DzM3"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3r2k1/1pn2qb1/pN1p2pp/P1pP1p1n/2N5/3Q4/1PPB1PPP/4R1K1 w - - 0 21"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:44:18"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gb2] }
+21. b4 { Forzando prácticamente el cambio de los peones e intensificando la presión sobre d6. } { [%csl Gd6][%cal Gb4c5,Gd2b4,Gc4d6] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 175"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 175"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/kCgBvAC7"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "rrb3k1/5pp1/pp1q2n1/2pPp2p/P3P3/2PBBPP1/4Q2P/R2R2K1 w - - 0 22"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:44:51"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge2] }
+22. Qf2 { Preparando el avance del peón de f y al mismo tiempo evitando el avance de los peones adversarios en el ala dama (...b5) , debido a la presión sobre el punto c5. } { [%cal Gf3f4,Gf2c5] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 176"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 176"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/7m1EjPsc"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2rrb1k1/p3qpbp/1pp1p1p1/8/1P1PP1NP/P1Q2BP1/5P2/1R1R2K1 w - - 0 27"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:45:18"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge4] }
+27. e5 { Para explotar las debilidades en las casillas negras del adversario, principalmente f6 y d6. } { [%cal Ge5d6,Ge5f6] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 177"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 177"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/ZwfKwXGL"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b2rk1/pp4pp/1qnbpn2/3p4/3P4/1P1B1N2/P3NPPP/R1BQ1RK1 w - - 0 13"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:45:40"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gc1] }
+13. Bf4 { Con el objetivo de cambiar los alfiles de casillas negras, para acentuar la debilidad del punto e5, donde futuramente las blancas pretenden instalar un caballo. } { [%cal Gf4d6,Ge2f4] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 178"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 178"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/2ac2Iaxx"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4rrk1/ppp2pp1/2n2q1p/3p4/3P2b1/PNQ1P3/1P3PPP/R3KB1R b KQ - 0 13"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:46:03"]
+[ChapterMode "gamebook"]
+
+{ [%csl Ge8] }
+13... Re7 { Protegiendo el peón de c7 para liberar el caballo y más tarde proteger el flanco dama jugando ...c6. } { [%cal Ge7c7,Gc7c6] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 179"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 179"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/WdD5M3I0"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r3r1k1/4ppbp/2p1n1pB/p2q4/P1RP4/5N1P/1P1Q1PP1/2R3K1 b - - 0 20"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:46:31"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gg7][%cal Rh6g7,Rd2h6] }
+20... Bh8 { Las negras no deben cambiar los alfiles para continuar presionando d4. } { [%cal Gh8d4] } *
+
+
+[Event "11.ESTRATEGIA 3.3: Estrategia 180"]
+[Date "2025.11.17"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "11.ESTRATEGIA 3.3"]
+[ChapterName "Estrategia 180"]
+[ChapterURL "https://lichess.org/study/0pCVveuH/HiyX0LPt"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2r2r1k/5qp1/bp2p1Rp/2npPp1Q/p2N1P2/P3P3/1P4PP/1B2R1K1 w - - 0 25"]
+[SetUp "1"]
+[UTCDate "2025.11.17"]
+[UTCTime "16:47:10"]
+[ChapterMode "gamebook"]
+
+{ [%csl Gg2] }
+25. g4 { Abriendo líneas para el ataque al rey enemigo. } { [%cal Gg4f5,Gg1g7,Ge1g1] } *
+
+

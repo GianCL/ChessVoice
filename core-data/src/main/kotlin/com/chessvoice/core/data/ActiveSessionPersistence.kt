@@ -26,6 +26,7 @@ data class ActiveSessionSnapshot(
     val userColor: Color = Color.WHITE,
     val difficultyId: String = DifficultyLevel.AFICIONADO_1150.id,
     val personalityId: String = "equilibrado",
+    val selectedLevel: Int? = null,
     val thinkingTimeMs: Long = 550L,
     val voiceInputMode: VoiceInputMode = VoiceInputMode.MANUAL_PUSH_TO_TALK,
     val announceComputerMoves: Boolean = true,
@@ -36,7 +37,9 @@ data class ActiveSessionSnapshot(
     val blackRemainingMs: Long = 600_000L,
     val initialFen: String = ChessBoard.INITIAL_FEN,
     val uciMoves: List<String> = emptyList(),
-    val updatedAtEpochMs: Long = 0L
+    val updatedAtEpochMs: Long = 0L,
+    // One-based half-move number. Missing entries from old saves have unknown provenance.
+    val engineByPly: Map<Int, String> = emptyMap()
 ) {
     fun toTimeControl(): TimeControlConfig = if (timeControlEnabled) {
         TimeControlConfig.Clock(clockConfig.initialMinutes, clockConfig.incrementSeconds)

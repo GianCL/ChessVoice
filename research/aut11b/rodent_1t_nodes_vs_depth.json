@@ -1,0 +1,47 @@
+[
+  {
+    "comparison": "Rodent_1T_nodes30k: Hash48M vs Hash8M",
+    "games": 100,
+    "W": 32,
+    "D": 10,
+    "L": 58,
+    "score_pct": 37.0,
+    "elo_drift": "-92.5",
+    "a_p50_ms": 44.18,
+    "a_p95_ms": 60.83,
+    "a_max_ms": 483.53,
+    "b_p50_ms": 43.2,
+    "b_p95_ms": 59.69,
+    "b_max_ms": 433.23
+  },
+  {
+    "comparison": "Rodent_1T_depth7:   Hash48M vs Hash8M",
+    "games": 100,
+    "W": 53,
+    "D": 15,
+    "L": 32,
+    "score_pct": 60.5,
+    "elo_drift": "+74.1",
+    "a_p50_ms": 20.96,
+    "a_p95_ms": 61.93,
+    "a_max_ms": 246.63,
+    "b_p50_ms": 20.77,
+    "b_p95_ms": 63.57,
+    "b_max_ms": 284.31
+  },
+  {
+    "comparison": "Rodent_1T_nodes30k vs Rodent_1T_depth7 (Hash16M)",
+    "games": 100,
+    "W": 51,
+    "D": 12,
+    "L": 37,
+    "score_pct": 57.0,
+    "elo_drift": "+49.0",
+    "a_p50_ms": 40.4,
+    "a_p95_ms": 65.13,
+    "a_max_ms": 320.02,
+    "b_p50_ms": 19.32,
+    "b_p95_ms": 58.98,
+    "b_max_ms": 269.0
+  }
+]

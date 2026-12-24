@@ -1,11 +1,11 @@
-# Chess Voice
+# Reyes del Ajedrez (tecnología Chess Voice)
 
-**Entrenador autónomo de ajedrez por voz en español para Android**, diseñado especialmente para entrenar con **tablero físico** o tablero digital, **100 % gratuito y sin conexión**.
+**Entrenamiento profesional de ajedrez · Entrena como un maestro.** Entrenador autónomo de ajedrez con tecnología de control por voz **Chess Voice** en español para Android, diseñado especialmente para entrenar con **tablero físico** o tablero digital, **100 % gratuito y sin conexión**.
 
 ## Características principales
 
-- **Motor local Stockfish 16 NNUE:** Ejecución nativa offline (`arm64-v8a` y `armeabi-v7a`) con respaldo interno en Kotlin puro (`LocalAlphaBetaEngine`).
-- **8 personalidades originales** (arquitectura escalable hasta 200): perfiles diferenciados de estilo, apertura y fuerza estimada (*Lucas Soto* a *Valeria Paz*).
+- **Arquitectura híbrida local Stockfish 19 NNUE + Rodent IV 0.33:** Ejecución nativa offline (`arm64-v8a` 16 KiB y `armeabi-v7a`) con red NNUE oficial compartida (`nn-1a298aa575a0.nnue`) y respaldo interno en Kotlin puro (`LocalAlphaBetaEngine`).
+- **16 personalidades originales** (hoja de ruta escalable hasta 100+): perfiles diferenciados de estilo, repertorios SQLite por color con transposiciones y fuerza estimada (*Lucas Soto* a *Valeria Paz*).
 - **Control por voz en español sin conexión (Vosk + TTS local):**
   - Modo manual (pulsar para hablar) y escucha continua voluntaria.
   - Validación estricta contra jugadas legales (nunca ejecuta jugadas ilegales; solicita aclaración en ambigüedades).
@@ -34,4 +34,4 @@ Requisitos: JDK 17+, Android SDK (`compileSdk 37`, `minSdk 26`).
 
 ## Licencias y código fuente correspondiente
 
-Consulta el detalle completo de licencias, atribuciones y enlaces al código fuente correspondiente (Stockfish 16 GPLv3, piezas Cburnett/Mérida GPLv2+, Kosal CC BY 4.0, Vosk Apache 2.0) en [LICENSES/LICENSES.md](LICENSES/LICENSES.md) y [LICENSES/Copying_Stockfish_GPLv3.txt](LICENSES/Copying_Stockfish_GPLv3.txt).
+Consulta el detalle completo de licencias, atribuciones y enlaces al código fuente correspondiente (Stockfish 19 GPLv3, Rodent IV 0.33 GPLv3, piezas Cburnett/Mérida GPLv2+, Kosal CC BY 4.0, Vosk Apache 2.0) en [LICENSES/LICENSES.md](LICENSES/LICENSES.md) y [LICENSES/Copying_Stockfish_GPLv3.txt](LICENSES/Copying_Stockfish_GPLv3.txt).

@@ -163,7 +163,7 @@ object UciProtocolCodec {
         parts.add("go")
         config.depthLimit?.let { parts.add("depth ${it.coerceIn(1, 30)}") }
         config.nodesLimit?.let { parts.add("nodes ${it.coerceAtLeast(100L)}") }
-        config.moveTimeMs?.let { parts.add("movetime ${it.coerceAtLeast(50L)}") }
+        config.moveTimeMs?.let { parts.add("movetime ${it.coerceAtLeast(1L)}") }
         if (parts.size == 1) {
             parts.add("movetime 400")
         }
@@ -171,8 +171,9 @@ object UciProtocolCodec {
     }
 
     fun parseInfoLine(board: ChessBoard, line: String): EvaluatedLine? {
-        if (!line.startsWith("info ")) return null
+        if (!line.startsWith("info ") || " lowerbound " in line || " upperbound " in line) return null
         val tokens = line.trim().split(Regex("\\s+"))
+        var depth: Int? = null
         var pvIndex = 1
         var cp: Int? = null
         var mate: Int? = null
@@ -184,6 +185,10 @@ object UciProtocolCodec {
         var i = 1
         while (i < tokens.size) {
             when (tokens[i]) {
+                "depth" -> {
+                    depth = tokens.getOrNull(i + 1)?.toIntOrNull()
+                    i += 2
+                }
                 "multipv" -> {
                     pvIndex = tokens.getOrNull(i + 1)?.toIntOrNull() ?: 1
                     i += 2
@@ -193,7 +198,7 @@ object UciProtocolCodec {
                     val value = tokens.getOrNull(i + 2)?.toIntOrNull()
                     if (kind == "cp" && value != null) {
                         cp = value
-                    } else if (kind == "mate" && value != null) {
+                    } else if (kind == "mate" && value != null && value != 0) {
                         mate = value
                     }
                     i += 3
@@ -217,6 +222,7 @@ object UciProtocolCodec {
             }
         }
 
+        if (pvIndex < 1 || (cp == null) == (mate == null)) return null
         val firstUci = pvMoves.firstOrNull() ?: return null
         val legalMove = board.legalMoves().firstOrNull { it.toUci() == firstUci.lowercase() }
             ?: return null
@@ -228,7 +234,8 @@ object UciProtocolCodec {
             winProbability = winProb,
             drawProbability = drawProb,
             lossProbability = lossProb,
-            principalVariationUci = pvMoves
+            principalVariationUci = pvMoves,
+            searchDepth = depth
         )
     }
 
@@ -242,8 +249,60 @@ object UciProtocolCodec {
 
 object DifficultyMoveSelector {
 
+    /**
+     * Selecciona una jugada humanizada a partir de las líneas MultiPV del motor.
+     * En AUT-CHESSVOICE-14B se añade protección contra errores absurdos (`maxBlunderDropCp`):
+     * - Nunca ignora una captura/respuesta única claramente ganadora (brecha >= +250 cp en niveles >= 700).
+     * - Evita cuelgues catastróficos de pieza mayor cuando existen jugadas razonables.
+     */
     fun selectMove(
         level: DifficultyLevel,
+        lines: List<EvaluatedLine>,
+        fallbackMove: Move?,
+        random: Random = Random.Default
+    ): Move? = selectMoveWithHumanGuard(
+        softmaxTemperatureCp = level.softmaxTemperatureCp,
+        maxBlunderDropCp = humanBlunderCapForTemp(level.softmaxTemperatureCp),
+        obviousTacticGuardCp = if (level.approximateElo >= 750) 260.0 else 0.0,
+        lines = lines,
+        fallbackMove = fallbackMove,
+        random = random
+    )
+
+    fun selectMove(
+        tier: DifficultyTier30,
+        lines: List<EvaluatedLine>,
+        fallbackMove: Move?,
+        random: Random = Random.Default
+    ): Move? = selectMoveWithHumanGuard(
+        softmaxTemperatureCp = tier.softmaxTemperatureCp,
+        maxBlunderDropCp = humanBlunderCapForLevel(tier.level),
+        obviousTacticGuardCp = if (tier.level in 6..12) 280.0 else 0.0,
+        lines = lines,
+        fallbackMove = fallbackMove,
+        random = random
+    )
+
+    fun humanBlunderCapForLevel(level: Int): Double = when {
+        level <= 2 -> 650.0
+        level <= 4 -> 500.0
+        level <= 7 -> 400.0
+        level <= 10 -> 300.0
+        level <= 12 -> 220.0
+        else -> 120.0
+    }
+
+    private fun humanBlunderCapForTemp(tempCp: Double): Double = when {
+        tempCp >= 220.0 -> 650.0
+        tempCp >= 130.0 -> 450.0
+        tempCp >= 60.0 -> 320.0
+        else -> 220.0
+    }
+
+    fun selectMoveWithHumanGuard(
+        softmaxTemperatureCp: Double,
+        maxBlunderDropCp: Double,
+        obviousTacticGuardCp: Double = 0.0,
         lines: List<EvaluatedLine>,
         fallbackMove: Move?,
         random: Random = Random.Default
@@ -252,34 +311,48 @@ object DifficultyMoveSelector {
             .distinctBy { it.move }
             .sortedBy { it.pvIndex }
         if (sorted.isEmpty()) return fallbackMove
-        if (level.softmaxTemperatureCp <= 0.0 || sorted.size == 1) {
+        if (softmaxTemperatureCp <= 0.0 || sorted.size == 1) {
             return sorted.first().move
         }
 
         // Convert scores (relative to side to move) to effective centipawns for softmax sampling
-        val effectiveScores = sorted.map { line ->
-            when {
+        val scored = sorted.map { line ->
+            val score = when {
                 line.mateIn != null -> if (line.mateIn > 0) 3000.0 - line.mateIn * 10.0 else -3000.0 - line.mateIn * 10.0
                 line.centipawns != null -> line.centipawns.toDouble()
                 else -> 0.0
             }
-        }
-        val bestScore = effectiveScores.max()
-        val temp = level.softmaxTemperatureCp
+            line to score
+        }.sortedByDescending { it.second }
 
-        // Never allow a forced mate-against when a non-losing move exists for intermediate/amateur levels > 600
-        val weights = effectiveScores.map { score ->
+        val bestScore = scored.first().second
+        val secondScore = scored.getOrNull(1)?.second
+
+        // Si existe mate forzado a favor o una recaptura/táctica obvia (p. ej. pieza mayor suelta), no fallarla en niveles > 2
+        if (scored.first().first.mateIn?.let { it in 1..2 } == true && obviousTacticGuardCp > 0.0) {
+            return scored.first().first.move
+        }
+        if (obviousTacticGuardCp > 0.0 && secondScore != null && (bestScore - secondScore) >= obviousTacticGuardCp && bestScore >= 150.0) {
+            return scored.first().first.move
+        }
+
+        // Filtrar cuelgues extremos fuera del rango humano permitido
+        val filtered = scored.filter { (bestScore - it.second) <= maxBlunderDropCp }
+            .ifEmpty { listOf(scored.first()) }
+        if (filtered.size == 1) return filtered.first().first.move
+
+        val weights = filtered.map { (_, score) ->
             val delta = (score - bestScore).coerceAtMost(0.0)
-            exp(delta / temp)
+            exp(delta / softmaxTemperatureCp)
         }
         val sum = weights.sum()
-        if (sum <= 0.0 || sum.isNaN()) return sorted.first().move
+        if (sum <= 0.0 || sum.isNaN()) return filtered.first().first.move
 
         var roll = random.nextDouble() * sum
-        for (idx in sorted.indices) {
+        for (idx in filtered.indices) {
             roll -= weights[idx]
-            if (roll <= 0.0) return sorted[idx].move
+            if (roll <= 0.0) return filtered[idx].first.move
         }
-        return sorted.first().move
+        return filtered.first().first.move
     }
 }

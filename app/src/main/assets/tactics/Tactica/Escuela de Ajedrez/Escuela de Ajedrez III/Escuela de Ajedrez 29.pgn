@@ -1,0 +1,1100 @@
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1401.Ganar Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1b1R3/p5pk/1p1B2p1/3p2P1/NP1bp3/8/P6P/7K b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1401.Ganar Torre, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/xT9XP9BR"]
+[FEN "r1b1R3/p5pk/1p1B2p1/3p2P1/NP1bp3/8/P6P/7K b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1401.Ganar Torre } { [%csl Gc8] }
+1... Bg4 { [%cal Ga8e8,Gg4f3] } 2. Kg2 { [%csl Ga8] } 2... Rxe8 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1402.Ganar Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6k1/p1p2pp1/2n4r/8/3Pp1n1/P3P1Pq/1P2R3/2BQKR2 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1402.Ganar Torre, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/Rke2mNVv"]
+[FEN "6k1/p1p2pp1/2n4r/8/3Pp1n1/P3P1Pq/1P2R3/2BQKR2 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1402.Ganar Torre } { [%csl Gh3] }
+1... Qxf1+ 2. Kxf1 { [%csl Gh6] } 2... Rh1+ { [%cal Gh1d1] } 3. Kg2 { [%csl Gh1] } 3... Rxd1 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1403.Ganar Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1bq1rk1/ppp2ppp/3b4/8/2P3n1/5N1P/PP2PPP1/RNBQKB1R b KQ - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1403.Ganar Torre, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/9EWvqWnh"]
+[FEN "r1bq1rk1/ppp2ppp/3b4/8/2P3n1/5N1P/PP2PPP1/RNBQKB1R b KQ - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1403.Ganar Torre } { [%csl Gg4] }
+1... Nxf2 { [%cal Gf2h1,Gf2d1] } 2. Kxf2 { [%csl Gd6] } 2... Bg3+ { [%cal Gd8d1,Gg3e1] } 3. Kxg3 { [%csl Gd8] } 3... Qxd1 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1404.Ganar Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2k5/1pq5/p3bp2/4p2p/5PpP/1NPrn3/PP3RPK/2Q1B3 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1404.Ganar Torre, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/H3OyiFZl"]
+[FEN "2k5/1pq5/p3bp2/4p2p/5PpP/1NPrn3/PP3RPK/2Q1B3 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1404.Ganar Torre } { [%csl Gg4] }
+1... g3+ { [%cal Gg3h2,Gg3f2] } 2. Kxg3 { [%csl Ge3] } 2... Nf1# { [%csl Rh2,Rg4][%cal Gd3h3,Gf1g3] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1405.Ganar Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4rrk1/1p3pp1/4p3/pPPpP3/3Pn2p/2NQPRqP/6P1/6RK b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1405.Ganar Torre, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/R4LPaFcc"]
+[FEN "4rrk1/1p3pp1/4p3/pPPpP3/3Pn2p/2NQPRqP/6P1/6RK b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1405.Ganar Torre } { [%csl Gg3] }
+1... Qxf3 2. gxf3 { [%csl Ge4] } 2... Nf2+ { [%cal Gf2h1,Gf2d3] } 3. Kg2 { [%csl Gf2] } 3... Nxd3 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1406.Ganar Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3Q4/5p1k/5Pp1/pB5q/P7/6P1/1r1R2KP/8 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1406.Ganar Torre, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/YwXmezQk"]
+[FEN "3Q4/5p1k/5Pp1/pB5q/P7/6P1/1r1R2KP/8 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1406.Ganar Torre } { [%csl Gh5] }
+1... Qd1 { [%cal Gd1d8,Gb2g2] } 2. Be2 { [%csl Gd1] } 2... Qxd2 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1407.Ganar Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6k1/p4p1p/1p2p1p1/q7/3R4/PQ5P/1P3PP1/6K1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1407.Ganar Torre, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/zf6adrTT"]
+[FEN "6k1/p4p1p/1p2p1p1/q7/3R4/PQ5P/1P3PP1/6K1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1407.Ganar Torre } { [%csl Ga5] }
+1... Qe1+ { [%cal Ge1h1] } 2. Kh2 { [%csl Ge1] } 2... Qe5+ { [%cal Ge5h2,Ge5d4] } 3. g3 { [%csl Ge5] } 3... Qxd4 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1408.Ganar Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1k6/7r/2pRK3/8/3P4/8/8/8 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1408.Ganar Torre, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/UnwLw7xW"]
+[FEN "1k6/7r/2pRK3/8/3P4/8/8/8 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1408.Ganar Torre } { [%csl Gb8] }
+1... Kc7 { [%csl Gd8,Gd7][%cal Gc7d6] } 2. d5 { [%csl Gh7] } 2... Rh6+ { [%cal Gh6d6] } 3. Ke7 { [%csl Gh6] } 3... Rxd6 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1409.Ganar Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6k1/pp4pp/1q2p3/1B1b4/1P3R2/P5KP/6PQ/8 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1409.Ganar Torre, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/6tlfLAyg"]
+[FEN "6k1/pp4pp/1q2p3/1B1b4/1P3R2/P5KP/6PQ/8 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1409.Ganar Torre } { [%csl Gg7] }
+1... g5 { [%cal Gg5f4] } 2. Rf6 { [%csl Gb6] } 2... Qd6+ { [%cal Gd6h2] } 3. Kg4 { [%csl Gd6] } 3... Qxh2 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1410.Ganar Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2r2rk1/6pp/p7/1p1q1b2/3P4/PQ2p1R1/KB3P1P/3R1B2 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1410.Ganar Torre, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/j4WKTzi7"]
+[FEN "2r2rk1/6pp/p7/1p1q1b2/3P4/PQ2p1R1/KB3P1P/3R1B2 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1410.Ganar Torre } { [%csl Gd5] }
+1... Qxb3+ 2. Kxb3 Bc2+ { [%cal Gc2d1,Gc2b3,Gc8c2] } 3. Ka2 { [%csl Gc2] } 3... Bxd1 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1411.Ganar Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1q2r2k/2RQ1pp1/1p5p/p2p4/Pn1P2P1/1B6/1P3PP1/6K1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1411.Ganar Torre, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/NqfELezc"]
+[FEN "1q2r2k/2RQ1pp1/1p5p/p2p4/Pn1P2P1/1B6/1P3PP1/6K1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1411.Ganar Torre } { [%csl Ge8] }
+1... Re1+ { [%cal Ge1h1] } 2. Kh2 { [%csl Ge1] } 2... Rc1 { [%cal Gb8h2,Gc1c7] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1412.Ganar Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3r2k1/p4ppp/1q6/8/8/2R1P3/P3QPPP/6K1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1412.Ganar Torre, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/RWoMXhZV"]
+[FEN "3r2k1/p4ppp/1q6/8/8/2R1P3/P3QPPP/6K1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1412.Ganar Torre } { [%csl Gb6] }
+1... Qb2 { [%cal Gb2e2,Gb2c3] } 2. Qe1 { [%csl Gb2] } 2... Qxc3 3. Qxc3 { [%csl Gd8] } 3... Rd1+ { [%cal Gd1h1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1413.Ganar Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "q4rk1/2rR1ppp/p3p3/1p6/8/1QN3P1/PP2PK1P/3R4 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1413.Ganar Torre, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/1yk8Dogg"]
+[FEN "q4rk1/2rR1ppp/p3p3/1p6/8/1QN3P1/PP2PK1P/3R4 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1413.Ganar Torre } { [%csl Ga8] }
+1... Qa7+ { [%cal Ga7d7,Ga7f2] } 2. Kf1 { [%csl Gc7] } 2... Rxd7 3. Rxd7 { [%csl Ga7] } 3... Qxd7 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1414.Ganar Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6k1/3b1p2/8/5P2/1p4Nq/2n4P/2Pr2B1/4RQK1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1414.Ganar Torre, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/ybSoRpMY"]
+[FEN "6k1/3b1p2/8/5P2/1p4Nq/2n4P/2Pr2B1/4RQK1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1414.Ganar Torre } { [%csl Gd7] }
+1... Bb5 { [%csl Rf2,Rf3,Rf4][%cal Gb5f1] } 2. Qf4 { [%csl Gh4] } 2... Qxe1+ 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1415.Ganar Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/5ppk/Q6p/3r4/8/P2R1P2/KP4PP/2q5 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1415.Ganar Torre, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/0pdiEj70"]
+[FEN "8/5ppk/Q6p/3r4/8/P2R1P2/KP4PP/2q5 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1415.Ganar Torre } { [%csl Gc1] }
+1... Qf1 { [%cal Gf1a6,Gd5d3] } 2. Qc4 { [%csl Gf1] } 2... Qxd3 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1416.Ganar Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3r2k1/4ppbp/b5p1/q1p1P1n1/2P5/N3Q1PP/1B3P2/4RBK1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1416.Ganar Torre, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/9OhvFXlm"]
+[FEN "3r2k1/4ppbp/b5p1/q1p1P1n1/2P5/N3Q1PP/1B3P2/4RBK1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1416.Ganar Torre } { [%csl Ga5] }
+1... Qxe1 2. Qxe1 { [%csl Gg5] } 2... Nf3+ { [%cal Gf3g1,Gf3e1] } 3. Kh1 { [%csl Gf3] } 3... Nxe1 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1417.Ganar Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5r1k/6p1/1p5p/p1q5/3Q4/5P2/PP4PP/3R2K1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1417.Ganar Torre, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/cgqOQidM"]
+[FEN "5r1k/6p1/1p5p/p1q5/3Q4/5P2/PP4PP/3R2K1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1417.Ganar Torre } { [%csl Gf8] }
+1... Rd8 { [%cal Gd8d1,Gc5g1] } 2. Qxc5 { [%csl Gd8] } 2... Rxd1+ 3. Kf2 { [%csl Gb6] } 3... bxc5 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1418.Ganar Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3r2k1/pp2bppp/5n2/7q/8/1P3PP1/PBQ3BP/3R2K1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1418.Ganar Torre, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/Mt1BSb9l"]
+[FEN "3r2k1/pp2bppp/5n2/7q/8/1P3PP1/PBQ3BP/3R2K1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1418.Ganar Torre } { [%csl Gh5] }
+1... Qc5+ { [%cal Gc5g1,Gc5c2] } 2. Qxc5 { [%csl Gd8] } 2... Rxd1+ { [%cal Gd1g1,Ge7c5] } 3. Kf2 { [%csl Ge7] } 3... Bxc5+ 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1419.Ganar Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/8/6kp/4R2b/8/6K1/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1419.Ganar Alfil, Blancas"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/N6rf7fmL"]
+[FEN "8/8/8/6kp/4R2b/8/6K1/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1419.Ganar Alfil } { [%csl Gg2] }
+1. Kf3 { [%csl Rg3,Rf2,Re1] } 1... Kf5 { [%csl Ge4] } 2. Rxh4 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1420.Ganar Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6k1/r6p/pp1p2p1/2pP2q1/P1Pb4/4B3/1P1Q2PP/5RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1420.Ganar Alfil, Blancas"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/vAzLDTds"]
+[FEN "6k1/r6p/pp1p2p1/2pP2q1/P1Pb4/4B3/1P1Q2PP/5RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1420.Ganar Alfil } { [%csl Gd2][%cal Rd4g1,Rg5d2] }
+1. Qxd4 cxd4 { [%csl Ge3] } 2. Bxg5 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1421.Ganar Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "rn1qkb1r/ppp1pppp/8/3n1b2/8/5NP1/PP1PPP1P/RNBQKB1R w KQkq - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1421.Ganar Alfil, Blancas"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/yKeruIkx"]
+[FEN "rn1qkb1r/ppp1pppp/8/3n1b2/8/5NP1/PP1PPP1P/RNBQKB1R w KQkq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1421.Ganar Alfil } { [%csl Ge2] }
+1. e4 { [%cal Ge4d5,Ge4f5] } 1... Bxe4 { [%csl Gd1] } 2. Qa4+ { [%cal Ga4e8,Ga4e4] } 2... Nc6 { [%csl Ga4] } 3. Qxe4 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1422.Ganar Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6k1/3qb2p/5pp1/5N2/8/5QPP/5P1K/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1422.Ganar Alfil, Blancas"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/h3Ep3Uub"]
+[FEN "6k1/3qb2p/5pp1/5N2/8/5QPP/5P1K/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1422.Ganar Alfil } { [%csl Gf3] }
+1. Qd5+ { [%cal Gd5d7,Gd5g8] } 1... Qxd5 { [%csl Gf5] } 2. Nxe7+ { [%cal Ge7d5,Ge7g8] } 2... Kf7 { [%csl Ge7] } 3. Nxd5 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1423.Ganar Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "Q1bk4/p4p2/6r1/3p4/8/2P5/2PK1P1P/R4B1q w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1423.Ganar Alfil, Blancas"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/maeGbzqW"]
+[FEN "Q1bk4/p4p2/6r1/3p4/8/2P5/2PK1P1P/R4B1q w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1423.Ganar Alfil } { [%csl Ga8] }
+1. Qxc8+ { [%cal Gc8d8] } 1... Kxc8 { [%csl Gf1] } 2. Bh3+ { [%cal Ga1h1,Gh3c8] } 2... Kc7 { [%csl Ga1] } 3. Rxh1 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1424.Ganar Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/p5p1/1pN4p/1P6/P5Pk/6bP/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1424.Ganar Alfil, Blancas"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/cpC9h8Nl"]
+[FEN "8/8/p5p1/1pN4p/1P6/P5Pk/6bP/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1424.Ganar Alfil } { [%csl Gc5] }
+1. Nd3 { [%cal Gd3f2,Gf2g4,Gf2h3] } 1... Kg4 { [%csl Gg1] } 2. Kxg2 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1425.Ganar Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "rn3q1k/1bp3pp/p7/3P4/2QP4/2NB4/PP4PP/2K1R3 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1425.Ganar Alfil, Blancas"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/yHBQbVpf"]
+[FEN "rn3q1k/1bp3pp/p7/3P4/2QP4/2NB4/PP4PP/2K1R3 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1425.Ganar Alfil } { [%csl Gc4] }
+1. Qb4 { [%cal Gb4b7,Gb4f8] } 1... Qc8 { [%csl Gb4] } 2. Qxb7 { [%cal Gb7a8,Gb7c8] } 2... Qxb7 { [%csl Ge1] } 3. Re8# { [%cal Ge8h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1426.Ganar Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3R4/pp3pkp/2p1rpq1/5b2/8/2Q3N1/PPP3PP/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1426.Ganar Alfil, Blancas"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/ziNcBJWo"]
+[FEN "3R4/pp3pkp/2p1rpq1/5b2/8/2Q3N1/PPP3PP/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1426.Ganar Alfil } { [%csl Gc3] }
+1. Qc5 { [%cal Gc5f5,Gc5f8] } 1... Qg4 { [%csl Gg3] } 2. Nxf5+ { [%cal Gc5f5,Gf5g7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1427.Ganar Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "rn3rk1/1b2bp1p/p2ppqp1/8/1p1NP3/3B4/PPP1NPQP/1K1R2R1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1427.Ganar Alfil, Blancas"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/8TafNvVQ"]
+[FEN "rn3rk1/1b2bp1p/p2ppqp1/8/1p1NP3/3B4/PPP1NPQP/1K1R2R1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1427.Ganar Alfil } { [%csl Ge4] }
+1. e5 { [%cal Ge5f6,Gg2b7] } 1... Bxg2 { [%csl Ge5] } 2. exf6 { [%cal Gf6e7,Gg1g2] } 2... Bxf6 { [%csl Gg1] } 3. Rxg2 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1428.Ganar Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3b4/8/2K4B/8/8/8/3N4/2k5 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1428.Ganar Alfil, Blancas"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/GSr9nVMh"]
+[FEN "3b4/8/2K4B/8/8/8/3N4/2k5 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1428.Ganar Alfil } { [%csl Gc6] }
+1. Kd7 { [%csl Ra5,Rb6,Rc7,Re7,Rf6,Rg5,Rh4][%cal Gd7d8] } 1... Bh4 2. Nf3+ { [%cal Gf3h4,Gh6c1] } 2... Kc2 { [%csl Gf3] } 3. Nxh4 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1429.Ganar Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4r2k/pR5p/6p1/4b3/3B4/2P2K2/1P6/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1429.Ganar Alfil, Blancas"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/R6yjRmJb"]
+[FEN "4r2k/pR5p/6p1/4b3/3B4/2P2K2/1P6/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1429.Ganar Alfil } { [%csl Gb7] }
+1. Rb8 { [%cal Gb8h8,Gd4h8] } 1... Rxb8 { [%csl Gd4] } 2. Bxe5+ { [%cal Ge5b8,Ge5h8] } 2... Kg8 { [%csl Ge5] } 3. Bxb8 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1430.Ganar Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1b2rk1/5ppp/pq1b4/3Pp3/B3N3/P7/1P1Q1PPP/R4RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1430.Ganar Alfil, Blancas"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/p4j1gF12"]
+[FEN "r1b2rk1/5ppp/pq1b4/3Pp3/B3N3/P7/1P1Q1PPP/R4RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1430.Ganar Alfil } { [%csl Ga4] }
+1. Bc6 { [%cal Gc6a8,Ge4d6] } 1... Rb8 { [%csl Ge4] } 2. Nxd6 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1431.Ganar Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2r3k1/1pbR1pp1/p1p1q2p/2B1p3/4P3/2P3P1/PP3P1P/3Q2K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1431.Ganar Alfil, Blancas"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/rpvoNRgc"]
+[FEN "2r3k1/1pbR1pp1/p1p1q2p/2B1p3/4P3/2P3P1/PP3P1P/3Q2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1431.Ganar Alfil } { [%csl Gd7] }
+1. Rxc7 Rxc7 { [%csl Gd1] } 2. Qd8+ { [%cal Gd8c7,Gd8g8] } 2... Kh7 { [%csl Gd8] } 3. Qxc7 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1432.Ganar Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4kr2/2rb1p2/1q2p3/4P2p/1p1RB2P/pP3Q2/P1P5/1K1R4 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1432.Ganar Alfil, Blancas"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/QRO8B4u0"]
+[FEN "4kr2/2rb1p2/1q2p3/4P2p/1p1RB2P/pP3Q2/P1P5/1K1R4 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1432.Ganar Alfil } { [%csl Gd4] }
+1. Rxd7 Rxd7 { [%csl Ge4] } 2. Bc6 { [%cal Gc6e8,Gd1d7] } 2... Kd8 { [%csl Gc6] } 3. Bxd7 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1433.Ganar Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "k7/5p2/8/p4q2/4b3/8/1P4B1/K5Q1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1433.Ganar Alfil, Blancas"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/rdxjdonL"]
+[FEN "k7/5p2/8/p4q2/4b3/8/1P4B1/K5Q1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1433.Ganar Alfil } { [%csl Gg1] }
+1. Qb1 { [%cal Gb1f5,Gg2a8] } 1... Ka7 { [%csl Gb1] } 2. Qxe4 { [%cal Gg2e4] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1434.Ganar Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r3k2r/ppp2ppp/2n1bq2/2b3N1/2pp4/8/PPP2PPP/RNBQR1K1 w kq - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1434.Ganar Alfil, Blancas"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/GOjObIkC"]
+[FEN "r3k2r/ppp2ppp/2n1bq2/2b3N1/2pp4/8/PPP2PPP/RNBQR1K1 w kq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1434.Ganar Alfil } { [%csl Gg5] }
+1. Nxe6 fxe6 { [%csl Gd1] } 2. Qh5+ { [%cal Gh5c5,Gh5e8] } 2... g6 { [%csl Gh5] } 3. Qxc5 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1435.Ganar Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/7p/3pbP1p/3k4/8/8/2B1P3/3K4 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1435.Ganar Alfil, Blancas"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/2jI9q79x"]
+[FEN "8/7p/3pbP1p/3k4/8/8/2B1P3/3K4 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1435.Ganar Alfil } { [%csl Gf6] }
+1. f7 { [%cal Gf7f8] } 1... Bxf7 { [%csl Gc2] } 2. Bb3+ { [%cal Gb3f7] } 2... Ke5 { [%csl Gb3] } 3. Bxf7 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1436.Ganar Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "k3K3/2Q5/8/1p6/4b3/8/6B1/1q6 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1436.Ganar Alfil, Blancas"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/vsKzOwLU"]
+[FEN "k3K3/2Q5/8/1p6/4b3/8/6B1/1q6 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1436.Ganar Alfil } { [%csl Gc7] }
+1. Qh7 { [%cal Gh7b1,Gg2a8] } 1... Kb8 { [%csl Gg2] } 2. Bxe4 { [%cal Gh7e4] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1437.Ganar Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "rnb2r1k/pp2p2p/2pp2p1/q2P1p2/8/1Pb2NP1/PB2PPBP/R2QR1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1437.Ganar Alfil, Blancas"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/gP7XwZ6R"]
+[FEN "rnb2r1k/pp2p2p/2pp2p1/q2P1p2/8/1Pb2NP1/PB2PPBP/R2QR1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1437.Ganar Alfil } { [%csl Gd1] }
+1. Qd2 { [%cal Gb2h8,Gd2a5] } 1... Kg8 { [%csl Gb2] } 2. Bxc3 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1438.Ganar Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r3k2r/pb2bppp/1pp1p2q/4B3/3P4/2PB1Q2/PP3PPP/R3K2R w KQkq - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1438.Ganar Alfil, Blancas"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/v1t5kuAr"]
+[FEN "r3k2r/pb2bppp/1pp1p2q/4B3/3P4/2PB1Q2/PP3PPP/R3K2R w KQkq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1438.Ganar Alfil } { [%csl Gd3] }
+1. Ba6! Bxa6 { [%csl Gf3] } 2. Qxc6+ { [%cal Gc6a8,Gc6e8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1439.Ganar Alfil, Negras"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1b2rk1/ppp2ppp/1b1p1q2/3P4/BPPp4/8/PB1PQPPP/R4RK1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1439.Ganar Alfil, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/1O7gbfcM"]
+[FEN "r1b2rk1/ppp2ppp/1b1p1q2/3P4/BPPp4/8/PB1PQPPP/R4RK1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1439.Ganar Alfil, Negras } { [%csl Gd4] }
+1... d3 { [%cal Gf6b2,Gd3e2] } 2. Bxf6 { [%csl Gd3] } 2... dxe2 { [%cal Ge2f1,Gg7f6] } 3. Rfe1 { [%csl Gg7] } 3... gxf6 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1440.Ganar Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1r4k1/R4ppp/8/1pR1P3/2b5/5BP1/1r2PPKP/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1440.Ganar Alfil, Blancas"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/2EbPxL4w"]
+[FEN "1r4k1/R4ppp/8/1pR1P3/2b5/5BP1/1r2PPKP/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1440.Ganar Alfil } { [%csl Ga7] }
+1. Rb7 { [%cal Gb7b2,Gc5c8] } 1... Rd8 { [%csl Gc5] } 2. Rxc4 bxc4 { [%csl Gb7] } 3. Rxb2 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1441.Ganar Alfil"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1b2rk1/2p1qnb1/p1pp3p/5pp1/2PQP3/1PN2N1P/PB3PP1/3R1RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1441.Ganar Alfil, Blancas"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/NtRkXjOV"]
+[FEN "r1b2rk1/2p1qnb1/p1pp3p/5pp1/2PQP3/1PN2N1P/PB3PP1/3R1RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1441.Ganar Alfil } { [%csl Gc3] }
+1. Nd5 { [%cal Gd5e7,Gb2g7] } 1... Bxd4 { [%csl Gd5] } 2. Nxe7+ { [%cal Ge7g8,Gf3d4] } 2... Kh7 { [%csl Gf3] } 3. Nxd4 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1442.Ganar Alfil"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r2r2k1/2p2pp1/p6p/1p2P1n1/P6q/5P2/2B1QP1P/R5RK b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1442.Ganar Alfil, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/mxKfEthi"]
+[FEN "r2r2k1/2p2pp1/p6p/1p2P1n1/P6q/5P2/2B1QP1P/R5RK b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1442.Ganar Alfil } { [%csl Gd8] }
+1... Rd2 { [%cal Gd2e2,Gd2c2] } 2. Qxd2 { [%csl Gg5] } 2... Nxf3 { [%cal Gh4h2,Gf3h2,Gf3d2] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1443.Ganar Alfil"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/5pk1/8/4p3/pp1qPn2/5P2/PP2B3/2Q2K2 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1443.Ganar Alfil, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/XCa4qS6j"]
+[FEN "8/5pk1/8/4p3/pp1qPn2/5P2/PP2B3/2Q2K2 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1443.Ganar Alfil } { [%csl Gd4] }
+1... Qg1+ { [%cal Gg1c1] } 2. Kxg1 { [%csl Gf4] } 2... Nxe2+ { [%cal Ge2g1,Ge2c1] } 3. Kf2 { [%csl Ge2] } 3... Nxc1 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1444.Ganar Alfil"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2r2bk1/2q4p/p3P1p1/1p3p2/4p3/2B5/PPPQ2PP/2KR4 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1444.Ganar Alfil, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/BO2dIjpl"]
+[FEN "2r2bk1/2q4p/p3P1p1/1p3p2/4p3/2B5/PPPQ2PP/2KR4 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1444.Ganar Alfil } { [%csl Gb5] }
+1... b4 2. Bxb4 { [%csl Gf8] } 2... Bxb4 { [%cal Gc8c2,Gb4d2] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1445.Ganar Alfil"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4rr1k/1pp3pp/p1nb4/8/6Qq/4B2P/PPP2PP1/RN2R1K1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1445.Ganar Alfil, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/pWEvrA6T"]
+[FEN "4rr1k/1pp3pp/p1nb4/8/6Qq/4B2P/PPP2PP1/RN2R1K1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1445.Ganar Alfil } { [%csl Ge8] }
+1... Rxe3 { [%cal Gh4e1] } 2. Rxe3 { [%csl Gh4] } 2... Qxf2+ { [%cal Gf2g1,Gf2e3,Gf8f2] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1446.Ganar Alfil"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1r6/2p5/3p1bk1/3P2p1/2P1p1R1/R4P2/P1K3P1/r1B5 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1446.Ganar Alfil, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/QIymtGPS"]
+[FEN "1r6/2p5/3p1bk1/3P2p1/2P1p1R1/R4P2/P1K3P1/r1B5 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1446.Ganar Alfil } { [%csl Ga1] }
+1... Rxc1+ { [%cal Gc1c2] } 2. Kxc1 { [%csl Gf6] } 2... Bb2+ { [%cal Gb2c1,Gb2a3,Gb8b2] } 3. Kc2 Bxa3 { [%csl Gb2] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1447.Ganar Alfil"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6rk/p5bp/1p1Q4/2p1B3/2P5/1P2R2P/q5PK/8 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1447.Ganar Alfil, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/N4yWXXk4"]
+[FEN "6rk/p5bp/1p1Q4/2p1B3/2P5/1P2R2P/q5PK/8 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1447.Ganar Alfil } { [%csl Ga2] }
+1... Qxg2+ { [%csl Rh1,Rg1,Rg3][%cal Gg2h2] } 2. Kxg2 { [%csl Gg7] } 2... Bxe5+ { [%cal Gg8g2,Ge5d6] } 3. Kf2 { [%csl Ge5] } 3... Bxd6 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1448.Ganar Alfil"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5rk1/q4ppp/2b1pb2/8/r1Bp4/P2Q1N2/R1P2PPP/3R2K1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1448.Ganar Alfil, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/6jfZnS9F"]
+[FEN "5rk1/q4ppp/2b1pb2/8/r1Bp4/P2Q1N2/R1P2PPP/3R2K1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1448.Ganar Alfil } { [%csl Ga4] }
+1... Rxc4 2. Qxc4 { [%csl Gc6] } 2... Bd5 { [%cal Gd5a2] } 3. Qd3 { [%csl Gd5] } 3... Bxa2 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1449.Ganar Alfil"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "b3r2k/p2q1nb1/1p4p1/2p2p2/5B2/2PB1PN1/PPQ2KP1/5R2 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1449.Ganar Alfil, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/6AhoZzAh"]
+[FEN "b3r2k/p2q1nb1/1p4p1/2p2p2/5B2/2PB1PN1/PPQ2KP1/5R2 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1449.Ganar Alfil } { [%csl Gg7] }
+1... Bd4+ { [%csl Re1,Re2][%cal Gd4g1,Gd7d4] } 2. cxd4 { [%csl Gd7] } 2... Qxd4+ { [%csl Re1,Re2][%cal Gd4g1] } 3. Be3 { [%csl Gd4] } 3... Qxe3# { [%csl Re1,Re2][%cal Ge8e3,Ge3g1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1450.Ganar Alfil"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1bq1rk1/1p1nppbp/2n3p1/p7/QPPp4/B2P1NP1/P2N1PBP/R4RK1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "29.3.Táctica 1401 - 1450"]
+[ChapterName "1450.Ganar Alfil, Negras"]
+[ChapterURL "https://lichess.org/study/rD9rfizy/1pf5EpFr"]
+[FEN "r1bq1rk1/1p1nppbp/2n3p1/p7/QPPp4/B2P1NP1/P2N1PBP/R4RK1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1450.Ganar Alfil } { [%csl Ga5] }
+1... axb4 { [%cal Ga8a3,Gb4a3] } 2. Qxa8 Nb6 { [%csl Rb8,Ra7,Ra6,Ra5,Ra4][%cal Gb6a8] } 3. Qxc8 { [%csl Gb6] } 3... Nxc8 0-1
+
+

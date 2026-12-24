@@ -1,0 +1,1100 @@
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1801.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4rk2/ppQ1b2p/3B1np1/6q1/6p1/1B6/PPP3PP/1K1R4 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1801.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/3QF1d1cS"]
+[FEN "4rk2/ppQ1b2p/3B1np1/6q1/6p1/1B6/PPP3PP/1K1R4 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1801.Como jugarias } { [%csl Gd1] }
+1. Re1 { [%cal Gc7f7,Gd6f8] } (1. Qxe7+) 1... Nh5 { [%csl Ge1] } 2. Rxe7 Rxe7 { [%csl Gc7] } 3. Qd8+ { [%csl Rf7,Rg8][%cal Gd8e7,Gd8f8] } 3... Kg7 { [%csl Gd8] } 4. Qxe7+ Qxe7 { [%csl Gd6] } 5. Bxe7 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1802.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r2r2k1/ppqb1pp1/2n1pn1p/8/3P4/P1NQ2N1/1P3PPP/1B1RR1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1802.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/dcDFzed2"]
+[FEN "r2r2k1/ppqb1pp1/2n1pn1p/8/3P4/P1NQ2N1/1P3PPP/1B1RR1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1802.Como jugarias } { [%csl Gg3] }
+1. Nh5! Nxh5 2. Qh7+ { [%cal Gb1h7,Gh7g8] } 2... Kf8 3. Nd5! { [%cal Gd5c7,Gd5e7] } 3... exd5 4. Qh8# { 1-0 White wins by checkmate. } { [%csl Re7][%cal Gh8e8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1803.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r2q1r1k/p2pNppp/bp1Q4/2p1PN2/2B5/P1R5/5PPP/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1803.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/D4ocgTWJ"]
+[FEN "r2q1r1k/p2pNppp/bp1Q4/2p1PN2/2B5/P1R5/5PPP/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1803.Como jugarias } { [%csl Gd6] }
+1. Qg6!! { [%cal Gg6g7] } 1... fxg6 { [%csl Ge7] } 2. Nxg6+ { [%cal Gg6h8] } 2... hxg6 { [%csl Gc3] } 3. Rh3+ { [%csl Rg8][%cal Gh3h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1804.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1bqr1k1/ppp2ppp/1b1p4/4n3/1PP5/P3P3/1B2BPPP/RN1Q1RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1804.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/qg7hjaMF"]
+[FEN "r1bqr1k1/ppp2ppp/1b1p4/4n3/1PP5/P3P3/1B2BPPP/RN1Q1RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1804.Como jugarias } { [%csl Gc4] }
+1. c5 { [%csl Ra5][%cal Gc5b6] } 1... dxc5 { [%csl Gd1] } 2. Qxd8 Rxd8 { [%csl Gb2] } 3. Bxe5 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1805.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2k3r1/1p6/p1q1p3/5p1p/5b2/2NR4/PPP1Q1PP/7K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1805.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/0FKYzm6q"]
+[FEN "2k3r1/1p6/p1q1p3/5p1p/5b2/2NR4/PPP1Q1PP/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1805.Como jugarias } { [%csl Gc3] }
+1. Nd5 { [%cal Gd5f4,Gd5e7] } 1... exd5 { [%csl Gd3] } 2. Rc3 { [%cal Gc3c8] } 2... Qxc3 { [%csl Gb2] } 3. bxc3 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1806.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1b1kb1r/p2n1ppp/2ppp3/6B1/2B1P3/q1N2Q2/P1P2PPP/RR4K1 w kq - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1806.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/txl9Hvg0"]
+[FEN "r1b1kb1r/p2n1ppp/2ppp3/6B1/2B1P3/q1N2Q2/P1P2PPP/RR4K1 w kq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1806.Como jugarias } { [%csl Gc3] }
+1. Nd5 { [%cal Gd5c7,Gf3a3] } 1... Qa5 { [%csl Gf3][%cal Ra5c7] } 2. Qa3!! { [%csl Rb6,Rc7,Rd8][%cal Ga3a5] } 2... Qxa3 { [%csl Gd5] } 3. Nc7# { 1-0 White wins by checkmate. } { [%csl Rd8,Re7][%cal Gc7e8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1807.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4k1r1/1p1Rbp2/p1r1pp2/4q2p/7Q/4B3/PPP2PPP/1K1R4 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1807.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/Gj5CGsqo"]
+[FEN "4k1r1/1p1Rbp2/p1r1pp2/4q2p/7Q/4B3/PPP2PPP/1K1R4 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1807.Como jugarias } { [%csl Gh4] }
+1. Qb4 { [%cal Gb4e7,Gb4b7] } 1... Rd6 { [%csl Gb4] } 2. Qxb7 Rxd1+ { [%csl Gd7] } 3. Rxd1 Bd6 { [%csl Gb7] } 4. Qc8+ { [%cal Gc8g8] } 4... Ke7 { [%csl Gc8] } 5. Qxg8 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1808.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2r3qk/4Rp1n/2bp1P1R/p7/3B4/1P1Q2N1/1PP3rP/5K2 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1808.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/s3nTBqa4"]
+[FEN "2r3qk/4Rp1n/2bp1P1R/p7/3B4/1P1Q2N1/1PP3rP/5K2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1808.Como jugarias } { [%csl Ge7] }
+1. Rxf7! Qxf7 { [%csl Gd3] } 2. Qxh7+! Qxh7 { [%csl Gf6] } 3. f7# { 1-0 White wins by checkmate. } { [%csl Rg8][%cal Gd4h8,Gh6h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1810.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r5rk/1p3p1p/p2N1q2/6R1/4Q3/7P/1P5K/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1810.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/0ys5L3wm"]
+[FEN "r5rk/1p3p1p/p2N1q2/6R1/4Q3/7P/1P5K/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1810.Como jugarias } { [%csl Ge4] }
+1. Qd4! { [%cal Gd4h8] } 1... Rg6 { [%csl Gg5] } 2. Rxg6 Qxd4 { [%csl Gd6] } 3. Nxf7# { 1-0 White wins by checkmate. } { [%csl Rg8,Rg7][%cal Gf7h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1809.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2kr4/1ppb3p/p4r2/8/1qP2p2/3Q1N2/PP3PPP/2KRR3 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1809.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/PkuunsTk"]
+[FEN "2kr4/1ppb3p/p4r2/8/1qP2p2/3Q1N2/PP3PPP/2KRR3 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1809.Como jugarias } { [%csl Gd3] }
+1. Qxd7+ Rxd7 { [%csl Ge1] } 2. Re8+ Rd8 { [%csl Ge8] } 3. Rexd8# { 1-0 White wins by checkmate. } { [%cal Gd1d8,Gd8b8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1811.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "rn1q1rk1/pb2bppp/3ppn2/1pp5/4P3/3P2P1/PPPN1PBP/R1BQRNK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1811.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/6INz1z2u"]
+[FEN "rn1q1rk1/pb2bppp/3ppn2/1pp5/4P3/3P2P1/PPPN1PBP/R1BQRNK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1811.Como jugarias } { [%csl Ge4] }
+1. e5 { [%cal Ge5f6,Gg2b7] } 1... Bxg2 { [%csl Ge5] } 2. exf6 { [%cal Gf6e7,Gg1g2] } 2... Bxf1 { [%csl Gf6] } 3. fxe7 { [%cal Ge7d8,Gd2f1] } 3... Qxe7 { [%csl Gd2] } 4. Nxf1 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1812.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1r4k1/5ppp/8/3RQ3/p6P/2nB2P1/1q3P1K/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1812.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/0T9OfQXp"]
+[FEN "1r4k1/5ppp/8/3RQ3/p6P/2nB2P1/1q3P1K/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1812.Como jugarias } { [%csl Gd5] }
+1. Rb5 { [%cal Gb5b2,Gb5b8,Ge5b8,Ge5e8,Gd3b5] } 1... Qxf2+ { [%csl Gh2] } 2. Kh3 Rc8 { [%csl Ge5] } 3. Qxc3 Rxc3 { [%csl Gb5] } 4. Rb8+ { [%cal Gb8h8] } 4... Rc8 { [%csl Gb8] } 5. Rxc8# { 1-0 White wins by checkmate. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1813.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "rnbq1r1k/pppp1n1p/5Pp1/8/2B2Q2/8/PB3PPP/R4K1R w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1813.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/4sSvvCHX"]
+[FEN "rnbq1r1k/pppp1n1p/5Pp1/8/2B2Q2/8/PB3PPP/R4K1R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1813.Como jugarias } { [%csl Gf4] }
+1. Qh6 { [%cal Gh6g7,Gf6g7] } 1... Nxh6 { [%csl Gf6] } 2. f7+ { [%csl Rg8][%cal Gb2h8] } 2... Qf6 { [%csl Gb2] } 3. Bxf6# { 1-0 White wins by checkmate. } { [%cal Gf6h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1814.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r2rq3/1R3p2/n2p3k/P1pPpPp1/2Q1P1Pp/P3B2P/8/1R4K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1814.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/wv1JHG2W"]
+[FEN "r2rq3/1R3p2/n2p3k/P1pPpPp1/2Q1P1Pp/P3B2P/8/1R4K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1814.Como jugarias } { [%csl Ge3] }
+1. Bxg5+ Kxg5 { [%csl Gc4] } 2. Qc1+ { [%cal Gc1h6] } 2... Kf6 { [%csl Gc1] } 3. Qh6# { 1-0 White wins by checkmate. } { [%csl Re7,Rg7,Rg5][%cal Gh6e6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1815.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "rn3r2/pb2pp1k/1q6/1pnp1N2/4P3/1P4P1/P1PQ2BP/3R1R1K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1815.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/WBCXievv"]
+[FEN "rn3r2/pb2pp1k/1q6/1pnp1N2/4P3/1P4P1/P1PQ2BP/3R1R1K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1815.Como jugarias } { [%csl Gd2] }
+1. Qg5 Qf6 { [%csl Gg5] } 2. Qh5+ Kg8 { [%csl Gf5] } 3. Nh6+ { [%cal Gh6g8,Gf1f6] } 3... Kg7 { [%csl Gf1] } 4. Rxf6 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1816.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "rn1q2k1/6pp/p2N4/2Pbp3/1P1p4/P7/3QB1PP/5RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1816.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/yrb1iTFn"]
+[FEN "rn1q2k1/6pp/p2N4/2Pbp3/1P1p4/P7/3QB1PP/5RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1816.Como jugarias } { [%csl Ge2] }
+1. Bf3 { [%cal Gf3a8] } 1... Bxf3 { [%csl Gd2] } 2. Qa2+ { [%cal Ga2g8] } 2... Kh8 { [%csl Gd6] } 3. Nf7+ { [%cal Gf7d8,Gf7h8] } 3... Kg8 { [%csl Gf7] } 4. Nxd8+ { [%cal Ga2g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1817.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/pQ2qk2/Pp2n3/1Pp2p2/2Pp4/3P3P/5BK1/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1817.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/T5MxPnjb"]
+[FEN "8/pQ2qk2/Pp2n3/1Pp2p2/2Pp4/3P3P/5BK1/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1817.Como jugarias } { [%csl Gf2] }
+1. Bh4 Qc7 { [%csl Gh4][%cal Re6c7] } 2. Bd8!! { [%csl Rd7,Re7][%cal Gd8c7,Gb7f7] } 2... Qxb7+ { [%csl Ga6] } 3. axb7 Nxd8 { [%csl Gb7] } 4. b8=Q 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1818.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1bk1b1r/pppp1ppp/2n5/2q5/3N4/2P2B2/PP3PPP/R1BQR1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1818.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/6nitvved"]
+[FEN "r1bk1b1r/pppp1ppp/2n5/2q5/3N4/2P2B2/PP3PPP/R1BQR1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1818.Como jugarias } { [%csl Gf3] }
+1. Bxc6 bxc6 { [%csl Gc1] } 2. Bg5+ f6 { [%csl Gd4] } 3. Ne6+ { [%cal Ge6d8,Ge6c5] } 3... Ke7 { [%csl Ge6] } 4. Nxc5+ 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1819.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/p3P1pk/1p5p/2pBq3/4p3/P5P1/1P3RP1/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1819.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/u90SFasB"]
+[FEN "8/p3P1pk/1p5p/2pBq3/4p3/P5P1/1P3RP1/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1819.Como jugarias } { [%csl Gd5] }
+1. Bg8+ Kh8 { [%csl Gg8] } 2. Be6! Qxe6 { [%csl Gf2] } 3. Rf8+ { [%cal Gf8h8] } 3... Kh7 { [%csl Ge7] } 4. e8=Q 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1820.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/8/4k1P1/8/8/6P1/2K5 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1820.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/dqSGB9tr"]
+[FEN "8/8/8/4k1P1/8/8/6P1/2K5 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1820.Como jugarias } { [%csl Gg2][%cal Re5f5] }
+1. g4! { [%cal Gg4f5] } 1... Ke6 { [%csl Gc1] } 2. Kd2 Kf7 { [%csl Gd2] } 3. Ke3 Kg6 { [%csl Ge3] } 4. Kf4 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1821.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4k3/8/8/7P/8/4K2B/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1821.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/Fz1qKhqD"]
+[FEN "4k3/8/8/7P/8/4K2B/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1821.Como jugarias } { [%csl Gh3][%cal Re8f7] }
+1. Be6! { [%cal Ge6f7] } 1... Ke7 { [%csl Gh5][%cal Re7f6] } 2. h6! { [%cal Gh6g7,Gh6h8] } 2... Kf6 { [%csl Ge6][%cal Rf6g7] } 3. Bf5! { [%cal Gf5g6,Gh6g7] } 3... Kf7 { [%cal Rf7g8] } 4. Bh7 { [%cal Gh7g8,Gh7g6,Gh6g7] } 4... Kf6 { [%cal Rf6g5] } 5. Kf4 { [%cal Gf4g5] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1822.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/p4K2/P7/8/8/8/1k6/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1822.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/Z8a7RSec"]
+[FEN "8/p4K2/P7/8/8/8/1k6/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1822.Como jugarias } { [%csl Gf7] }
+1. Ke6 Kc3 { [%csl Ge6] } 2. Kd5 { [%csl Gc4,Gd4] } 2... Kb4 { [%csl Gd5] } 3. Kc6 { [%csl Gb5,Gc5] } 3... Kc4 { [%csl Gc6] } 4. Kb7 Kc5 { [%csl Gb7] } 5. Kxa7 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1823.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3k4/8/1pPK4/1P6/8/8/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1823.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/j0IcuQRx"]
+[FEN "3k4/8/1pPK4/1P6/8/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1823.Como jugarias } { [%csl Gd6] }
+1. Kd5 Kc7 { [%csl Gd5] } 2. Ke5 Kc8 { [%csl Ge5] } 3. Ke6 Kd8 { [%csl Ge6] } 4. Kd6 { [%csl Gd6,Gd8] } 4... Kc8 { [%csl Gc6] } 5. c7 Kb7 { [%csl Gd6] } 6. Kd7 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1824.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/Pk6/1P5p/4p3/8/6K1/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1824.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/IsPSJra7"]
+[FEN "8/8/Pk6/1P5p/4p3/8/6K1/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1824.Como jugarias } { [%csl Gg2] }
+1. Kg3 Ka7 { [%csl Gg3] } 2. Kf4 h4 { [%csl Gf4] } 3. Kxe4 h3 { [%csl Ge4] } 4. Kf3 h2 { [%csl Gf3] } 5. Kg2 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1825.Como jugarias."]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2k5/8/p1P5/P2K4/8/8/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1825.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/fOcfgv1S"]
+[FEN "2k5/8/p1P5/P2K4/8/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1825.Como jugarias. } { [%csl Gd5] }
+1. Kc4 Kd8 { [%csl Gc4] } 2. Kd4 { [%csl Gd4,Gd8,Gd5,Gd6,Gd7] } 2... Kc8 { [%csl Gd4] } 3. Kd5 Kc7 { [%csl Gd5] } 4. Kc5 { [%csl Gc5,Gc7] } 4... Kc8 { [%csl Gc5] } 5. Kb6 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1826.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/kp6/8/KPP5/8/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1826.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/janXnpfF"]
+[FEN "8/8/kp6/8/KPP5/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1826.Como jugarias } { [%csl Ga4] }
+1. Kb3 Kb7 { [%csl Gb3] } 2. Kc3 Kc7 { [%csl Gc3] } 3. Kd4 Kd6 { [%csl Gb4,Rd6,Rd4] } 4. b5 { [%csl Gd4,Gd6] } 4... Ke6 { [%csl Gc4] } 5. c5 Kd7 { [%csl Gc5] } 6. c6+ 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1827.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/8/ppp1k3/2p1P3/P1P1K3/1P6/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1827.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/mE5BuXsw"]
+[FEN "8/8/8/ppp1k3/2p1P3/P1P1K3/1P6/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1827.Como jugarias } { [%csl Ga3] }
+1. a4! b4 { [%csl Ge3] } 2. Kf3 Ke6 { [%csl Gf3] } 3. Kf4 Kf6 { [%csl Ge4] } 4. e5+ Ke7 { [%csl Gf4] } 5. Kf5 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1828.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1k6/p7/K7/1P6/8/8/P7/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1828.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/g83DbHcP"]
+[FEN "1k6/p7/K7/1P6/8/8/P7/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1828.Como jugarias } { [%csl Ga2] }
+1. a3 Ka8 { [%csl Ga3] } 2. a4 Kb8 { [%csl Ga4] } 3. a5 Ka8 { [%csl Gb5] } 4. b6 axb6 { [%csl Ga5] } 5. axb6 Kb8 { [%csl Gb6] } 6. b7 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1829.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/6p1/8/4k3/8/5K2/6PP/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1829.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/NoqPmCZl"]
+[FEN "8/6p1/8/4k3/8/5K2/6PP/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1829.Como jugarias } { [%csl Gf3] }
+1. Kg4 Kf6 { [%csl Gg4] } 2. Kh5 Kf5 { [%csl Gg2] } 3. g4+ Kf6 { [%csl Gg4] } 4. g5+ Kf7 { [%csl Gh2] } 5. h4 Kg8 { [%csl Gh5] } 6. Kg6 { [%csl Gg6,Gg8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1830.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/4p3/ppp3p1/4kPP1/8/1K6/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1830.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/lpfZeB99"]
+[FEN "8/4p3/ppp3p1/4kPP1/8/1K6/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1830.Como jugarias } { [%csl Gf5] }
+1. fxg6 Ke6 { [%csl Gb3] } 2. Kc3! c5 { [%csl Gc3] } 3. Kc4! { [%cal Gc4c5] } 3... a5 { [%csl Gc4] } 4. Kb5 { [%cal Gb5a4,Gb5c4] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1831.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5k2/8/5P2/7P/ppp5/8/8/K7 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1831.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/YswEUJk7"]
+[FEN "5k2/8/5P2/7P/ppp5/8/8/K7 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1831.Como jugarias } { [%csl Gh5] }
+1. h6 Kg8 { [%csl Ga1] } 2. Kb1!! a3 { [%csl Gb1] } 3. Ka2 c3 { [%csl Ga2] } 4. Kb3 { [%cal Gb3a2,Gb3c2] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1832.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/4K3/4P2p/8/5k2/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1832.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/w3fgWDYj"]
+[FEN "8/8/4K3/4P2p/8/5k2/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1832.Como jugarias } { [%csl Ge6] }
+1. Kf5 h4 { [%csl Ge5] } 2. e6 h3 { [%csl Ge6] } 3. e7 h2 { [%csl Ge7] } 4. e8=Q h1=Q { [%csl Ge8] } 5. Qe4+ { [%cal Ge4h1,Gf5e4] } 5... Kg3 { [%csl Ge4] } 6. Qxh1 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1833.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/Pk4pK/1P5p/8/8/8/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1833.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/i5PsrH2E"]
+[FEN "8/Pk4pK/1P5p/8/8/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1833.Como jugarias } { [%csl Gh7] }
+1. Kg6 Ka8 { [%csl Gg6] } 2. Kf5! Kb7 { [%csl Gf5] } 3. Ke6 g5 { [%csl Ge6] } 4. Kd6 g4 { [%csl Ga7] } 5. a8=Q+! Kxa8 { [%csl Gd6] } 6. Kc7 { [%cal Gb6b8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "1834.Como jugarias"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/8/7p/6pP/6k1/6P1/5K2 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1834.Como jugarias, Negras"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/xSZq5eNz"]
+[FEN "8/8/8/7p/6pP/6k1/6P1/5K2 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1834.Como jugarias } { [%csl Gg3] }
+1... Kh2! 2. Kf2 { [%csl Gh2] } 2... Kh1 3. Kf1 { [%csl Gg4] } 3... g3 { [%cal Gg3f2] } 4. Ke2 { [%csl Gh1] } 4... Kxg2 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1835.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/8/k3p3/8/6K1/3P4/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1835.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/3IzdUpGc"]
+[FEN "8/8/8/k3p3/8/6K1/3P4/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1835.Como jugarias } { [%csl Gg3] }
+1. Kg4! Kb5 { [%csl Gg4] } 2. Kf5 Kc6 { [%csl Gf5] } 3. Kxe5 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1836.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/6p1/1k6/4K3/8/5P2/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1836.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/47jGbtlH"]
+[FEN "8/8/6p1/1k6/4K3/8/5P2/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1836.Como jugarias } { [%csl Ge4] }
+1. Kd4! Kc6 { [%csl Gd4] } 2. Ke5 Kc5 { [%csl Rc5,Re5,Gf2] } 3. f4 { [%csl Ge5,Gc5][%cal Gf4g5] } 3... Kc6 { [%csl Ge5] } 4. Kf6 Kd7 { [%csl Gf6] } 5. Kxg6 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1837.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/1k6/8/1P6/1P6/1K6/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1837.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/Y1pG7NQ5"]
+[FEN "8/8/1k6/8/1P6/1P6/1K6/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1837.Como jugarias } { [%csl Gb2] }
+1. Kc2 Kc6 { [%csl Gc2] } 2. Kd3 Kd5 { [%csl Rd5,Gd3] } 3. Kc3 Kc6 { [%csl Gc3] } 4. Kc4 { [%csl Gc4,Gc6] } 4... Kb6 { [%csl Gb4] } 5. b5 Ka5 { [%csl Gb5] } 6. b6! Kxb6 7. Kb4 { [%csl Gb4,Gb6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1838.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/k7/8/1K6/7p/8/6P1/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1838.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/ggoFEg54"]
+[FEN "8/k7/8/1K6/7p/8/6P1/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1838.Como jugarias } { [%csl Gb5] }
+1. Kc6 Ka8 { [%csl Gc6] } 2. Kd6 Kb7 { [%csl Gd6] } 3. Ke5 Kc6 { [%csl Ge5] } 4. Kf4 Kd6 { [%csl Gf4] } 5. Kg4 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1839.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/3p4/3p4/5p2/2kP1P2/8/4P3/2K5 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1839.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/QCZVx9bh"]
+[FEN "8/3p4/3p4/5p2/2kP1P2/8/4P3/2K5 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1839.Como jugarias } { [%csl Ge2] }
+1. e4 fxe4 { [%csl Gf4] } 2. f5 Kxd4 { [%csl Gf5] } 3. f6 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1840.Como jugarias"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/6p1/8/8/7K/7P/4k2P/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1840.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/p9Dunssa"]
+[FEN "8/6p1/8/8/7K/7P/4k2P/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1840.Como jugarias } { [%csl Gh4] }
+1. Kg3 Kf1 { [%csl Gh3] } 2. h4 Kg1 { [%csl Gh4] } 3. h5 Kh1 { [%csl Gh2] } 4. h4 Kg1 { [%csl Gg3] } 5. Kg4 Kg2 { [%csl Gg4] } 6. Kf5 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1841.Como jugarias"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/5p2/8/8/5K2/7p/8/7k w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1841.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/VmmZeFh2"]
+[FEN "8/5p2/8/8/5K2/7p/8/7k w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1841.Como jugarias } { [%csl Gf4] }
+1. Kg3 Kg1 { [%csl Gg3] } 2. Kxh3 Kf2 { [%csl Gh3] } 3. Kg4 Ke3 { [%csl Gg4] } 4. Kf5 $10 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1842.Como jugarias"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/3k2p1/8/5P2/8/8/8/1K6 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1842.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/97hf236V"]
+[FEN "8/3k2p1/8/5P2/8/8/8/1K6 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1842.Como jugarias } { [%csl Gb1] }
+1. Kc2 Kd6 { [%csl Gf5] } 2. f6!! gxf6 { [%csl Gc2] } 3. Kd2 Ke6 { [%csl Gd2] } 4. Ke2 { [%csl Ge2,Ge3,Ge4,Ge5,Ge6] } 4... Kf5 { [%csl Ge2] } 5. Kf3 $10 { [%csl Gf3,Gf5] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1843.Como jugarias"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/1kP5/8/2K4p/8/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1843.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/tKa590QS"]
+[FEN "8/8/1kP5/8/2K4p/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1843.Como jugarias } { [%csl Gc4] }
+1. Kd5 { [%cal Gd5d6,Gd5e4] } 1... Kc7 { [%csl Gd5][%cal Rc7d6] } 2. Ke4 Kxc6 { [%csl Ge4] } 3. Kf4 h3 { [%csl Gf4] } 4. Kg3 h2 { [%csl Gg3] } 5. Kxh2 $10 { 1/2-1/2 The game is a draw. } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1844.Como jugarias"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "K7/8/p7/1k6/5P2/8/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1844.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/6KPJYMFY"]
+[FEN "K7/8/p7/1k6/5P2/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1844.Como jugarias } { [%csl Ga8] }
+1. Kb7 a5 { [%csl Gb7] } 2. Kc7 Kc5 { [%csl Gc7] } 3. Kd7 Kd5 { [%csl Gd7] } 4. Ke7 Ke4 { [%csl Ge7] } 5. Ke6! $10 { [%cal Gf4f5,Ge6d5] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1845.Como jugarias"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/p7/1p6/8/P3k3/2K5/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1845.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/4r88ZG2X"]
+[FEN "8/p7/1p6/8/P3k3/2K5/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1845.Como jugarias } { [%csl Ga4] }
+1. a5! b5 { [%csl Ga5] } 2. a6! Kd5 { [%csl Gc3] } 3. Kb4 Kc6 { [%csl Gb4] } 4. Ka5 Kc5 $10 { 1/2-1/2 Draw by stalemate. } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1846.Como jugarias"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/2p5/8/2P5/8/6K1/3k4 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1846.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/vJzJ1rXw"]
+[FEN "8/8/2p5/8/2P5/8/6K1/3k4 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1846.Como jugarias } { [%csl Gg2] }
+1. Kf2 Kd2 { [%csl Gc4] } 2. c5 Kc3 { [%csl Gf2] } 3. Ke1 Kc4 { [%csl Ge1] } 4. Kd2 Kxc5 { [%csl Gd2] } 5. Kc3 $10 { [%csl Gc3,Gc5] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1847.Como jugarias"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "7K/8/k1P5/7p/8/8/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1847.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/3nh1ycGg"]
+[FEN "7K/8/k1P5/7p/8/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1847.Como jugarias } { [%csl Gh8] }
+1. Kg7 h4 { [%csl Gg7] } 2. Kf6 Kb6 { [%csl Gf6] } 3. Ke5 { [%cal Ge5d6,Ge5f4] } 3... h3 { [%csl Ge5] } 4. Kd6 h2 { [%csl Gc6] } 5. c7 h1=Q { [%csl Gc7] } 6. c8=Q $10 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1848.Como jugarias"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/6p1/6P1/8/K7/8/8/6k1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1848.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/CmFa5BDe"]
+[FEN "8/6p1/6P1/8/K7/8/8/6k1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1848.Como jugarias } { [%csl Ga4] }
+1. Kb3! Kf2 { [%csl Gb3] } 2. Kc2 Kg3 { [%csl Gc2] } 3. Kd1 Kg4 { [%csl Gd1] } 4. Ke2 Kg5 { [%csl Ge2] } 5. Kf3 Kxg6 { [%csl Gf3] } 6. Kg4 $10 { [%csl Gg4,Gg6] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1849.Como jugarias"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6K1/8/6k1/8/8/p7/P7/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1849.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/OEz3uj2S"]
+[FEN "6K1/8/6k1/8/8/p7/P7/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1849.Como jugarias } { [%csl Gg8] }
+1. Kh8! Kf6 { [%csl Gh8] } 2. Kh7 Ke5 { [%csl Gh7] } 3. Kg6 Kd4 { [%csl Gg6] } 4. Kf5 Kc3 { [%csl Gf5] } 5. Ke4 Kb2 { [%csl Ge4] } 6. Kd3 Kxa2 { [%csl Gd3] } 7. Kc2 $10 { [%csl Gb1,Gb2,Gb3] } 1/2-1/2
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.02"]
+[White "Blancas"]
+[Black "1850.Como jugarias"]
+[Result "1/2-1/2"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3K4/7p/3k4/P7/8/8/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "37.3.Táctica 1801 - 1850"]
+[ChapterName "1850.Como jugarias, Blancas"]
+[ChapterURL "https://lichess.org/study/V15SQ4Tf/T8YRFNxN"]
+[FEN "3K4/7p/3k4/P7/8/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1850.Como jugarias } { [%csl Gd8] }
+1. Kc8 Kc6 { [%csl Gc8] } 2. Kb8 Kb5 { [%csl Gb8] } 3. Kb7! { [%cal Ga5a8,Gb7c6] } 3... Kxa5 { [%csl Gb7] } 4. Kc6 h5 { [%csl Gc6] } 5. Kd5 h4 { [%csl Gd5] } 6. Ke4 h3 { [%csl Ge4] } 7. Kf3 $10 1/2-1/2
+
+

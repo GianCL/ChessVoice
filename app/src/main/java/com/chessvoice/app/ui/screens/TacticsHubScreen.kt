@@ -65,9 +65,10 @@ fun TacticsHubScreen(
     onOpenDifficulty: (TacticsDifficulty?) -> Unit,
     onOpenPuzzleById: (String) -> Unit,
     onOpenStats: () -> Unit,
-    onNavigateTab: (AppScreen) -> Unit
+    onNavigateTab: (AppScreen) -> Unit,
+    onOpenDinoTactics: () -> Unit = {}
 ) {
-    val palette = preferences.boardTheme.toBoardPalette()
+    val palette = preferences.toBoardPalette()
     val progress = tacticsState.progress
     val totalCount = BuiltInTacticsPack.puzzles.size
     val solvedCount = progress.solvedPuzzleIds.size
@@ -136,6 +137,15 @@ fun TacticsHubScreen(
         ) {
             // Bloque principal de modalidades (100 % operativas)
             LichessListSection {
+                LichessListRow(
+                    title = "Dino Tácticas · Competitivo y Ranking",
+                    subtitle = "167 tareas PGN reales (8,434 ejercicios) · 3 vidas sin pistas",
+                    icon = Icons.Default.Extension,
+                    iconTint = ChessVoiceColors.AccentGold,
+                    trailingText = "Nuevo",
+                    onClick = onOpenDinoTactics
+                )
+                LichessInsetDivider()
                 LichessListRow(
                     title = "Entrenamiento progresivo",
                     subtitle = "Resuelve ejercicios ordenados desde mates básicos hasta combinaciones",

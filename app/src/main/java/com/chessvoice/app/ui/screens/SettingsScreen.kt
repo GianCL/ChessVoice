@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.LightMode
@@ -49,15 +50,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chessvoice.app.BuildConfig
 import com.chessvoice.app.core.engine.EngineRuntimeDiagnostics
+import com.chessvoice.app.core.resources.ResourceManagerSnapshot
 import com.chessvoice.app.core.updater.OfficialUpdateChannel
 import com.chessvoice.app.core.voice.VoiceBridgeState
+import com.chessvoice.app.core.voice.VoicePermissionStatus
 import com.chessvoice.app.ui.AppScreen
 import com.chessvoice.app.ui.UpdaterUiState
+import com.chessvoice.app.ui.components.BoardThemePreviewGrid
 import com.chessvoice.app.ui.components.ChessVoiceBottomNavBar
+import com.chessvoice.app.ui.components.TrophyShowcaseCard
 import com.chessvoice.app.ui.components.toDrawableRes
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.app.ui.theme.toBoardPalette
@@ -65,8 +71,20 @@ import com.chessvoice.core.chess.Piece
 import com.chessvoice.core.data.AppPreferences
 import com.chessvoice.core.data.AppThemeMode
 import com.chessvoice.core.data.BoardThemeId
+import com.chessvoice.core.data.DinoTrophySummary
+import com.chessvoice.core.data.PerformanceMode
 import com.chessvoice.core.data.PieceSetId
+import com.chessvoice.core.data.PlayerProfileState
+import com.chessvoice.core.voice.LearnedPronunciationEntry
+import com.chessvoice.core.voice.NeuralVoiceCatalog
+import com.chessvoice.core.voice.NeuralVoicePackState
+import com.chessvoice.core.voice.ReinaSpeechEngineMode
+import com.chessvoice.core.voice.RecurringConfusionSummary
+import com.chessvoice.core.voice.VoiceCalibrationProfile
+import com.chessvoice.core.voice.VoiceConfirmationMode
+import com.chessvoice.core.voice.VoiceFailureSessionSummary
 import com.chessvoice.core.voice.VoiceInputMode
+import com.chessvoice.core.voice.VoiceRuntimeDiagnostics
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -75,10 +93,46 @@ fun SettingsScreen(
     preferences: AppPreferences,
     voiceState: VoiceBridgeState,
     engineDiagnostics: EngineRuntimeDiagnostics,
+    resourceSnapshot: ResourceManagerSnapshot = ResourceManagerSnapshot(),
     updaterState: UpdaterUiState,
     onBack: () -> Unit,
     onUpdatePreferences: ((AppPreferences) -> AppPreferences) -> Unit,
     onTestVoice: () -> Unit,
+    onTestBoardSound: () -> Unit = {},
+    onTestRepeatCue: () -> Unit = {},
+    onTestListenReadyCue: () -> Unit = {},
+    neuralPackState: NeuralVoicePackState = NeuralVoicePackState.NotDownloaded,
+    neuralPackStates: Map<String, NeuralVoicePackState> = emptyMap(),
+    activeNeuralVoiceId: String = NeuralVoiceCatalog.defaultPack.id,
+    onSelectNeuralVoice: (String) -> Unit = {},
+    onStartNeuralDownload: (String) -> Unit = {},
+    onCancelNeuralDownload: (String) -> Unit = {},
+    onDeleteNeuralPack: (String) -> Unit = {},
+    onTestNeuralVoice: (String) -> Unit = {},
+    learnedPronunciationsCount: Int = 0,
+    learnedEntries: List<LearnedPronunciationEntry> = emptyList(),
+    recurringConfusions: List<RecurringConfusionSummary> = emptyList(),
+    permissionStatus: VoicePermissionStatus = VoicePermissionStatus(),
+    runtimeDiagnostics: VoiceRuntimeDiagnostics = VoiceRuntimeDiagnostics(),
+    onRequestMicPermission: () -> Unit = {},
+    onOpenNotificationSettings: () -> Unit = {},
+    onOpenBatterySettings: () -> Unit = {},
+    onRefreshPermissions: () -> Unit = {},
+    onDeleteLearnedPronunciation: (String) -> Unit = {},
+    onClearLearnedPronunciations: () -> Unit = {},
+    onOpenVoiceCalibration: () -> Unit = {},
+    onOpenGuidedCalibration: () -> Unit = {},
+    playerProfile: PlayerProfileState = PlayerProfileState(),
+    trophySummary: DinoTrophySummary = DinoTrophySummary(),
+    onOpenPlayerProfile: () -> Unit = {},
+    onResetGuidedCalibration: () -> Unit = {},
+    calibrationProfile: VoiceCalibrationProfile = VoiceCalibrationProfile(),
+    onOpenVoiceLab: () -> Unit = {},
+    voiceFailureCount: Int = 0,
+    voiceFailureSummary: VoiceFailureSessionSummary = VoiceFailureSessionSummary(),
+    onExportFailureReport: () -> Unit = {},
+    onExportLastSessionReport: () -> Unit = {},
+    onClearFailureReport: () -> Unit = {},
     onCheckUpdates: () -> Unit,
     onDownloadUpdate: () -> Unit,
     onOpenUnknownSourcesSettings: () -> Unit,
@@ -100,7 +154,7 @@ fun SettingsScreen(
             }
             Column {
                 Text("Ajustes", style = MaterialTheme.typography.headlineSmall, color = ChessVoiceColors.TextPrimary)
-                Text("Chess Voice · Configuración", style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.TextSecondary)
+                Text("Reyes del Ajedrez · Entrenamiento profesional", style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.TextSecondary)
             }
         }
 
@@ -111,6 +165,37 @@ fun SettingsScreen(
                 .padding(horizontal = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // === 0. PERFIL DE JUGADOR / CUENTA GMAIL (AUT-CHESSVOICE-23) ===
+            SettingsSectionCard(title = "Perfil de jugador / Cuenta Gmail") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = if (playerProfile.fullName.isNotBlank()) {
+                                "${playerProfile.displayName} · ${playerProfile.category}"
+                            } else {
+                                "Sin perfil registrado (modo offline)"
+                            },
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = ChessVoiceColors.TextPrimary
+                        )
+                        Text(
+                            text = "${playerProfile.academy} · ${playerProfile.city}, ${playerProfile.countryCode}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                    }
+                    OutlinedButton(onClick = onOpenPlayerProfile, shape = RoundedCornerShape(8.dp)) {
+                        Text("Editar", fontSize = 11.sp)
+                    }
+                }
+                TrophyShowcaseCard(summary = trophySummary)
+            }
+
             // === 1. APARIENCIA, TEMA CLARO/OSCURO, PIEZAS Y TABLEROS CON VISTA PREVIA ===
             SettingsSectionCard(title = "Apariencia, piezas y tablero") {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -154,8 +239,9 @@ fun SettingsScreen(
                 }
 
                 // Vista previa REAL combinada de Tablero + Piezas seleccionados
-                val activeBoardPalette = preferences.boardTheme.toBoardPalette()
-                Text("Vista previa actual (${preferences.pieceSet.displayName} + ${preferences.boardTheme.displayName})", style = MaterialTheme.typography.labelMedium)
+                val resolvedBoardTheme = preferences.resolvedBoardTheme()
+                val activeBoardPalette = preferences.toBoardPalette()
+                Text("Vista previa actual (${preferences.pieceSet.displayName} + ${resolvedBoardTheme.displayName})", style = MaterialTheme.typography.labelMedium)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -218,43 +304,20 @@ fun SettingsScreen(
                     }
                 }
 
-                // Selector independiente de paleta de tablero (Verde y Crema predeterminado)
-                Text("Paleta del tablero", style = MaterialTheme.typography.labelMedium)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    for (themeId in BoardThemeId.entries) {
-                        val pal = themeId.toBoardPalette()
-                        val selected = preferences.boardTheme == themeId
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(if (selected) ChessVoiceColors.AccentGoldSoft else ChessVoiceColors.SurfaceElevated)
-                                .border(
-                                    if (selected) 2.dp else 1.dp,
-                                    if (selected) ChessVoiceColors.AccentGold else ChessVoiceColors.Divider,
-                                    RoundedCornerShape(12.dp)
-                                )
-                                .clickable { onUpdatePreferences { it.copy(boardTheme = themeId) } }
-                                .padding(8.dp)
-                        ) {
-                            Row {
-                                Box(modifier = Modifier.size(18.dp).background(pal.lightSquare))
-                                Box(modifier = Modifier.size(18.dp).background(pal.darkSquare))
-                            }
-                            Row {
-                                Box(modifier = Modifier.size(18.dp).background(pal.darkSquare))
-                                Box(modifier = Modifier.size(18.dp).background(pal.lightSquare))
-                            }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(themeId.displayName, fontSize = 10.sp, color = ChessVoiceColors.TextPrimary)
-                        }
-                    }
-                }
+                // Selector visual global de temas de tablero (8 Web + 5 Clásicos con miniatura 4×4)
+                Text("Temas de tablero (8 Web + 5 Clásicos)", style = MaterialTheme.typography.labelMedium)
+                Text(
+                    "Se sincroniza en Partida, Tácticas, A ciegas, Academia y Dino Tácticas. Coordenadas con contraste adaptativo.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChessVoiceColors.TextSecondary
+                )
+                BoardThemePreviewGrid(
+                    selectedThemeId = resolvedBoardTheme.id,
+                    onSelectTheme = { themeId ->
+                        onUpdatePreferences { it.withSelectedBoardTheme(themeId) }
+                    },
+                    columns = 3
+                )
 
                 SettingSwitchRow(
                     title = "Mostrar coordenadas (a-h, 1-8)",
@@ -266,28 +329,47 @@ fun SettingsScreen(
                     checked = preferences.showLegalMoveHints,
                     onCheckedChange = { on -> onUpdatePreferences { it.copy(showLegalMoveHints = on) } }
                 )
+                SettingSwitchRow(
+                    title = "Toque directo (si solo una pieza puede ir a la casilla, muévela)",
+                    checked = preferences.oneTapSmartMove,
+                    onCheckedChange = { on -> onUpdatePreferences { it.copy(oneTapSmartMove = on) } }
+                )
             }
 
-            // === 2. VOZ EN ESPAÑOL (100 % OFFLINE) ===
-            SettingsSectionCard(title = "Voz en español (100 % offline)") {
+            // === 2. TECNOLOGÍA CHESS VOICE (100 % OFFLINE) ===
+            SettingsSectionCard(title = "Tecnología de voz Chess Voice (offline)") {
                 Surface(
                     color = ChessVoiceColors.AccentEmeraldSoft,
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = "${voiceState.asrStatus.displayLabel} · " +
-                            if (voiceState.ttsOfflineAvailable) "TTS español local activo" else "TTS del sistema",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = ChessVoiceColors.AccentEmerald,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
-                    )
+                    Column(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = "${voiceState.asrStatus.displayLabel} · " +
+                                if (voiceState.ttsOfflineAvailable) "TTS español local activo" else "TTS del sistema",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ChessVoiceColors.AccentEmerald
+                        )
+                        Text(
+                            text = "Síntesis: ${voiceState.ttsBackendLabel}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                    }
                 }
 
                 SettingSwitchRow(
-                    title = "Anunciar jugadas de la máquina por voz",
+                    title = "Anunciar jugadas por voz (tablero físico y a ciegas)",
                     checked = preferences.ttsEnabled,
                     onCheckedChange = { on -> onUpdatePreferences { it.copy(ttsEnabled = on) } }
+                )
+                SettingSwitchRow(
+                    title = "Anunciar jugadas por voz en tablero digital (desactivado por defecto)",
+                    checked = preferences.digitalBoardVoiceAnnouncements,
+                    onCheckedChange = { on -> onUpdatePreferences { it.copy(digitalBoardVoiceAnnouncements = on) } }
                 )
                 SettingSwitchRow(
                     title = "Anuncio completo (pieza, color y casilla origen)",
@@ -305,6 +387,210 @@ fun SettingsScreen(
                         }
                     }
                 )
+
+                // === MODOS DE CONFIRMACIÓN HABLADA DE REINA (AUT-12D Sección 5) ===
+                Text("Confirmación de jugadas por voz (Reina)", style = MaterialTheme.typography.labelMedium)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    for (mode in VoiceConfirmationMode.entries) {
+                        FilterChip(
+                            selected = preferences.voiceConfirmationMode == mode,
+                            onClick = { onUpdatePreferences { it.copy(voiceConfirmationMode = mode) } },
+                            label = { Text(mode.displayName, fontSize = 11.sp) }
+                        )
+                    }
+                }
+                Text(
+                    text = when (preferences.voiceConfirmationMode) {
+                        VoiceConfirmationMode.DIRECT_MODE ->
+                            "Predeterminado: ejecuta al instante jugadas legales claras sin Sí/No; ante duda o ambigüedad pide «Repite»."
+                        VoiceConfirmationMode.SMART_CONFIRM ->
+                            "Opcional: ejecuta directo las jugadas seguras y pide confirmación Sí/No solo ante incertidumbre o ambigüedad."
+                        VoiceConfirmationMode.ALWAYS_CONFIRM ->
+                            "Opcional: pregunta antes de ejecutar cada jugada por voz (p. ej. «¿Caballo efe tres?»)."
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChessVoiceColors.TextSecondary
+                )
+
+                // === AVISO ANTE JUGADA NO ENTENDIDA (AUT-12N: SONIDO CORTO O VOZ «REPITE») ===
+                Text("Aviso cuando no se entiende la jugada", style = MaterialTheme.typography.labelMedium)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = preferences.useSoundCueForRepeat,
+                        onClick = {
+                            onUpdatePreferences { it.copy(useSoundCueForRepeat = true) }
+                            onTestRepeatCue()
+                        },
+                        label = { Text("Sonido corto", fontSize = 11.sp) }
+                    )
+                    FilterChip(
+                        selected = !preferences.useSoundCueForRepeat,
+                        onClick = { onUpdatePreferences { it.copy(useSoundCueForRepeat = false) } },
+                        label = { Text("Voz «Repite»", fontSize = 11.sp) }
+                    )
+                }
+                Text(
+                    text = if (preferences.useSoundCueForRepeat) {
+                        "Predeterminado: reproduce un earcon breve (180 ms, sin demoras ni eco del TTS) y mantiene la pausa automática del micrófono."
+                    } else {
+                        "Respaldo: pronuncia «Repite.» mediante síntesis de voz local."
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChessVoiceColors.TextSecondary
+                )
+                SettingSwitchRow(
+                    title = "Sonido al empezar a escuchar",
+                    checked = preferences.playListenReadyCue,
+                    onCheckedChange = { on ->
+                        onUpdatePreferences { it.copy(playListenReadyCue = on) }
+                        if (on) onTestListenReadyCue()
+                    }
+                )
+                Text(
+                    text = "Tono ascendente muy suave (120 ms) al terminar de hablar la app para evitar hablar encima del TTS.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChessVoiceColors.TextSecondary
+                )
+
+                // === VOZ DE REINA: SUPERTONIC 3 FEMENINA F1 (AUT-13E, SHERPA-ONNX, COSTE $0) ===
+                Text("Voz de Reina (Offline \$0 · sherpa-onnx v1.13.8)", style = MaterialTheme.typography.labelMedium)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    for (mode in ReinaSpeechEngineMode.entries) {
+                        FilterChip(
+                            selected = preferences.reinaSpeechEngineModeKey == mode.key,
+                            onClick = { onUpdatePreferences { it.copy(reinaSpeechEngineModeKey = mode.key) } },
+                            label = { Text(mode.displayName, fontSize = 11.sp) }
+                        )
+                    }
+                }
+                Text(
+                    text = "Voz neuronal oficial única · Frase de prueba: \"${NeuralVoiceCatalog.COMPARISON_TEST_PHRASE}\" · Respaldo automático a Android TTS si no está descargada.",
+                    fontSize = 9.sp,
+                    color = ChessVoiceColors.TextSecondary
+                )
+                val isNeuralMode = preferences.reinaSpeechEngineModeKey == ReinaSpeechEngineMode.REINA_NEURAL_OFFLINE.key
+                for (spec in NeuralVoiceCatalog.availablePacks) {
+                    val vState = neuralPackStates[spec.id] ?: neuralPackState
+                    val isSelectedVoice = activeNeuralVoiceId == spec.id
+                    val isActive = isNeuralMode && isSelectedVoice && vState is NeuralVoicePackState.Ready
+                    val statusText = when {
+                        isActive -> "Activa (44.1 kHz · sherpa-onnx)"
+                        vState is NeuralVoicePackState.Ready -> "Lista (${String.format(Locale.US, "%.1f", vState.sizeBytes / (1024.0 * 1024.0))} MB)"
+                        vState is NeuralVoicePackState.Downloading -> "Descargando ${vState.progressPercent} %"
+                        vState is NeuralVoicePackState.Verifying -> "Verificando SHA-256…"
+                        vState is NeuralVoicePackState.Error -> "Error: ${vState.message}"
+                        else -> "No descargada (respaldo Android TTS)"
+                    }
+                    Surface(
+                        color = ChessVoiceColors.AccentEmeraldSoft,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(
+                                width = 1.5.dp,
+                                color = if (isActive) ChessVoiceColors.AccentEmerald else ChessVoiceColors.AccentGold,
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = spec.displayName,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ChessVoiceColors.TextPrimary
+                                )
+                                Text(
+                                    text = "${String.format(Locale.US, "%.1f", spec.approxTotalDownloadMb)} MB",
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 10.sp,
+                                    color = ChessVoiceColors.AccentGold
+                                )
+                            }
+                            Text(
+                                text = "${spec.styleAccentLabel} · $statusText",
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 10.sp,
+                                color = when {
+                                    isActive -> ChessVoiceColors.AccentEmerald
+                                    vState is NeuralVoicePackState.Error -> ChessVoiceColors.ErrorCoral
+                                    vState is NeuralVoicePackState.Ready -> ChessVoiceColors.AccentBlue
+                                    else -> ChessVoiceColors.TextSecondary
+                                }
+                            )
+                            Text(
+                                text = "${spec.licenseLabel} / ${spec.datasetLicenseLabel}",
+                                fontSize = 9.sp,
+                                color = ChessVoiceColors.TextSecondary
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                when (vState) {
+                                    is NeuralVoicePackState.Downloading -> {
+                                        OutlinedButton(
+                                            onClick = { onCancelNeuralDownload(spec.id) },
+                                            modifier = Modifier.weight(1f).height(34.dp),
+                                            shape = RoundedCornerShape(8.dp)
+                                        ) { Text("Cancelar", fontSize = 10.sp) }
+                                    }
+                                    is NeuralVoicePackState.Ready -> {
+                                        if (!isActive) {
+                                            OutlinedButton(
+                                                onClick = { onSelectNeuralVoice(spec.id) },
+                                                modifier = Modifier.height(34.dp),
+                                                shape = RoundedCornerShape(8.dp)
+                                            ) { Text("Usar", fontSize = 10.sp) }
+                                        }
+                                        OutlinedButton(
+                                            onClick = { onTestNeuralVoice(spec.id) },
+                                            modifier = Modifier.weight(1f).height(34.dp),
+                                            shape = RoundedCornerShape(8.dp)
+                                        ) { Text("Probar voz", fontSize = 10.sp) }
+                                        OutlinedButton(
+                                            onClick = { onDeleteNeuralPack(spec.id) },
+                                            modifier = Modifier.height(34.dp),
+                                            shape = RoundedCornerShape(8.dp)
+                                        ) { Text("Eliminar", fontSize = 10.sp) }
+                                    }
+                                    else -> {
+                                        OutlinedButton(
+                                            onClick = { onStartNeuralDownload(spec.id) },
+                                            modifier = Modifier.weight(1f).height(34.dp),
+                                            shape = RoundedCornerShape(8.dp)
+                                        ) { Text("Descargar", fontSize = 10.sp) }
+                                        OutlinedButton(
+                                            onClick = { onTestNeuralVoice(spec.id) },
+                                            modifier = Modifier.height(34.dp),
+                                            shape = RoundedCornerShape(8.dp)
+                                        ) { Text("Probar voz", fontSize = 10.sp) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Velocidad de pronunciación", style = MaterialTheme.typography.labelMedium)
@@ -356,6 +642,292 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Probar pronunciación en español")
                 }
+
+                Button(
+                    onClick = onOpenVoiceCalibration,
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentBlue)
+                ) {
+                    Text("Calibración inteligente y verificación de voz", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                }
+
+                // Perfil local privado de preferencias de voz (editable, eliminable, 100 % offline)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Perfil local de preferencias de voz", style = MaterialTheme.typography.labelMedium, color = ChessVoiceColors.TextPrimary)
+                        Text(
+                            text = "$learnedPronunciationsCount preferencias confirmadas · Ajusta prioridades N-best localmente (sin grabaciones ni reentrenamiento neuronal).",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                    }
+                    if (learnedPronunciationsCount > 0) {
+                        OutlinedButton(
+                            onClick = onClearLearnedPronunciations,
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text("Reiniciar", fontSize = 11.sp)
+                        }
+                    }
+                }
+
+                if (recurringConfusions.isNotEmpty()) {
+                    Text("Confusiones recurrentes detectadas:", style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.AccentGold)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        for (c in recurringConfusions.take(5)) {
+                            Surface(
+                                color = ChessVoiceColors.SurfaceElevated,
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    text = "«${c.heardToken}» → «${c.intendedToken}» (×${c.count})",
+                                    fontSize = 10.sp,
+                                    color = ChessVoiceColors.TextPrimary,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (learnedEntries.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        for (entry in learnedEntries.take(8)) {
+                            Surface(
+                                color = ChessVoiceColors.SurfaceElevated,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "«${entry.heardNormalized}» → «${entry.canonicalPhrase}»",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = ChessVoiceColors.TextPrimary
+                                        )
+                                        val statusTag = if (entry.provisional) "Provisional" else "Confirmada"
+                                        Text(
+                                            text = "$statusTag · ${entry.confusionCategory} · ×${entry.confirmations}",
+                                            fontSize = 10.sp,
+                                            color = if (entry.provisional) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentEmerald
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { onDeleteLearnedPronunciation(entry.heardNormalized) },
+                                        modifier = Modifier.size(28.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Close,
+                                            contentDescription = "Eliminar preferencia",
+                                            tint = ChessVoiceColors.TextSecondary,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // === 2A. DIAGNÓSTICO DE VOZ Y PERMISOS (UNIVERSAL, OFFLINE) ===
+            SettingsSectionCard(title = "Diagnóstico de voz y permisos") {
+                PermissionDiagnosticRow(
+                    label = "Micrófono",
+                    ok = permissionStatus.micPermissionGranted && !permissionStatus.systemMicMuted,
+                    statusText = when {
+                        !permissionStatus.micPermissionGranted -> "Pendiente"
+                        permissionStatus.systemMicMuted -> "Silenciado por OS"
+                        else -> "Concedido"
+                    },
+                    actionLabel = if (!permissionStatus.micPermissionGranted) "Autorizar" else null,
+                    onAction = onRequestMicPermission
+                )
+                if (permissionStatus.notificationsRequired) {
+                    PermissionDiagnosticRow(
+                        label = "Notificaciones (pantalla apagada)",
+                        ok = permissionStatus.notificationsGranted,
+                        statusText = if (permissionStatus.notificationsGranted) "Activas" else "Desactivadas",
+                        actionLabel = if (!permissionStatus.notificationsGranted) "Abrir" else null,
+                        onAction = onOpenNotificationSettings
+                    )
+                }
+                PermissionDiagnosticRow(
+                    label = "Batería en segundo plano",
+                    ok = permissionStatus.batteryUnrestricted,
+                    statusText = if (permissionStatus.batteryUnrestricted) "Sin restricciones" else "Restringida",
+                    actionLabel = if (!permissionStatus.batteryUnrestricted) "Ajustar" else null,
+                    onAction = onOpenBatterySettings
+                )
+                if (!permissionStatus.batteryUnrestricted && permissionStatus.oemGuidance.isNotBlank()) {
+                    Text(
+                        text = permissionStatus.oemGuidance,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ChessVoiceColors.AccentGold
+                    )
+                }
+                Surface(
+                    color = ChessVoiceColors.SurfaceElevated,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = "Señal: ${runtimeDiagnostics.signalHealthLabel} · PCM: ${runtimeDiagnostics.pcmFramesReceived} · RMS: ${runtimeDiagnostics.lastRmsDb.toInt()} dB",
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.sp,
+                            color = if (runtimeDiagnostics.digitalSilenceDetected || runtimeDiagnostics.clientSilencedByOs) {
+                                ChessVoiceColors.AccentGold
+                            } else {
+                                ChessVoiceColors.AccentEmerald
+                            }
+                        )
+                        Text(
+                            text = "Err: ${runtimeDiagnostics.audioReadErrors} · Rec: ${runtimeDiagnostics.recoveryAttempts} · TTSw: ${runtimeDiagnostics.ttsWatchdogRecoveries} · Vosk: ${if (voiceState.asrStatus.name.contains("VOSK")) "Listo" else "Bajo demanda"}",
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.sp,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                        Text(
+                            text = "Sin grabaciones almacenadas ni envío a servidores.",
+                            fontSize = 9.sp,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                    }
+                }
+                OutlinedButton(
+                    onClick = onRefreshPermissions,
+                    modifier = Modifier.fillMaxWidth().height(38.dp),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text("Actualizar estado de permisos", fontSize = 12.sp)
+                }
+                OutlinedButton(
+                    onClick = onOpenVoiceLab,
+                    modifier = Modifier.fillMaxWidth().height(42.dp),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text("Abrir diagnóstico y trazas de voz", fontSize = 12.sp, color = ChessVoiceColors.AccentEmerald)
+                }
+                Spacer(Modifier.height(4.dp))
+                Surface(
+                    color = ChessVoiceColors.SurfaceElevated,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = voiceFailureSummary.toUiLabel(),
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (voiceFailureCount > 0) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentEmerald
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = onExportLastSessionReport,
+                                modifier = Modifier.weight(1f).height(36.dp),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("Exportar última partida (.txt)", fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            OutlinedButton(
+                                onClick = onExportFailureReport,
+                                modifier = Modifier.weight(1f).height(36.dp),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("Exportar historial (.txt)", fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = onClearFailureReport,
+                            modifier = Modifier.fillMaxWidth().height(34.dp),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text("Limpiar fallos", fontSize = 10.sp, maxLines = 1)
+                        }
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = calibrationProfile.summaryLabel(),
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.sp,
+                            color = if (calibrationProfile.isCalibrated) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = onOpenGuidedCalibration,
+                                modifier = Modifier.weight(1f).height(36.dp),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("Calibrar mi voz (30 s)", fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            OutlinedButton(
+                                onClick = onResetGuidedCalibration,
+                                modifier = Modifier.height(36.dp),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("Restablecer calibración", fontSize = 9.sp, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // === 2B. SONIDOS DEL TABLERO Y VIBRACIÓN (INDEPENDIENTE DE LA VOZ) ===
+            SettingsSectionCard(title = "Sonidos del tablero y vibración") {
+                SettingSwitchRow(
+                    title = "Sonidos de piezas y eventos del tablero",
+                    checked = preferences.boardSoundsEnabled,
+                    onCheckedChange = { on -> onUpdatePreferences { it.copy(boardSoundsEnabled = on) } }
+                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Volumen de efectos del tablero", style = MaterialTheme.typography.labelMedium)
+                    Text("${(preferences.soundEffectsVolume * 100).roundToInt()} %", fontFamily = FontFamily.Monospace, color = ChessVoiceColors.AccentEmerald)
+                }
+                Slider(
+                    value = preferences.soundEffectsVolume,
+                    onValueChange = { v -> onUpdatePreferences { it.copy(soundEffectsVolume = v) } },
+                    valueRange = 0f..1f,
+                    enabled = preferences.boardSoundsEnabled
+                )
+                SettingSwitchRow(
+                    title = "Vibración suave al jugar o capturar",
+                    checked = preferences.hapticFeedbackEnabled,
+                    onCheckedChange = { on -> onUpdatePreferences { it.copy(hapticFeedbackEnabled = on) } }
+                )
+                OutlinedButton(
+                    onClick = onTestBoardSound,
+                    modifier = Modifier.fillMaxWidth().height(42.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    enabled = preferences.boardSoundsEnabled
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = ChessVoiceColors.AccentEmerald, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Probar sonido de jugada", fontSize = 12.sp)
+                }
             }
 
             // === 3. MOTOR DE AJEDREZ ===
@@ -391,6 +963,126 @@ fun SettingsScreen(
                     },
                     valueRange = 200f..3000f
                 )
+            }
+
+            // === 3B. RENDIMIENTO, BATERÍA Y PROTECCIÓN TÉRMICA ===
+            SettingsSectionCard(title = "Rendimiento, batería y temperatura") {
+                val health = resourceSnapshot.health
+                val budget = resourceSnapshot.budget
+                val statusColor = if (budget.thermalThrottleActive) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentEmerald
+                val statusBg = if (budget.thermalThrottleActive) ChessVoiceColors.AccentGoldSoft else ChessVoiceColors.AccentEmeraldSoft
+
+                Surface(
+                    color = statusBg,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = "Estado motor: ${resourceSnapshot.activeNativeEngineState.displayName} · Térmico: ${health.effectiveThermalLevel.displayName}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = statusColor
+                        )
+                        Text(
+                            text = "Perfil adaptativo: ${budget.hardwareTier.displayName} (${health.totalRamMb / 1024} GB RAM · ${health.cpuCores} núcleos · ${if (health.is64BitAbi) "64-bit" else "32-bit"})",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                        Text(
+                            text = "Límites activos: ${budget.maxThreads} hilo(s) · Hash ${budget.maxHashMb} MiB · Motor ${budget.stockfishIdleTimeoutMs / 1000L} s · Voz ${budget.voskIdleTimeoutMs / 1000L} s",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                        budget.throttleReason?.let { reason ->
+                            Text(
+                                text = "Protección activa: $reason",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ChessVoiceColors.AccentGold
+                            )
+                        }
+                        budget.userAdvisoryBanner?.let { advisory ->
+                            Text(
+                                text = advisory,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ChessVoiceColors.AccentGold
+                            )
+                        }
+                    }
+                }
+
+                Text("Modo de rendimiento (respeta siempre límites térmicos)", style = MaterialTheme.typography.labelMedium)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    for (mode in PerformanceMode.entries) {
+                        FilterChip(
+                            selected = preferences.performanceMode == mode,
+                            onClick = { onUpdatePreferences { it.copy(performanceMode = mode) } },
+                            label = { Text(mode.displayName, fontSize = 11.sp) }
+                        )
+                    }
+                }
+                Text(
+                    text = "${preferences.performanceMode.summary} No altera el estilo ni la dificultad de las personalidades.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChessVoiceColors.TextSecondary
+                )
+
+                if (preferences.performanceMode == PerformanceMode.CUSTOM) {
+                    val custom = preferences.customPerformanceLimits
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Máximo de hilos", style = MaterialTheme.typography.bodySmall, color = ChessVoiceColors.TextSecondary)
+                        Text("${custom.maxThreads}", fontFamily = FontFamily.Monospace, color = ChessVoiceColors.AccentEmerald)
+                    }
+                    Slider(
+                        value = custom.maxThreads.toFloat(),
+                        onValueChange = { v ->
+                            onUpdatePreferences {
+                                it.copy(customPerformanceLimits = it.customPerformanceLimits.copy(maxThreads = v.roundToInt().coerceIn(1, 4)))
+                            }
+                        },
+                        valueRange = 1f..4f,
+                        steps = 2
+                    )
+
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Memoria Hash máxima", style = MaterialTheme.typography.bodySmall, color = ChessVoiceColors.TextSecondary)
+                        Text("${custom.maxHashMb} MiB", fontFamily = FontFamily.Monospace, color = ChessVoiceColors.AccentEmerald)
+                    }
+                    Slider(
+                        value = custom.maxHashMb.toFloat(),
+                        onValueChange = { v ->
+                            val snapped = ((v / 8f).roundToInt() * 8).coerceIn(8, 64)
+                            onUpdatePreferences {
+                                it.copy(customPerformanceLimits = it.customPerformanceLimits.copy(maxHashMb = snapped))
+                            }
+                        },
+                        valueRange = 8f..64f,
+                        steps = 6
+                    )
+
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Retención en espera", style = MaterialTheme.typography.bodySmall, color = ChessVoiceColors.TextSecondary)
+                        Text("${custom.idleTimeoutSeconds} s", fontFamily = FontFamily.Monospace, color = ChessVoiceColors.AccentEmerald)
+                    }
+                    Slider(
+                        value = custom.idleTimeoutSeconds.toFloat(),
+                        onValueChange = { v ->
+                            val snapped = ((v / 15f).roundToInt() * 15).coerceIn(15, 300)
+                            onUpdatePreferences {
+                                it.copy(customPerformanceLimits = it.customPerformanceLimits.copy(idleTimeoutSeconds = snapped))
+                            }
+                        },
+                        valueRange = 15f..300f
+                    )
+                }
             }
 
             // === 4. ACTUALIZACIONES ONLINE (GITHUB RELEASES) ===
@@ -548,6 +1240,38 @@ private fun ThemeModeOption(
             Icon(icon, contentDescription = null, tint = if (selected) ChessVoiceColors.AccentGold else ChessVoiceColors.TextSecondary, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(6.dp))
             Text(label, style = MaterialTheme.typography.labelMedium, color = if (selected) ChessVoiceColors.AccentGold else ChessVoiceColors.TextPrimary)
+        }
+    }
+}
+
+@Composable
+private fun PermissionDiagnosticRow(
+    label: String,
+    ok: Boolean,
+    statusText: String,
+    actionLabel: String? = null,
+    onAction: () -> Unit = {}
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodySmall, color = ChessVoiceColors.TextPrimary)
+            Text(
+                text = statusText,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (ok) ChessVoiceColors.AccentEmerald else ChessVoiceColors.AccentGold
+            )
+        }
+        if (actionLabel != null) {
+            OutlinedButton(
+                onClick = onAction,
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Text(actionLabel, fontSize = 11.sp)
+            }
         }
     }
 }

@@ -1,0 +1,950 @@
+[Event "3.School of Chess Tactics 5: Problema 201"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 201"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/PBIopqvj"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4r3/pp6/3P2n1/3Q1bk1/4r3/2P5/5PP1/5K1R w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:05:18"]
+[ChapterMode "gamebook"]
+
+1. Rh5+ Kxh5 2. Qxf5+ Kh6 3. Qxe4 Rxe4 4. d7 *
+
+
+[Event "3.School of Chess Tactics 5: Problema 202"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 202"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/yBU3RzhQ"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1r3k1/2PQpp1p/6p1/4q3/2R5/p3P3/6PP/5R1K w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:09:45"]
+[ChapterMode "gamebook"]
+
+1. Ra4 Qe6 2. Qxe6 fxe6 3. Rxa8 Rxa8 4. Rb1 Kg7 5. Rb8 *
+
+
+[Event "3.School of Chess Tactics 5: Problema 203"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 203"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/CoAOtc9c"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "6k1/1p5p/2p3p1/RP2p1n1/P7/4rB1P/6P1/6K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:09:57"]
+[ChapterMode "gamebook"]
+
+1. Bxc6 bxc6 2. b6 Rb3 3. Rb5 cxb5 4. a5 *
+
+
+[Event "3.School of Chess Tactics 5: Problema 204"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 204"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/Q4PgY6dj"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1kr5/2r2P2/1p4p1/1Pp1RpPp/P1P5/8/2KB3P/8 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:10:06"]
+[ChapterMode "gamebook"]
+
+1. Bf4 Kb7 2. Rxf5 gxf5 3. Bxc7 Kxc7 4. g6 *
+
+
+[Event "3.School of Chess Tactics 5: Problema 205"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 205"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/jVr08kkd"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "5k2/4bp2/2p3p1/1qNb3r/8/2Q5/5RPP/5RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:10:16"]
+[ChapterMode "gamebook"]
+
+1. Rxf7+ Bxf7 2. Ne6+ Ke8 3. Nc7+ *
+
+
+[Event "3.School of Chess Tactics 5: Problema 206"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 206"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/bGt8W1Hl"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "5rr1/ppk3bR/2pN2p1/5P2/8/6P1/PPP5/2KR4 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:10:25"]
+[ChapterMode "gamebook"]
+
+1. f6 Rxf6 2. Rxg7+ Rxg7 3. Ne8+ *
+
+
+[Event "3.School of Chess Tactics 5: Problema 207"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 207"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/GjiKn0lv"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "6rk/3br2p/1qp5/3pNP2/3P4/6PR/6K1/Q6R w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:10:33"]
+[ChapterMode "gamebook"]
+
+1. Rxh7+ Rxh7 2. Rxh7+ Kxh7 3. Qh1+ Kg7 4. f6+ Kxf6 5. Nxd7+ *
+
+
+[Event "3.School of Chess Tactics 5: Problema 208"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 208"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/VzeyOwBK"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "5bk1/2qn1r1p/4Q1p1/4p3/2N1P3/7P/5PP1/2BR2K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:10:43"]
+[ChapterMode "gamebook"]
+
+1. Qxf7+ Kxf7 2. Rxd7+ Qxd7 3. Nxe5+ *
+
+
+[Event "3.School of Chess Tactics 5: Problema 209"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 209"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/XZgip4Bk"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "8/3rkNp1/4p1p1/pQ6/P7/2qnR1PK/5P1P/8 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:10:51"]
+[ChapterMode "gamebook"]
+
+1. Qxd7+ Kxd7 2. Rxd3+ Qxd3 3. Ne5+ *
+
+
+[Event "3.School of Chess Tactics 5: Problema 210"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 210"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/kalR7KEc"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1r4k1/p4rbR/3qp1p1/4Np2/5P2/6QR/1P4PP/6K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:11:03"]
+[ChapterMode "gamebook"]
+
+1. Rh8+ Bxh8 2. Rxh8+ Kxh8 3. Nxf7+ *
+
+
+[Event "3.School of Chess Tactics 5: Problema 211"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 211"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/YoazSIOy"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "8/4pk2/p3p3/Pp2P1Q1/8/3r1qP1/8/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:11:11"]
+[ChapterMode "gamebook"]
+
+1. Rf1 Rd1 2. Qh5+ Kg7 3. Qxf3 *
+
+
+[Event "3.School of Chess Tactics 5: Problema 212"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 212"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/wyHuBkJM"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1k3r2/1pp2qp1/4Q3/1p5p/7P/1P4P1/P3KbB1/3R4 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:11:22"]
+[ChapterMode "gamebook"]
+
+1. Rd8+ Ka7 2. Ra8+ Kxa8 3. Qa6+ Kb8 4. Qxb7# *
+
+
+[Event "3.School of Chess Tactics 5: Problema 213"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 213"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/4cYIbqPz"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "6k1/1b3ppp/4p3/3r4/2R5/p4PP1/P2qQ1KP/2R5 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:11:31"]
+[ChapterMode "gamebook"]
+
+1. Rc8+ Bxc8 2. Rxc8+ Rd8 3. Qxd2 *
+
+
+[Event "3.School of Chess Tactics 5: Problema 214"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 214"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/fIsHfdj1"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "5rk1/p4p2/Q5pp/P2B4/5P2/3p4/1rq3PP/5R1K w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:11:39"]
+[ChapterMode "gamebook"]
+
+1. Qxg6+ Kh8 2. Qxh6+ Kg8 3. Be4 f5 4. Bd5+ *
+
+
+[Event "3.School of Chess Tactics 5: Problema 215"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 215"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/OCPbqZEG"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1b5k/5pp1/3r4/1p4p1/qp1RP1P1/5P2/1BP1Q3/7K w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:11:47"]
+[ChapterMode "gamebook"]
+
+1. Qh2+ Rh6 2. Rd8+ Kh7 3. Rh8+ Kxh8 4. Qxh6+ Kg8 5. Qxg7# *
+
+
+[Event "3.School of Chess Tactics 5: Problema 216"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 216"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/K2ZyVk5X"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "5rk1/1p3p2/nq5p/3B2p1/8/3Q2P1/P4PPK/2R5 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:11:56"]
+[ChapterMode "gamebook"]
+
+1. Rc6 bxc6 2. Qg6+ Kh8 3. Qxh6+ Kg8 4. Be4 f5 5. Bd5+ *
+
+
+[Event "3.School of Chess Tactics 5: Problema 217"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 217"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/QUDTrdNi"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1k6/1pp5/1b6/5p2/p7/qPP5/P6r/1K1R1Q1B w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:22:13"]
+[ChapterMode "gamebook"]
+
+1. Rd8+ Ka7 2. Ra8+ Kxa8 3. Qa6+ Kb8 4. Qxb7# *
+
+
+[Event "3.School of Chess Tactics 5: Problema 218"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 218"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/NDo7gcqr"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2q1nr1k/4p1bp/p2pP1p1/P7/3B1N2/3Q1R2/2P3PP/7K w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:22:42"]
+[ChapterMode "gamebook"]
+
+1. Nxg6+ hxg6 2. Rxf8+ *
+
+
+[Event "3.School of Chess Tactics 5: Problema 219"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 219"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/oXf3NQPz"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1b6/2R5/5pkp/8/r5PP/6K1/2N2P2/8 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:23:12"]
+[ChapterMode "gamebook"]
+
+1. h5+ Kg5 2. f4+ Rxf4 3. Rg7# *
+
+
+[Event "3.School of Chess Tactics 5: Problema 220"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 220"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/8mzBONwq"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "5rk1/5p2/7p/3B2p1/8/6n1/3q1PKP/1Q5R w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:23:20"]
+[ChapterMode "gamebook"]
+
+1. Qg6+ Kh8 2. Qxh6+ Kg8 3. Qg6+ Kh8 4. hxg3# *
+
+
+[Event "3.School of Chess Tactics 5: Problema 221"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 221"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/8Q8CwoUR"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "6k1/4Pp1p/6p1/qbpB2B1/3b4/8/P5PP/3Q3K w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:23:29"]
+[ChapterMode "gamebook"]
+
+1. Qf1 Be8 2. Qxf7+ Bxf7 3. e8=Q+ Kg7 4. Qxf7+ Kh8 5. Qg8# *
+
+
+[Event "3.School of Chess Tactics 5: Problema 222"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 222"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/FEQ4YIA4"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3rk1r1/3bpp2/2n4Q/3R3p/8/6BP/3R1PPK/5q2 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:23:38"]
+[ChapterMode "gamebook"]
+
+1. Rxd7 Rxd7 2. Qxc6 *
+
+
+[Event "3.School of Chess Tactics 5: Problema 223"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 223"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/qkxlwHnH"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2b1kb2/2p2N2/6Q1/3p4/3Pp3/8/2P1KP2/2q5 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:23:47"]
+[ChapterMode "gamebook"]
+
+1. Ne5+ Kd8 2. Qf6+ Be7 3. Qh8+ Bf8 4. Qxf8# *
+
+
+[Event "3.School of Chess Tactics 5: Problema 224"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 224"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/sudg9bzU"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1k5r/1bNp2p1/3Q4/7p/P7/6Pq/1B3P1P/6K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:23:55"]
+[ChapterMode "gamebook"]
+
+1. Na6+ Ka7 2. Bd4+ Ka8 3. Qb8+ Rxb8 4. Nc7# *
+
+
+[Event "3.School of Chess Tactics 5: Problema 225"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 225"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/q7H0qkxw"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4r3/3n3p/pq4bk/6N1/3P4/8/P2B2PP/5RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:24:03"]
+[ChapterMode "gamebook"]
+
+1. Ne6+ Kh5 2. Ng7+ Kg4 3. Rf4+ Kg5 4. h4+ Kh6 5. Rf7+ Re3 6. Bxe3# *
+
+
+[Event "3.School of Chess Tactics 5: Problema 226"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 226"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/WdrwBbPR"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3r1k2/3qbp1p/p3pp2/5N2/8/4Q3/1P3PPP/3rR1K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:24:11"]
+[ChapterMode "gamebook"]
+
+1. Qh6+ Ke8 2. Ng7+ Kf8 3. Nxe6+ Ke8 4. Qf8+ Bxf8 5. Ng7# *
+
+
+[Event "3.School of Chess Tactics 5: Problema 227"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 227"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/qvuDsoUV"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2r1r1k1/1R4bp/6p1/2p1n3/2q5/2B5/1PQ3PP/5RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:24:19"]
+[ChapterMode "gamebook"]
+
+1. Rxg7+ Kxg7 2. Bxe5+ Rxe5 3. Qxc4 *
+
+
+[Event "3.School of Chess Tactics 5: Problema 228"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 228"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/UtmDCY6C"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4R3/kp4p1/P1p5/5Q2/2q2r2/P7/7P/7K w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:24:27"]
+[ChapterMode "gamebook"]
+
+1. Ra8+ Kb6 2. Qa5+ Kxa5 3. axb7+ Kb5 4. b8=Q+ *
+
+
+[Event "3.School of Chess Tactics 5: Problema 229"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 229"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/T4uHxaaZ"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2r3k1/4nppp/Q3p3/8/1P1q4/4N1P1/5PP1/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:24:35"]
+[ChapterMode "gamebook"]
+
+1. Nf5 exf5 2. Qxc8+ Nxc8 3. Re8# *
+
+
+[Event "3.School of Chess Tactics 5: Problema 230"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 230"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/OuzMpDy8"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3r3k/5pp1/p3n2p/3Bq3/7P/5QP1/1P3PK1/3R4 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:24:42"]
+[ChapterMode "gamebook"]
+
+1. Bxe6 Rxd1 2. Qa8+ Kh7 3. Bxf7 *
+
+
+[Event "3.School of Chess Tactics 5: Problema 231"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 231"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/tTT7Bu1z"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2rq1rk1/p2b1pp1/1p5p/5N2/4P3/5Q2/1P3PPP/3R1RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:24:49"]
+[ChapterMode "gamebook"]
+
+1. Rxd7 Qxd7 2. Qg4 f6 3. Nxh6+ Kh7 4. Qxd7 *
+
+
+[Event "3.School of Chess Tactics 5: Problema 232"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 232"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/KKWVv53p"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r4bk1/1p4pp/1Q1n4/pP2N3/3P4/4q1PP/6BK/5R2 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:24:58"]
+[ChapterMode "gamebook"]
+
+1. Qxb7 Nxb7 2. Bd5+ Kh8 3. Nf7+ Kg8 4. Nd8+ Kh8 5. Rxf8# *
+
+
+[Event "3.School of Chess Tactics 5: Problema 233"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 233"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/SJGgxrZL"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2rq2k1/p4bpp/5p2/2B5/6Q1/1n5P/1P3PP1/2R2BK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:25:05"]
+[ChapterMode "gamebook"]
+
+1. Bf8 Qxf8 2. Rxc8 *
+
+
+[Event "3.School of Chess Tactics 5: Problema 234"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 234"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/H6frGvHB"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "6k1/1p4pp/5p2/8/1Pr5/5P2/5QPP/r4BK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:25:12"]
+[ChapterMode "gamebook"]
+
+1. Qa2 Rxa2 2. Bxc4+ Kf8 3. Bxa2 *
+
+
+[Event "3.School of Chess Tactics 5: Problema 235"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 235"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/z0Fm7mQf"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r7/2qkr1p1/p3p3/3pP1Q1/P6P/2B5/8/2R4K w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:25:20"]
+[ChapterMode "gamebook"]
+
+1. Bb4 *
+
+
+[Event "3.School of Chess Tactics 5: Problema 236"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 236"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/EaxISYuF"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r3q2k/2p3pp/4b3/5p2/1P6/5P2/1B2R1PP/3Q2K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:25:28"]
+[ChapterMode "gamebook"]
+
+1. Qd4 Qd7 2. Rxe6 *
+
+
+[Event "3.School of Chess Tactics 5: Problema 237"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 237"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/wE5H3ngg"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "8/6Q1/2ppq2p/3n1ppk/3B4/2P2P1P/6P1/6K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:25:38"]
+[ChapterMode "gamebook"]
+
+1. g4+ fxg4 2. hxg4+ Kh4 3. Qxh6+ Qxh6 4. Kh2 Ne3 5. Bxe3 Qf6 6. Bf2# *
+
+
+[Event "3.School of Chess Tactics 5: Problema 238"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 238"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/ZoPRoaCY"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1q2kbr1/5p2/p1p1pQpp/3pP1B1/3P4/2P4P/P4PPK/5R2 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:25:49"]
+[ChapterMode "gamebook"]
+
+1. Rb1 Qc8 2. Rb7 hxg5 3. Qxf7+ *
+
+
+[Event "3.School of Chess Tactics 5: Problema 239"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 239"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/WWWKr4e9"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1rb2r1k/1n4qp/3p2p1/2pB2P1/2P2P2/8/3Q3R/3NR1K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:25:56"]
+[ChapterMode "gamebook"]
+
+1. Re7 Qxe7 2. Qb2+ Qg7 3. Rxh7+ Kxh7 4. Qh2+ Qh6 5. Qxh6# *
+
+
+[Event "3.School of Chess Tactics 5: Problema 240"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 240"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/Zp3Gsa82"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2kr3r/p2q2p1/2p3p1/2b5/P1P1Q2p/2P3P1/6BP/R4R1K w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:26:04"]
+[ChapterMode "gamebook"]
+
+1. Bh3 Qxh3 2. Qxc6+ Kb8 3. Rab1+ Bb6 4. Rxb6+ axb6 5. Qxb6+ Ka8 6. Qa6+ Kb8 7. Rb1+ Kc7 8. Rb7+ Kc8 9. Qa8# *
+
+
+[Event "3.School of Chess Tactics 5: Problema 241"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 241"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/jDszuYxI"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3r3k/p5q1/7p/3n4/3pQ3/3B2P1/P4P2/2R3K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:26:12"]
+[ChapterMode "gamebook"]
+
+1. Qxd5 Rxd5 2. Rc8+ Qg8 3. Rxg8+ Kxg8 4. Bc4 *
+
+
+[Event "3.School of Chess Tactics 5: Problema 242"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 242"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/RSx806qs"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r3n3/5kpB/5pNp/3b4/1qp2Q2/8/1P3PPP/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:26:19"]
+[ChapterMode "gamebook"]
+
+1. Qd2 Qd6 2. Qxd5+ Qxd5 3. Re7# *
+
+
+[Event "3.School of Chess Tactics 5: Problema 243"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 243"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/9mT0EMUf"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "q6r/pp3pkp/5np1/4Q3/4P3/6N1/P4PPP/5RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:26:26"]
+[ChapterMode "gamebook"]
+
+1. Nh5+ gxh5 2. Qg5+ Kf8 3. Qxf6 *
+
+
+[Event "3.School of Chess Tactics 5: Problema 244"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 244"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/YznfK4Zl"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4r2k/3qNRpp/p3n3/3p2QP/8/2P5/1P4P1/7K w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:26:34"]
+[ChapterMode "gamebook"]
+
+1. h6 Nxg5 2. hxg7# *
+
+
+[Event "3.School of Chess Tactics 5: Problema 245"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 245"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/IDHf8tHn"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4r1k1/2b1qpp1/p7/1p1B1Q2/3P1P2/2P5/6KP/5R2 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:26:41"]
+[ChapterMode "gamebook"]
+
+1. Re1 Qxe1 2. Qxf7+ Kh8 3. Qh5# *
+
+
+[Event "3.School of Chess Tactics 5: Problema 246"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 246"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/55WrVCqo"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r2q1k1r/p3bp2/5p2/3p1N1p/8/8/P3QPPP/R2R2K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:26:48"]
+[ChapterMode "gamebook"]
+
+1. Rxd5 Qxd5 2. Qxe7+ Kg8 3. Qxf6 *
+
+
+[Event "3.School of Chess Tactics 5: Problema 247"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 247"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/J3FKBaks"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "8/2R4P/8/3k4/3b4/4p3/1PKB3r/8 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:26:55"]
+[ChapterMode "gamebook"]
+
+1. Rd7+ Kc5 2. Rxd4 Kxd4 3. h8=Q+ Rxh8 4. Bc3+ Ke4 5. Bxh8 *
+
+
+[Event "3.School of Chess Tactics 5: Problema 248"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 248"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/SaF6yXam"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3q2rk/2p2Qbp/2R5/p4P2/P2BpP2/7P/7K/8 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:27:02"]
+[ChapterMode "gamebook"]
+
+1. Rh6 Qxd4 2. Rxh7+ Kxh7 3. Qg6+ Kh8 4. Qh5+ Bh6 5. Qxh6# *
+
+
+[Event "3.School of Chess Tactics 5: Problema 249"]
+[Date "2026.02.24"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 249"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/3XOZSvsS"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3r3r/2kn3p/Bpp1p1p1/2b5/3R4/2P1BP2/1PK4P/3R4 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.24"]
+[UTCTime "14:27:09"]
+[ChapterMode "gamebook"]
+
+1. Bf4+ e5 2. Rxd7+ Rxd7 3. Bxe5+ *
+
+
+[Event "3.School of Chess Tactics 5: Problema 250"]
+[Date "2026.03.08"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "3.School of Chess Tactics 5"]
+[ChapterName "Problema 250"]
+[ChapterURL "https://lichess.org/study/DpwNWYnH/GbciTFNE"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "5nk1/5ppp/4p3/8/3N1q2/6R1/PB3PPP/6K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.03.08"]
+[UTCTime "16:50:01"]
+[ChapterMode "gamebook"]
+
+1. Rxg7+ Kxg7 2. Nxe6+ Kg6 3. Nxf4+ *
+
+

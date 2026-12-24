@@ -1,0 +1,1100 @@
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "701.Mate en 1"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "rr4k1/5ppp/2pp1b2/p4N2/2K1P3/3nQ2P/P1PRBPP1/7R b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "701.Mate en 1, Negras"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/oZIgt3ei"]
+[FEN "rr4k1/5ppp/2pp1b2/p4N2/2K1P3/3nQ2P/P1PRBPP1/7R b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+701.Mate en 1 } { [%csl Gd3] }
+1... Nb2# { 0-1 Black wins. } { [%csl Rd3,Rd4,Rd5,Rc5,Rb5,Rb4,Rb3,Rc3][%cal Gb2c4] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "702.Mate en 1"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "rr4k1/2pn1pb1/2p4p/6p1/4N1P1/Bp1P3P/1P5N/KR3R2 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "702.Mate en 1, Negras"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/sHLe53kO"]
+[FEN "rr4k1/2pn1pb1/2p4p/6p1/4N1P1/Bp1P3P/1P5N/KR3R2 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+702.Mate en 1 } { [%csl Ga8] }
+1... Rxa3# { 0-1 Black wins. } { [%cal Gg7a1,Ga3a1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "703.Mate en 1"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "6k1/pp2ppbp/6p1/3K4/1P6/1N3P2/P1qB1QPP/7R b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "703.Mate en 1, Negras"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/Rsyl2dV3"]
+[FEN "6k1/pp2ppbp/6p1/3K4/1P6/1N3P2/P1qB1QPP/7R b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+703.Mate en 1 } { [%csl Gc2] }
+1... Qc6# { 0-1 Black wins. } { [%csl Re5,Re6,Rd6,Rc5,Rc4,Rd4][%cal Gb7c6,Gc6e4] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "704.Mate en 1"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "2r3k1/5pbp/3p2p1/4r3/2b1PNP1/1R3PN1/2Q4P/KR6 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "704.Mate en 1, Negras"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/wIK7Mf83"]
+[FEN "2r3k1/5pbp/3p2p1/4r3/2b1PNP1/1R3PN1/2Q4P/KR6 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+704.Mate en 1 } { [%csl Ge5] }
+1... Ra5# { 0-1 Black wins. } { [%cal Gg7a1,Ga5a1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "705.Mate en 1"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r7/1p3ppk/p7/3P2PP/3Qn3/bP6/qBP1r3/2KR3R b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "705.Mate en 1, Negras"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/5MYE8uoV"]
+[FEN "r7/1p3ppk/p7/3P2PP/3Qn3/bP6/qBP1r3/2KR3R b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+705.Mate en 1 } { [%csl Ga2] }
+1... Qa1# { 0-1 Black wins. } { [%csl Rd2][%cal Ga3c1,Ga1c1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "706.Mate en 1"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "7k/1bpp4/3bp1p1/p4B2/2P5/P3BrP1/1PQ2PKP/4RR2 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "706.Mate en 1, Negras"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/fAs06Fh4"]
+[FEN "7k/1bpp4/3bp1p1/p4B2/2P5/P3BrP1/1PQ2PKP/4RR2 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+706.Mate en 1 } { [%csl Gf3] }
+1... Rxg3# { 0-1 Black wins. } { [%csl Rh3][%cal Gd6g3,Gb7h1,Gg3g1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "707.Mate en 1"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "6k1/1pp3pp/1b1p1pN1/3P3q/1P3P2/2Q2BPb/4r3/B4R1K b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "707.Mate en 1, Negras"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/eMI043pF"]
+[FEN "6k1/1pp3pp/1b1p1pN1/3P3q/1P3P2/2Q2BPb/4r3/B4R1K b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+707.Mate en 1 } { [%csl Gh3] }
+1... Bg2# { 0-1 Black wins. } { [%csl Rg1][%cal Gh5h1,Ge2g2,Gg2h1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "708.Mate en 1"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "7k/pp4b1/3p3p/8/2PPP3/5bB1/5pBP/7K b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "708.Mate en 1, Negras"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/AWbEU8yt"]
+[FEN "7k/pp4b1/3p3p/8/2PPP3/5bB1/5pBP/7K b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+708.Mate en 1 } { [%csl Gf2] }
+1... f1=Q# { 0-1 Black wins. } { [%cal Gf3h1,Gf1h1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "709.Mate en 1"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "6k1/2Q2p2/p4K1p/2P2b2/3Nq3/2b5/P7/3R3R b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "709.Mate en 1, Negras"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/YSy8tYzW"]
+[FEN "6k1/2Q2p2/p4K1p/2P2b2/3Nq3/2b5/P7/3R3R b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+709.Mate en 1 } { [%csl Ge4] }
+1... Qe6# { 0-1 Black wins. } { [%csl Rg5,Rg6,Re5,Rg7][%cal Gf7e6,Gc3f6] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "710.Mate en 1"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "rnb1kbnr/pppp1ppp/8/8/4q3/1P5P/P1PP1Kp1/R1BQ1BNR b kq - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "710.Mate en 1, Negras"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/7Y3AXQMc"]
+[FEN "rnb1kbnr/pppp1ppp/8/8/4q3/1P5P/P1PP1Kp1/R1BQ1BNR b kq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+710.Mate en 1 } { [%csl Gg2] }
+1... gxh1=N# { 0-1 Black wins. } { [%csl Rg2,Rg3,Rf3,Re3,Re2,Re1][%cal Gh1f2] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "711.Ganar Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "1n6/4k2p/2Q3p1/5p2/8/8/7r/3K4 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "711.Ganar Torre, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/geiUkTPd"]
+[FEN "1n6/4k2p/2Q3p1/5p2/8/8/7r/3K4 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+711.Ganar Torre } { [%csl Gc6] }
+1. Qc7+ { [%cal Gc7e7,Gc7b8,Gc7h2] } 1... Nd7 { [%csl Gc7] } 2. Qxh2 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "712.Ganar Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/p7/1p6/2p2k2/2P5/1P6/r5PR/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "712.Ganar Torre, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/YvpqJsSi"]
+[FEN "8/p7/1p6/2p2k2/2P5/1P6/r5PR/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+712.Ganar Torre } { [%csl Gg2] }
+1. g4+ { [%cal Gg4f5,Gh2a2] } 1... Kxg4 { [%csl Gh2] } 2. Rxa2 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "713.Ganar Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "rnb1k3/pp3pp1/4p3/6P1/1b6/5K2/PPP2PP1/R1BQ1B1r w q - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "713.Ganar Torre, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/9NSvBZUR"]
+[FEN "rnb1k3/pp3pp1/4p3/6P1/1b6/5K2/PPP2PP1/R1BQ1B1r w q - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+713.Ganar Torre } { [%csl Gf1] }
+1. Bb5+ { [%cal Gd1h1,Gb5e8] } 1... Nc6 { [%csl Gd1] } 2. Qxh1 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "714.Ganar Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/8/r7/1p6/1P6/8/k5BR/3K4 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "714.Ganar Torre, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/DiFX7jLH"]
+[FEN "8/8/r7/1p6/1P6/8/k5BR/3K4 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+714.Ganar Torre } { [%csl Gg2] }
+1. Bb7+ { [%cal Gb7a6,Gh2a2] } 1... Kb3 { [%csl Gb7] } 2. Bxa6 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "715.Ganar Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "3k4/5p1p/1p4p1/rP6/7P/4B1P1/5PK1/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "715.Ganar Torre, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/rzpgs1Fi"]
+[FEN "3k4/5p1p/1p4p1/rP6/7P/4B1P1/5PK1/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+715.Ganar Torre } { [%csl Ge3] }
+1. Bxb6+ { [%cal Gb6a5,Gb6d8] } 1... Kd7 { [%csl Gb6] } 2. Bxa5 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "716.Ganar Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "2R5/r7/8/2K5/8/2k5/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "716.Ganar Torre, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/Y1P3DV3e"]
+[FEN "2R5/r7/8/2K5/8/2k5/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+716.Ganar Torre } { [%csl Gc5] }
+1. Kb6+ { [%cal Gb6a7,Gc8c3] } 1... Kb4 { [%csl Gb6] } 2. Kxa7 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "717.Ganar Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "rnbqkbnr/pppp1p1p/6p1/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR w KQkq - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "717.Ganar Torre, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/9fXDZOrL"]
+[FEN "rnbqkbnr/pppp1p1p/6p1/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR w KQkq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+717.Ganar Torre } { [%csl Gh5] }
+1. Qxe5+ { [%cal Ge5e8,Ge5h8] } 1... Qe7 { [%csl Ge5] } 2. Qxh8 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "718.Ganar Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "1rbR4/1p4kp/p4qp1/4r3/8/2Q1P3/P4PPP/3R2K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "718.Ganar Torre, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/n1AvmUic"]
+[FEN "1rbR4/1p4kp/p4qp1/4r3/8/2Q1P3/P4PPP/3R2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+718.Ganar Torre } { [%csl Gc3] }
+1. Qc7+ { [%cal Gc7b8,Gc7g7] } 1... Re7 { [%csl Gc7] } 2. Qxb8 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "719.Ganar Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r1bq1bnr/2pp1kpp/p7/1p2Q3/3pP3/8/PPPP1PPP/RNB1K2R w KQ - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "719.Ganar Torre, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/4M7niQL0"]
+[FEN "r1bq1bnr/2pp1kpp/p7/1p2Q3/3pP3/8/PPPP1PPP/RNB1K2R w KQ - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+719.Ganar Torre } { [%csl Ge5] }
+1. Qd5+ { [%cal Gd5a8,Gd5f7] } 1... Ke8 { [%csl Gd5] } 2. Qxa8 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "720.Ganar Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "6k1/1pp2pp1/3p2qp/8/r7/2P4P/PP3PP1/R3Q1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "720.Ganar Torre, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/I7fvGuLM"]
+[FEN "6k1/1pp2pp1/3p2qp/8/r7/2P4P/PP3PP1/R3Q1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+720.Ganar Torre } { [%csl Ge1] }
+1. Qe8+ { [%cal Ge8a4,Ge8g8] } 1... Kh7 { [%csl Ge8] } 2. Qxa4 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "721.Ganar Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "4kb1r/r1p2ppp/p1b2q1n/4p1N1/4P3/1QP5/PP3PPP/RNB1K2R w KQk - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "721.Ganar Torre, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/RkSDi4ug"]
+[FEN "4kb1r/r1p2ppp/p1b2q1n/4p1N1/4P3/1QP5/PP3PPP/RNB1K2R w KQk - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+721.Ganar Torre } { [%csl Gb3] }
+1. Qb8+ { [%cal Gb8a7,Gb8e8] } 1... Qd8 { [%csl Gb8] } 2. Qxa7 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "722.Ganar Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "6k1/4q2p/pnbr1p2/1pp2p2/4P3/1P3P2/P1P2QPP/3R2K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "722.Ganar Torre, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/rifpr5Ei"]
+[FEN "6k1/4q2p/pnbr1p2/1pp2p2/4P3/1P3P2/P1P2QPP/3R2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+722.Ganar Torre } { [%csl Gf2] }
+1. Qg3+ { [%cal Gg3d6,Gd1d6,Gg3g8] } 1... Kh8 { [%csl Gg3] } 2. Qxd6 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "723.Ganar Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "1rb1r1k1/1pq2pb1/p2p1np1/4n2p/2P5/BP2P1PP/P3NPB1/2RQ1RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "723.Ganar Torre, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/qylCBYf1"]
+[FEN "1rb1r1k1/1pq2pb1/p2p1np1/4n2p/2P5/BP2P1PP/P3NPB1/2RQ1RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+723.Ganar Torre } { [%csl Ga3] }
+1. Bxd6 { [%cal Gd6c7,Gd6e5,Gd1d6] } 1... Qd8 { [%csl Gd6] } 2. Bxb8 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "724.Ganar Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/4q3/4p3/8/P3kpR1/2Q4P/5rPK/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "724.Ganar Torre, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/VAxNtwLB"]
+[FEN "8/4q3/4p3/8/P3kpR1/2Q4P/5rPK/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+724.Ganar Torre } { [%csl Gc3] }
+1. Qe1+ { [%cal Ge1e4,Ge1f2] } 1... Kf5 { [%csl Ge1] } 2. Qxf2 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "725.Ganar Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r1b3k1/p1p2pp1/1p5p/8/4r3/1B5P/PP3PP1/R4RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "725.Ganar Torre, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/mC0Q3tPc"]
+[FEN "r1b3k1/p1p2pp1/1p5p/8/4r3/1B5P/PP3PP1/R4RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+725.Ganar Torre } { [%csl Gb3] }
+1. Bd5 { [%cal Gd5a8,Gd5e4] } 1... Re2 { [%csl Gd5] } 2. Bxa8 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "726.Ganar Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "7k/pp2rRb1/1np1q1p1/3p4/3P4/2P3QP/PP4PB/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "726.Ganar Torre, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/321rxN4z"]
+[FEN "7k/pp2rRb1/1np1q1p1/3p4/3P4/2P3QP/PP4PB/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+726.Ganar Torre } { [%csl Gg3] }
+1. Qh4+ { [%cal Gh4h8,Gh4e7,Gf7e7] } 1... Kg8 { [%csl Gf7] } 2. Rxe7 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "727.Ganar Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r5k1/1pNn3p/1qpP1pp1/p7/P7/2Q3P1/1PP1rPK1/R2R4 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "727.Ganar Torre, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/ybRwwj0j"]
+[FEN "r5k1/1pNn3p/1qpP1pp1/p7/P7/2Q3P1/1PP1rPK1/R2R4 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+727.Ganar Torre } { [%csl Gc3] }
+1. Qc4+ { [%cal Gc4g8,Gc4e2] } 1... Kg7 { [%csl Gc4] } 2. Qxe2 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "728.Ganar Torre"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "1R6/3b1pk1/3B2p1/p2P3p/q6P/1r3B2/5PP1/4R1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "728.Ganar Torre, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/0R18XiY8"]
+[FEN "1R6/3b1pk1/3B2p1/p2P3p/q6P/1r3B2/5PP1/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+728.Ganar Torre } { [%csl Gf3] }
+1. Bd1 { 1-0 White wins. } { [%cal Gd1a4] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "729.Ganar Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r3qr1k/pp4pp/1bn5/6R1/2Q1p2N/1N2P1B1/PP4PP/5RK1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "729.Ganar Torre, Negras"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/3Xb1d3kP"]
+[FEN "r3qr1k/pp4pp/1bn5/6R1/2Q1p2N/1N2P1B1/PP4PP/5RK1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+729.Ganar Torre } { [%csl Gb6] }
+1... Bxe3+ { [%cal Ge3g1,Ge3g5] } 2. Kh1 { [%csl Ge3] } 2... Bxg5 { 0-1 Black wins. } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "730.Ganar Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "3kr3/1p2qp2/3b1p1R/1p1p1P2/1P1P2p1/P1r5/R1P1NKP1/3Q4 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "730.Ganar Torre, Negras"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/nOfbskcz"]
+[FEN "3kr3/1p2qp2/3b1p1R/1p1p1P2/1P1P2p1/P1r5/R1P1NKP1/3Q4 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+730.Ganar Torre } { [%csl Ge7] }
+1... Qe3+ { [%cal Ge3f2,Ge3h6,Ge8e3] } 2. Kf1 { [%csl Ge3] } 2... Qxh6 { 0-1 Black wins. } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "731.Ganar Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "2r3k1/5ppp/p1b1pn2/q7/P1B1PQ2/R1P2P2/6PP/1R4K1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "731.Ganar Torre, Negras"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/RDkYT38t"]
+[FEN "2r3k1/5ppp/p1b1pn2/q7/P1B1PQ2/R1P2P2/6PP/1R4K1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+731.Ganar Torre } { [%csl Ga5] }
+1... Qc5+ { [%cal Gc5g1,Gc5a3,Gc5c4] } 2. Kh1 { [%csl Gc5] } 2... Qxa3 { 0-1 Black wins. } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "732.Ganar Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/pb1R1ppk/1p5p/7q/4pQ2/1P6/P4PPP/5K2 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "732.Ganar Torre, Negras"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/orGD5kq9"]
+[FEN "8/pb1R1ppk/1p5p/7q/4pQ2/1P6/P4PPP/5K2 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+732.Ganar Torre } { [%csl Gh5] }
+1... Qb5+ { [%cal Gb5d7,Gb5f1] } 2. Kg1 { [%csl Gb5] } 2... Qxd7 { 0-1 Black wins. } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "733.Ganar Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r5k1/p4ppp/2q5/8/3p4/PRnP1P2/3B2PP/2Q1K3 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "733.Ganar Torre, Negras"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/k0dFZb3h"]
+[FEN "r5k1/p4ppp/2q5/8/3p4/PRnP1P2/3B2PP/2Q1K3 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+733.Ganar Torre } { [%csl Gc6] }
+1... Qe6+ { [%cal Ge6e1,Ge6b3] } 2. Kf2 { [%csl Ge6] } 2... Qxb3 { 0-1 Black wins. } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "734.Ganar Torre"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r5k1/5p2/2pPq1p1/p1P3Qn/P7/2P2R2/6K1/1R6 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "734.Ganar Torre, Negras"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/sxPqT2de"]
+[FEN "r5k1/5p2/2pPq1p1/p1P3Qn/P7/2P2R2/6K1/1R6 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+734.Ganar Torre } { [%csl Ge6] }
+1... Qa2+ { [%cal Ga2b1,Ga2g2] } 2. Rf2 { [%csl Ga2] } 2... Qxb1 { 0-1 Black wins. } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "735.Ganar Caballo"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "rnbqkb1r/p3pppp/1p6/2p5/4n2B/2P2N2/PP2PPPP/RN1QKB1R w KQkq - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "735.Ganar Caballo, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/yqyFERJy"]
+[FEN "rnbqkb1r/p3pppp/1p6/2p5/4n2B/2P2N2/PP2PPPP/RN1QKB1R w KQkq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+735.Ganar Caballo } { [%csl Gd1] }
+1. Qa4+ { [%cal Ga4e8,Ga4e4] } 1... Bd7 { [%csl Ga4] } 2. Qxe4 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "736.Ganar Caballo"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "5rk1/1p3n1p/1R1p1qp1/2nP1p2/2P2p2/4Q2P/2B3P1/4R1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "736.Ganar Caballo, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/o6TsoJip"]
+[FEN "5rk1/1p3n1p/1R1p1qp1/2nP1p2/2P2p2/4Q2P/2B3P1/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+736.Ganar Caballo } { [%csl Ge3] }
+1. Qxc5 { [%cal Gb6f6] } 1... dxc5 { [%csl Gb6] } 2. Rxf6 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "737.Ganar Caballo"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "5n2/p6k/1p5p/4B1p1/P1B1n3/2P5/6PP/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "737.Ganar Caballo, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/FACFxy74"]
+[FEN "5n2/p6k/1p5p/4B1p1/P1B1n3/2P5/6PP/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+737.Ganar Caballo } { [%csl Gc4] }
+1. Bd3 { 1-0 White wins. } { [%cal Gd3h7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "738.Ganar Caballo"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r2qkb1r/ppp2ppp/3Pb3/7n/5p2/5N2/PPPPQ1PP/RNB1KB1R w KQkq - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "738.Ganar Caballo, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/5Z5lBpeL"]
+[FEN "r2qkb1r/ppp2ppp/3Pb3/7n/5p2/5N2/PPPPQ1PP/RNB1KB1R w KQkq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+738.Ganar Caballo } { [%csl Ge2] }
+1. Qb5+ { [%cal Gb5e8,Gb5h5] } 1... c6 { [%csl Gb5] } 2. Qxh5 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "739.Ganar Caballo"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r3k2r/ppp1bppp/4b3/3qP3/4n3/3B4/PP3PPP/RNBQ1RK1 w kq - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "739.Ganar Caballo, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/YkQ1Gbi8"]
+[FEN "r3k2r/ppp1bppp/4b3/3qP3/4n3/3B4/PP3PPP/RNBQ1RK1 w kq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+739.Ganar Caballo } { [%csl Gd1] }
+1. Qa4+ { [%cal Ga4e8,Ga4e4,Gd3e4] } 1... c6 { [%csl Ga4] } 2. Qxe4 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "740.Ganar Caballo"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r4k1r/pb5p/4p1p1/2n1P3/qp3N2/8/PP3PPP/R2Q1RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "740.Ganar Caballo, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/vnhgAh21"]
+[FEN "r4k1r/pb5p/4p1p1/2n1P3/qp3N2/8/PP3PPP/R2Q1RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+740.Ganar Caballo } { [%csl Gf4][%cal Rc5a4] }
+1. Nxe6+ { [%cal Ge6c5,Ge6f8,Gd1a4] } 1... Ke8 { [%csl Ge6] } 2. Nxc5 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "741.Ganar Caballo"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "5r1k/5pp1/7p/8/2n5/P4P1P/1P4PK/6Q1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "741.Ganar Caballo, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/kuYzMowU"]
+[FEN "5r1k/5pp1/7p/8/2n5/P4P1P/1P4PK/6Q1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+741.Ganar Caballo } { [%csl Gg1] }
+1. Qc5 { [%cal Gc5c4,Gc5f8] } 1... Rb8 { [%csl Gc5] } 2. Qxc4 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "742.Ganar Caballo"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r1b2rk1/1pq1b1pp/p4n2/2P2p2/1n1P4/4P1P1/PB1N1PBP/R2Q1RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "742.Ganar Caballo, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/CryZdCY3"]
+[FEN "r1b2rk1/1pq1b1pp/p4n2/2P2p2/1n1P4/4P1P1/PB1N1PBP/R2Q1RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+742.Ganar Caballo } { [%csl Gd1] }
+1. Qb3+ { [%cal Gb3b4,Gb3g8] } 1... Kh8 { [%csl Gb3] } 2. Qxb4 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "743.Ganar Caballo"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "2R5/1k1r4/pn3pp1/7p/3r3P/6B1/5PP1/1R4K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "743.Ganar Caballo, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/jfcR8lWw"]
+[FEN "2R5/1k1r4/pn3pp1/7p/3r3P/6B1/5PP1/1R4K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+743.Ganar Caballo } { [%csl Gc8] }
+1. Rb8+ { [%cal Gg3b8,Gb8b6] } 1... Ka7 { [%csl Gb8] } 2. R8xb6 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "744.Ganar Caballo"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "2r2rk1/pb1qp2p/1p1p4/4n2n/2PQ1p2/1PN2P2/P1N1B1PP/2RR2K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "744.Ganar Caballo, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/6cBOaEyd"]
+[FEN "2r2rk1/pb1qp2p/1p1p4/4n2n/2PQ1p2/1PN2P2/P1N1B1PP/2RR2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+744.Ganar Caballo } { [%csl Gd4] }
+1. Qxe5 { [%cal Gd1d7] } 1... dxe5 { [%csl Gd1] } 2. Rxd7 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "745.Ganar Caballo"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/pb1n4/6k1/2pp1p2/5PP1/1P2P1K1/P2r4/1BR5 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "745.Ganar Caballo, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/Yj5qAQZs"]
+[FEN "8/pb1n4/6k1/2pp1p2/5PP1/1P2P1K1/P2r4/1BR5 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+745.Ganar Caballo } { [%csl Gb1] }
+1. Bxf5+ { [%cal Gg4f5,Gf5d7,Gf5g6] } 1... Kf6 { [%csl Gf5] } 2. Bxd7 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "746.Ganar Caballo"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r4k2/p1n4n/1p2p2p/3pP3/2pP2Q1/2P5/PP4PP/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "746.Ganar Caballo, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/7aj4SBd4"]
+[FEN "r4k2/p1n4n/1p2p2p/3pP3/2pP2Q1/2P5/PP4PP/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+746.Ganar Caballo } { [%csl Gg4] }
+1. Qg6 { 1-0 White wins. } { [%cal Gg6h7] } 1... Ng5 { [%csl Gg6] } 2. Qxh6+ { [%cal Gh6f8,Gh6g5] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "747.Ganar Alfil"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r1b5/ppp1nkpp/8/b7/3P4/4p2P/PPP3P1/R2Q2K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "747.Ganar Alfil, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/vP5q9rCz"]
+[FEN "r1b5/ppp1nkpp/8/b7/3P4/4p2P/PPP3P1/R2Q2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+747.Ganar Alfil } { [%csl Gd1] }
+1. Qh5+ { [%cal Gh5f7,Gh5a5] } 1... Ke6 { [%csl Gh5] } 2. Qxa5 { 1-0 White wins. } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "748.Ganar Alfil"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/p2bRpkp/2r2np1/3pQ3/p2P4/P4BNP/1q3PP1/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "748.Ganar Alfil, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/iFt5TPJR"]
+[FEN "8/p2bRpkp/2r2np1/3pQ3/p2P4/P4BNP/1q3PP1/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+748.Ganar Alfil } { [%csl Ge7] }
+1. Rxd7 { 1-0 White wins. } { [%cal Ge5g7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "749.Ganar Alfil"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "4R3/1r3p1p/p1R3pk/2pN2b1/8/r3PPP1/5P2/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "749.Ganar Alfil, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/T8Llu3x7"]
+[FEN "4R3/1r3p1p/p1R3pk/2pN2b1/8/r3PPP1/5P2/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+749.Ganar Alfil } { [%csl Gf3] }
+1. f4 { 1-0 White wins. } { [%csl Rf6,Re7,Rd8,Rh4][%cal Gf4g5] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "750.Ganar Alfil"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r4r2/pp1R1ppk/1q2p2p/4P3/1P1b4/P1N5/4QPPP/R5K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "15.2.Táctica 701 - 750"]
+[ChapterName "750.Ganar Alfil, Blancas"]
+[ChapterURL "https://lichess.org/study/On9JxGAD/5FmqW7Ex"]
+[FEN "r4r2/pp1R1ppk/1q2p2p/4P3/1P1b4/P1N5/4QPPP/R5K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+750.Ganar Alfil } { [%csl Ge2] }
+1. Qe4+ { [%cal Ge4d4,Ge4h7,Gd7d4] } 1... Kg8 { [%csl Ge4] } 2. Qxd4 { 1-0 White wins. } 1-0
+
+

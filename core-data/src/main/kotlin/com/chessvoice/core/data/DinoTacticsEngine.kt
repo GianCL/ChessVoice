@@ -1,0 +1,255 @@
+package com.chessvoice.core.data
+
+import kotlinx.serialization.Serializable
+import java.text.Normalizer
+
+/**
+ * Modos oficiales de **Dino Tácticas** (AUT-CHESSVOICE-20).
+ */
+enum class DinoTacticsMode(val labelEs: String) {
+    COMPETITIVE("Competitivo"),
+    FREE_TRAINING("Entrenamiento libre")
+}
+
+/**
+ * 4 ámbitos oficiales del Ranking de Dino Tácticas (AUT-CHESSVOICE-22).
+ */
+enum class DinoRankingScope(val apiKey: String, val labelEs: String) {
+    LOCAL("local", "Local"),
+    CITY("city", "Ciudad"),
+    COUNTRY("country", "País"),
+    GLOBAL("global", "Mundial")
+}
+
+/**
+ * Registro oficial de un resultado en una tarea (local o ranking online).
+ */
+@Serializable
+data class DinoTaskRecord(
+    val taskId: String,
+    val nickname: String,
+    val completedCount: Int,
+    val totalCount: Int,
+    val livesLeft: Int,
+    val elapsedMs: Long,
+    val recordedAtEpochMs: Long = System.currentTimeMillis(),
+    val playerId: String = "",
+    val countryCode: String = "PE",
+    val city: String = "Lima",
+    val email: String = "",
+    val fullName: String = "",
+    val displayName: String = "",
+    val age: Int = 0,
+    val category: String = "Libre",
+    val academy: String = PlayerProfileState.DEFAULT_ACADEMY
+) {
+    val publicName: String
+        get() = displayName.ifBlank {
+            if (fullName.isNotBlank()) PlayerProfileState.formatPublicDisplayName(fullName) else nickname
+        }
+    val isPerfectRun: Boolean
+        get() = totalCount > 0 && completedCount >= totalCount && livesLeft == 3
+
+    val cityNorm: String
+        get() = DinoRankingComparator.normalizeCity(city)
+}
+
+/**
+ * Comparador oficial e innegociable del Ranking de Dino Tácticas:
+ * 1. Mayor progreso (`completedCount` DESC).
+ * 2. Mayor cantidad de vidas restantes (`livesLeft` DESC).
+ * 3. Menor tiempo acumulado (`elapsedMs` ASC).
+ * 4. Desempate estable (`recordedAtEpochMs` ASC: quien logró primero la marca).
+ */
+object DinoRankingComparator : Comparator<DinoTaskRecord> {
+    const val MAX_TOP_RANK = 100
+
+    override fun compare(a: DinoTaskRecord, b: DinoTaskRecord): Int {
+        val byProgress = b.completedCount.compareTo(a.completedCount)
+        if (byProgress != 0) return byProgress
+        val byLives = b.livesLeft.compareTo(a.livesLeft)
+        if (byLives != 0) return byLives
+        val byTime = a.elapsedMs.compareTo(b.elapsedMs)
+        if (byTime != 0) return byTime
+        return a.recordedAtEpochMs.compareTo(b.recordedAtEpochMs)
+    }
+
+    /** Devuelve `true` si `candidate` supera estrictamente a `existing`. */
+    fun isBetter(candidate: DinoTaskRecord, existing: DinoTaskRecord?): Boolean {
+        if (existing == null) return true
+        return compare(candidate, existing) < 0
+    }
+
+    fun normalizeCity(raw: String): String {
+        val nfd = Normalizer.normalize(raw, Normalizer.Form.NFD)
+        return nfd
+            .replace(Regex("""\p{InCombiningDiacriticalMarks}+"""), "")
+            .lowercase()
+            .replace(Regex("""\s+"""), " ")
+            .trim()
+    }
+
+    fun normalizeCountryCode(raw: String): String {
+        val cleaned = raw.trim().uppercase().filter { it in 'A'..'Z' }.take(2)
+        return if (cleaned.length == 2) cleaned else "PE"
+    }
+
+    fun cleanCityDisplay(raw: String): String {
+        val cleaned = raw.trim().replace(Regex("""\s+"""), " ").take(40)
+        return if (cleaned.length >= 2) cleaned else "Lima"
+    }
+
+    /**
+     * Lógica pura equivalente a la poda automática del Worker Cloudflare D1:
+     * conserva únicamente las filas que estén dentro del Top 100 de **Mundial**,
+     * **su País** o **su Ciudad** (el #101+ desaparece automáticamente).
+     */
+    fun pruneOutsideAllTop100(records: List<DinoTaskRecord>): List<DinoTaskRecord> {
+        val sortedAll = records.sortedWith(this)
+        val keepKeys = HashSet<String>()
+
+        fun keyOf(r: DinoTaskRecord): String = "${r.taskId}|${r.playerId.ifBlank { r.nickname }}"
+
+        // Top 100 Mundial por tarea
+        sortedAll.groupBy { it.taskId }.values.forEach { taskRows ->
+            taskRows.take(MAX_TOP_RANK).forEach { keepKeys.add(keyOf(it)) }
+        }
+        // Top 100 País por (tarea, país)
+        sortedAll.groupBy { it.taskId to normalizeCountryCode(it.countryCode) }.values.forEach { rows ->
+            rows.take(MAX_TOP_RANK).forEach { keepKeys.add(keyOf(it)) }
+        }
+        // Top 100 Ciudad por (tarea, país, ciudad normalizada)
+        sortedAll.groupBy { Triple(it.taskId, normalizeCountryCode(it.countryCode), normalizeCity(it.city)) }.values.forEach { rows ->
+            rows.take(MAX_TOP_RANK).forEach { keepKeys.add(keyOf(it)) }
+        }
+
+        return sortedAll.filter { keyOf(it) in keepKeys }
+    }
+}
+
+/**
+ * Estado inmutable de una sesión activa de Dino Tácticas.
+ * Garantías oficiales en modo `COMPETITIVE`:
+ * - Empieza con 3 vidas.
+ * - Un error resta 1 vida y regresa al ejercicio índice `0` (ejercicio #1), incluso desde el último.
+ * - `elapsedMs` es monotónico y **NUNCA** se reinicia al perder una vida.
+ * - `hintsAllowed` es siempre `false` en `COMPETITIVE`.
+ */
+data class DinoTacticsSessionState(
+    val taskId: String,
+    val mode: DinoTacticsMode,
+    val totalCount: Int,
+    val currentIndex: Int = 0,
+    val maxCompletedCount: Int = 0,
+    val livesLeft: Int = MAX_LIVES,
+    val elapsedMs: Long = 0L,
+    val finished: Boolean = false,
+    val errorResetTriggered: Boolean = false,
+    val wrongExerciseIndexes: Set<Int> = emptySet(),
+    val lastFeedbackEs: String = ""
+) {
+    val hintsAllowed: Boolean get() = mode == DinoTacticsMode.FREE_TRAINING
+    val completedCount: Int get() = maxCompletedCount.coerceIn(0, totalCount)
+
+    fun addElapsed(deltaMs: Long): DinoTacticsSessionState {
+        if (finished || deltaMs <= 0L) return this
+        return copy(elapsedMs = elapsedMs + deltaMs)
+    }
+
+    fun onExerciseSolved(): DinoTacticsSessionState {
+        if (finished) return this
+        val nextIdx = currentIndex + 1
+        val nextBest = maxOf(maxCompletedCount, nextIdx).coerceAtMost(totalCount)
+        val completedAll = nextIdx >= totalCount
+        return copy(
+            currentIndex = if (completedAll) currentIndex else nextIdx,
+            maxCompletedCount = nextBest,
+            finished = completedAll,
+            errorResetTriggered = false,
+            lastFeedbackEs = if (completedAll) {
+                "¡Tarea completada ($nextBest/$totalCount)!"
+            } else {
+                "¡Correcto! Pasas al ejercicio ${nextIdx + 1} de $totalCount."
+            }
+        )
+    }
+
+    fun onWrongMove(): DinoTacticsSessionState {
+        if (finished) return this
+        val nextWrong = wrongExerciseIndexes + currentIndex
+        if (mode == DinoTacticsMode.FREE_TRAINING) {
+            return copy(
+                wrongExerciseIndexes = nextWrong,
+                errorResetTriggered = false,
+                lastFeedbackEs = "No es la jugada correcta. Inténtalo de nuevo o usa una pista."
+            )
+        }
+        val nextLives = (livesLeft - 1).coerceAtLeast(0)
+        if (nextLives == 0) {
+            return copy(
+                livesLeft = 0,
+                finished = true,
+                wrongExerciseIndexes = nextWrong,
+                errorResetTriggered = false,
+                lastFeedbackEs = "Sin vidas restantes. Resultado registrado: $completedCount/$totalCount."
+            )
+        }
+        return copy(
+            currentIndex = 0, // REGLA OFICIAL: regreso obligatorio al ejercicio 1 incluso desde el último
+            livesLeft = nextLives,
+            wrongExerciseIndexes = nextWrong,
+            errorResetTriggered = true,
+            lastFeedbackEs = "Perdiste 1 vida — vuelves al ejercicio 1 · El tiempo sigue corriendo."
+        )
+    }
+
+    fun canRequestHint(): Boolean = hintsAllowed && !finished
+
+    fun toTaskRecord(
+        nickname: String,
+        playerId: String = "",
+        countryCode: String = "PE",
+        city: String = "Lima",
+        timestampMs: Long = System.currentTimeMillis(),
+        email: String = "",
+        fullName: String = "",
+        age: Int = 0,
+        academy: String = PlayerProfileState.DEFAULT_ACADEMY
+    ): DinoTaskRecord =
+        DinoTaskRecord(
+            taskId = taskId,
+            nickname = if (fullName.isNotBlank()) PlayerProfileState.formatPublicDisplayName(fullName) else sanitizeNickname(nickname),
+            completedCount = completedCount,
+            totalCount = totalCount,
+            livesLeft = livesLeft.coerceIn(0, MAX_LIVES),
+            elapsedMs = elapsedMs.coerceAtLeast(1L),
+            recordedAtEpochMs = timestampMs,
+            playerId = playerId,
+            countryCode = DinoRankingComparator.normalizeCountryCode(countryCode),
+            city = DinoRankingComparator.cleanCityDisplay(city),
+            email = email.trim(),
+            fullName = fullName.trim().replace(Regex("""\s+"""), " "),
+            displayName = if (fullName.isNotBlank()) PlayerProfileState.formatPublicDisplayName(fullName) else sanitizeNickname(nickname),
+            age = age,
+            category = PlayerProfileState.categoryForAge(age),
+            academy = PlayerProfileState.cleanAcademy(academy)
+        )
+
+    companion object {
+        const val MAX_LIVES = 3
+
+        /**
+         * Baraja el orden de los ejercicios de una tarea PGN para una nueva sesión (AUT-CHESSVOICE-21).
+         * Mantiene el conteo total exacto `N` sin duplicar ni omitir ejercicios.
+         */
+        fun shuffleExercises(
+            exercises: List<DinoExercise>,
+            random: kotlin.random.Random = kotlin.random.Random.Default
+        ): List<DinoExercise> = exercises.shuffled(random)
+
+        fun sanitizeNickname(raw: String): String {
+            val cleaned = raw.trim().replace(Regex("""[^A-Za-z0-9ÁÉÍÓÚáéíóúÑñ_\- ]"""), "").take(20).trim()
+            return if (cleaned.length >= 3) cleaned else "Jugador"
+        }
+    }
+}

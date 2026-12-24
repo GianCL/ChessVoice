@@ -17,10 +17,11 @@ import kotlin.random.Random
  * Sirve como respaldo inmediato si un dispositivo no logra cargar JNI o durante pruebas JVM.
  */
 class LocalAlphaBetaEngine(
-    private val random: Random = Random.Default
+    private val random: Random = Random.Default,
+    private val nanoTime: () -> Long = System::nanoTime
 ) : ChessEngineGateway {
 
-    override val engineId: String = "kotlin-alphabeta"
+    override val engineId: String = KOTLIN_ENGINE_ID
     override val engineDisplayName: String = "Motor local Kotlin (respaldo)"
 
     private val stopRequested = AtomicBoolean(false)
@@ -32,32 +33,42 @@ class LocalAlphaBetaEngine(
         if (legal.isEmpty()) return emptyList()
 
         val depth = (config.depthLimit ?: 3).coerceIn(1, 4)
-        val deadlineMs = config.moveTimeMs?.let { System.currentTimeMillis() + it.coerceAtLeast(50L) }
-
-        val scored = ArrayList<Pair<Move, Int>>(legal.size)
-        val ordered = orderMoves(board, legal)
-
-        for (move in ordered) {
-            currentCoroutineContext().ensureActive()
-            if (stopRequested.get()) break
-            if (deadlineMs != null && System.currentTimeMillis() >= deadlineMs && scored.isNotEmpty()) break
-
-            val next = board.copy()
-            next.makeMove(move)
-            val score = -negamax(
-                board = next,
-                depth = depth - 1,
-                alpha = -INF,
-                beta = INF,
-                ply = 1,
-                deadlineMs = deadlineMs
-            )
-            scored.add(move to score)
+        val quiesceMaxPly = (config.uciOptions["QuiesceMaxPly"]?.toIntOrNull() ?: 0).coerceIn(0, 2)
+        val ownLastMoveUci = if (config.historyUci.size >= 2) config.historyUci[config.historyUci.size - 2] else null
+        val deadline = config.moveTimeMs?.let {
+            nanoTime() + it.coerceIn(1, Long.MAX_VALUE / 1_000_000L) * 1_000_000L
         }
-
+        var scored = arrayListOf<Pair<Move, Int>>()
+        val ordered = orderMoves(board, legal)
+        // Compare only scores from a complete iteration. A partial tree is not an exact score.
+        for (iteration in 1..depth) {
+            val nextScores = ArrayList<Pair<Move, Int>>(legal.size)
+            for (move in ordered) {
+                currentCoroutineContext().ensureActive()
+                if (stopRequested.get()) return emptyList()
+                if (expired(deadline)) break
+                val next = board.copy()
+                next.makeMove(move)
+                var score = -(negamax(next, iteration - 1, -INF, INF, 1, deadline, quiesceMaxPly) ?: break)
+                // Penalización ligera anti-vaivén si la jugada simplemente deshace nuestro turno anterior
+                if (ownLastMoveUci != null && ownLastMoveUci.length >= 4 && score in -400..400) {
+                    val u = move.toUci()
+                    if (u.startsWith(ownLastMoveUci.substring(2, 4)) &&
+                        u.substring(2, 4) == ownLastMoveUci.substring(0, 2)
+                    ) {
+                        score -= 35
+                    }
+                }
+                nextScores.add(move to score)
+            }
+            if (nextScores.size != legal.size) break
+            scored = nextScores
+        }
+        if (stopRequested.get()) return emptyList()
         if (scored.isEmpty()) {
-            val first = legal.first()
-            return listOf(EvaluatedLine(pvIndex = 1, move = first, centipawns = 0, mateIn = null))
+            val move = ordered.first()
+            return listOf(EvaluatedLine(1, move, null, null,
+                principalVariationUci = listOf(move.toUci()), engineId = engineId))
         }
 
         scored.sortByDescending { it.second }
@@ -74,7 +85,8 @@ class LocalAlphaBetaEngine(
                 move = move,
                 centipawns = if (mateIn == null) cp else null,
                 mateIn = mateIn,
-                principalVariationUci = listOf(move.toUci())
+                principalVariationUci = listOf(move.toUci()),
+                engineId = engineId
             )
         }
 
@@ -101,24 +113,30 @@ class LocalAlphaBetaEngine(
         stopRequested.set(true)
     }
 
+    private fun expired(deadline: Long?) = deadline != null && nanoTime() - deadline >= 0L
+
     private suspend fun negamax(
         board: ChessBoard,
         depth: Int,
         alpha: Int,
         beta: Int,
         ply: Int,
-        deadlineMs: Long?
-    ): Int {
+        deadline: Long?,
+        quiesceMaxPly: Int
+    ): Int? {
         currentCoroutineContext().ensureActive()
-        if (stopRequested.get()) return evaluateStatic(board)
-        if (deadlineMs != null && System.currentTimeMillis() >= deadlineMs) return evaluateStatic(board)
+        if (stopRequested.get() || expired(deadline)) return null
 
         val legal = board.legalMoves()
         if (legal.isEmpty()) {
             return if (board.inCheck(board.sideToMove)) -(MATE_SCORE - ply) else 0
         }
         if (depth <= 0) {
-            return evaluateStatic(board)
+            return if (quiesceMaxPly > 0) {
+                quiesce(board, alpha, beta, quiesceMaxPly, deadline)
+            } else {
+                evaluateStatic(board)
+            }
         }
 
         var localAlpha = alpha
@@ -126,12 +144,43 @@ class LocalAlphaBetaEngine(
         for (move in orderMoves(board, legal)) {
             val next = board.copy()
             next.makeMove(move)
-            val score = -negamax(next, depth - 1, -beta, -localAlpha, ply + 1, deadlineMs)
+            val score = -(negamax(next, depth - 1, -beta, -localAlpha, ply + 1, deadline, quiesceMaxPly) ?: return null)
             if (score > best) best = score
             if (score > localAlpha) localAlpha = score
             if (localAlpha >= beta) break
         }
         return best
+    }
+
+    /** Búsqueda selectiva acotada de capturas (máx. 1–2 plies) para el rango 700–1300 Elo. */
+    private suspend fun quiesce(
+        board: ChessBoard,
+        alpha: Int,
+        beta: Int,
+        remainingPly: Int,
+        deadline: Long?
+    ): Int? {
+        currentCoroutineContext().ensureActive()
+        if (stopRequested.get() || expired(deadline)) return null
+
+        val standPat = evaluateStatic(board)
+        if (standPat >= beta) return beta
+        var localAlpha = max(alpha, standPat)
+        if (remainingPly <= 0) return localAlpha
+
+        val captures = board.legalMoves().filter {
+            board.pieceAt(it.to) != null || it.isEnPassant || it.promotion != null
+        }
+        if (captures.isEmpty()) return localAlpha
+
+        for (move in orderMoves(board, captures)) {
+            val next = board.copy()
+            next.makeMove(move)
+            val score = -(quiesce(next, -beta, -localAlpha, remainingPly - 1, deadline) ?: return null)
+            if (score >= beta) return beta
+            if (score > localAlpha) localAlpha = score
+        }
+        return localAlpha
     }
 
     private fun orderMoves(board: ChessBoard, moves: List<Move>): List<Move> {

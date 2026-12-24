@@ -1,0 +1,1100 @@
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "851.Mate en 2 con Jaque Doble"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1b1N1k1/pp3pbp/1q4p1/3p4/4PP2/2N5/PP2QnPP/1RB2BK1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "851.Mate en 2 con Jaque Doble - Negras"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/5K1czY2K"]
+[FEN "r1b1N1k1/pp3pbp/1q4p1/3p4/4PP2/2N5/PP2QnPP/1RB2BK1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+851.Mate en 2 con Jaque Doble } { [%csl Gf2] }
+1... Nh3+ { [%cal Gh3g1,Gb6g1] } 2. Kh1 { [%csl Gb6] } 2... Qg1# { 0-1 Black wins. } { [%cal Gh3g1,Gg1h1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "852.Mate en 2 con Jaque Doble"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3rr1k1/ppp1b1pp/2p2n2/8/3P3R/8/PPQ2PP1/R1B1K3 b Q - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "852.Mate en 2 con Jaque Doble - Negras"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/mDVPAiJ9"]
+[FEN "3rr1k1/ppp1b1pp/2p2n2/8/3P3R/8/PPQ2PP1/R1B1K3 b Q - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+852.Mate en 2 con Jaque Doble } { [%csl Ge7] }
+1... Bb4+ { [%cal Ge8e1,Gb4e1] } 2. Kf1 { [%csl Ge8] } 2... Re1# { 0-1 Black wins. } { [%cal Gb4e1,Ge1f1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "853.Mate en 2 con Jaque Doble"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5rk1/1pp4p/p3R1p1/3R1n2/6B1/2P5/2PQ2PP/5K2 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "853.Mate en 2 con Jaque Doble - Negras"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/g2e4k2Pm"]
+[FEN "5rk1/1pp4p/p3R1p1/3R1n2/6B1/2P5/2PQ2PP/5K2 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+853.Mate en 2 con Jaque Doble } { [%csl Gf5] }
+1... Ng3+ { [%cal Gf8f1,Gg3f1] } 2. Ke1 { [%csl Gf8] } 2... Rf1# { 0-1 Black wins. } { [%csl Re2,Rf2][%cal Gg3f1,Gf1d1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "854.Mate en 2 con Jaque Doble"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2k2b1r/pp3ppp/2p5/2n5/4pBb1/1PN1PnPP/P2NKP2/R4B1R b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "854.Mate en 2 con Jaque Doble - Negras"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/8KCp66V4"]
+[FEN "2k2b1r/pp3ppp/2p5/2n5/4pBb1/1PN1PnPP/P2NKP2/R4B1R b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+854.Mate en 2 con Jaque Doble } { [%csl Gf3] }
+1... Nd4+ { [%cal Gg4d1,Gd4e2] } 2. Ke1 { [%csl Gd4] } 2... Nc2# { 0-1 Black wins. } { [%csl Rd1,Re2][%cal Gc2e1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "855.Mate en 2 con Jaque Doble"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1br4/1p1n2bk/1np1p2p/p6B/3PN3/qP2B3/2Q2PPP/2RR2K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "855.Mate en 2 con Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/TMgkG8eB"]
+[FEN "r1br4/1p1n2bk/1np1p2p/p6B/3PN3/qP2B3/2Q2PPP/2RR2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+855.Mate en 2 con Jaque Doble } { [%csl Ge4] }
+1. Nf6+ { [%cal Gf6h7,Gc2h7] } 1... Kh8 { [%csl Gc2] } 2. Qh7# { 1-0 White wins. } { [%csl Rg8][%cal Gf6h7,Gh7h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "856.Mate en 2 con Jaque Doble"]
+[Black "Negras"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r4r2/pppn1p1k/1b5p/5R2/3PB2q/2P3R1/P5PP/7K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "856.Mate en 2 con Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/8122UDdq"]
+[FEN "r4r2/pppn1p1k/1b5p/5R2/3PB2q/2P3R1/P5PP/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+856.Mate en 2 con Jaque Doble } { [%csl Gf5] }
+1. Rxf7+ { [%cal Ge4h7,Gf7h7] } 1... Kh8 { [%csl Gf7] } 2. Rh7# { 1-0 White wins. } { [%csl Rg8,Rg7][%cal Ge4h7,Gh7h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "857.Mate en 2 con Jaque Doble"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r3k2r/1p3p2/2p2n2/p1P1p1pb/P1B1P3/2P2NB1/4QP2/R4R1K b kq - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "857.Mate en 2 con Jaque Doble - Negras"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/YUxtjdVa"]
+[FEN "r3k2r/1p3p2/2p2n2/p1P1p1pb/P1B1P3/2P2NB1/4QP2/R4R1K b kq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+857.Mate en 2 con Jaque Doble } { [%csl Gh5] }
+1... Bxf3+ { [%cal Gh8h1,Gf3h1] } 2. Kg1 { [%csl Gh8] } 2... Rh1# { 0-1 Black wins. } { [%csl Rh2][%cal Gf3h1,Gh1g1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "858.Mate en 2 con Jaque Doble"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1bq1rk1/1pp3pn/1pnp2pp/3N4/2B1P3/3P4/PPP3PP/R2Q1RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "858.Mate en 2 con Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/VwNC20iw"]
+[FEN "r1bq1rk1/1pp3pn/1pnp2pp/3N4/2B1P3/3P4/PPP3PP/R2Q1RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+858.Mate en 2 con Jaque Doble } { [%csl Gd5] }
+1. Ne7+ { [%cal Gc4g8,Ge7g8] } 1... Kh8 { [%csl Ge7] } 2. Nxg6# { 1-0 White wins. } { [%csl Rg8][%cal Gg6h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "859.Mate en 2 con Jaque Doble"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5r1k/1R4p1/3QB2p/2P4P/7q/7n/6P1/7K b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "859.Mate en 2 con Jaque Doble - Negras"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/zmplqXjz"]
+[FEN "5r1k/1R4p1/3QB2p/2P4P/7q/7n/6P1/7K b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+859.Mate en 2 con Jaque Doble } { [%csl Gh3] }
+1... Nf2+ { [%cal Gf2h1,Gh4h1] } 2. Kg1 { [%csl Gh4] } 2... Qh1# { 0-1 Black wins. } { [%csl Rh2][%cal Gf2h1,Gh1f1,Gf8f2] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "860.Mate en 2 con Jaque Doble"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r3k3/pb3p1p/3bpp2/1P2n3/3N4/3B3P/1P2QP1K/R1B2R2 b q - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "860.Mate en 2 con Jaque Doble - Negras"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/migHGWEY"]
+[FEN "r3k3/pb3p1p/3bpp2/1P2n3/3N4/3B3P/1P2QP1K/R1B2R2 b q - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+860.Mate en 2 con Jaque Doble } { [%csl Ge5] }
+1... Ng4+ { [%csl Rh1,Rg2][%cal Gd6h2,Gg4h2] } 2. Kg1 { [%csl Gd6] } 2... Bh2# { 0-1 Black wins. } { [%csl Rh1,Rg2][%cal Gg4h2,Gh2g1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "861.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "kb6/1p1B4/1K6/8/p1Q5/8/8/3q4 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "861.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/0FAo7AlO"]
+[FEN "kb6/1p1B4/1K6/8/p1Q5/8/8/3q4 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+861.Mate en 2 sacrificando Dama } { [%csl Gc4] }
+1. Qa6+ { [%cal Ga6a8] } 1... bxa6 { [%csl Gd7] } 2. Bc6# { 1-0 White wins by checkmate. } { [%csl Ra7][%cal Gc6a8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "862.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "kr6/ppp5/1q6/1N6/8/6P1/Q4PK1/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "862.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/mZfUmK2z"]
+[FEN "kr6/ppp5/1q6/1N6/8/6P1/Q4PK1/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+862.Mate en 2 sacrificando Dama } { [%csl Ga2] }
+1. Qxa7+ Qxa7 { [%csl Gb5] } 2. Nxc7# { 1-0 White wins by checkmate. } { [%cal Gc7a8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "863.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4r1k1/1p3pp1/p1b3q1/5N2/1Q2P3/2P2P2/PP6/2K4R w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "863.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/dGh4XenX"]
+[FEN "4r1k1/1p3pp1/p1b3q1/5N2/1Q2P3/2P2P2/PP6/2K4R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+863.Mate en 2 sacrificando Dama } { [%csl Gb4] }
+1. Qf8+ { [%csl Rh7,Rh8] } 1... Rxf8 { [%csl Gf5] } 2. Ne7# { 1-0 White wins by checkmate. } { [%csl Rh8,Rh7][%cal Ge7g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "864.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3q3k/3pN1pr/p1p1p3/6Rp/4Q2P/7K/P1P3PB/1r6 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "864.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/8Vu2qwew"]
+[FEN "3q3k/3pN1pr/p1p1p3/6Rp/4Q2P/7K/P1P3PB/1r6 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+864.Mate en 2 sacrificando Dama } { [%csl Ge4] }
+1. Qxh7+ Kxh7 { [%csl Gg5] } 2. Rxh5# { 1-0 White wins by checkmate. } { [%csl Rg8,Rg6][%cal Gh5h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "865.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1r6/R6p/5bpk/8/5PQP/2q2BPK/1p6/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "865.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/NaRFQ3qP"]
+[FEN "1r6/R6p/5bpk/8/5PQP/2q2BPK/1p6/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+865.Mate en 2 sacrificando Dama } { [%csl Gg4] }
+1. Qg5+ Bxg5 { [%csl Gh4] } 2. hxg5# { 1-0 White wins by checkmate. } { [%csl Rg7,Rh5][%cal Gg5h6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "866.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4qrk1/p4p1p/nb2BBp1/8/8/6P1/2Q2PK1/7R w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "866.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/hfzwZtta"]
+[FEN "4qrk1/p4p1p/nb2BBp1/8/8/6P1/2Q2PK1/7R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+866.Mate en 2 sacrificando Dama } { [%csl Gc2] }
+1. Qxg6+ hxg6 { [%csl Gh1] } 2. Rh8# { 1-0 White wins by checkmate. } { [%csl Rh7][%cal Gf6h8,Gh8g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "867.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r4rk1/ppp3p1/3p2Q1/1b3p1B/7R/6P1/PP3PKP/4q3 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "867.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/ubLyJqot"]
+[FEN "r4rk1/ppp3p1/3p2Q1/1b3p1B/7R/6P1/PP3PKP/4q3 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+867.Mate en 2 sacrificando Dama } { [%csl Gg6] }
+1. Qh7+ Kxh7 { [%csl Gh5] } 2. Bf7# { 1-0 White wins by checkmate. } { [%csl Rg8,Rg6][%cal Gh4h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "868.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3rk3/2Bqbp1p/4Np1Q/p7/Pp6/7P/1PP2PP1/3rR1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "868.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/QseL9MZv"]
+[FEN "3rk3/2Bqbp1p/4Np1Q/p7/Pp6/7P/1PP2PP1/3rR1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+868.Mate en 2 sacrificando Dama } { [%csl Gh6] }
+1. Qf8+ { [%cal Ge6f8] } 1... Bxf8 { [%csl Ge6] } 2. Ng7# { 1-0 White wins by checkmate. } { [%cal Ge1e8,Gg7e8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "869.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "rn4rk/1p2np1p/2p1pPpQ/4R3/8/1P5P/Pq4P1/1B3R1K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "869.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/qlfvwcL2"]
+[FEN "rn4rk/1p2np1p/2p1pPpQ/4R3/8/1P5P/Pq4P1/1B3R1K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+869.Mate en 2 sacrificando Dama } { [%csl Gh6] }
+1. Qxh7+ Kxh7 { [%csl Ge5] } 2. Rh5# { 1-0 White wins by checkmate. } { [%csl Rg7][%cal Gh5h8,Gb1h7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "870.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r4N1k/pp4p1/2p2n1p/8/2Bq1P2/6P1/PPQr1P2/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "870.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/M1K6uVeH"]
+[FEN "r4N1k/pp4p1/2p2n1p/8/2Bq1P2/6P1/PPQr1P2/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+870.Mate en 2 sacrificando Dama } { [%csl Gc2] }
+1. Qh7+ { [%cal Gf8h7] } 1... Nxh7 { [%csl Gf8] } 2. Ng6# { 1-0 White wins by checkmate. } { [%csl Rg8][%cal Gg6h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "871.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5rk1/q4p1p/5Pp1/8/1Q6/7P/6P1/3R3K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "871.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/bXgAHGCX"]
+[FEN "5rk1/q4p1p/5Pp1/8/1Q6/7P/6P1/3R3K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+871.Mate en 2 sacrificando Dama } { [%csl Gb4] }
+1. Qxf8+ Kxf8 { [%csl Gd1] } 2. Rd8# { 1-0 White wins by checkmate. } { [%csl Re7,Rg7][%cal Gd8g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "872.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5Qbk/p6p/2p5/4b2q/2P5/1PB5/P6P/7K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "872.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/Y3cMU8nQ"]
+[FEN "5Qbk/p6p/2p5/4b2q/2P5/1PB5/P6P/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+872.Mate en 2 sacrificando Dama } { [%csl Gf8] }
+1. Qf6+ { [%cal Gf6h8] } 1... Bxf6 { [%csl Gc3] } 2. Bxf6# { 1-0 White wins by checkmate. } { [%cal Gf6h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "873.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1bq2rk/pp3pbp/2p1p1pQ/7P/3P4/2PB1N2/PP3PPR/2K5 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "873.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/ASVc5pqs"]
+[FEN "r1bq2rk/pp3pbp/2p1p1pQ/7P/3P4/2PB1N2/PP3PPR/2K5 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+873.Mate en 2 sacrificando Dama } { [%csl Gh6] }
+1. Qxh7+ Kxh7 { [%csl Gh5] } 2. hxg6# { 1-0 White wins by checkmate. } { [%cal Gg6h7,Gh2h8,Gd3g6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "874.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4bn1k/p3q2p/2p1pN1Q/1p2P3/3rP3/3B4/PPP4R/2K5 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "874.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/RJXyvPuD"]
+[FEN "4bn1k/p3q2p/2p1pN1Q/1p2P3/3rP3/3B4/PPP4R/2K5 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+874.Mate en 2 sacrificando Dama } { [%csl Gh6] }
+1. Qxf8+ { [%cal Gf8h8] } 1... Qxf8 { [%csl Gh2] } 2. Rxh7# { 1-0 White wins by checkmate. } { [%csl Rg8,Rg7][%cal Gf6h7,Gh7h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "875.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2Q2nk1/4rpp1/6q1/pp2p3/4P3/P7/1PP2P2/4K2R w K - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "875.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/vfzSu9Gd"]
+[FEN "2Q2nk1/4rpp1/6q1/pp2p3/4P3/P7/1PP2P2/4K2R w K - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+875.Mate en 2 sacrificando Dama } { [%csl Gc8] }
+1. Qxf8+ Kxf8 { [%csl Gh1] } 2. Rh8# { 1-0 White wins by checkmate. } { [%cal Gh8e8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "876.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3qr2k/5p1p/2p2npP/pp1p4/3P1QP1/5P2/PPP5/1K1NR3 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "876.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/Vd1AKVzW"]
+[FEN "3qr2k/5p1p/2p2npP/pp1p4/3P1QP1/5P2/PPP5/1K1NR3 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+876.Mate en 2 sacrificando Dama } { [%csl Gf4] }
+1. Qxf6+ { [%cal Gf6h8] } 1... Qxf6 { [%csl Ge1] } 2. Rxe8# { 1-0 White wins by checkmate. } { [%csl Rg7][%cal Ge8h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "877.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4nrkn/r2q1p1p/3p2pQ/NppPpN1P/1P2P3/2P3P1/5P2/R3K3 w Q - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "877.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/2iJvkyOM"]
+[FEN "4nrkn/r2q1p1p/3p2pQ/NppPpN1P/1P2P3/2P3P1/5P2/R3K3 w Q - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+877.Mate en 2 sacrificando Dama } { [%csl Gh6] }
+1. Qg7+ { [%cal Gf5g7] } 1... Nxg7 { [%csl Gf5] } 2. Nh6# { 1-0 White wins by checkmate. } { [%cal Gh6g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "878.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4r2k/2p1rp1p/P2p4/2p2Q2/3qP3/3P4/1PP3R1/1K2R3 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "878.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/Dx6tXVaA"]
+[FEN "4r2k/2p1rp1p/P2p4/2p2Q2/3qP3/3P4/1PP3R1/1K2R3 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+878.Mate en 2 sacrificando Dama } { [%csl Gf5] }
+1. Qxh7+ { [%cal Gh7h8] } 1... Kxh7 { [%csl Ge1] } 2. Rh1# { 1-0 White wins by checkmate. } { [%csl Rg8,Rg7,Rg6][%cal Gh1h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "879.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "Q7/5p1k/p5np/4B3/3P4/1PP1q3/P2rr2P/R5RK w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "879.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/v5D3mRhn"]
+[FEN "Q7/5p1k/p5np/4B3/3P4/1PP1q3/P2rr2P/R5RK w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+879.Mate en 2 sacrificando Dama } { [%csl Ga8] }
+1. Qh8+ Nxh8 { [%csl Gg1] } 2. Rg7# { 1-0 White wins by checkmate. } { [%csl Rg8,Rg6][%cal Ge5g7,Gg7h7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "880.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "rnbqkbn1/ppppp3/7r/6pp/3P1p2/3BP1B1/PPP2PPP/RN1QK1NR w KQq - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "880.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/8whQDgUY"]
+[FEN "rnbqkbn1/ppppp3/7r/6pp/3P1p2/3BP1B1/PPP2PPP/RN1QK1NR w KQq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+880.Mate en 2 sacrificando Dama } { [%csl Gd1] }
+1. Qxh5+ { [%cal Gh5e8] } 1... Rxh5 { [%csl Gd3] } 2. Bg6# { 1-0 White wins by checkmate. } { [%cal Gg6e8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "881.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6R1/p4p2/1p2q2p/8/6Pk/8/PP2r1PK/3Q4 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "881.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/oSCuMK5c"]
+[FEN "6R1/p4p2/1p2q2p/8/6Pk/8/PP2r1PK/3Q4 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+881.Mate en 2 sacrificando Dama } { [%csl Gd1] }
+1. Qe1+ Rxe1 { [%csl Gg2] } 2. g3# { 1-0 White wins by checkmate. } { [%csl Rh5,Rh3][%cal Gg3h4,Gg8g4,Gh2g3] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "882.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r7/5kpB/3q1pNp/3b4/2p5/8/1P1Q1PPP/4R1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "882.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/u18pyflK"]
+[FEN "r7/5kpB/3q1pNp/3b4/2p5/8/1P1Q1PPP/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+882.Mate en 2 sacrificando Dama } { [%csl Gd2] }
+1. Qxd5+ Qxd5 { [%csl Ge1] } 2. Re7# { 1-0 White wins by checkmate. } { [%csl Re6,Re8,Rf8,Rg8][%cal Gg6e7,Gh7g6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "883.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r2q1r2/pp1bNpkp/2pp3n/n1b3NQ/3pP3/8/PPP1B1PP/R1B1K2R w KQ - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "883.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/oQK7DXiD"]
+[FEN "r2q1r2/pp1bNpkp/2pp3n/n1b3NQ/3pP3/8/PPP1B1PP/R1B1K2R w KQ - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+883.Mate en 2 sacrificando Dama } { [%csl Gh5] }
+1. Qxh6+ Kxh6 { [%csl Gg5] } 2. Ne6# { 1-0 White wins by checkmate. } { [%csl Rg7,Rg6,Rh5][%cal Gc1h6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "884.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/5Q1p/5np1/5N1k/R4P2/P6P/6PK/4qr2 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "884.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/K9ek14jt"]
+[FEN "8/5Q1p/5np1/5N1k/R4P2/P6P/6PK/4qr2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+884.Mate en 2 sacrificando Dama } { [%csl Gf7] }
+1. Qxh7+ { [%cal Gh7h5] } 1... Nxh7 { [%csl Gg2] } 2. g4# { 1-0 White wins by checkmate. } { [%csl Rh6,Rg5,Rh4][%cal Gg4h5,Gh3g4] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "885.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5rk1/2Q2ppp/p7/2P5/1p6/1B5P/Pq2nPP1/3R1K2 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "885.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/xZuasIXT"]
+[FEN "5rk1/2Q2ppp/p7/2P5/1p6/1B5P/Pq2nPP1/3R1K2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+885.Mate en 2 sacrificando Dama } { [%csl Gc7] }
+1. Qxf7+ { [%cal Gf7g8,Gb3f7] } 1... Rxf7 { [%csl Gd1] } 2. Rd8# { 1-0 White wins by checkmate. } { [%cal Gb3g8,Gd8h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "886.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r4Br1/p1q2p1k/1p1R2p1/4P2b/7Q/8/P1P1NPPP/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "886.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/lyFCqXMF"]
+[FEN "r4Br1/p1q2p1k/1p1R2p1/4P2b/7Q/8/P1P1NPPP/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+886.Mate en 2 sacrificando Dama } { [%csl Gh4] }
+1. Qxh5+ { [%csl Rg7][%cal Gh5h7] } 1... gxh5 2. Rh6# { 1-0 White wins by checkmate. } { [%csl Gd6][%cal Gf8h6,Gh6h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "887.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r2n1k1r/ppp1n2p/4QN2/4p1N1/3b4/q7/P4PPP/R3R1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "887.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/iUL86evU"]
+[FEN "r2n1k1r/ppp1n2p/4QN2/4p1N1/3b4/q7/P4PPP/R3R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+887.Mate en 2 sacrificando Dama } { [%csl Ge6] }
+1. Qf7+ Nxf7 { [%csl Gg5] } 2. Ne6# { 1-0 White wins by checkmate. } { [%csl Re8,Rg8,Rg7][%cal Ge6f8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "888.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "rn2kb1r/pp3ppp/4p1qn/1p4B1/2B5/3P2QP/PPP2PP1/R3K2R w KQkq - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "888.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/4Yg1vuBM"]
+[FEN "rn2kb1r/pp3ppp/4p1qn/1p4B1/2B5/3P2QP/PPP2PP1/R3K2R w KQkq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+888.Mate en 2 sacrificando Dama } { [%csl Gg3] }
+1. Qxb8+ Rxb8 { [%csl Gc4] } 2. Bxb5# { 1-0 White wins by checkmate. } { [%csl Rd8,Re7][%cal Gb5e8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "889.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2r2rk1/p2qbp1p/1p2bp2/5N2/8/2B5/1P4PP/2Q2RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "889.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/U6OMFJiA"]
+[FEN "2r2rk1/p2qbp1p/1p2bp2/5N2/8/2B5/1P4PP/2Q2RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+889.Mate en 2 sacrificando Dama } { [%csl Gc1] }
+1. Qg5+ { [%cal Gg5g8] } 1... fxg5 { [%csl Gf5] } 2. Nh6# { 1-0 White wins by checkmate. } { [%csl Rg7,Rh8][%cal Gh6g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "890.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3k3r/p1n1qp1p/6p1/Pb6/4Q3/6PB/5P1P/2R3K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "890.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/4ZsjOnvj"]
+[FEN "3k3r/p1n1qp1p/6p1/Pb6/4Q3/6PB/5P1P/2R3K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+890.Mate en 2 sacrificando Dama } { [%csl Ge4] }
+1. Qa8+ { [%cal Ga8e8] } 1... Nxa8 { [%csl Gc1] } 2. Rc8# { 1-0 White wins by checkmate. } { [%cal Gh3c8,Gc8e8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "891.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1b1kq2/1pp3pp/1pn5/4p1B1/2B5/3Q4/P4PPP/3R2K1 w q - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "891.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/JAJOpRc0"]
+[FEN "r1b1kq2/1pp3pp/1pn5/4p1B1/2B5/3Q4/P4PPP/3R2K1 w q - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+891.Mate en 2 sacrificando Dama } { [%csl Gd3] }
+1. Qd8+ { [%cal Gd8e8] } 1... Nxd8 { [%csl Gd1] } 2. Rxd8# { 1-0 White wins by checkmate. } { [%csl Rf7,Rd7][%cal Gd8e8,Gg5d8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "892.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3q3k/4rQ1p/2pb1N1P/p3N3/Pp6/3r2P1/1P3PK1/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "892.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/CWfqgost"]
+[FEN "3q3k/4rQ1p/2pb1N1P/p3N3/Pp6/3r2P1/1P3PK1/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+892.Mate en 2 sacrificando Dama } { [%csl Gf7] }
+1. Qxh7+ Rxh7 { [%csl Ge5] } 2. Ng6# { 1-0 White wins by checkmate. } { [%csl Rg8,Rg7][%cal Gg6h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "893.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r2qb1n1/ppp4k/3p2pp/3N4/3BPQ2/8/PPP3PP/5RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "893.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/RuSnH9U9"]
+[FEN "r2qb1n1/ppp4k/3p2pp/3N4/3BPQ2/8/PPP3PP/5RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+893.Mate en 2 sacrificando Dama } { [%csl Gf4] }
+1. Qf7+ { [%cal Gf7h7] } 1... Bxf7 { [%csl Gf1] } 2. Rxf7# { 1-0 White wins by checkmate. } { [%csl Rh8][%cal Gf7h7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "894.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3r3k/pbp3pp/3q2n1/2p2R2/2B4Q/P3P3/1PP3PP/2K5 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "894.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/xmOpmLqV"]
+[FEN "3r3k/pbp3pp/3q2n1/2p2R2/2B4Q/P3P3/1PP3PP/2K5 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+894.Mate en 2 sacrificando Dama } { [%csl Gh4] }
+1. Qxh7+ Kxh7 { [%csl Gf5] } 2. Rh5# { 1-0 White wins by checkmate. } { [%csl Rg8][%cal Gh5h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "895.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2r1rn2/1b2b2B/pq2p2k/1pp1B1pP/3P2P1/4PP2/PPQ5/1K1R3R w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "895.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/JG40mqEh"]
+[FEN "2r1rn2/1b2b2B/pq2p2k/1pp1B1pP/3P2P1/4PP2/PPQ5/1K1R3R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+895.Mate en 2 sacrificando Dama } { [%csl Gc2] }
+1. Qg6+ Nxg6 { [%csl Gh5] } 2. hxg6# { 1-0 White wins by checkmate. } { [%csl Rg7][%cal Gh1h7,Gh7g6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "896.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6rk/p2b1prp/3p1N2/4pP2/4P2Q/2P3RP/2q3PK/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "896.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/qLg0Yfhs"]
+[FEN "6rk/p2b1prp/3p1N2/4pP2/4P2Q/2P3RP/2q3PK/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+896.Mate en 2 sacrificando Dama } { [%csl Gh4] }
+1. Qxh7+ Rxh7 { [%csl Gg3] } 2. Rxg8# { 1-0 White wins. } { [%cal Gf6g8,Gg8h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "897.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r2q2kr/p1np1p1p/1pb3pB/4p3/2P1N3/Q7/P2R1PPP/3R2K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "897.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/FvLgjMuD"]
+[FEN "r2q2kr/p1np1p1p/1pb3pB/4p3/2P1N3/Q7/P2R1PPP/3R2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+897.Mate en 2 sacrificando Dama } { [%csl Ga3] }
+1. Qf8+ Qxf8 { [%csl Ge4] } 2. Nf6# { 1-0 White wins. } { [%csl Rg7][%cal Gf6g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "898.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1bqrk2/pp2bppB/2pn3p/3pN2Q/3P1P2/2N5/PP4PP/R4RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "898.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/eW6y7p1e"]
+[FEN "r1bqrk2/pp2bppB/2pn3p/3pN2Q/3P1P2/2N5/PP4PP/R4RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+898.Mate en 2 sacrificando Dama } { [%csl Gh5] }
+1. Qxf7+ Nxf7 { [%csl Ge5] } 2. Ng6# { 1-0 White wins by checkmate. } { [%csl Rg8][%cal Gg6f8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "899.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1bk2nr/p2p1pNp/n2B4/1p1NP2P/6P1/3P1Q2/P1P1K3/q7 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "899.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/foyh5bqF"]
+[FEN "r1bk2nr/p2p1pNp/n2B4/1p1NP2P/6P1/3P1Q2/P1P1K3/q7 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+899.Mate en 2 sacrificando Dama } { [%csl Gf3] }
+1. Qf6+ { [%cal Gf6d8] } 1... Nxf6 { [%csl Gd6] } 2. Be7# { 1-0 White wins by checkmate. } { [%csl Rc7,Re8][%cal Ge7d8,Gd5e7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "900.Mate en 2 sacrificando Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1b1R3/p1q2rkp/2p2p1n/2Pp1PpQ/3P4/3B2NP/P5P1/4R1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "18.2.Táctica 851 - 900"]
+[ChapterName "900.Mate en 2 sacrificando Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/UKFX3fBq/j4c0g6Sa"]
+[FEN "r1b1R3/p1q2rkp/2p2p1n/2Pp1PpQ/3P4/3B2NP/P5P1/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+900.Mate en 2 sacrificando Dama } { [%csl Gh5] }
+1. Qxg5+ fxg5 { [%csl Gg3] } 2. Nh5# { 1-0 White wins by checkmate. } { [%csl Rf6,Rg6,Rf8,Rg8,Rh8][%cal Gh5g7] } 1-0
+
+

@@ -12,7 +12,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.chessvoice.core.data.AppPreferences
 import com.chessvoice.core.data.AppThemeMode
+import com.chessvoice.core.data.BoardThemeCatalog
+import com.chessvoice.core.data.BoardThemeDefinition
 import com.chessvoice.core.data.BoardThemeId
 
 /**
@@ -138,76 +141,37 @@ data class BoardPalette(
     val checkCenter: Color,
     val checkEdge: Color,
     val coordOnLight: Color,
-    val coordOnDark: Color
+    val coordOnDark: Color,
+    val woodGrain: Boolean = false,
+    val frameBorder: Color = Color.Transparent
 )
 
-fun BoardThemeId.toBoardPalette(): BoardPalette = when (this) {
-    BoardThemeId.TOURNAMENT_GREEN -> BoardPalette(
-        lightSquare = Color(0xFFEEEED2),
-        darkSquare = Color(0xFF4E7D5B),
-        selectedSquare = Color(0x8014551E),
-        lastMoveLight = Color(0xFFF5F682),
-        lastMoveDark = Color(0xFF9BC052),
-        validMoveDot = Color(0x4014551E),
-        hintHighlight = Color(0xFFD59B38),
-        checkCenter = Color(0xFFFF0000),
-        checkEdge = Color(0x00A90000),
-        coordOnLight = Color(0xFF3E6649),
-        coordOnDark = Color(0xFFEEEED2)
-    )
-    BoardThemeId.CLASSIC_WOOD -> BoardPalette(
-        lightSquare = Color(0xFFF0D9B5),
-        darkSquare = Color(0xFFB58863),
-        selectedSquare = Color(0x8014551E),
-        lastMoveLight = Color(0xFFCDD16A),
-        lastMoveDark = Color(0xFFAAA23B),
-        validMoveDot = Color(0x4014551E),
-        hintHighlight = Color(0xFFD59B38),
-        checkCenter = Color(0xFFFF0000),
-        checkEdge = Color(0x00A90000),
-        coordOnLight = Color(0xFF8C6239),
-        coordOnDark = Color(0xFFF0D9B5)
-    )
-    BoardThemeId.SLATE_BLUE -> BoardPalette(
-        lightSquare = Color(0xFFDEE3E6),
-        darkSquare = Color(0xFF8CA2AD),
-        selectedSquare = Color(0x8014551E),
-        lastMoveLight = Color(0xFFC3D887),
-        lastMoveDark = Color(0xFF9BB462),
-        validMoveDot = Color(0x4014551E),
-        hintHighlight = Color(0xFFD59B38),
-        checkCenter = Color(0xFFFF0000),
-        checkEdge = Color(0x00A90000),
-        coordOnLight = Color(0xFF5A707C),
-        coordOnDark = Color(0xFFDEE3E6)
-    )
-    BoardThemeId.DARK_WALNUT -> BoardPalette(
-        lightSquare = Color(0xFFD7C4A8),
-        darkSquare = Color(0xFF7B563A),
-        selectedSquare = Color(0x8014551E),
-        lastMoveLight = Color(0xFFE7D07B),
-        lastMoveDark = Color(0xFFA88940),
-        validMoveDot = Color(0x4514551E),
-        hintHighlight = Color(0xFFD59B38),
-        checkCenter = Color(0xFFFF0000),
-        checkEdge = Color(0x00A90000),
-        coordOnLight = Color(0xFF5C3E28),
-        coordOnDark = Color(0xFFD7C4A8)
-    )
-    BoardThemeId.SOFT_OLIVE -> BoardPalette(
-        lightSquare = Color(0xFFE8EBD2),
-        darkSquare = Color(0xFF7C8F5B),
-        selectedSquare = Color(0x8014551E),
-        lastMoveLight = Color(0xFFEDF08C),
-        lastMoveDark = Color(0xFFB3C24A),
-        validMoveDot = Color(0x4014551E),
-        hintHighlight = Color(0xFFD59B38),
-        checkCenter = Color(0xFFFF0000),
-        checkEdge = Color(0x00A90000),
-        coordOnLight = Color(0xFF586A3D),
-        coordOnDark = Color(0xFFE8EBD2)
-    )
+val LocalBoardPalette = staticCompositionLocalOf<BoardPalette> {
+    BoardThemeCatalog.resolve(BoardThemeCatalog.DEFAULT_THEME_ID).toBoardPalette()
 }
+
+private fun String.toComposeColor(): Color = Color(BoardThemeCatalog.parseHexColorArgb(this))
+
+fun BoardThemeDefinition.toBoardPalette(): BoardPalette = BoardPalette(
+    lightSquare = lightSquareHex.toComposeColor(),
+    darkSquare = darkSquareHex.toComposeColor(),
+    selectedSquare = selectedSquareHex.toComposeColor(),
+    lastMoveLight = lastMoveLightHex.toComposeColor(),
+    lastMoveDark = lastMoveDarkHex.toComposeColor(),
+    validMoveDot = legalMoveDotHex.toComposeColor(),
+    hintHighlight = arrowColorHex.toComposeColor(),
+    checkCenter = checkColorHex.toComposeColor(),
+    checkEdge = checkColorHex.toComposeColor().copy(alpha = 0f),
+    coordOnLight = coordOnLightHex.toComposeColor(),
+    coordOnDark = coordOnDarkHex.toComposeColor(),
+    woodGrain = woodGrain,
+    frameBorder = frameBorderHex.toComposeColor()
+)
+
+fun AppPreferences.toBoardPalette(): BoardPalette = resolvedBoardTheme().toBoardPalette()
+
+fun BoardThemeId.toBoardPalette(): BoardPalette =
+    BoardThemeCatalog.resolve(BoardThemeCatalog.idForLegacy(this), this).toBoardPalette()
 
 private val ChessVoiceTypography = Typography(
     headlineMedium = TextStyle(fontSize = 21.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp),
@@ -223,6 +187,7 @@ private val ChessVoiceTypography = Typography(
 @Composable
 fun ChessVoiceTheme(
     themeMode: AppThemeMode = AppThemeMode.DARK,
+    boardPalette: BoardPalette = LocalBoardPalette.current,
     content: @Composable () -> Unit
 ) {
     val palette = if (themeMode == AppThemeMode.LIGHT) LightChessVoicePalette else DarkChessVoicePalette
@@ -272,7 +237,10 @@ fun ChessVoiceTheme(
         )
     }
 
-    CompositionLocalProvider(LocalChessVoicePalette provides palette) {
+    CompositionLocalProvider(
+        LocalChessVoicePalette provides palette,
+        LocalBoardPalette provides boardPalette
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = ChessVoiceTypography,

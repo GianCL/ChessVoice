@@ -149,6 +149,9 @@ fun ChessBoardView(
     hintToSquare: Square? = null,
     highlightSquare: Square? = null,
     highlightSquareColor: Color? = null,
+    classificationBadgeSquare: Square? = null,
+    classificationBadgeSymbol: String? = null,
+    classificationBadgeColor: Color? = null,
     showCoordinates: Boolean = true,
     showLegalHints: Boolean = true,
     enabled: Boolean = true,
@@ -313,6 +316,30 @@ fun ChessBoardView(
                             else -> if (isLight) palette.lightSquare else palette.darkSquare
                         }
                         drawRect(color = baseColor, topLeft = topLeft, size = Size(sqSize, sqSize))
+
+                        // Textura sutil de veta de madera para temas de acabado madera (AUT-CHESSVOICE-25)
+                        if (palette.woodGrain) {
+                            val grainColor = if (isLight) Color(0x0E6E4726) else Color(0x14FFFFFF)
+                            val strokeW = (sqSize * 0.025f).coerceAtLeast(1f)
+                            drawLine(
+                                color = grainColor,
+                                start = Offset(topLeft.x, topLeft.y + sqSize * 0.28f),
+                                end = Offset(topLeft.x + sqSize, topLeft.y + sqSize * 0.22f),
+                                strokeWidth = strokeW
+                            )
+                            drawLine(
+                                color = grainColor,
+                                start = Offset(topLeft.x, topLeft.y + sqSize * 0.62f),
+                                end = Offset(topLeft.x + sqSize, topLeft.y + sqSize * 0.56f),
+                                strokeWidth = strokeW
+                            )
+                            drawLine(
+                                color = grainColor,
+                                start = Offset(topLeft.x, topLeft.y + sqSize * 0.88f),
+                                end = Offset(topLeft.x + sqSize, topLeft.y + sqSize * 0.82f),
+                                strokeWidth = strokeW
+                            )
+                        }
 
                         if (isSelected) {
                             drawRect(color = palette.selectedSquare, topLeft = topLeft, size = Size(sqSize, sqSize))
@@ -512,7 +539,36 @@ fun ChessBoardView(
                 )
             }
 
-            // 5. Selector inline de coronación estilo Lichess chessground (Dama, Caballo, Torre, Alfil)
+            // 5. Badge vectorial de clasificación sobre la casilla destino (AUT-CHESSVOICE-17)
+            if (classificationBadgeSquare != null && !classificationBadgeSymbol.isNullOrBlank() && classificationBadgeColor != null) {
+                val (bc, br) = squareToGrid(classificationBadgeSquare, flipped)
+                val badgeSizeDp = (squareSizeDp * 0.44f).coerceIn(16.dp, 24.dp)
+                val badgeSizePx = with(density) { badgeSizeDp.toPx() }
+                Box(
+                    modifier = Modifier
+                        .offset {
+                            IntOffset(
+                                ((bc + 1) * squarePx - badgeSizePx * 0.85f).roundToInt(),
+                                (br * squarePx - badgeSizePx * 0.15f).coerceAtLeast(0f).roundToInt()
+                            )
+                        }
+                        .size(badgeSizeDp)
+                        .shadow(3.dp, CircleShape)
+                        .clip(CircleShape)
+                        .background(classificationBadgeColor),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = classificationBadgeSymbol,
+                        color = Color.White,
+                        fontSize = if (classificationBadgeSymbol.length >= 2) 8.sp else 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1
+                    )
+                }
+            }
+
+            // 6. Selector inline de coronación estilo Lichess chessground (Dama, Caballo, Torre, Alfil)
             if (pendingPromotionMoves.isNotEmpty() && onPromotionSelected != null && onDismissPromotion != null) {
                 val promoTarget = pendingPromotionMoves.first().to
                 val promoColor = board.sideToMove

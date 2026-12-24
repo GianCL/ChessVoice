@@ -13,7 +13,11 @@ data class EngineSearchConfig(
     val threads: Int = 2,
     val hashMb: Int = 16,
     val skillLevel: Int? = null,
-    val targetElo: Int? = null
+    val targetElo: Int? = null,
+    val initialFen: String? = null,
+    val historyUci: List<String> = emptyList(),
+    val enginePreference: String? = null,
+    val uciOptions: Map<String, String> = emptyMap()
 )
 
 data class EvaluatedLine(
@@ -24,7 +28,9 @@ data class EvaluatedLine(
     val winProbability: Float? = null,
     val drawProbability: Float? = null,
     val lossProbability: Float? = null,
-    val principalVariationUci: List<String> = emptyList()
+    val principalVariationUci: List<String> = emptyList(),
+    val engineId: String? = null,
+    val searchDepth: Int? = null
 )
 
 sealed interface TimeControlConfig {

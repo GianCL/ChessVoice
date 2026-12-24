@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -47,9 +48,11 @@ import com.chessvoice.app.ui.AppScreen
 import com.chessvoice.app.ui.ColorChoice
 import com.chessvoice.app.ui.NewGameConfig
 import com.chessvoice.app.ui.components.ChessVoiceBottomNavBar
+import com.chessvoice.app.ui.components.DinosaurAvatar
 import com.chessvoice.app.ui.components.LichessSectionHeader
 import com.chessvoice.app.ui.components.OpponentPortrait
 import com.chessvoice.app.ui.theme.ChessVoiceColors
+import com.chessvoice.core.engine.DifficultyLevels30
 import com.chessvoice.core.personalities.BuiltInPersonalities
 import kotlin.math.roundToInt
 
@@ -101,7 +104,8 @@ fun MatchSetupScreen(
                 .padding(horizontal = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Oponente seleccionado
+            val currentTier = config.resolvedTier
+            // Oponente dinosaurio seleccionado (acceso rápido a la lista completa de 30)
             Surface(
                 color = ChessVoiceColors.Surface,
                 shape = RoundedCornerShape(12.dp),
@@ -113,18 +117,18 @@ fun MatchSetupScreen(
                     modifier = Modifier.padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    OpponentPortrait(profile = profile, size = 48.dp, circular = true, showOnlineDot = true)
+                    DinosaurAvatar(tier = currentTier, size = 56.dp)
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = profile.personaName,
+                            text = currentTier.avatarName,
                             style = MaterialTheme.typography.titleLarge,
                             color = ChessVoiceColors.TextPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "${profile.displayName} · ~${profile.targetElo} Elo est.",
+                            text = "${currentTier.displayLabel} · ${currentTier.tierNameEs}",
                             style = MaterialTheme.typography.labelMedium,
                             color = ChessVoiceColors.AccentGold,
                             maxLines = 1,
@@ -136,35 +140,155 @@ fun MatchSetupScreen(
                         onClick = onChangeOpponent,
                         shape = RoundedCornerShape(8.dp)
                     ) {
-                        Text("Cambiar", fontSize = 12.sp)
+                        Text("Ver 30", fontSize = 12.sp)
                     }
                 }
             }
 
-            // Modalidad: Tablero digital vs Tablero físico
-            LichessSectionHeader(title = "Modalidad")
+            // Modalidades independientes: Tablero digital, Tablero físico y A ciegas
+            LichessSectionHeader(title = "Modalidad de entrenamiento")
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 SetupTile(
-                    title = "Tablero digital",
-                    subtitle = "Toque, arrastre y voz",
+                    title = "Digital",
+                    subtitle = "Tablero y voz",
                     icon = Icons.Default.GridOn,
-                    selected = !config.physicalBoardMode,
+                    selected = !config.physicalBoardMode && !config.blindfoldMode,
                     accent = ChessVoiceColors.AccentBlue,
-                    onClick = { onUpdateConfig { it.copy(physicalBoardMode = false) } },
+                    onClick = {
+                        onUpdateConfig {
+                            it.copy(physicalBoardMode = false, blindfoldMode = false)
+                        }
+                    },
                     modifier = Modifier.weight(1f)
                 )
                 SetupTile(
-                    title = "Tablero físico",
-                    subtitle = "Manos libres por voz",
+                    title = "Físico",
+                    subtitle = "Manos libres",
                     icon = Icons.Default.GraphicEq,
-                    selected = config.physicalBoardMode,
+                    selected = config.physicalBoardMode && !config.blindfoldMode,
                     accent = ChessVoiceColors.AccentEmerald,
-                    onClick = { onUpdateConfig { it.copy(physicalBoardMode = true, continuousVoiceEnabled = true) } },
+                    onClick = {
+                        onUpdateConfig {
+                            it.copy(
+                                physicalBoardMode = true,
+                                blindfoldMode = false,
+                                continuousVoiceEnabled = true
+                            )
+                        }
+                    },
                     modifier = Modifier.weight(1f)
                 )
+                SetupTile(
+                    title = "A ciegas",
+                    subtitle = "Sin tablero",
+                    icon = Icons.Default.VisibilityOff,
+                    selected = config.blindfoldMode,
+                    accent = ChessVoiceColors.AccentGold,
+                    onClick = {
+                        onUpdateConfig {
+                            it.copy(
+                                physicalBoardMode = false,
+                                blindfoldMode = true,
+                                continuousVoiceEnabled = true
+                            )
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            // Dificultad calibrada (30 niveles progresivos: 400 -> 3190 Elo orientativo)
+            Surface(
+                color = ChessVoiceColors.Surface,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("Nivel de dificultad (1–30)", style = MaterialTheme.typography.titleMedium, color = ChessVoiceColors.TextPrimary)
+                        Text(
+                            text = "${currentTier.level}/30",
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ChessVoiceColors.AccentGold
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        DinosaurAvatar(tier = currentTier, size = 56.dp)
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = currentTier.displayLabel,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ChessVoiceColors.AccentEmerald
+                                )
+                                Text(
+                                    text = currentTier.tierNameEs,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = ChessVoiceColors.AccentGold
+                                )
+                            }
+                            Text(
+                                text = currentTier.avatarName,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = ChessVoiceColors.TextPrimary
+                            )
+                            Text(
+                                text = currentTier.descriptionEs,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ChessVoiceColors.TextSecondary
+                            )
+                        }
+                    }
+                    Slider(
+                        value = currentTier.level.toFloat(),
+                        onValueChange = { raw ->
+                            val picked = DifficultyLevels30.byLevel(raw.roundToInt())
+                            onUpdateConfig {
+                                it.copy(
+                                    selectedLevel = picked.level,
+                                    personalityId = picked.recommendedPersonalityId,
+                                    thinkingTimeMs = picked.moveTimeMs
+                                )
+                            }
+                        },
+                        valueRange = 1f..30f,
+                        steps = 28
+                    )
+                    val limitLabel = currentTier.uciLimitStrengthElo?.let { "UCI_Elo=$it" } ?: "Skill=${currentTier.skillLevel}"
+                    Text(
+                        text = "Ajuste interno: ~${currentTier.approximateElo} Elo · $limitLabel · ${currentTier.moveTimeMs} ms",
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.sp,
+                        color = ChessVoiceColors.TextSecondary
+                    )
+                }
             }
 
             // Color de piezas
@@ -354,7 +478,11 @@ fun MatchSetupScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald)
             ) {
                 Text(
-                    text = if (config.physicalBoardMode) "Iniciar con tablero físico" else "Iniciar partida",
+                    text = when {
+                        config.blindfoldMode -> "Iniciar partida a ciegas"
+                        config.physicalBoardMode -> "Iniciar con tablero físico"
+                        else -> "Iniciar partida"
+                    },
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp

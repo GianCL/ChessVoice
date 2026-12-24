@@ -1,0 +1,525 @@
+export interface Env {
+  DB: D1Database;
+}
+
+interface ScorePayload {
+  taskId?: string;
+  playerId?: string;
+  nickname?: string;
+  displayName?: string;
+  email?: string;
+  fullName?: string;
+  age?: number;
+  category?: string;
+  academy?: string;
+  countryCode?: string;
+  city?: string;
+  completedCount?: number;
+  totalCount?: number;
+  livesLeft?: number;
+  elapsedMs?: number;
+}
+
+interface ScoreRow {
+  player_id: string;
+  nickname: string;
+  display_name: string;
+  category: string;
+  academy: string;
+  country_code: string;
+  city: string;
+  city_norm: string;
+  completed_count: number;
+  total_count: number;
+  lives_left: number;
+  elapsed_ms: number;
+  updated_at: number;
+}
+
+const MAX_RANK = 100;
+
+const CORS_HEADERS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+};
+
+function json(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", ...CORS_HEADERS },
+  });
+}
+
+function html(body: string, status = 200): Response {
+  return new Response(body, {
+    status,
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  });
+}
+
+const HOME_HTML = `<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Reyes del Ajedrez — Entrenamiento profesional de ajedrez</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #0f172a; color: #e2e8f0; display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 24px; }
+    main { max-width: 640px; width: 100%; background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 32px; box-shadow: 0 20px 40px rgba(0,0,0,.35); }
+    .badge { display: inline-block; font-size: 12px; font-weight: 700; color: #fbbf24; background: rgba(251,191,36,.12); border: 1px solid rgba(251,191,36,.35); padding: 4px 10px; border-radius: 999px; letter-spacing: .04em; }
+    h1 { margin: 14px 0 8px; font-size: 28px; color: #f8fafc; }
+    p { line-height: 1.6; color: #cbd5e1; }
+    a { color: #38bdf8; text-decoration: none; font-weight: 600; }
+    a:hover { text-decoration: underline; }
+    .actions { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 12px; }
+    .btn { display: inline-block; padding: 10px 16px; border-radius: 10px; background: #059669; color: #fff; font-weight: 600; }
+    .btn-sec { display: inline-block; padding: 10px 16px; border-radius: 10px; border: 1px solid #475569; color: #e2e8f0; font-weight: 600; }
+    footer { margin-top: 24px; font-size: 13px; color: #94a3b8; border-top: 1px solid #334155; padding-top: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="badge">ENTRENAMIENTO PROFESIONAL</span>
+    <h1>Reyes del Ajedrez</h1>
+    <p>
+      Aplicación Android de entrenamiento profesional de ajedrez con control por voz
+      <strong>Chess Voice</strong> 100&nbsp;% offline, 30 niveles calibrados con Stockfish&nbsp;19
+      y Rodent&nbsp;IV, Academia interactiva, Profesor con IA y retos competitivos de
+      <strong>Dino Tácticas</strong> con ranking por ciudad, país y mundial.
+    </p>
+    <p>
+      Contacto y soporte: <a href="mailto:gifer64@gmail.com">gifer64@gmail.com</a>
+    </p>
+    <div class="actions">
+      <a class="btn" href="/privacidad">Política de Privacidad</a>
+      <a class="btn-sec" href="mailto:gifer64@gmail.com">Contactar soporte</a>
+    </div>
+    <footer>
+      © 2026 Reyes del Ajedrez · Servicio oficial de rankings de Dino Tácticas.
+    </footer>
+  </main>
+</body>
+</html>`;
+
+const PRIVACY_HTML = `<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Política de Privacidad — Reyes del Ajedrez</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #0f172a; color: #e2e8f0; padding: 24px; line-height: 1.65; }
+    main { max-width: 720px; margin: 24px auto; background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 32px; box-shadow: 0 20px 40px rgba(0,0,0,.35); }
+    h1 { margin-top: 0; font-size: 26px; color: #f8fafc; }
+    h2 { margin-top: 24px; font-size: 18px; color: #fbbf24; }
+    p, li { color: #cbd5e1; }
+    ul { padding-left: 20px; }
+    a { color: #38bdf8; text-decoration: none; font-weight: 600; }
+    a:hover { text-decoration: underline; }
+    .highlight { background: rgba(16,185,129,.12); border: 1px solid rgba(16,185,129,.35); border-radius: 10px; padding: 12px 14px; color: #d1fae5; }
+    footer { margin-top: 28px; font-size: 13px; color: #94a3b8; border-top: 1px solid #334155; padding-top: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <p><a href="/">← Volver a Reyes del Ajedrez</a></p>
+    <h1>Política de Privacidad</h1>
+    <p><strong>Aplicación:</strong> Reyes del Ajedrez (<code>com.chessvoice.app</code>)<br />
+    <strong>Última actualización:</strong> 23 de diciembre de 2026</p>
+
+    <h2>1. Datos que solicitamos</h2>
+    <p>El uso de la aplicación de ajedrez, voz y entrenamiento funciona también en modo offline sin necesidad de crear una cuenta. Cuando el jugador decide crear su perfil opcional para participar en el ranking online de <strong>Dino Tácticas</strong> o inicia sesión con Google, solicitamos:</p>
+    <ul>
+      <li><strong>Correo electrónico</strong> y <strong>nombre completo</strong> (obtenidos mediante Google Sign-In o ingresados voluntariamente por el usuario).</li>
+      <li><strong>Edad</strong> (para asignar automáticamente su categoría: Sub-8, Sub-10, Sub-12, Sub-14, Sub-16, Sub-18 o Libre).</li>
+      <li><strong>País</strong> (código ISO-2), <strong>ciudad</strong> y <strong>academia o club</strong> (o <em>Independiente</em>).</li>
+    </ul>
+    <p>La aplicación <strong>no</strong> graba, almacena ni envía audio del micrófono a ningún servidor: el reconocimiento de voz <em>Chess Voice</em> se procesa íntegramente de forma local en el dispositivo.</p>
+
+    <h2>2. Uso exclusivo de los datos</h2>
+    <p>Los datos del perfil se utilizan <strong>exclusivamente</strong> para:</p>
+    <ul>
+      <li>Crear e identificar el perfil del jugador dentro de la aplicación.</li>
+      <li>Calcular y mostrar las clasificaciones de <strong>Dino Tácticas</strong> (Local, Ciudad, País y Mundial).</li>
+    </ul>
+    <p>No vendemos, alquilamos ni compartimos datos personales con terceros ni mostramos publicidad.</p>
+
+    <h2>3. Privacidad estricta en los rankings públicos</h2>
+    <p class="highlight">
+      El <strong>correo electrónico</strong> y el <strong>nombre completo</strong> nunca se muestran ni se devuelven en las respuestas públicas de los rankings. En las tablas de clasificación únicamente se muestra el <strong>nombre abreviado</strong> (por ejemplo, <em>«Mateo G.»</em>), la <strong>categoría</strong>, la <strong>academia</strong>, la ciudad/país y el resultado deportivo (ejercicios completados, vidas y tiempo).
+    </p>
+
+    <h2>4. Almacenamiento y seguridad</h2>
+    <p>El perfil se guarda localmente en el dispositivo del usuario y, al enviar una marca competitiva a Dino Tácticas, se transmite cifrado mediante HTTPS a nuestra base de datos en Cloudflare D1.</p>
+
+    <h2>5. Eliminación de datos y contacto</h2>
+    <p>Cualquier jugador, padre, madre o tutor puede solicitar la revisión o eliminación total de sus datos personales en cualquier momento escribiendo a <a href="mailto:gifer64@gmail.com">gifer64@gmail.com</a> con el asunto <em>«Eliminación de datos — Reyes del Ajedrez»</em>.</p>
+
+    <footer>
+      © 2026 Reyes del Ajedrez · Contacto: <a href="mailto:gifer64@gmail.com">gifer64@gmail.com</a>
+    </footer>
+  </main>
+</body>
+</html>`;
+
+function normalizeText(raw: string): string {
+  return raw
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function cleanPlayerId(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const cleaned = raw.trim();
+  return /^[A-Za-z0-9\-_]{8,64}$/.test(cleaned) ? cleaned : null;
+}
+
+function cleanCountryCode(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const cc = raw.trim().toUpperCase();
+  return /^[A-Z]{2}$/.test(cc) ? cc : null;
+}
+
+function cleanCity(raw: unknown): { display: string; norm: string } | null {
+  if (typeof raw !== "string") return null;
+  const display = raw.trim().replace(/\s+/g, " ");
+  if (display.length < 2 || display.length > 40) return null;
+  const norm = normalizeText(display);
+  return norm.length >= 2 ? { display, norm } : null;
+}
+
+function cleanAcademy(raw: unknown): { display: string; norm: string } {
+  if (typeof raw !== "string") return { display: "Independiente", norm: "independiente" };
+  const display = raw.trim().replace(/\s+/g, " ").slice(0, 60);
+  if (display.length < 2) return { display: "Independiente", norm: "independiente" };
+  return { display, norm: normalizeText(display) };
+}
+
+function cleanEmail(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const t = raw.trim().slice(0, 120);
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t) ? t : "";
+}
+
+function categoryForAge(age: number): string {
+  if (age >= 1 && age <= 8) return "Sub-8";
+  if (age >= 9 && age <= 10) return "Sub-10";
+  if (age >= 11 && age <= 12) return "Sub-12";
+  if (age >= 13 && age <= 14) return "Sub-14";
+  if (age >= 15 && age <= 16) return "Sub-16";
+  if (age >= 17 && age <= 18) return "Sub-18";
+  return "Libre";
+}
+
+function formatPublicDisplayName(fullName: string, fallbackNick?: string): string {
+  const cleaned = fullName.trim().replace(/\s+/g, " ");
+  if (cleaned) {
+    const parts = cleaned.split(" ").filter(Boolean);
+    const first = parts[0].charAt(0).toUpperCase() + parts[0].slice(1);
+    if (parts.length === 1) return first;
+    const lastIdx = parts.length >= 4 ? 2 : 1;
+    const initial = parts[lastIdx].charAt(0).toUpperCase();
+    return initial ? `${first} ${initial}.` : first;
+  }
+  const fb = (fallbackNick ?? "").trim().slice(0, 20);
+  return fb.length >= 2 ? fb : "Jugador";
+}
+
+function isStrictlyBetter(
+  cand: { completedCount: number; livesLeft: number; elapsedMs: number },
+  prev: { completed_count: number; lives_left: number; elapsed_ms: number }
+): boolean {
+  if (cand.completedCount !== prev.completed_count) return cand.completedCount > prev.completed_count;
+  if (cand.livesLeft !== prev.lives_left) return cand.livesLeft > prev.lives_left;
+  return cand.elapsedMs < prev.elapsed_ms;
+}
+
+async function computeRank(
+  db: D1Database,
+  scope: "global" | "country" | "city",
+  taskId: string,
+  playerId: string,
+  countryCode: string,
+  cityNorm: string
+): Promise<number | null> {
+  const whereClause =
+    scope === "global"
+      ? "task_id = ?"
+      : scope === "country"
+      ? "task_id = ? AND country_code = ?"
+      : "task_id = ? AND country_code = ? AND city_norm = ?";
+  const binds =
+    scope === "global"
+      ? [taskId]
+      : scope === "country"
+      ? [taskId, countryCode]
+      : [taskId, countryCode, cityNorm];
+
+  const rows = await db
+    .prepare(
+      `SELECT player_id FROM leaderboard_scores
+       WHERE ${whereClause}
+       ORDER BY completed_count DESC, lives_left DESC, elapsed_ms ASC, updated_at ASC
+       LIMIT ?`
+    )
+    .bind(...binds, MAX_RANK)
+    .all<{ player_id: string }>();
+
+  const idx = (rows.results ?? []).findIndex((r) => r.player_id === playerId);
+  return idx >= 0 ? idx + 1 : null;
+}
+
+async function pruneOutsideAllTop100(
+  db: D1Database,
+  taskId: string,
+  countryCode: string,
+  cityNorm: string
+): Promise<void> {
+  await db
+    .prepare(
+      `DELETE FROM leaderboard_scores
+       WHERE task_id = ?
+         AND player_id NOT IN (
+           SELECT player_id FROM (
+             SELECT player_id FROM leaderboard_scores
+             WHERE task_id = ?
+             ORDER BY completed_count DESC, lives_left DESC, elapsed_ms ASC, updated_at ASC
+             LIMIT 100
+           )
+         )
+         AND (country_code != ? OR player_id NOT IN (
+           SELECT player_id FROM (
+             SELECT player_id FROM leaderboard_scores
+             WHERE task_id = ? AND country_code = ?
+             ORDER BY completed_count DESC, lives_left DESC, elapsed_ms ASC, updated_at ASC
+             LIMIT 100
+           )
+         ))
+         AND (country_code != ? OR city_norm != ? OR player_id NOT IN (
+           SELECT player_id FROM (
+             SELECT player_id FROM leaderboard_scores
+             WHERE task_id = ? AND country_code = ? AND city_norm = ?
+             ORDER BY completed_count DESC, lives_left DESC, elapsed_ms ASC, updated_at ASC
+             LIMIT 100
+           )
+         ))`
+    )
+    .bind(taskId, taskId, countryCode, taskId, countryCode, countryCode, cityNorm, taskId, countryCode, cityNorm)
+    .run();
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
+    const url = new URL(request.url);
+
+    if (request.method === "GET" && (url.pathname === "/" || url.pathname === "")) {
+      return html(HOME_HTML, 200);
+    }
+
+    if (request.method === "GET" && (url.pathname === "/privacidad" || url.pathname === "/privacidad/")) {
+      return html(PRIVACY_HTML, 200);
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/tactics/leaderboard") {
+      const taskId = (url.searchParams.get("taskId") ?? "").trim();
+      if (!taskId || taskId.length > 120) return json({ error: "taskId requerido" }, 400);
+
+      const rawScope = (url.searchParams.get("scope") ?? "global").trim().toLowerCase();
+      const scope = rawScope === "city" || rawScope === "country" ? rawScope : "global";
+      const rawLimit = Number(url.searchParams.get("limit") ?? "100");
+      const limit = Math.min(Math.max(Number.isFinite(rawLimit) ? Math.floor(rawLimit) : MAX_RANK, 1), MAX_RANK);
+
+      // PRIVACIDAD: JAMÁS se seleccionan ni devuelven `email` ni `full_name` en la respuesta pública.
+      let query: string;
+      let binds: unknown[];
+      if (scope === "city") {
+        const cc = cleanCountryCode(url.searchParams.get("country") ?? "");
+        const city = cleanCity(url.searchParams.get("city") ?? "");
+        if (!cc || !city) return json({ error: "country (ISO-2) y city son requeridos para scope=city" }, 400);
+        query = `SELECT player_id, nickname, display_name, category, academy, country_code, city, city_norm, completed_count, total_count, lives_left, elapsed_ms, updated_at
+                 FROM leaderboard_scores
+                 WHERE task_id = ? AND country_code = ? AND city_norm = ?
+                 ORDER BY completed_count DESC, lives_left DESC, elapsed_ms ASC, updated_at ASC
+                 LIMIT ?`;
+        binds = [taskId, cc, city.norm, limit];
+      } else if (scope === "country") {
+        const cc = cleanCountryCode(url.searchParams.get("country") ?? "");
+        if (!cc) return json({ error: "country (ISO-2) es requerido para scope=country" }, 400);
+        query = `SELECT player_id, nickname, display_name, category, academy, country_code, city, city_norm, completed_count, total_count, lives_left, elapsed_ms, updated_at
+                 FROM leaderboard_scores
+                 WHERE task_id = ? AND country_code = ?
+                 ORDER BY completed_count DESC, lives_left DESC, elapsed_ms ASC, updated_at ASC
+                 LIMIT ?`;
+        binds = [taskId, cc, limit];
+      } else {
+        query = `SELECT player_id, nickname, display_name, category, academy, country_code, city, city_norm, completed_count, total_count, lives_left, elapsed_ms, updated_at
+                 FROM leaderboard_scores
+                 WHERE task_id = ?
+                 ORDER BY completed_count DESC, lives_left DESC, elapsed_ms ASC, updated_at ASC
+                 LIMIT ?`;
+        binds = [taskId, limit];
+      }
+
+      const res = await env.DB.prepare(query).bind(...binds).all<ScoreRow>();
+      const entries = (res.results ?? []).map((row, idx) => {
+        const pubName = (row.display_name || row.nickname || "Jugador").trim();
+        return {
+          rank: idx + 1,
+          playerId: row.player_id,
+          nickname: pubName,
+          displayName: pubName,
+          category: row.category || "Libre",
+          academy: row.academy || "Independiente",
+          countryCode: row.country_code,
+          city: row.city,
+          completedCount: row.completed_count,
+          totalCount: row.total_count,
+          livesLeft: row.lives_left,
+          elapsedMs: row.elapsed_ms,
+          updatedAtEpochMs: row.updated_at,
+        };
+      });
+      return json({ taskId, scope, limit, entries });
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/players/profile") {
+      let body: ScorePayload;
+      try {
+        body = (await request.json()) as ScorePayload;
+      } catch {
+        return json({ error: "JSON inválido" }, 400);
+      }
+      const playerId = cleanPlayerId(body.playerId);
+      const fullName = typeof body.fullName === "string" ? body.fullName.trim().replace(/\s+/g, " ").slice(0, 80) : "";
+      const countryCode = cleanCountryCode(body.countryCode) ?? "PE";
+      const city = cleanCity(body.city) ?? { display: "Lima", norm: "lima" };
+      const academy = cleanAcademy(body.academy);
+      const age = Number.isInteger(Number(body.age)) ? Math.min(Math.max(Number(body.age), 0), 99) : 0;
+      const category = categoryForAge(age);
+      const displayName = formatPublicDisplayName(fullName, body.nickname);
+      const email = cleanEmail(body.email);
+
+      if (!playerId) return json({ error: "playerId inválido" }, 400);
+      const now = Date.now();
+      await env.DB.prepare(
+        `INSERT INTO players_profiles (player_id, email, full_name, display_name, age, category, academy, academy_norm, country_code, city, city_norm, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(player_id) DO UPDATE SET
+           email = excluded.email,
+           full_name = excluded.full_name,
+           display_name = excluded.display_name,
+           age = excluded.age,
+           category = excluded.category,
+           academy = excluded.academy,
+           academy_norm = excluded.academy_norm,
+           country_code = excluded.country_code,
+           city = excluded.city,
+           city_norm = excluded.city_norm,
+           updated_at = excluded.updated_at`
+      )
+        .bind(playerId, email, fullName, displayName, age, category, academy.display, academy.norm, countryCode, city.display, city.norm, now)
+        .run();
+
+      return json({ ok: true, displayName, category });
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/tactics/score") {
+      let body: ScorePayload;
+      try {
+        body = (await request.json()) as ScorePayload;
+      } catch {
+        return json({ error: "JSON inválido" }, 400);
+      }
+
+      const taskId = typeof body.taskId === "string" ? body.taskId.trim() : "";
+      const playerId = cleanPlayerId(body.playerId);
+      const fullName = typeof body.fullName === "string" ? body.fullName.trim().replace(/\s+/g, " ").slice(0, 80) : "";
+      const displayName = formatPublicDisplayName(fullName, body.displayName ?? body.nickname);
+      const email = cleanEmail(body.email);
+      const age = Number.isInteger(Number(body.age)) ? Math.min(Math.max(Number(body.age), 0), 99) : 0;
+      const category = categoryForAge(age);
+      const academy = cleanAcademy(body.academy);
+      const countryCode = cleanCountryCode(body.countryCode);
+      const city = cleanCity(body.city);
+      const completedCount = Number(body.completedCount);
+      const totalCount = Number(body.totalCount);
+      const livesLeft = Number(body.livesLeft);
+      const elapsedMs = Number(body.elapsedMs);
+
+      if (!taskId || taskId.length > 120) return json({ error: "taskId inválido" }, 400);
+      if (!playerId) return json({ error: "playerId inválido (8-64 chars)" }, 400);
+      if (!countryCode) return json({ error: "countryCode debe ser ISO-2" }, 400);
+      if (!city) return json({ error: "city inválido (2-40 chars)" }, 400);
+      if (!Number.isInteger(totalCount) || totalCount <= 0 || totalCount > 500) return json({ error: "totalCount inválido" }, 400);
+      if (!Number.isInteger(completedCount) || completedCount < 0 || completedCount > totalCount) return json({ error: "completedCount inválido" }, 400);
+      if (!Number.isInteger(livesLeft) || livesLeft < 0 || livesLeft > 3) return json({ error: "livesLeft debe estar en 0..3" }, 400);
+      if (!Number.isFinite(elapsedMs) || elapsedMs <= 0 || elapsedMs > 86_400_000) return json({ error: "elapsedMs inválido" }, 400);
+
+      const existing = await env.DB.prepare(
+        `SELECT completed_count, lives_left, elapsed_ms
+         FROM leaderboard_scores
+         WHERE task_id = ? AND player_id = ?`
+      )
+        .bind(taskId, playerId)
+        .first<{ completed_count: number; lives_left: number; elapsed_ms: number }>();
+
+      const updated = !existing || isStrictlyBetter({ completedCount, livesLeft, elapsedMs }, existing);
+      if (updated) {
+        const now = Date.now();
+        await env.DB.prepare(
+          `INSERT INTO leaderboard_scores (task_id, player_id, nickname, display_name, email, full_name, age, category, academy, academy_norm, country_code, city, city_norm, completed_count, total_count, lives_left, elapsed_ms, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(task_id, player_id) DO UPDATE SET
+             nickname = excluded.nickname,
+             display_name = excluded.display_name,
+             email = excluded.email,
+             full_name = excluded.full_name,
+             age = excluded.age,
+             category = excluded.category,
+             academy = excluded.academy,
+             academy_norm = excluded.academy_norm,
+             country_code = excluded.country_code,
+             city = excluded.city,
+             city_norm = excluded.city_norm,
+             completed_count = excluded.completed_count,
+             total_count = excluded.total_count,
+             lives_left = excluded.lives_left,
+             elapsed_ms = excluded.elapsed_ms,
+             updated_at = excluded.updated_at`
+        )
+          .bind(taskId, playerId, displayName, displayName, email, fullName, age, category, academy.display, academy.norm, countryCode, city.display, city.norm, completedCount, totalCount, livesLeft, Math.floor(elapsedMs), now)
+          .run();
+
+        await pruneOutsideAllTop100(env.DB, taskId, countryCode, city.norm);
+      }
+
+      const [rankGlobal, rankCountry, rankCity] = await Promise.all([
+        computeRank(env.DB, "global", taskId, playerId, countryCode, city.norm),
+        computeRank(env.DB, "country", taskId, playerId, countryCode, city.norm),
+        computeRank(env.DB, "city", taskId, playerId, countryCode, city.norm),
+      ]);
+
+      return json({
+        ok: true,
+        updated,
+        displayName,
+        category,
+        rankGlobal,
+        rankCountry,
+        rankCity,
+        inAnyTop100: rankGlobal !== null || rankCountry !== null || rankCity !== null,
+      });
+    }
+
+    return json({ error: "Ruta no encontrada" }, 404);
+  },
+};

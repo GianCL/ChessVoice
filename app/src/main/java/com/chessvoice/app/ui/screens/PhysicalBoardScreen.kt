@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.GridOn
@@ -29,11 +30,16 @@ import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,7 +62,10 @@ import androidx.compose.ui.unit.sp
 import com.chessvoice.app.core.voice.VoiceBridgeState
 import com.chessvoice.app.ui.ClockUiState
 import com.chessvoice.app.ui.GameUiState
+import com.chessvoice.app.ui.components.BackgroundContinuityCard
+import com.chessvoice.app.ui.components.KeepScreenOnEffect
 import com.chessvoice.app.ui.components.ChessBoardView
+import com.chessvoice.app.ui.components.NewGameProtectionDialog
 import com.chessvoice.app.ui.components.OpponentPortrait
 import com.chessvoice.app.ui.components.VoiceDisplayPhase
 import com.chessvoice.app.ui.components.resolveVoiceDisplayPhase
@@ -66,6 +75,7 @@ import com.chessvoice.core.chess.PieceType
 import com.chessvoice.core.chess.Square
 import com.chessvoice.core.data.AppPreferences
 import com.chessvoice.core.voice.VoiceInputMode
+import com.chessvoice.core.voice.VoiceRuntimeDiagnostics
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -82,19 +92,30 @@ fun PhysicalBoardScreen(
     preferences: AppPreferences,
     onBack: () -> Unit,
     onSwitchToDigitalBoard: () -> Unit,
+    onRestartSameConfig: () -> Unit,
+    onOpenNewSetup: () -> Unit,
+    onToggleShowPosition: () -> Unit,
+    onToggleBackgroundContinuity: (Boolean) -> Unit,
+    isBatteryUnrestricted: Boolean,
+    oemBatteryGuidance: String,
+    runtimeDiagnosticsFlow: StateFlow<VoiceRuntimeDiagnostics>? = null,
+    onOpenBatterySettings: () -> Unit,
     onMicClick: () -> Unit,
     onToggleContinuousVoice: () -> Unit,
     onRepeatLastMove: () -> Unit,
     onUndo: () -> Unit,
     onHint: () -> Unit,
-    onPauseVoice: () -> Unit,
+    onPauseOrResume: () -> Unit,
     onSquareClick: (Square) -> Unit,
     onMoveDrag: (Square, Square) -> Unit,
     onPromotionSelected: (PieceType) -> Unit,
-    onDismissPromotion: () -> Unit
+    onDismissPromotion: () -> Unit,
+    onConfirmPending: () -> Unit = {},
+    onCancelPending: () -> Unit = {}
 ) {
-    val clockState by clockStateFlow.collectAsState()
-    var showVerifyBoard by remember { mutableStateOf(false) }
+    val showVerifyBoard = gameState.showPositionOverlay
+    var showNewGameDialog by remember { mutableStateOf(false) }
+    KeepScreenOnEffect()
 
     val phase = resolveVoiceDisplayPhase(
         pipelineState = voiceState.pipelineState,
@@ -102,6 +123,7 @@ fun PhysicalBoardScreen(
     )
     val isContinuous = voiceState.inputMode == VoiceInputMode.AUTO_ON_USER_TURN
     val phaseAccent = when (phase) {
+        VoiceDisplayPhase.PREPARING -> ChessVoiceColors.AccentGold
         VoiceDisplayPhase.LISTENING -> ChessVoiceColors.AccentEmerald
         VoiceDisplayPhase.THINKING -> ChessVoiceColors.AccentGold
         VoiceDisplayPhase.SPEAKING -> ChessVoiceColors.AccentCyan
@@ -131,11 +153,15 @@ fun PhysicalBoardScreen(
                     style = MaterialTheme.typography.titleLarge,
                     color = ChessVoiceColors.TextPrimary
                 )
+                val oppTier = gameState.difficultyTier
                 Text(
-                    text = "${gameState.personality.personaName} · ~${gameState.personality.targetElo} Elo",
+                    text = "${oppTier.avatarName} · ${oppTier.displayLabel}",
                     style = MaterialTheme.typography.labelSmall,
                     color = ChessVoiceColors.TextSecondary
                 )
+            }
+            IconButton(onClick = { showNewGameDialog = true }) {
+                Icon(Icons.Default.Refresh, contentDescription = "Volver a empezar", tint = ChessVoiceColors.AccentEmerald)
             }
             IconButton(onClick = onSwitchToDigitalBoard) {
                 Icon(Icons.Default.GridOn, contentDescription = "Ver tablero digital", tint = ChessVoiceColors.AccentBlue)
@@ -150,15 +176,9 @@ fun PhysicalBoardScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Reloj opcional
+            // Reloj opcional (aislado para evitar recomposiciones innecesarias en el resto de la pantalla)
             if (gameState.timeControlEnabled) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    PhysicalClockCard("Blancas", clockState.whiteRemainingMs, Modifier.weight(1f))
-                    PhysicalClockCard("Negras", clockState.blackRemainingMs, Modifier.weight(1f))
-                }
+                IsolatedPhysicalClockRow(clockStateFlow = clockStateFlow)
             }
 
             // Tarjeta protagonista: última jugada de la máquina
@@ -217,6 +237,43 @@ fun PhysicalBoardScreen(
                         Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Repetir en voz alta", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+
+            // Confirmación pendiente (confusión fonética o confirmación de abandono)
+            gameState.pendingConfirmationPrompt?.let { prompt ->
+                Surface(
+                    color = ChessVoiceColors.AccentGoldSoft,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = prompt,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ChessVoiceColors.TextPrimary
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = onConfirmPending,
+                                shape = RoundedCornerShape(8.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Confirmar (Sí)", color = Color.White, fontSize = 12.sp)
+                            }
+                            OutlinedButton(
+                                onClick = onCancelPending,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Corregir (No)", fontSize = 12.sp)
+                            }
+                        }
                     }
                 }
             }
@@ -299,7 +356,7 @@ fun PhysicalBoardScreen(
                 }
             }
 
-            // Tablero de comprobación plegable
+            // Botón y tarjeta desplegable «Ver posición» / «Ocultar posición» (oculta por defecto)
             Surface(
                 color = ChessVoiceColors.Surface,
                 shape = RoundedCornerShape(12.dp),
@@ -309,14 +366,25 @@ fun PhysicalBoardScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { showVerifyBoard = !showVerifyBoard }
+                            .clickable(onClick = onToggleShowPosition)
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Icon(
+                            imageVector = if (showVerifyBoard) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                            contentDescription = null,
+                            tint = ChessVoiceColors.AccentBlue,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Ver tablero de comprobación", style = MaterialTheme.typography.titleMedium, color = ChessVoiceColors.TextPrimary)
                             Text(
-                                text = gameState.moveHistorySan.takeLast(6).joinToString(" ").ifBlank { "Posición inicial" },
+                                text = if (showVerifyBoard) "Ocultar posición" else "Ver posición",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = ChessVoiceColors.TextPrimary
+                            )
+                            Text(
+                                text = gameState.moveHistorySan.takeLast(6).joinToString(" ").ifBlank { "Posición inicial · Di «Ver posición»" },
                                 style = MaterialTheme.typography.labelSmall,
                                 fontFamily = FontFamily.Monospace,
                                 color = ChessVoiceColors.TextSecondary,
@@ -333,7 +401,7 @@ fun PhysicalBoardScreen(
                     if (showVerifyBoard) {
                         ChessBoardView(
                             board = gameState.board,
-                            palette = preferences.boardTheme.toBoardPalette(),
+                            palette = preferences.toBoardPalette(),
                             pieceSet = preferences.pieceSet,
                             flipped = gameState.flipped,
                             selectedSquare = gameState.selectedSquare,
@@ -354,18 +422,45 @@ fun PhysicalBoardScreen(
                 }
             }
 
-            // Acciones rápidas
+            // Acciones rápidas adaptadas a pantallas pequeñas (Retroceder, Pausa/Seguir, Pista, Nueva partida)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                PhysicalActionTile(Icons.AutoMirrored.Filled.Undo, "Deshacer", ChessVoiceColors.TextPrimary, onUndo, Modifier.weight(1f))
+                PhysicalActionTile(Icons.AutoMirrored.Filled.Undo, "Retrocede", ChessVoiceColors.TextPrimary, onUndo, Modifier.weight(1f))
+                PhysicalActionTile(
+                    icon = if (gameState.isGamePaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                    label = if (gameState.isGamePaused) "Seguir" else "Pausa",
+                    tint = if (gameState.isGamePaused) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary,
+                    onClick = onPauseOrResume,
+                    modifier = Modifier.weight(1f)
+                )
                 PhysicalActionTile(Icons.Default.Lightbulb, "Pista", ChessVoiceColors.AccentGold, onHint, Modifier.weight(1f))
-                PhysicalActionTile(Icons.Default.Pause, "Pausar voz", ChessVoiceColors.TextSecondary, onPauseVoice, Modifier.weight(1f))
+                PhysicalActionTile(Icons.Default.Refresh, "Volver a empezar", ChessVoiceColors.AccentEmerald, { showNewGameDialog = true }, Modifier.weight(1.25f))
             }
+
+            // Continuidad opcional con pantalla apagada / minimizada
+            BackgroundContinuityCard(
+                enabled = gameState.backgroundContinuityActive,
+                gameOver = gameState.isGameOver,
+                isBatteryUnrestricted = isBatteryUnrestricted,
+                oemBatteryGuidance = oemBatteryGuidance,
+                runtimeDiagnosticsFlow = runtimeDiagnosticsFlow,
+                onToggle = onToggleBackgroundContinuity,
+                onOpenBatterySettings = onOpenBatterySettings
+            )
 
             Spacer(modifier = Modifier.height(12.dp))
         }
+    }
+
+    if (showNewGameDialog) {
+        NewGameProtectionDialog(
+            gameState = gameState,
+            onDismiss = { showNewGameDialog = false },
+            onRestartSameConfig = onRestartSameConfig,
+            onChangeSetup = onOpenNewSetup
+        )
     }
 }
 
@@ -429,8 +524,20 @@ private fun PhysicalActionTile(icon: ImageVector, label: String, tint: Color, on
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(19.dp))
-            Text(label, style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.TextPrimary)
+            Text(label, style = MaterialTheme.typography.labelSmall, fontSize = 10.sp, color = ChessVoiceColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+    }
+}
+
+@Composable
+private fun IsolatedPhysicalClockRow(clockStateFlow: StateFlow<ClockUiState>) {
+    val clockState by clockStateFlow.collectAsState()
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        PhysicalClockCard("Blancas", clockState.whiteRemainingMs, Modifier.weight(1f))
+        PhysicalClockCard("Negras", clockState.blackRemainingMs, Modifier.weight(1f))
     }
 }
 

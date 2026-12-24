@@ -1,0 +1,1100 @@
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1951.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r4r2/2pn2qk/1p1pQ3/p2Pp3/2P1N2P/4B3/PP1K1P2/2R5 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1951.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/nyQI2qdn"]
+[FEN "r4r2/2pn2qk/1p1pQ3/p2Pp3/2P1N2P/4B3/PP1K1P2/2R5 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1951.Ventaja } { [%csl Gc1] }
+1. Rg1 { [%cal Gg1g7,Ge6d7] } (1. Ng5+) 1... Qxg1 { [%csl Ge4] } 2. Ng5+ { [%cal Gg5h7] } 2... Kg7 { [%csl Ge6] } 3. Qe7+! { [%csl Rf6][%cal Ge7h7] } 3... Kg6 { [%csl Ge7] } 4. Qh7+ { [%csl Rf6,Rf7,Rg7,Rh6,Rh5][%cal Gh7f5] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1952.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1r1r2k1/2q2ppp/p3b3/4p3/1p2P3/5B2/PPPR1QPP/3R3K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1952.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/V99N8a3i"]
+[FEN "1r1r2k1/2q2ppp/p3b3/4p3/1p2P3/5B2/PPPR1QPP/3R3K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1952.Ventaja } { [%csl Gf2] }
+1. Qa7!! { [%cal Ga7b8,Ga7c7,Gd2d8] } 1... Qa5 { [%csl Ga7] } 2. Qxa6! { [%cal Ga6a5,Gd2d8] } 2... Qc7 { [%csl Ga6] } 3. Qa7 { [%cal Ga7c7,Gd2d8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1953.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2r3k1/pb3ppp/1p2pn2/n2qN1B1/3P4/2r2P2/P2Q2PP/1B1R1RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1953.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/bvYlXJxV"]
+[FEN "2r3k1/pb3ppp/1p2pn2/n2qN1B1/3P4/2r2P2/P2Q2PP/1B1R1RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1953.Ventaja } { [%csl Gg5] }
+1. Bxf6 gxf6 { [%csl Gd2] } 2. Qh6 { [%cal Gb1h7,Gh6h7] } 2... f5 { [%csl Ge5] } (2... fxe5 3. Bxh7+ Kh8 4. Bg6+ Kg8 5. Qh7+ Kf8 6. Qxf7#) 3. Ng4! { [%cal Gg4f6,Gf6d5,Gf6g8] } 3... fxg4 { [%csl Gb1] } 4. Bxh7+ { [%csl Rf8,Rg7][%cal Gh7g8,Gh6h7] } 4... Kh8 { [%csl Gh7] } 5. Bg6+ { [%csl Rg7][%cal Gh6h8] } 5... Kg8 { [%csl Gh6] } 6. Qh7+ { [%cal Gg6h7,Gh7g8] } 6... Kf8 { [%csl Gh7] } 7. Qxf7# { [%csl Re8,Re7,Rg8,Rg7][%cal Gg6f7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1954.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4r1k1/p4ppp/4q2r/1Q6/4p3/4P1P1/P4P1P/2RR2K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1954.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/mtWisr4I"]
+[FEN "4r1k1/p4ppp/4q2r/1Q6/4p3/4P1P1/P4P1P/2RR2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1954.Ventaja } { [%csl Gd1] }
+1. Rd6! { [%cal Gd6e6] } 1... Qe7 { [%csl Gc1] } (1... Qxd6 2. Qxe8+ Qf8 3. Rc8) 2. Rc7 { [%cal Gc7e7] } 2... Qf8 { [%csl Gd6] } 3. Rxh6 gxh6 { [%csl Gc7] } 4. Rxa7 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1955.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r3rnk1/p1bq1pp1/5n2/1p1p2N1/2pP4/2N1PQ1P/PP1B1P2/2K3RR w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1955.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/dITJQVsj"]
+[FEN "r3rnk1/p1bq1pp1/5n2/1p1p2N1/2pP4/2N1PQ1P/PP1B1P2/2K3RR w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1955.Ventaja } { [%csl Gf3] }
+1. Qxf6 gxf6 { [%csl Gg5] } 2. Nge4+ { [%cal Gg1g8,Ge4f6] } 2... Kh8 { [%csl Ge4] } (2... Ng6 3. Nxf6+ Kh8 4. Nxd7) 3. Nxf6 { [%cal Gg1g8,Gf6g8,Gf6d7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1956.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3r4/5kbR/p1p2qpQ/2B1p3/2n1Bp2/5P2/PPP3P1/2K5 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1956.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/5YGd1o3Y"]
+[FEN "3r4/5kbR/p1p2qpQ/2B1p3/2n1Bp2/5P2/PPP3P1/2K5 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1956.Ventaja } { [%csl Gc5] }
+1. Be7 { [%cal Ge7d8,Ge7f6,Gh7g7,Gh6g7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1957.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "7k/pp1b3p/2n2rpQ/2pB1p2/8/3P2N1/PqP4P/4R2K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1957.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/C6cBqYBL"]
+[FEN "7k/pp1b3p/2n2rpQ/2pB1p2/8/3P2N1/PqP4P/4R2K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1957.Ventaja } { [%csl Gg3] }
+1. Nh5! { [%cal Gh6g7,Gh5g7,Gh5f6] } 1... gxh5 { [%csl Ge1] } 2. Rg1! { [%cal Gg1g8,Gd5g8,Gh6g7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1958.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r3r1k1/2Q2ppp/p7/3q4/6R1/7P/PPP5/1K1R4 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1958.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/9Sh1EiYy"]
+[FEN "r3r1k1/2Q2ppp/p7/3q4/6R1/7P/PPP5/1K1R4 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1958.Ventaja } { [%csl Gg4] }
+1. Rxg7+! Kxg7 { [%csl Gc7] } (1... Kh8 2. Rg8+ Rxg8 3. Qc3+) 2. Qg3+ { [%cal Gg3g8,Gd1d5,Gg3e1] } 2... Kh8 { [%csl Gd1] } 3. Rxd5 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1959.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5nk1/2b1q1p1/2p5/3pP1pQ/1r1P2P1/3B1R2/5PP1/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1959.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/aVurTbeG"]
+[FEN "5nk1/2b1q1p1/2p5/3pP1pQ/1r1P2P1/3B1R2/5PP1/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1959.Ventaja } { [%csl Gf3] }
+1. Rxf8+! Kxf8 { [%csl Gh5] } (1... Qxf8 2. Bh7+ Kh8 3. Bg6+ Kg8 4. Qh7#) 2. Qh8+ { [%cal Gh8e8] } 2... Kf7 { [%csl Gd3] } 3. Bg6+ { [%csl Rf8,Rg8,Rf6][%cal Gg6e8] } 3... Kxg6 { [%csl Gh8] } (3... Ke6 4. Qc8+ Qd7 5. Bf5+) 4. Qh5# { 1-0 White wins by checkmate. } { [%csl Rf6,Rf5,Rh7,Rh6][%cal Gg4h5,Gh5f7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1960.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r3r1k1/pq3p1p/4pQp1/1p6/2pP2N1/2P4R/PP3PbP/R5K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1960.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/PPr6kK9Y"]
+[FEN "r3r1k1/pq3p1p/4pQp1/1p6/2pP2N1/2P4R/PP3PbP/R5K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1960.Ventaja } { [%csl Gg4] }
+1. Nh6+ { [%cal Gh6g8] } 1... Kf8 { [%csl Gh6] } 2. Nf5! exf5 { [%csl Gh3] } 3. Rxh7 { [%csl Re7][%cal Gh7h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1961.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6k1/p4p1p/1p3np1/2q5/4p3/4P1N1/PP3PPP/3Q2K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1961.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/LuwP87gL"]
+[FEN "6k1/p4p1p/1p3np1/2q5/4p3/4P1N1/PP3PPP/3Q2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1961.Ventaja } { [%csl Gd1] }
+1. Qd8+ Kg7 { [%csl Gd8] } 2. Qxf6+ Kxf6 { [%csl Gg3] } 3. Nxe4+ { [%cal Ge4c5,Ge4f6] } 3... Ke5 { [%csl Ge4] } 4. Nxc5 bxc5 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1962.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4r3/1q2p2k/p2pNpp1/1p1n4/2r1R1P1/2P2R1P/PPQ4K/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1962.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/JS5qavW2"]
+[FEN "4r3/1q2p2k/p2pNpp1/1p1n4/2r1R1P1/2P2R1P/PPQ4K/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1962.Ventaja } { [%csl Ge4] }
+1. Rxc4 bxc4 { [%csl Gf3] } 2. Rf5!! { [%cal Gf5h5,Gc2h7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1963.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3r4/pk1n4/4R3/2p2p1b/2Q4P/5qB1/PPB5/2K5 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1963.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/IoMYDYsL"]
+[FEN "3r4/pk1n4/4R3/2p2p1b/2Q4P/5qB1/PPB5/2K5 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1963.Ventaja } { [%csl Gc2] }
+1. Be4+! { [%cal Ge4b7,Ge4f3] } 1... fxe4 { [%csl Gc4] } 2. Qd5+ { [%csl Ra6,Rb6,Rb8,Rc8,Rc7][%cal Gd5a8] } 2... Kc8 { [%csl Gd5] } 3. Qc6# { 1-0 White wins by checkmate. } { [%csl Rb8,Rb7][%cal Gc6c8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1964.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1br2k1/pp3np1/5bNp/2pq1p1P/3p1B2/3P1QP1/PPP1RP2/4R1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1964.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/5xmPBmOe"]
+[FEN "r1br2k1/pp3np1/5bNp/2pq1p1P/3p1B2/3P1QP1/PPP1RP2/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1964.Ventaja } { [%csl Ge2] }
+1. Re8+ { [%cal Ge1e8,Ge8g8,Ge8d8] } 1... Kh7 { [%csl Gg6] } 2. Nf8+ { [%cal Gf8h7] } 2... Kg8 { [%csl Gf8] } 3. Nd7+! { [%cal Gf3d5,Ge8g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1965.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2r2r2/3qbpkp/p3n1p1/2ppP3/6Q1/1P1B3R/PBP3PP/5R1K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1965.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/aaswuMnp"]
+[FEN "2r2r2/3qbpkp/p3n1p1/2ppP3/6Q1/1P1B3R/PBP3PP/5R1K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1965.Ventaja } { [%csl Gh3] }
+1. Rxh7+! Kxh7 { [%csl Gf1] } 2. Rxf7+! Rxf7 { [%csl Gg4] } 3. Qxg6+ { [%cal Gd3g6,Gg6f7,Gg6h7] } 3... Kh8 { [%csl Gg6] } 4. Qxf7 { [%cal Gd3h7,Gf7h7] } 4... Ng7 { [%csl Ge5] } 5. e6 { [%cal Gb2h8,Ge6d7,Gf7g7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1966.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4R3/p1q2ppk/2n2b2/3B2Pp/2P2P2/5N1P/Pr1Q2K1/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1966.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/HNnmZCKH"]
+[FEN "4R3/p1q2ppk/2n2b2/3B2Pp/2P2P2/5N1P/Pr1Q2K1/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1966.Ventaja } { [%csl Gg5] }
+1. g6+! fxg6 { [%csl Gd2] } 2. Qxb2! Bxb2 { [%csl Gf3] } 3. Ng5+ Kh6 { [%csl Ge8] } 4. Rh8# { [%cal Gh8h6,Gf4g5] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1967.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1r2kb1r/pp1q1pp1/2p3n1/8/3P3p/1QP3P1/P3P1BP/1RB2RK1 w k - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1967.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/NKim5oSa"]
+[FEN "1r2kb1r/pp1q1pp1/2p3n1/8/3P3p/1QP3P1/P3P1BP/1RB2RK1 w k - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1967.Ventaja } { [%csl Gf1] }
+1. Rxf7! Qxf7 { [%csl Gg2] } 2. Bxc6+ { [%cal Gc6e8,Gb3b8] } 2... Ke7 { [%csl Gc1] } 3. Ba3+ { [%csl Re8,Rd7,Re6][%cal Ga3e7] } 3... Kf6 { [%csl Gb1] } 4. Rf1+ { [%csl Re7,Re6,Re5][%cal Gf1f7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1968.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1rb3k1/1p3p1p/p4qp1/3Br3/3R4/1Q2P3/P4PPP/3R2K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1968.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/3duoQnIY"]
+[FEN "1rb3k1/1p3p1p/p4qp1/3Br3/3R4/1Q2P3/P4PPP/3R2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1968.Ventaja } { [%csl Gd5] }
+1. Bxf7+! Qxf7 { [%csl Gd4] } 2. Rd8+ { [%cal Gd8h8] } 2... Kg7 { [%csl Gb3] } 3. Qc3 { [%cal Gc3g7] } 3... Qf6 { [%csl Gc3] } 4. Qc7+ { [%cal Gc7b8,Gc7e5,Gc7g7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1969.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1r1r4/p1RbkppB/1qp1pn2/4N3/P1P5/8/4QPPP/4R1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1969.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/z3OsTawi"]
+[FEN "1r1r4/p1RbkppB/1qp1pn2/4N3/P1P5/8/4QPPP/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1969.Ventaja } { [%csl Ge5] }
+1. Ng6+ { [%csl Rf8][%cal Gg6e7] } 1... Ke8 { [%csl Ge2] } (1... fxg6 2. Qxe6+) 2. Qxe6+!! { [%csl Rf8][%cal Ge6e8] } 2... fxe6 { [%csl Ge1] } 3. Rxe6+! { [%csl Rf8][%cal Ge6e8] } 3... Bxe6 { [%csl Gc7] } 4. Re7# { 1-0 White wins by checkmate. } { [%csl Rf8,Rd7,Rf7][%cal Gg6e7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1970.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r7/4b3/2p1r1k1/1p1pPp1q/1P1P1P1p/PR2NRpP/2Q3K1/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1970.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/0iuiOu3K"]
+[FEN "r7/4b3/2p1r1k1/1p1pPp1q/1P1P1P1p/PR2NRpP/2Q3K1/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1970.Ventaja } { [%csl Ge3] }
+1. Nxf5! Qxf5 { [%csl Gf3] } 2. Rxg3+ { [%cal Gg3g7] } 2... hxg3 { [%csl Gb3] } 3. Rxg3+ { [%cal Gg3g7] } 3... Kf7 { [%csl Gc2] } 4. Qxf5+ { [%cal Gf5e6,Gf5f7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1971.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2rr2k1/1b4p1/7p/p4p2/5b2/2qB4/P1Q3PP/3RR1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1971.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/KBUUoAAb"]
+[FEN "2rr2k1/1b4p1/7p/p4p2/5b2/2qB4/P1Q3PP/3RR1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1971.Ventaja } { [%csl Gd3] }
+1. Bc4+!! { [%cal Gc4g8,Gc2c3,Gd1d8] } 1... Qxc4 { [%csl Gd1] } 2. Rxd8+ { [%cal Gd8h8,Gc2c4] } 2... Kf7 { [%csl Gc2] } 3. Qxf5# { 1-0 White wins by checkmate. } { [%csl Re8,Re7,Re6,Rg6,Rg8,Rf8][%cal Gf5f7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1972.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r5kr/ppp2qpp/1b2N3/3Q4/2pp2P1/8/PPP2P1P/R3R1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1972.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/GK1iYEHc"]
+[FEN "r5kr/ppp2qpp/1b2N3/3Q4/2pp2P1/8/PPP2P1P/R3R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1972.Ventaja } { [%csl Ge6] }
+1. Nd8!! { [%cal Gd5g8,Ge1e8] } 1... Qxd5 { [%csl Ge1] } 2. Re8# { [%csl Rf7][%cal Ge8g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1973.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1b1r1k1/pp1nqp2/2p1p1pp/8/4N3/P1Q1P3/1P3PPP/1BRR2K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1973.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/MERzE2VY"]
+[FEN "r1b1r1k1/pp1nqp2/2p1p1pp/8/4N3/P1Q1P3/1P3PPP/1BRR2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1973.Ventaja } { [%csl Gd1] }
+1. Rxd7! Bxd7 { [%csl Ge4] } 2. Nf6+ { [%cal Gf6d7,Gf6g8] } 2... Kf8 { [%csl Gf6] } 3. Nd5! { [%cal Gd5e7,Gc3h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1974.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2kr1b1r/1b3pp1/p2ppn1p/qp1N4/3NPP2/3B3Q/PPP3PP/2KRR3 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1974.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/VfcK8npH"]
+[FEN "2kr1b1r/1b3pp1/p2ppn1p/qp1N4/3NPP2/3B3Q/PPP3PP/2KRR3 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1974.Ventaja } { [%csl Gd4] }
+1. Nb3 { [%cal Gb3a5] } 1... Qa4 { [%csl Gd5] } 2. Nc3 { [%cal Gc3a4] } 2... Qb4 { [%csl Ga2] } 3. a3 { [%csl Ra5,Ra4,Rc5,Rc4,Rd4][%cal Ga3b4] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1975.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "7k/ppq1b1pp/8/2P5/1P2R1Q1/2P5/P4rPp/2B4K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1975.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/zwXfPlRk"]
+[FEN "7k/ppq1b1pp/8/2P5/1P2R1Q1/2P5/P4rPp/2B4K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1975.Ventaja } { [%csl Gc1] }
+1. Bf4 { [%cal Gf4c7,Gg4c8] } 1... Qd8 { [%csl Ge4] } 2. Rxe7 { [%cal Gg4c8] } 2... Qf8 { [%csl Gg4] } 3. Qxg7+!! { [%cal Gg7f8,Gg7h8,Ge7g7] } 3... Qxg7 { [%csl Ge7] } 4. Re8+ { [%cal Ge8h8] } 4... Qg8 { [%csl Gf4] } 5. Be5+ { [%cal Ge5h8,Ge8h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1976.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r5k1/2pN2p1/pp1q3p/3b4/6B1/5PR1/1P5P/3R2K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1976.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/PZbf2rtE"]
+[FEN "r5k1/2pN2p1/pp1q3p/3b4/6B1/5PR1/1P5P/3R2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1976.Ventaja } { [%csl Gd1] }
+1. Rxd5! Qxd5 { [%csl Gd7] } 2. Nf6+! { [%cal Gf6d5,Gf6g8] } 2... gxf6 { [%csl Gg4] } 3. Be6+ { [%cal Ge6d5,Ge6g8,Gg3g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1977.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1k1b4/ppp4q/3p1p2/3Pr3/3N3p/5Q1P/PPP2PP1/R5K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1977.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/kfK5pGJ5"]
+[FEN "1k1b4/ppp4q/3p1p2/3Pr3/3N3p/5Q1P/PPP2PP1/R5K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1977.Ventaja } { [%csl Gd4] }
+1. Nc6+ { [%cal Gc6b8,Gc6e5] } 1... bxc6 { [%csl Gf3] } 2. Qb3+ { [%cal Gb3b8] } 2... Kc8 { [%csl Gd5] } 3. dxc6 { [%csl Gc6,Rd7][%cal Gb3b7,Gc6b7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1978.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2r4k/6rP/5Q2/8/b6R/qPpP2P1/2P5/1K3R2 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1978.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/0CLwGqKd"]
+[FEN "2r4k/6rP/5Q2/8/b6R/qPpP2P1/2P5/1K3R2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1978.Ventaja } { [%csl Gf6] }
+1. Qxg7+! Kxg7 { [%csl Gh7] } 2. h8=Q+ { [%cal Gh4h8,Gh8g7] } 2... Rxh8 { [%csl Gh4] } 3. Rg4+ { [%csl Rf8,Rf7,Rf6][%cal Gg4g7] } 3... Kh6 { [%csl Gf1] } 4. Rh1# { 1-0 White wins by checkmate. } { [%csl Rg6,Rg7,Rg5][%cal Gh1h7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1979.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r4k1r/p1p2ppp/2Qb4/4N3/4P3/2P5/P2PKP1P/R1B4q w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1979.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/voFCAx1x"]
+[FEN "r4k1r/p1p2ppp/2Qb4/4N3/4P3/2P5/P2PKP1P/R1B4q w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1979.Ventaja } { [%csl Gc1] }
+1. Ba3! { [%cal Ga3f8,Ga1h1] } 1... Qxa1 { [%csl Gc6] } 2. Qd5! { [%cal Gd5f7,Ge5f7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1980.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "7r/k1pr1q2/NpQp1p1n/p4Pp1/4P1Pp/5R1P/PPP5/1K1R4 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1980.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/stYdBpxn"]
+[FEN "7r/k1pr1q2/NpQp1p1n/p4Pp1/4P1Pp/5R1P/PPP5/1K1R4 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1980.Ventaja } { [%csl Ga6] }
+1. Nc5! { [%cal Gc5b7,Gc6b7] } 1... bxc5 { [%csl Gf3] } 2. Ra3 { [%csl Rb7,Rb6,Ra6,Ra8][%cal Ga3a5] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1981.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2r2rk1/3p2pp/p7/2q1Pp1Q/2pNbP2/P6P/1PP4K/3R2R1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1981.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/8efErel4"]
+[FEN "2r2rk1/3p2pp/p7/2q1Pp1Q/2pNbP2/P6P/1PP4K/3R2R1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1981.Ventaja } { [%csl Gg1] }
+1. Rxg7+! Kxg7 { [%csl Gd4] } 2. Ne6+ { [%cal Ge6c5,Ge6g7] } 2... dxe6 { [%csl Gd1] } 3. Rd7+ { [%cal Gd7h7,Gh5h7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1982.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2r3rk/3q1p2/5p1p/1p1p1b2/2pN3R/P1P1R3/1P3PPP/3Q2K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1982.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/C8tFO70h"]
+[FEN "2r3rk/3q1p2/5p1p/1p1p1b2/2pN3R/P1P1R3/1P3PPP/3Q2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1982.Ventaja } { [%csl Ge3] }
+1. Re7! Qxe7 { [%csl Gd4] } 2. Nxf5 { [%cal Gf5e7,Gh4h6] } 2... Qe5 3. Rxh6# { [%csl Rg7][%cal Gh6h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1983.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6k1/3R2p1/p7/r1rNppP1/5P2/2P5/1n2K3/7R w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1983.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/GHCAFJwA"]
+[FEN "6k1/3R2p1/p7/r1rNppP1/5P2/2P5/1n2K3/7R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1983.Ventaja } { [%csl Gd5] }
+1. Nf6+ { [%csl Rh7,Rh8,Rf7][%cal Gf6g8] } 1... gxf6 { [%csl Gg5] } 2. gxf6 e4 { [%csl Gd7] } 3. Rg7+ Kf8 { [%csl Gh1] } 4. Rh8# { [%csl Re7,Rf7][%cal Gh8e8,Gf6g7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1984.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r2q1rk1/pb2nppp/1p1b1n2/2ppN3/3P1P2/2NBP2Q/PP4PP/R1B2RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1984.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/0yHo9TKU"]
+[FEN "r2q1rk1/pb2nppp/1p1b1n2/2ppN3/3P1P2/2NBP2Q/PP4PP/R1B2RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1984.Ventaja } { [%csl Ge5] }
+1. Nd7! Qxd7 { [%csl Gd3] } 2. Bxh7+ { [%cal Gh7g8,Gh3h7,Gh3d7] } 2... Kh8 { [%csl Gh7] } 3. Bf5+ { [%cal Gh3d7,Gh3h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1985.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1r2r1k1/5p1p/6pB/q7/8/3Q2P1/PbP2PKP/1R3R2 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1985.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/ot0T2y7c"]
+[FEN "1r2r1k1/5p1p/6pB/q7/8/3Q2P1/PbP2PKP/1R3R2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1985.Ventaja } { [%csl Gb1] }
+1. Rxb2! Rxb2 { [%csl Gd3] } 2. Qd4 { [%cal Gd4b2,Gd4g7,Gh6g7] } 2... Qe5 { [%csl Gf1] } 3. Re1 { [%cal Ge1e8,Gd4g7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1986.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "k2r3r/p2n1pp1/2p4p/2q5/R3P3/2N3P1/P1Q2PP1/KR6 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1986.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/xSHJGRS0"]
+[FEN "k2r3r/p2n1pp1/2p4p/2q5/R3P3/2N3P1/P1Q2PP1/KR6 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1986.Ventaja } { [%csl Gc3] }
+1. Nd5 { [%cal Gd5c7,Gc2c5] } 1... Rc8 { [%csl Gc2] } 2. Qxc5 Nxc5 { [%csl Gd5] } 3. Nb6+ { [%cal Gb6a8,Gb6c8,Ga4a8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1987.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4r2k/ppp4p/3p4/3Pq1N1/2PQ1r1n/8/PP5P/2KR2R1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1987.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/lXZIzDkP"]
+[FEN "4r2k/ppp4p/3p4/3Pq1N1/2PQ1r1n/8/PP5P/2KR2R1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1987.Ventaja } { [%csl Gd1] }
+1. Rde1 { [%cal Gd4h8,Ge1e8] } 1... Qxd4 { [%csl Gg5] } 2. Nf7+ { [%csl Rg8,Rg7][%cal Gf7h8] } 2... Rxf7 { [%csl Ge1] } 3. Rxe8+ { [%csl Rg7][%cal Ge8h8] } 3... Rf8 { [%csl Ge8] } 4. Rxf8# { 1-0 White wins by checkmate. } { [%csl Rg7][%cal Gf8h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1988.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2r3k1/1p3p2/pn1P2pp/4p3/6Q1/6B1/1bq2PPP/1R3RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1988.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/m74pyLdt"]
+[FEN "2r3k1/1p3p2/pn1P2pp/4p3/6Q1/6B1/1bq2PPP/1R3RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1988.Ventaja } { [%csl Gb1] }
+1. Rxb2! Qxb2 { [%csl Gg4] } 2. Qxc8+!! Nxc8 { [%csl Gd6] } 3. d7! { [%cal Gd7c8,Gd7d8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1989.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/7K/6P1/8/7p/8/8/7k w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1989.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/lCzpmxKY"]
+[FEN "8/7K/6P1/8/7p/8/8/7k w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1989.Ventaja } { [%csl Gg6] }
+1. g7 h3 { [%csl Gg7] } 2. g8=Q h2 { [%csl Gh7] } 3. Kg6! Kg2 { [%csl Gg6] } 4. Kf5+ { [%cal Gg8g2] } 4... Kf1 { [%csl Gg8] } 5. Qh8 Kg1 { [%csl Gh8] } 6. Qa1+ $18 { [%cal Ga1h1] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1990.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/8/3p4/8/5K2/k2P4/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1990.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/3kz4fIcp"]
+[FEN "8/8/8/3p4/8/5K2/k2P4/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1990.Ventaja } { [%csl Gf3] }
+1. Kf4 Kb3 { [%csl Gf4] } 2. Ke5 Kc4 { [%csl Gd2] } 3. d4 Kb5 { [%csl Ge5] } 4. Kxd5 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1991.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/1K3p2/8/8/7P/8/8/7k w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1991.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/9TxK8ZrI"]
+[FEN "8/1K3p2/8/8/7P/8/8/7k w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1991.Ventaja } { [%csl Gh4] }
+1. h5 f5 { [%csl Gh5] } 2. h6 f4 { [%csl Gh6] } 3. h7 f3 { [%csl Gh7] } 4. h8=Q+ 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1992.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/2k1p3/5P2/3K4/8/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1992.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/OCIRGj3w"]
+[FEN "8/8/2k1p3/5P2/3K4/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1992.Ventaja } { [%csl Gf5] }
+1. f6 Kd6 { [%csl Gd4] } 2. Ke4 e5 { [%csl Ge4] } 3. Kf5! e4 { [%csl Gf5] } 4. Kg6 e3 { [%csl Gf6] } 5. f7 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1993.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3k4/4pp2/7K/3pPp2/3P1P2/2P5/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1993.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/HqbRF2vQ"]
+[FEN "3k4/4pp2/7K/3pPp2/3P1P2/2P5/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1993.Ventaja } { [%csl Gh6] }
+1. Kg7 Ke8 { [%csl Ge5] } 2. e6! fxe6 { [%csl Gg7] } 3. Kg8 { [%csl Gg8,Ge8] } 3... Kd7 { [%csl Gg8] } 4. Kf7 { [%csl Gf7,Gd7] } 4... Kd6 { [%csl Gf7] } 5. Ke8 Kc6 { [%csl Ge8] } 6. Kxe7 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1994.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/6k1/5p2/2pP2pp/1pP4P/6P1/1P6/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1994.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/QERDQHKa"]
+[FEN "8/6k1/5p2/2pP2pp/1pP4P/6P1/1P6/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1994.Ventaja } { [%csl Gg3] }
+1. g4 hxg4 { [%csl Gh4] } 2. h5 { [%cal Gd5d8,Gh5h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1995.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/8/8/4PkP1/8/8/5K2 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1995.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/MZIXwcvd"]
+[FEN "8/8/8/8/4PkP1/8/8/5K2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1995.Ventaja } { [%csl Gf1] }
+1. Kf2 Kxe4 { [%csl Gf2] } 2. Kg3 Ke5 { [%csl Gg3] } 3. Kh4 Kf6 { [%csl Gh4] } 4. Kh5 Kg7 { [%csl Gh5] } 5. Kg5 { [%csl Gg5,Gg7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1996.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5k2/6p1/2K2pPp/5P2/6P1/8/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1996.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/ke5ZNw2H"]
+[FEN "5k2/6p1/2K2pPp/5P2/6P1/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1996.Ventaja } { [%csl Gc6] }
+1. Kd7 Kg8 { [%csl Gd7] } 2. Ke8 Kh8 { [%csl Ge8] } 3. Kf8 h5 { [%csl Gg4] } 4. g5 fxg5 { [%csl Gf5] } 5. f6 { [%cal Gf6g7,Gg6g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1997.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/1k3p1p/3P2p1/8/3K2P1/8/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1997.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/XRj9K4j9"]
+[FEN "8/1k3p1p/3P2p1/8/3K2P1/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1997.Ventaja } { [%csl Gg4] }
+1. g5 { [%cal Gg5f6,Gg5h6] } 1... Kc6 { [%csl Gd4] } 2. Ke5 Kd7 { [%csl Ge5] } 3. Kd5 { [%csl Gd5,Gd7] } 3... Kd8 { [%csl Gd5] } 4. Kc6 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "1998.Ventaja"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/p7/1p6/1P1P1k2/2P1p3/4K1p1/8/8 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1998.Ventaja, Negras"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/NngqpUXy"]
+[FEN "8/p7/1p6/1P1P1k2/2P1p3/4K1p1/8/8 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1998.Ventaja } { [%csl Gf5] }
+1... Kg4 2. d6 { [%csl Gg3] } 2... g2 3. Kf2 { [%csl Gg4] } 3... Kh3 4. d7 { [%csl Ge4] } 4... e3+! 5. Kf3 { [%csl Gg2] } 5... g1=Q 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "1999.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/8/5k2/8/p7/8/1PK5/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "1999.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/6O1hxwjl"]
+[FEN "8/8/5k2/8/p7/8/1PK5/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1999.Ventaja } { [%csl Gc2] }
+1. Kb1! a3 { [%csl Gb2] } 2. b3! Ke5 { [%csl Gb1] } 3. Ka2 Kd5 { [%csl Ga2] } 4. Kxa3 Kc6 { [%csl Ga3] } 5. Ka4 { [%csl Ga4,Gc6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.03.16"]
+[White "Blancas"]
+[Black "2000.Ventaja"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/4K3/8/3pk3/3R4/8/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "40.4.Táctica 1951 - 2000"]
+[ChapterName "2000.Ventaja, Blancas"]
+[ChapterURL "https://lichess.org/study/pyYJWrrM/8vKNdymq"]
+[FEN "8/4K3/8/3pk3/3R4/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+2000.Ventaja } { [%csl Gd4] }
+1. Rd2! { [%csl Ge5,Ge7] } 1... d4 { [%csl Gd2,Re5,Re7] } 2. Rd1 { [%csl Ge5,Ge7] } 2... Kd5 { [%csl Ge7] } 3. Kd7 { [%csl Gd7,Gd5] } 3... Ke4 { [%csl Gd7] } 4. Kd6 Ke3 { [%csl Gd6] } 5. Kd5 1-0
+
+

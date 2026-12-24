@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -65,6 +66,7 @@ import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.core.data.AppThemeMode
 import com.chessvoice.core.data.SavedGameRecord
 import com.chessvoice.core.data.UserTrainingStats
+import com.chessvoice.core.personalities.BuiltInPersonalities
 
 /**
  * Pantalla «Inicio» rediseñada con la jerarquía, calma visual y compacidad de Lichess Mobile:
@@ -86,6 +88,7 @@ fun MainMenuScreen(
     onResumeActiveGame: () -> Unit,
     onOpenPlaySetup: () -> Unit,
     onOpenPhysicalBoardSetup: () -> Unit,
+    onOpenBlindfoldSetup: () -> Unit,
     onOpenTactics: () -> Unit,
     onOpenCoordinates: () -> Unit,
     onOpenStats: () -> Unit,
@@ -114,12 +117,12 @@ fun MainMenuScreen(
                     Spacer(modifier = Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Chess Voice",
+                            text = "Reyes del Ajedrez",
                             style = MaterialTheme.typography.headlineSmall,
                             color = ChessVoiceColors.TextPrimary
                         )
                         Text(
-                            text = "Ajedrez por voz · 100 % sin conexión",
+                            text = "Entrenamiento profesional de ajedrez · Entrena como un maestro",
                             style = MaterialTheme.typography.labelSmall,
                             color = ChessVoiceColors.TextSecondary
                         )
@@ -134,22 +137,33 @@ fun MainMenuScreen(
                     }
                 }
 
-                // 2. Indicadores discretos reales de motor y voz offline
+                // 2. Indicadores discretos reales de motor y voz offline (sin cargar procesos al abrir Inicio)
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    val engineAvailable = engineDiagnostics.isStockfishActive ||
+                        engineDiagnostics.isRodentActive ||
+                        engineDiagnostics.binaryFound
+                    val engineChipLabel = when {
+                        engineDiagnostics.isStockfishActive && engineDiagnostics.isRodentActive -> "Stockfish 19 + Rodent IV"
+                        engineDiagnostics.binaryFound && engineDiagnostics.rodentIdName != null -> "Stockfish 19 + Rodent IV"
+                        engineDiagnostics.isStockfishActive -> "Stockfish 19 NNUE"
+                        else -> engineDiagnostics.engineIdName
+                    }
                     CompactStatusChip(
-                        label = if (engineDiagnostics.isStockfishActive) "Stockfish 16 NNUE" else engineDiagnostics.engineIdName,
-                        dotColor = if (engineDiagnostics.isStockfishActive) ChessVoiceColors.AccentEmerald else ChessVoiceColors.AccentGold
+                        label = engineChipLabel,
+                        dotColor = if (engineAvailable) ChessVoiceColors.AccentEmerald else ChessVoiceColors.AccentGold
                     )
-                    val asrReady = voiceState.asrStatus == AsrBackendStatus.VOSK_OFFLINE
+                    val asrReady = voiceState.asrStatus == AsrBackendStatus.VOSK_OFFLINE ||
+                        voiceState.asrStatus == AsrBackendStatus.STANDBY_OFFLINE
                     val asrLoading = voiceState.asrStatus == AsrBackendStatus.INITIALIZING
                     CompactStatusChip(
                         label = when {
-                            asrReady -> "Voz Offline ES"
-                            asrLoading -> "Cargando voz…"
-                            else -> "Voz manual"
+                            voiceState.asrStatus == AsrBackendStatus.VOSK_OFFLINE -> "Chess Voice ES · Activo"
+                            voiceState.asrStatus == AsrBackendStatus.STANDBY_OFFLINE -> "Chess Voice ES · Offline"
+                            asrLoading -> "Cargando Chess Voice…"
+                            else -> "Chess Voice manual"
                         },
                         dotColor = when {
                             asrReady -> ChessVoiceColors.AccentEmerald
@@ -231,8 +245,9 @@ fun MainMenuScreen(
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
+                                val oppTier = gameState.difficultyTier
                                 Text(
-                                    text = gameState.personality.personaName,
+                                    text = oppTier.avatarName,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = ChessVoiceColors.TextPrimary,
@@ -241,7 +256,7 @@ fun MainMenuScreen(
                                 )
                                 val turnLabel = if (gameState.isUserTurn) "Tu turno" else "Pensando…"
                                 Text(
-                                    text = "Jugada ${gameState.moveHistorySan.size / 2 + 1} · $turnLabel · ~${gameState.personality.targetElo} Elo",
+                                    text = "Jugada ${gameState.moveHistorySan.size / 2 + 1} · $turnLabel · ${oppTier.displayLabel}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = ChessVoiceColors.TextSecondary,
                                     maxLines = 1,
@@ -266,7 +281,7 @@ fun MainMenuScreen(
                 LichessListSection {
                     LichessListRow(
                         title = "Jugar contra la máquina",
-                        subtitle = "8 personalidades diferenciadas · Reloj opcional",
+                        subtitle = "${BuiltInPersonalities.allPersonalities().size} personalidades diferenciadas · Reloj opcional",
                         icon = Icons.Default.SmartToy,
                         iconTint = ChessVoiceColors.AccentBlue,
                         showChevron = true,
@@ -280,6 +295,15 @@ fun MainMenuScreen(
                         iconTint = ChessVoiceColors.AccentEmerald,
                         showChevron = true,
                         onClick = onOpenPhysicalBoardSetup
+                    )
+                    LichessInsetDivider()
+                    LichessListRow(
+                        title = "Partida a ciegas",
+                        subtitle = "Entrenamiento sin tablero visual, 100 % controlado por voz",
+                        icon = Icons.Default.VisibilityOff,
+                        iconTint = ChessVoiceColors.AccentGold,
+                        showChevron = true,
+                        onClick = onOpenBlindfoldSetup
                     )
                     LichessInsetDivider()
                     LichessListRow(

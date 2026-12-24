@@ -1,0 +1,1100 @@
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1001.Mate en 2 con Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6qk/1p2p2p/4p1PQ/4p2p/p1r1P3/5P2/PPPR4/1K6 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1001.Mate en 2 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/QLgfsbnb"]
+[FEN "6qk/1p2p2p/4p1PQ/4p2p/p1r1P3/5P2/PPPR4/1K6 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1001.Mate en 2 con Dama } { [%csl Gd2] }
+1. Rd8 { [%cal Gd8h8] } 1... Rc8 { [%csl Gh6] } 2. Qxh7# { 1-0 White wins by checkmate. } { [%csl Rg7][%cal Gd8h8,Gg6h7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1002.Mate en 2 con Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r2q1rbk/ppp1b1p1/2np2p1/3N1p2/2P1n3/1P4P1/PB1QPPBP/R3K2R w KQ - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1002.Mate en 2 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/nzgs2ejk"]
+[FEN "r2q1rbk/ppp1b1p1/2np2p1/3N1p2/2P1n3/1P4P1/PB1QPPBP/R3K2R w KQ - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1002.Mate en 2 con Dama } { [%csl Gd2] }
+1. Qh6+ { [%cal Gh6h8,Gb2h8] } 1... Bh7 { [%csl Gh6] } 2. Qxg7# { 1-0 White wins by checkmate. } { [%csl Rg8][%cal Gb2g7,Gg7h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1003.Mate en 2 con Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1r4r1/2R3P1/1pP4Q/pP1pkp2/2q5/2N5/P4PK1/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1003.Mate en 2 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/9l6iXeNh"]
+[FEN "1r4r1/2R3P1/1pP4Q/pP1pkp2/2q5/2N5/P4PK1/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1003.Mate en 2 con Dama } { [%csl Gc7] }
+1. Re7+ { [%cal Ge7e5] } 1... Kd4 { [%csl Gh6] } 2. Qe3# { 1-0 White wins by checkmate. } { [%cal Ge7e3,Ge3c5,Ge3c3] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1004.Mate en 2 con Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "7r/1p3k1p/p3p1p1/Q7/2r1q2P/2P5/P4PP1/3R2K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1004.Mate en 2 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/FhQ7r8yY"]
+[FEN "7r/1p3k1p/p3p1p1/Q7/2r1q2P/2P5/P4PP1/3R2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1004.Mate en 2 con Dama } { [%csl Gd1] }
+1. Rd7+ Kf6 { [%csl Ga5] } 2. Qg5# { 1-0 White wins by checkmate. } { [%csl Re5,Rf5,Re7,Rf7,Rg7][%cal Gh4g5] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1005.Mate en 2 con Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2bk4/1p5r/3Bp1pp/1B1pPp2/3q4/Q6P/2P2PP1/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1005.Mate en 2 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/wGh1JEQ8"]
+[FEN "2bk4/1p5r/3Bp1pp/1B1pPp2/3q4/Q6P/2P2PP1/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1005.Mate en 2 con Dama } { [%csl Gd6] }
+1. Bc7+ { [%cal Gc7d8] } 1... Kxc7 2. Qd6# { 1-0 White wins by checkmate. } { [%csl Rb6,Rc6,Rd7,Rd8][%cal Ge5d6,Gd6b8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1006.Mate en 2 con Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1r2qk2/2r3pQ/pp2Pp2/n2p2N1/8/1P6/P4PPP/4R1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1006.Mate en 2 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/4TT9w4vD"]
+[FEN "1r2qk2/2r3pQ/pp2Pp2/n2p2N1/8/1P6/P4PPP/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1006.Mate en 2 con Dama } { [%csl Ge6] }
+1. e7+ { [%cal Ge7f8,Ge1e7] } 1... Rxe7 { [%csl Gh7] } 2. Qh8# { 1-0 White wins by checkmate. } { [%csl Rf7][%cal Gh8f8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1007.Mate en 2 con Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "rnb2b2/ppp2Q2/3k4/3pN3/3Pp3/8/PPP1KP1P/RNq5 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1007.Mate en 2 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/48JpZRl2"]
+[FEN "rnb2b2/ppp2Q2/3k4/3pN3/3Pp3/8/PPP1KP1P/RNq5 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1007.Mate en 2 con Dama } { [%csl Gf7] }
+1. Qf6+ { [%cal Gf6d6] } 1... Be6 { [%csl Gf6] } 2. Qxf8# { 1-0 White wins by checkmate. } { [%csl Rc6,Rd7][%cal Gf8c5,Gd4e5] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1008.Mate en 2 con Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/2Q5/2n1qkp1/p6p/1pPpP1P1/1P1N1K2/P7/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1008.Mate en 2 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/P71o7EBo"]
+[FEN "8/2Q5/2n1qkp1/p6p/1pPpP1P1/1P1N1K2/P7/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1008.Mate en 2 con Dama } { [%csl Gg4] }
+1. g5+ { [%cal Gg5f6] } 1... Kxg5 { [%csl Gc7] } 2. Qf4# { 1-0 White wins by checkmate. } { [%csl Rf6,Rf5,Rg4,Rh4][%cal Gf3f4,Gf4h6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1009.Mate en 2 con Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r3r2k/4b3/2pqp3/pp1nN2p/3P3P/2P2N2/1n1BQP2/2K3R1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1009.Mate en 2 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/hSNehx9w"]
+[FEN "r3r2k/4b3/2pqp3/pp1nN2p/3P3P/2P2N2/1n1BQP2/2K3R1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1009.Mate en 2 con Dama } { [%csl Ge5] }
+1. Nf7+ { [%csl Rg8,Rg7][%cal Gf7h8] } 1... Kh7 { [%csl Ge2] } 2. Qe4# { 1-0 White wins by checkmate. } { [%csl Rh8,Rg8,Rg7,Rh6][%cal Ge4h7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1010.Mate en 2 con Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1bq1b1r/1ppknBp1/p2p3p/n3p3/3PP3/1QP2N2/PP3PPP/RNB1K2R w KQ - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1010.Mate en 2 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/DTFAZjke"]
+[FEN "r1bq1b1r/1ppknBp1/p2p3p/n3p3/3PP3/1QP2N2/PP3PPP/RNB1K2R w KQ - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1010.Mate en 2 con Dama } { [%csl Gf3] }
+1. Nxe5+ { [%cal Ge5d7] } 1... dxe5 { [%csl Gb3] } 2. Qe6# { 1-0 White wins by checkmate. } { [%csl Re8,Rd6,Rc6][%cal Gf7e6,Ge6d7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "1011.Mate en 2 con Dama"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5rk1/1p2q1pp/1pp4r/2b2p2/2P5/P1B2P2/1P1Q2PP/2R2R1K b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1011.Mate en 2 con Dama - Negras"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/Q2cNXZX6"]
+[FEN "5rk1/1p2q1pp/1pp4r/2b2p2/2P5/P1B2P2/1P1Q2PP/2R2R1K b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1011.Mate en 2 con Dama } { [%csl Gh6] }
+1... Rxh2+ 2. Kxh2 { [%csl Ge7] } 2... Qh4# { 0-1 Black wins by checkmate. } { [%csl Rg1][%cal Gh4h1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "1012.Mate en 2 con Dama"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2kr3r/pp1n2p1/2p1p1p1/2b5/2P5/1P3RqP/PB2Q1P1/RN5K b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1012.Mate en 2 con Dama - Negras"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/W93t2zbf"]
+[FEN "2kr3r/pp1n2p1/2p1p1p1/2b5/2P5/1P3RqP/PB2Q1P1/RN5K b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1012.Mate en 2 con Dama } { [%csl Gh8] }
+1... Rxh3+ { [%csl Rg1] } 2. gxh3 { [%csl Gg3] } 2... Qg1# { 0-1 Black wins by checkmate. } { [%csl Rh2,Rg2][%cal Gc5g1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "1013.Mate en 2 con Dama"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2b1k3/8/p1pp2P1/2p3P1/5K2/2Q4r/PPP1q1R1/6R1 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1013.Mate en 2 con Dama - Negras"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/Pd8eQVEx"]
+[FEN "2b1k3/8/p1pp2P1/2p3P1/5K2/2Q4r/PPP1q1R1/6R1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1013.Mate en 2 con Dama } { [%csl Gh3] }
+1... Rf3+ 2. Qxf3 Qe5# { 0-1 Black wins by checkmate. } { [%csl Rg4,Rf5,Re4,Re3][%cal Gd6e5,Ge5g3] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "1014.Mate en 2 con Dama"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r4n1k/ppB3pp/8/8/2Qq2b1/3B1r2/PPP3PK/R6R b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1014.Mate en 2 con Dama - Negras"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/2tTyPGYd"]
+[FEN "r4n1k/ppB3pp/8/8/2Qq2b1/3B1r2/PPP3PK/R6R b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1014.Mate en 2 con Dama } { [%csl Gf3] }
+1... Rh3+ { [%cal Gg4h3] } 2. gxh3 { [%csl Gd4] } 2... Qf2# { 0-1 Black wins by checkmate. } { [%csl Rg1,Rg3][%cal Gf2h2] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "1015.Mate en 2 con Dama"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1k6/p4p2/1pp2R2/4p3/PK6/1P1P4/8/q1N4Q b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1015.Mate en 2 con Dama - Negras"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/V1xC7skT"]
+[FEN "1k6/p4p2/1pp2R2/4p3/PK6/1P1P4/8/q1N4Q b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1015.Mate en 2 con Dama } { [%csl Ga7] }
+1... a5+ { [%cal Ga5b4] } 2. Kc4 { [%csl Ga1] } 2... Qd4# { 0-1 Black wins by checkmate. } { [%csl Rc3,Rd5,Rc5,Rb5][%cal Ge5d4,Gd4b4] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "1016.Mate en 2 con Dama"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "k5r1/8/1pqB3p/p2nPQ2/3P3P/7K/3P2N1/8 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1016.Mate en 2 con Dama - Negras"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/qiANTG9M"]
+[FEN "k5r1/8/1pqB3p/p2nPQ2/3P3P/7K/3P2N1/8 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1016.Mate en 2 con Dama } { [%csl Gd5] }
+1... Nf4+ { [%cal Gf4h3] } 2. Qxf4 { [%csl Gc6] } 2... Qxg2# { 0-1 Black wins by checkmate. } { [%csl Rh2][%cal Gg8g2,Gg2h3] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "1017.Mate en 2 con Dama"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3b2k1/1p3pp1/3Bb3/pP1pp2p/P1q5/2N1P1P1/1Q3PKP/8 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1017.Mate en 2 con Dama - Negras"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/Xs2NcHvl"]
+[FEN "3b2k1/1p3pp1/3Bb3/pP1pp2p/P1q5/2N1P1P1/1Q3PKP/8 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1017.Mate en 2 con Dama } { [%csl Ge6] }
+1... Bh3+ { [%cal Gh3g2] } 2. Kxh3 { [%csl Gc4] } 2... Qf1# { 0-1 Black wins by checkmate. } { [%csl Rh4,Rg4][%cal Gf1h3] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "1018.Mate en 2 con Dama"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r5k1/p1p3pp/1p1ppn1r/2P2p2/3Pq3/1QB1P3/PP4RP/6RK b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1018.Mate en 2 con Dama - Negras"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/AGKEia0A"]
+[FEN "r5k1/p1p3pp/1p1ppn1r/2P2p2/3Pq3/1QB1P3/PP4RP/6RK b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1018.Mate en 2 con Dama } { [%csl Gh6] }
+1... Rxh2+ 2. Kxh2 { [%csl Ge4] } 2... Qh4# { 0-1 Black wins by checkmate. } { [%csl Rg3][%cal Gh4h1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "1019.Mate en 2 con Dama"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r5k1/ppp3pp/8/1NbP2q1/2P3p1/3Q2P1/PP5K/3R1R2 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1019.Mate en 2 con Dama - Negras"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/0yXggcmf"]
+[FEN "r5k1/ppp3pp/8/1NbP2q1/2P3p1/3Q2P1/PP5K/3R1R2 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1019.Mate en 2 con Dama } { [%csl Gg5] }
+1... Qh5+ { [%cal Gh5h1] } 2. Kg2 { [%csl Gh5] } 2... Qh3# { 0-1 Black wins by checkmate. } { [%csl Rh2,Rh1,Rg1,Rf2,Rf3][%cal Gg4h3,Gh3g2] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "1020.Mate en 2 con Dama"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/p1P3pp/4p1k1/1Q3n2/1P6/P5P1/5RKP/3q4 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1020.Mate en 2 con Dama - Negras"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/aMRT22zW"]
+[FEN "8/p1P3pp/4p1k1/1Q3n2/1P6/P5P1/5RKP/3q4 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1020.Mate en 2 con Dama } { [%csl Gf5] }
+1... Ne3+ { [%cal Ge3g2] } 2. Kh3 { [%csl Gd1] } 2... Qg4# { 0-1 Black wins by checkmate. } { [%csl Rg2,Rh4][%cal Ge3g4,Gg4h3] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "1021.Mate en 2 con Dama"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2r3k1/p3Q1p1/8/5p2/3Pp3/1P2P1q1/P3K3/4R2R b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1021.Mate en 2 con Dama - Negras"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/SonNwfRI"]
+[FEN "2r3k1/p3Q1p1/8/5p2/3Pp3/1P2P1q1/P3K3/4R2R b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1021.Mate en 2 con Dama } { [%csl Gg3] }
+1... Qg2+ { [%cal Gg2d2] } 2. Kd1 { [%csl Gg2] } 2... Qc2# { 0-1 Black wins by checkmate. } { [%csl Rd2,Re2,Rc1][%cal Gc8c2,Gc2d1] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "1022.Mate en 2 con Dama"]
+[Black "Negras"]
+[Result "0-1"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "rn2r2k/p4pR1/2pb1p2/1p1b3P/3P3P/2PBB3/1PKQNP2/q2R4 b - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1022.Mate en 2 con Dama - Negras"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/B9bHLssh"]
+[FEN "rn2r2k/p4pR1/2pb1p2/1p1b3P/3P3P/2PBB3/1PKQNP2/q2R4 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Negras
+1022.Mate en 2 con Dama } { [%csl Gd5] }
+1... Bb3+ { [%csl Rc1,Rb1][%cal Gb3c2] } 2. Kxb3 { [%csl Ga1] } 2... Qa4# { 0-1 Black wins. } { [%csl Rc4,Rb4,Ra3,Ra2][%cal Ga4c2,Gb5a4] } 0-1
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1023.Mate en 2 con Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "k3rb1R/1bQn2p1/p2RNq2/8/8/4B3/PPP2p2/2K5 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1023.Mate en 2 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/4R3MQuO6"]
+[FEN "k3rb1R/1bQn2p1/p2RNq2/8/8/4B3/PPP2p2/2K5 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1023.Mate en 2 con Dama } { [%csl Gd6] }
+1. Rxa6+ { [%cal Ga6a8] } 1... Bxa6 { [%csl Gc7] } 2. Qa7# { 1-0 White wins by checkmate. } { [%csl Rb8,Rb7][%cal Ge3a7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1024.Mate en 2 con Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1b2Nk1/p2nbrp1/1qn1p2p/1p1pP3/2pP4/P1P2N2/1P1B1KPP/RQ5R w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1024.Mate en 2 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/Ch478Cvf"]
+[FEN "r1b2Nk1/p2nbrp1/1qn1p2p/1p1pP3/2pP4/P1P2N2/1P1B1KPP/RQ5R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1024.Mate en 2 con Dama } { [%csl Gb1] }
+1. Qh7+ { [%cal Gf8h7,Gh7g8] } 1... Kxf8 { [%csl Gh7] } 2. Qh8# { 1-0 White wins by checkmate. } { [%cal Gh8e8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1025.Mate en 2 con Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1kb4r/1p1r1pp1/pQ1ppnn1/N5q1/N3P2b/P4P2/1PPR4/1K1R1B2 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1025.Mate en 2 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/ufnKBnBc"]
+[FEN "1kb4r/1p1r1pp1/pQ1ppnn1/N5q1/N3P2b/P4P2/1PPR4/1K1R1B2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1025.Mate en 2 con Dama } { [%csl Ga5] }
+1. Nc6+ { [%cal Gc6b8] } 1... Ka8 { [%csl Gb6] } 2. Qa7# { 1-0 White wins by checkmate. } { [%csl Rb8][%cal Gc6a7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1026.Mate en 2 con Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1b3k1/pq5p/4p1pQ/5p2/8/3R4/PPP2PPP/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1026.Mate en 2 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/4zmi04RE"]
+[FEN "r1b3k1/pq5p/4p1pQ/5p2/8/3R4/PPP2PPP/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1026.Mate en 2 con Dama } { [%csl Gd3] }
+1. Rd8+ Kf7 { [%csl Gh6] } 2. Qf8# { 1-0 White wins by checkmate. } { [%csl Re7,Rg7,Rg8][%cal Gd8f8,Gf8f6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1027.Mate en 2 con Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r5r1/p2q1p1k/1pn1p1p1/2ppP1P1/3P1Qp1/2P5/PP1N2P1/5RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1027.Mate en 2 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/4HLTQOY5"]
+[FEN "r5r1/p2q1p1k/1pn1p1p1/2ppP1P1/3P1Qp1/2P5/PP1N2P1/5RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1027.Mate en 2 con Dama } { [%csl Gf4] }
+1. Qh2+ { [%cal Gh2h8] } 1... Kg7 { [%csl Gh2] } 2. Qh6# { 1-0 White wins by checkmate. } { [%csl Rh8,Rh7,Rf6][%cal Gg5h6,Gh6f8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1028.Mate en 2 con Dama"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r2rq3/1R3p2/n2p4/P1pPpPk1/2Q1P1Pp/P6P/8/1R4K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1028.Mate en 2 con Dama - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/JoefTbzU"]
+[FEN "r2rq3/1R3p2/n2p4/P1pPpPk1/2Q1P1Pp/P6P/8/1R4K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1028.Mate en 2 con Dama } { [%csl Gc4] }
+1. Qc1+ { [%cal Gc1h6] } 1... Kf6 { [%csl Gc1] } 2. Qh6# { 1-0 White wins by checkmate. } { [%csl Re7,Rg7,Rg5][%cal Gh6e6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1029.Mate en 2 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1b3k1/ppp2p2/1q6/4B1rB/8/8/PPP2P1P/2KR2NR w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1029.Mate en 2 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/NVj62SQl"]
+[FEN "r1b3k1/ppp2p2/1q6/4B1rB/8/8/PPP2P1P/2KR2NR w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1029.Mate en 2 con Torre } { [%csl Gd1] }
+1. Rd8+ { [%cal Gd8h8] } 1... Kh7 { [%csl Gd8] } 2. Rh8# { 1-0 White wins by checkmate. } { [%csl Rg6,Rg8][%cal Ge5h8,Gh8h6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1030.Mate en 2 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2r1kr2/pR2n3/6q1/P7/3p1p2/P1p3P1/7P/4R1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1030.Mate en 2 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/EN6zjoBl"]
+[FEN "2r1kr2/pR2n3/6q1/P7/3p1p2/P1p3P1/7P/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1030.Mate en 2 con Torre } { [%csl Ge1] }
+1. Rexe7+ { [%cal Gb7e7,Ge7e8] } 1... Kd8 { [%csl Gb7] } 2. Rbd7# { 1-0 White wins by checkmate. } { [%csl Re8][%cal Gd7d8,Ge7d7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1031.Mate en 2 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1bk1r2/pR4p1/3p4/2p3p1/3N4/8/P1P2PPP/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1031.Mate en 2 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/hmoVXwJt"]
+[FEN "r1bk1r2/pR4p1/3p4/2p3p1/3N4/8/P1P2PPP/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1031.Mate en 2 con Torre } { [%csl Gd4] }
+1. Nc6+ { [%cal Gc6d8] } 1... Ke8 { [%csl Gb7] } 2. Re7# { 1-0 White wins by checkmate. } { [%csl Rd8,Rf7,Rd7][%cal Gc6e7,Ge7e8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1032.Mate en 2 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r4r1k/5p1p/7B/p7/1q4R1/8/5P1P/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1032.Mate en 2 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/KavVJZSX"]
+[FEN "r4r1k/5p1p/7B/p7/1q4R1/8/5P1P/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1032.Mate en 2 con Torre } { [%csl Gh6] }
+1. Bg7+ { [%cal Gg7h8,Gg4g7] } 1... Kg8 { [%csl Gg7][%cal Rb4g4] } 2. Bd4# { 1-0 White wins by checkmate. } { [%csl Rh8][%cal Gg4g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1033.Mate en 2 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4R3/5pkp/p1nB1qp1/1pP3N1/8/7P/PP3PP1/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1033.Mate en 2 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/ElacexzG"]
+[FEN "4R3/5pkp/p1nB1qp1/1pP3N1/8/7P/PP3PP1/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1033.Mate en 2 con Torre } { [%csl Gd6] }
+1. Bf8+ { [%cal Gf8h6] } 1... Kg8 { [%csl Gf8] } 2. Bh6# { 1-0 White wins by checkmate. } { [%csl Rg7][%cal Ge8h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1034.Mate en 2 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r4kr1/1p1b2pR/p2Np3/4P1Q1/1q6/8/PPP5/2K5 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1034.Mate en 2 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/qEmb38hV"]
+[FEN "r4kr1/1p1b2pR/p2Np3/4P1Q1/1q6/8/PPP5/2K5 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1034.Mate en 2 con Torre } { [%csl Gg5] }
+1. Qf6+ { [%cal Gf6f8] } 1... gxf6 { [%csl Gh7] } 2. Rf7# { 1-0 White wins by checkmate. } { [%csl Re8,Re7,Rg7][%cal Gd6f7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1035.Mate en 2 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2r3k1/5p2/q5p1/p3p1P1/1p2Pp2/1P6/1PP4R/1K5R w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1035.Mate en 2 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/Itbz5eUi"]
+[FEN "2r3k1/5p2/q5p1/p3p1P1/1p2Pp2/1P6/1PP4R/1K5R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1035.Mate en 2 con Torre } { [%csl Gh2] }
+1. Rh8+ { [%cal Gh1h8,Gh8f8] } 1... Kg7 { [%csl Gh1] } 2. R1h7# { 1-0 White wins by checkmate. } { [%csl Rg8,Rf8,Rf6,Rh6][%cal Gh7g7,Gh8h7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1036.Mate en 2 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "8/1p2RR2/p5k1/3p2p1/3r1P2/1P4K1/P1r5/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1036.Mate en 2 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/TTkPmVMO"]
+[FEN "8/1p2RR2/p5k1/3p2p1/3r1P2/1P4K1/P1r5/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1036.Mate en 2 con Torre } { [%csl Gf4] }
+1. f5+ { [%cal Gf5g6,Gf7f5,Ge7f7] } 1... Kh6 { [%csl Gf7] } 2. Rh7# { 1-0 White wins by checkmate. } { [%csl Rg6][%cal Ge7h7,Gh7h5] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1037.Mate en 2 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4rr1k/p4pb1/5R1p/1p2q3/3p4/3P2R1/PP1Q2BP/7K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1037.Mate en 2 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/T5mnHQOK"]
+[FEN "4rr1k/p4pb1/5R1p/1p2q3/3p4/3P2R1/PP1Q2BP/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1037.Mate en 2 con Torre } { [%csl Gd2] }
+1. Qxh6+ { [%cal Gh6h8] } 1... Bxh6 { [%csl Gf6] } 2. Rxh6# { 1-0 White wins by checkmate. } { [%csl Rg8,Rg7][%cal Gh6h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1038.Mate en 2 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2b1Rrk1/1q3ppp/p2p3B/2nN1P2/8/1B4b1/1PP2PPP/3R2K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1038.Mate en 2 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/t2ACjqi6"]
+[FEN "2b1Rrk1/1q3ppp/p2p3B/2nN1P2/8/1B4b1/1PP2PPP/3R2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1038.Mate en 2 con Torre } { [%csl Gd5] }
+1. Nf6+ { [%cal Gf6g8] } 1... gxf6 { [%csl Ge8] } 2. Rxf8# { 1-0 White wins by checkmate. } { [%cal Gh6f8,Gf8h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1039.Mate en 2 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "1n4rk/6pp/8/p1P1R3/2r3PN/6K1/P4P2/4R3 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1039.Mate en 2 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/HVMLFlpg"]
+[FEN "1n4rk/6pp/8/p1P1R3/2r3PN/6K1/P4P2/4R3 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1039.Mate en 2 con Torre } { [%csl Gh4] }
+1. Ng6+ { [%cal Gg6h8] } 1... hxg6 { [%csl Ge1] } 2. Rh1# { 1-0 White wins by checkmate. } { [%cal Gh1h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1040.Mate en 2 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "7k/7r/p2p3N/1p2b1Pq/2Pp4/1P1P4/P7/5RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1040.Mate en 2 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/zGHsFCar"]
+[FEN "7k/7r/p2p3N/1p2b1Pq/2Pp4/1P1P4/P7/5RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1040.Mate en 2 con Torre } { [%csl Gf1] }
+1. Rf8+ { [%cal Gf8h8] } 1... Kg7 { [%csl Gf8] } 2. Rg8# { 1-0 White wins by checkmate. } { [%csl Rf8,Rh8,Rf7,Rf6][%cal Gh6g8,Gg8g6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1041.Mate en 2 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4rr2/1p5R/3p1p2/p2Bp3/P2bPkP1/1P5R/1P2K3/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1041.Mate en 2 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/cD8oNJO0"]
+[FEN "4rr2/1p5R/3p1p2/p2Bp3/P2bPkP1/1P5R/1P2K3/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1041.Mate en 2 con Torre } { [%csl Gh7] }
+1. Rg7 { [%cal Gg7g5,Rf4g5] } 1... f5 { [%csl Gh3] } 2. Rf3# { 1-0 White wins by checkmate. } { [%csl Rg3,Re3][%cal Gf3f4,Ge2f3,Gg7g4,Gd5e4] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1042.Mate en 2 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "5k1r/pp2qppp/2b5/1B6/1B6/8/P1P2PPP/3R2K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1042.Mate en 2 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/ocYvYcW3"]
+[FEN "5k1r/pp2qppp/2b5/1B6/1B6/8/P1P2PPP/3R2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1042.Mate en 2 con Torre } { [%csl Gd1] }
+1. Rd8+ { [%cal Gb4f8,Gd8g8] } 1... Be8 { [%csl Gd8] } 2. Rxe8# { 1-0 White wins by checkmate. } { [%cal Gb5e8,Gb4f8,Ge8g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1043.Mate en 2 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2Rr3k/3q1ppp/p7/1p6/2p5/Q5PP/P4P1K/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1043.Mate en 2 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/YH50fqZF"]
+[FEN "2Rr3k/3q1ppp/p7/1p6/2p5/Q5PP/P4P1K/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1043.Mate en 2 con Torre } { [%csl Ga3] }
+1. Qf8+ { [%cal Gf8h8] } 1... Rxf8 { [%csl Gc8] } 2. Rxf8# { 1-0 White wins by checkmate. } { [%cal Gf8h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1044.Mate en 2 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1b3k1/1p1q3p/p5pP/4Q3/1P4r1/6P1/P3N3/4KR2 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1044.Mate en 2 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/l9Z5SV2E"]
+[FEN "r1b3k1/1p1q3p/p5pP/4Q3/1P4r1/6P1/P3N3/4KR2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1044.Mate en 2 con Torre } { [%csl Ge5] }
+1. Qh8+ Kxh8 { [%csl Gf1] } 2. Rf8# { 1-0 White wins by checkmate. } { [%csl Rg7][%cal Gf8h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1045.Mate en 2 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2r1b1rk/1p4np/p2ppR1Q/q5Pp/P3P3/2N1B3/1PP4P/R5K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1045.Mate en 2 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/kIniP1Cc"]
+[FEN "2r1b1rk/1p4np/p2ppR1Q/q5Pp/P3P3/2N1B3/1PP4P/R5K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1045.Mate en 2 con Torre } { [%csl Gh6] }
+1. Qxh7+ Kxh7 { [%csl Gf6] } 2. Rh6# { 1-0 White wins by checkmate. } { [%csl Rg6][%cal Gg5h6,Gh6h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1046.Mate en 2 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "3qnrnk/5p2/3p1b1B/p2P1B2/1r2Pp2/2N4R/1PP3PP/R6K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1046.Mate en 2 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/cdO2aCIw"]
+[FEN "3qnrnk/5p2/3p1b1B/p2P1B2/1r2Pp2/2N4R/1PP3PP/R6K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1046.Mate en 2 con Torre } { [%csl Gh6] }
+1. Bg7+ { [%cal Gg7h8,Gh3h8] } 1... Kxg7 { [%csl Gh3] } 2. Rh7# { 1-0 White wins by checkmate. } { [%csl Rh6,Rh8][%cal Gf5h7,Gh7g7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1047.Mate en 2 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "6rk/3b1prp/1bppqN1Q/4p3/2p1P3/6R1/PP3PPP/R5K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1047.Mate en 2 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/1s0yVlQm"]
+[FEN "6rk/3b1prp/1bppqN1Q/4p3/2p1P3/6R1/PP3PPP/R5K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1047.Mate en 2 con Torre } { [%csl Gh6] }
+1. Qxh7+ Rxh7 { [%csl Gg3] } 2. Rxg8# { 1-0 White wins by checkmate. } { [%cal Gf6g8,Gg8h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1048.Mate en 2 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "4R3/2r2qNk/p1p2Pp1/3p3p/5QbP/2P5/PP6/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1048.Mate en 2 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/cxdNrEeF"]
+[FEN "4R3/2r2qNk/p1p2Pp1/3p3p/5QbP/2P5/PP6/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1048.Mate en 2 con Torre } { [%csl Gf4] }
+1. Qh6+ Kxh6 { [%csl Ge8] } 2. Rh8# { 1-0 White wins by checkmate. } { [%csl Rg5][%cal Gh8h6,Gf6g7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1049.Mate en 2 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "r1b4r/1ppk1Npp/5n2/8/2Bp4/Bn6/P4PPP/4R1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1049.Mate en 2 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/rEPBNMuJ"]
+[FEN "r1b4r/1ppk1Npp/5n2/8/2Bp4/Bn6/P4PPP/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1049.Mate en 2 con Torre } { [%csl Gc4] }
+1. Bb5+ { [%cal Gb5e8] } 1... c6 { [%csl Ge1] } 2. Re7# { 1-0 White wins by checkmate. } { [%csl Rd8,Re8,Re6][%cal Ga3e7,Ge7c7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "2024.02.25"]
+[White "Blancas"]
+[Black "1050.Mate en 2 con Torre"]
+[Result "1-0"]
+[Annotator "Cutipa Loayza,Elfer"]
+[FEN "2b3r1/R4p2/2q1kBpp/3pPn2/1p4P1/5N2/5P1P/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "21.2.Táctica 1001 - 1050"]
+[ChapterName "1050.Mate en 2 con Torre - Blancas"]
+[ChapterURL "https://lichess.org/study/QR2Kdv23/viczUtEc"]
+[FEN "2b3r1/R4p2/2q1kBpp/3pPn2/1p4P1/5N2/5P1P/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+1050.Mate en 2 con Torre } { [%csl Gf3] }
+1. Nd4+ { [%cal Gd4e6] } 1... Nxd4 { [%csl Ga7] } 2. Re7# { 1-0 White wins by checkmate. } { [%csl Rd7,Rd6,Rf5][%cal Ge7e6,Gf6e7,Gf6e5] } 1-0
+
+

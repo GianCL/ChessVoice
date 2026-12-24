@@ -1,0 +1,860 @@
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 11 (451)"]
+[Date "2023.10.13"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 451"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/AiaIF4G5"]
+[FEN "r2b2k1/5p1p/p4p2/4p2q/4N3/7P/P1Q2PP1/3R2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rxd8+ Rxd8 2. Nxf6+ Kf8 3. Nxh5 *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 12 (452)"]
+[Date "2023.10.13"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 452"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/U4FV50LW"]
+[FEN "5r2/2q2pkp/p5p1/6Nn/3P3Q/8/P5PP/5RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rxf7+ Rxf7 2. Ne6+ Kg8 3. Nxc7 *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 13 (453)"]
+[Date "2023.10.13"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 453"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/SZ0Cs2AY"]
+[FEN "2q3k1/5p1p/2n4P/p2N4/2R3p1/6P1/P2K1P2/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rxc6 Qxc6 2. Ne7+ Kf8 3. Nxc6 *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 14 (454)"]
+[Date "2023.10.13"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 454"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/14igTmqO"]
+[FEN "5rk1/5pp1/3q4/6N1/2B5/7R/6PP/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Bxf7+ Rxf7 2. Rh8+ Kxh8 3. Nxf7+ *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 15 (455)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 455"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/v4NS69A0"]
+[FEN "4n2k/p2nNpp1/3q3p/8/8/3Q2P1/1B2PP1P/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Bxg7+ Kxg7 2. Nf5+ *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 16 (456)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 456"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/5yhu5Hng"]
+[FEN "2k1r3/2p3p1/1n6/N1q4p/Pn6/4B3/4QP2/1K1R4 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rd8+ Kxd8 2. Nb7+ *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 17 (457)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 457"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/zlVAIt45"]
+[FEN "4k3/8/2q1p3/3N4/5P2/4PK2/8/5B2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Bb5 Qxb5 2. Nc7+ *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 18 (458)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 458"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/rAaBvqCM"]
+[FEN "2R5/8/8/q3k3/8/3Pp3/P2N3P/4K3 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rc5+ Qxc5 2. d4+ Qxd4 3. Nf3+ *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 19 (459)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 459"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/4GN8IJxR"]
+[FEN "4r1k1/1R2bpp1/7p/8/8/1B1rPN1P/5PP1/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Bxf7+ Kxf7 2. Ne5+ *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 20 (460)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 460"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/gy0Hm3Eb"]
+[FEN "r4rk1/p2qbppp/5n2/3p2N1/3P4/P1NQ2P1/5P1P/1R2R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rxe7 Qxe7 2. Nxd5 Nxd5 3. Qxh7# *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 21 (461)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 461"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/wD4ye962"]
+[FEN "1B6/7p/5k2/P7/8/8/1q3N1P/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Be5+ Kxe5 2. Nd3+ *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 22 (462)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 462"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/J4Mverlc"]
+[FEN "2N5/6Pq/8/8/2k4p/7P/pP6/K6B w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. g8=Q+ Qxg8 2. Bd5+ Qxd5 3. Nb6+ *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 23 (463)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 463"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/SOmwl1Ph"]
+[FEN "8/4bppp/4q1k1/5R2/4PP2/8/6K1/5Q2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rg5+ Bxg5 2. f5+ *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 24 (464)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 464"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/UMQNKsb3"]
+[FEN "6k1/p2qb2p/5pp1/5N2/8/P4Q1P/1P4P1/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Qd5+ Qxd5 2. Nxe7+ *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 25 (465)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 465"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/rVGBFhux"]
+[FEN "6k1/3r1pp1/1qp2b1p/8/2Q5/2N2RPP/5PK1/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rxf6 gxf6 2. Qg4+ Kh7 3. Qxd7 *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 26 (466)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 466"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/eGNVa0h5"]
+[FEN "2r3k1/1p1b1pbp/1p4pn/3q4/3P3P/Q3BN2/P4PP1/2R2BK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rxc8+ Bxc8 2. Qc1 Bg4 3. Bxh6 Bxh6 4. Qxh6 *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 27 (467)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 467"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/RSnED9cx"]
+[FEN "3r2k1/np2q1pp/8/3Rpp2/1P6/6PP/5PB1/2Q3K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Qc5 Qxc5 2. Rxd8+ Qf8 3. Bd5+ Kh8 4. Rxf8# *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 28 (468)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 468"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/AY5HxJCN"]
+[FEN "3rr1k1/2p2pp1/1pq4p/4R3/3PR2P/1PP2Q2/6P1/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rxe8+ Rxe8 2. Re7 Qxf3 3. Rxe8+ Kh7 4. gxf3 *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 29 (469)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 469"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/Wpmc4eKU"]
+[FEN "r2r2k1/b2R2p1/6p1/5pN1/4p3/8/5PPP/R5K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Raxa7 Rxd7 2. Rxa8+ *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 30 (470)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 470"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/EFJpPj4p"]
+[FEN "2r1k3/2P1r1pp/pp6/5R2/1P1R1KP1/8/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rd8+ Rxd8 2. Rf8+ Kxf8 3. cxd8=Q+ *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 31 (471)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 471"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/NzCEkvwS"]
+[FEN "2Rr2k1/5p1p/pp3qp1/8/1r6/4P1P1/1PQ2P1P/5RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Qc3 Qxc3 2. Rxd8+ Kg7 3. bxc3 *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 32 (472)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 472"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/mAKnmfB9"]
+[FEN "7r/p2P1R2/1p4pk/6qp/8/4Q3/P5PP/7K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rh7+ Rxh7 2. Qxg5+ Kxg5 3. d8=Q+ *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 33 (473)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 473"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/vA5zFYcS"]
+[FEN "k2r4/ppq3p1/5p2/4p2Q/2n5/2P3P1/PPBR1P2/2K5 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Qf7 Qc8 2. Qxc4 Qxc4 3. Rxd8+ Qc8 4. Rxc8# *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 34 (474)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 474"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/eC64OgfW"]
+[FEN "6k1/1b2qpp1/1p5p/5B2/3p4/1r2PQP1/1P3P1P/R5K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Ra8+ Bxa8 2. Qxa8+ Qf8 3. Bh7+ Kxh7 4. Qxf8 *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 35 (475)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 475"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/Kx08A6z5"]
+[FEN "1b3rk1/6p1/2p4p/6N1/3PB3/8/5q1P/1Q5K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Bd5+ cxd5 2. Qh7# *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 36 (476)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 476"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/GdAYxs51"]
+[FEN "6rk/2q2b2/5pp1/4p3/6P1/4B1NP/3Q3K/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Bb6 Qxb6 2. Qh6# *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 37 (477)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 477"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/Gdz6Yihj"]
+[FEN "3b3r/5k2/2p4p/1pBq3P/3P4/3B1P2/8/1Q5K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Bc4 Qxc4 2. Qg6# *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 38 (478)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 478"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/hDyAnQE6"]
+[FEN "5rk1/2b4p/p2qpRp1/3p2N1/3P4/3Q4/P5PP/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rxg6+ hxg6 2. Qxg6+ Kh8 3. Qh7# *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 39 (479)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 479"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/SDiubSW7"]
+[FEN "4qrk1/1p2bp1p/2n1p2Q/7p/2BPN3/8/5PPP/5RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Nf6+ Bxf6 2. Bd3 Nxd4 3. Qxh7# *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 40 (480)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 480"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/IxBAXHSb"]
+[FEN "8/1q3pkp/4pRp1/3pP2P/3P3Q/p7/r5PK/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. h6+ Kf8 2. Rf2 Rxf2 3. Qd8# *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 41 (481)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 481"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/DH0eTNF3"]
+[FEN "4R2n/6pk/7p/6PP/8/5p2/2r4r/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rxh8+ Kxh8 2. Re8+ Kh7 3. g6# *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 42 (482)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 482"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/1lMkBvma"]
+[FEN "4R2n/6pk/6p1/6pP/8/3B1p2/r6r/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rxh8+ Kxh8 2. Re8+ Kh7 3. Bxg6+ Kh6 4. Rh8# *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 43 (483)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 483"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/brZWPy5M"]
+[FEN "4R2q/5ppk/5P1p/7N/8/7P/2rr4/6RK w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rxh8+ Kxh8 2. fxg7+ Kg8 3. Nf6# *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 44 (484)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 484"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/8BSK4woE"]
+[FEN "5rk1/1b3pbR/2q1p1P1/5p2/3P4/4Q3/6P1/2B3K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rxg7+ Kxg7 2. Qh6+ Kf6 3. Bg5# *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 45 (485)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 485"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/NIPoCCey"]
+[FEN "5rk1/pR3pb1/R5np/5Qp1/4B2q/8/5P1P/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rxg6 fxg6 2. Rxg7+ Kxg7 3. Qxg6+ Kh8 4. Qh7# *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 46 (486)"]
+[Date "2023.10.15"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 486"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/HuD7Y94m"]
+[FEN "1kr2b2/pp1R1p2/4pp2/2pn4/2N3P1/1P3P2/1KP4r/2BR4 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. R7xd5 exd5 2. Bf4+ *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 47 (487)"]
+[Date "2023.10.19"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 487"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/1XnyzvsD"]
+[FEN "3r2k1/1p2p2p/6p1/3q1p2/2Q5/1P2P2P/R5P1/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rd2 Qxc4 2. Rxd8+ Kf7 3. bxc4 *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 48 (488)"]
+[Date "2023.10.19"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 488"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/n38KQwLQ"]
+[FEN "1k1r4/1pb1q1pp/p7/8/5B2/6QP/P4PP1/3R2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Bxc7+ Qxc7 2. Rxd8+ Ka7 3. Qxc7 *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 49 (489)"]
+[Date "2023.10.19"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 489"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/Cvs4sRf3"]
+[FEN "5r2/1p1k1q2/2p5/3pQ3/3P4/1P2P1R1/6K1/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rg7 *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 50 (490)"]
+[Date "2023.10.19"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 490"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/YNSexit6"]
+[FEN "5k2/6p1/p2q3p/b7/2QB4/7P/P5P1/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Bc5 *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 51 (491)"]
+[Date "2023.10.19"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 491"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/jESqVml8"]
+[FEN "4bk1r/Q4ppp/1p2q3/8/4B3/8/P4PP1/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Qa3+ Kg8 2. Bxh7+ Rxh7 3. Rxe6 *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 52 (492)"]
+[Date "2023.10.19"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 492"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/bYCseswJ"]
+[FEN "2r3k1/p1q2pp1/1p5p/2n2P2/5Q2/1P5P/PB4P1/4R2K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Re8+ Rxe8 2. Qxc7 *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 53 (493)"]
+[Date "2023.10.19"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 493"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/W32c7ZqI"]
+[FEN "8/8/8/8/7k/2p5/2q2PQ1/K7 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Qh2+ Kg5 2. f4+ Kf5 3. Qxc2+ *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 54 (494)"]
+[Date "2023.10.19"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 494"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/W6cX88uj"]
+[FEN "4k3/8/3QN2n/4P3/6p1/8/7q/5K2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Nc7+ Kf7 2. e6+ Kg7 3. Qxh2 *
+
+
+[Event "Dobrinetsky 1 (441-xxx): Capítulo 55 (495)"]
+[Date "2023.10.19"]
+[Result "*"]
+[Annotator "https://lichess.org/@/CarlTausig"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 495"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/HJdslkxP"]
+[FEN "6k1/5ppp/1q6/3B4/2P5/8/6PP/5R1K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+1. Rxf7 Qg6 2. Rf6+ Kh8 3. Rf8# *
+
+
+[Event "1.School of Chess Tactics 10: Problema 496"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 496"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/mgtV6RdG"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "R7/P7/8/2K5/8/2k5/8/r7 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "21:13:49"]
+[ChapterMode "gamebook"]
+
+1. Rc8 Rxa7 2. Kb6+ *
+
+
+[Event "1.School of Chess Tactics 10: Problema 497"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 497"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/sfvV14p7"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3r2k1/4q2p/p3P2P/6p1/5b2/1BQ5/6P1/5RK1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "21:14:45"]
+[ChapterMode "gamebook"]
+
+1. Qg7+ Qxg7 2. e7+ Kh8 3. exd8=Q+ *
+
+
+[Event "1.School of Chess Tactics 10: Problema 498"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 498"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/cNx46XvW"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "7k/1n3p1p/5r2/7P/3R4/8/8/K1B5 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "21:15:37"]
+[ChapterMode "gamebook"]
+
+1. Bb2 Ra6+ 2. Ra4+ f6 3. Rxa6 *
+
+
+[Event "1.School of Chess Tactics 10: Problema 499"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 499"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/9bqFmRPO"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "8/8/2k5/3q4/8/8/4B3/Q5K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "21:16:04"]
+[ChapterMode "gamebook"]
+
+1. Bf3 Qxf3 2. Qa8+ Kc5 3. Qxf3 *
+
+
+[Event "1.School of Chess Tactics 10: Problema 500"]
+[Date "2026.02.15"]
+[Result "*"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "1.School of Chess Tactics 10"]
+[ChapterName "Problema 500"]
+[ChapterURL "https://lichess.org/study/1GkuYuET/3axIDKZd"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4q3/7B/8/3k4/1Q6/8/8/7K w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.15"]
+[UTCTime "21:16:35"]
+[ChapterMode "gamebook"]
+
+1. Bg8+ Qxg8 2. Qb3+ Kd6 3. Qxg8 *
+
+

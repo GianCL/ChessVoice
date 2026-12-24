@@ -76,7 +76,7 @@ fun TacticsScreen(
     onResetClick: () -> Unit,
     onNextClick: () -> Unit
 ) {
-    val palette = preferences.boardTheme.toBoardPalette()
+    val palette = preferences.toBoardPalette()
     val isListening = voiceState.pipelineState == VoicePipelineState.LISTENING_USER
     val puzzle = tacticsState.currentPuzzle
     val sideLabel = if (tacticsState.board.sideToMove == ChessColor.WHITE) "Juegan Blancas" else "Juegan Negras"
@@ -276,7 +276,7 @@ fun TacticsScreen(
                 ) {
                     Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(15.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Reintentar", fontSize = 12.sp, maxLines = 1)
+                    Text("Volver a empezar", fontSize = 10.sp, maxLines = 1)
                 }
                 Button(
                     onClick = onNextClick,

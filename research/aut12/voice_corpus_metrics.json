@@ -1,0 +1,23 @@
+{
+  "suite": "AUT-CHESSVOICE-12 Reproducible Simulated Spanish Chess Voice Corpus",
+  "test_type": "AUTOMATED_SIMULATED_TEXT_AND_NBEST_NOT_PHYSICAL_MICROPHONE",
+  "total_cases": 125,
+  "passed_cases": 125,
+  "overall_accuracy_pct": 100.00,
+  "valid_moves_and_commands_total": 102,
+  "valid_moves_and_commands_passed": 102,
+  "valid_accuracy_pct": 100.00,
+  "illegal_moves_total": 8,
+  "illegal_moves_correctly_rejected": 8,
+  "silent_substitutions_on_illegal": 0,
+  "phonetic_confusions_total": 7,
+  "phonetic_confusions_asked_confirmation": 7,
+  "unnecessary_confirmations_on_clear_orders": 0,
+  "noise_cases_total": 8,
+  "false_activations_on_noise": 0,
+  "parse_latency_p50_ms": 0.243,
+  "parse_latency_p95_ms": 0.725,
+  "grammar_build_unique_positions": 66,
+  "grammar_build_p50_ms": 0.874,
+  "grammar_build_p95_ms": 1.231
+}

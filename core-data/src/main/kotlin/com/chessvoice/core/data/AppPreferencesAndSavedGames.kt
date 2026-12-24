@@ -1,5 +1,6 @@
 package com.chessvoice.core.data
 
+import com.chessvoice.core.voice.VoiceConfirmationMode
 import com.chessvoice.core.voice.VoiceInputMode
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -29,26 +30,108 @@ enum class BoardThemeId(val displayName: String) {
 }
 
 @Serializable
+enum class PerformanceMode(val displayName: String, val summary: String) {
+    BATTERY_SAVER("Ahorro de batería", "Menor consumo y temperatura; libera motores rápido."),
+    SMART_AUTO("Inteligente", "Equilibrio automático según batería, temperatura y memoria."),
+    HIGH_PERFORMANCE("Alto rendimiento", "Mayor velocidad respetando siempre límites térmicos."),
+    CUSTOM("Personalizado", "Ajusta hilos, Hash, tiempo y retención con límites seguros.")
+}
+
+@Serializable
+data class CustomPerformanceLimits(
+    val maxThreads: Int = 2,
+    val maxHashMb: Int = 32,
+    val maxThinkingTimeMs: Long = 1200L,
+    val maxDepthCap: Int? = null,
+    val idleTimeoutSeconds: Int = 90
+)
+
+@Serializable
 data class AppPreferences(
-    val schemaVersion: Int = 2,
+    val schemaVersion: Int = 5,
     val themeMode: AppThemeMode = AppThemeMode.DARK,
     val boardTheme: BoardThemeId = BoardThemeId.TOURNAMENT_GREEN,
+    /**
+     * AUT-CHESSVOICE-25: identificador global del tema de tablero (`BoardThemeCatalog`).
+     * Si está vacío o no existe, resuelve automáticamente al preset de `boardTheme`.
+     */
+    val selectedBoardThemeId: String = "",
     val pieceSet: PieceSetId = PieceSetId.CBURNETT,
     val showCoordinates: Boolean = true,
     val showLegalMoveHints: Boolean = true,
+    /**
+     * AUT-CHESSVOICE-21: Toque directo (*One-Tap Move*).
+     * Si el usuario toca una casilla destino y solo una pieza legal puede llegar allí, se mueve automáticamente.
+     */
+    val oneTapSmartMove: Boolean = true,
     val defaultVoiceInputMode: VoiceInputMode = VoiceInputMode.MANUAL_PUSH_TO_TALK,
+    /**
+     * AUT-CHESSVOICE-12F: Modo directo como opción predeterminada.
+     * Ejecuta inmediatamente jugadas legales claras; ante ambigüedad real pide únicamente «Repite».
+     */
+    val voiceConfirmationMode: VoiceConfirmationMode = VoiceConfirmationMode.DIRECT_MODE,
     val ttsEnabled: Boolean = true,
+    /**
+     * AUT-CHESSVOICE-12B Sección 4: en modalidad Tablero Digital, el anuncio hablado
+     * de jugadas está DESACTIVADO por defecto y es activable opcionalmente desde Ajustes.
+     * Tablero físico y Partida a ciegas mantienen anuncios hablados activos por defecto.
+     */
+    val digitalBoardVoiceAnnouncements: Boolean = false,
+    /**
+     * AUT-CHESSVOICE-12D Sección 11: configuración independiente de sonidos del tablero,
+     * volumen de efectos y vibración háptica.
+     */
+    val boardSoundsEnabled: Boolean = true,
+    val soundEffectsVolume: Float = 0.85f,
+    val hapticFeedbackEnabled: Boolean = true,
+    /**
+     * AUT-CHESSVOICE-12N: usar sonido corto personalizado (`R.raw.voice_repeat_cue`, 163 ms)
+     * en lugar de TTS «Repite.» ante jugada no entendida en modo directo.
+     */
+    val useSoundCueForRepeat: Boolean = true,
+    /**
+     * AUT-CHESSVOICE-12R: reproducir earcon ascendente breve (`voice_listen_ready_cue`, 120 ms)
+     * al terminar de hablar el TTS y abrir/reanudar el turno de escucha.
+     */
+    val playListenReadyCue: Boolean = true,
+    /**
+     * AUT-CHESSVOICE-13: motor TTS preferido para Reina (`android_tts` o `reina_neural`).
+     * Si el paquete neuronal no está descargado o falla, siempre respalda con Android TTS.
+     */
+    val reinaSpeechEngineModeKey: String = "android_tts",
+    /**
+     * AUT-CHESSVOICE-13E: voz neuronal única oficial (`supertonic-3-int8-es-f1`).
+     */
+    val activeNeuralVoiceId: String = "supertonic-3-int8-es-f1",
     val ttsSpeechRate: Float = 1.0f,
     val ttsPitch: Float = 1.0f,
     val ttsVoiceName: String? = null,
     val verboseMoveAnnouncement: Boolean = false,
-    val echoGuardMs: Long = 380L,
+    val echoGuardMs: Long = 280L,
     val defaultThinkingTimeMs: Long = 550L,
+    val performanceMode: PerformanceMode = PerformanceMode.SMART_AUTO,
+    val customPerformanceLimits: CustomPerformanceLimits = CustomPerformanceLimits(),
     val autoCheckUpdates: Boolean = true,
     val lastUpdateCheckEpochMs: Long = 0L,
     val updateRepoOwner: String = "GianCL",
-    val updateRepoName: String = "ChessVoice"
-)
+    val updateRepoName: String = "ChessVoice",
+    /**
+     * AUT-CHESSVOICE-12I: motor ASR experimental seleccionado en el Laboratorio de voz.
+     * Por defecto se mantiene `vosk_small_es` (referencia estable).
+     */
+    val selectedAsrEngineKey: String = "vosk_small_es"
+) {
+    fun resolvedBoardTheme(): BoardThemeDefinition =
+        BoardThemeCatalog.resolve(selectedBoardThemeId, boardTheme)
+
+    fun withSelectedBoardTheme(themeId: String): AppPreferences {
+        val resolved = BoardThemeCatalog.resolve(themeId, boardTheme)
+        return copy(
+            selectedBoardThemeId = resolved.id,
+            boardTheme = resolved.legacyEnum ?: boardTheme
+        )
+    }
+}
 
 class FileAppPreferencesStore(
     private val file: File
@@ -63,7 +146,24 @@ class FileAppPreferencesStore(
     fun load(): AppPreferences {
         if (!file.exists() || !file.isFile) return AppPreferences()
         return runCatching {
-            json.decodeFromString<AppPreferences>(file.readText(Charsets.UTF_8))
+            val loaded = json.decodeFromString<AppPreferences>(file.readText(Charsets.UTF_8))
+            // Migración única hacia AUT-12F (schemaVersion < 5) -> Modo directo por defecto + eco rápido 280 ms
+            val migrated = if (loaded.schemaVersion < 5) {
+                loaded.copy(
+                    schemaVersion = 5,
+                    voiceConfirmationMode = VoiceConfirmationMode.DIRECT_MODE,
+                    echoGuardMs = 280L
+                )
+            } else {
+                loaded
+            }
+            // AUT-CHESSVOICE-12J: si el usuario había seleccionado un motor descartado (Moonshine/Android)
+            // en AUT-12I, revertir limpiamente a `vosk_small_es` conservando todas sus demás preferencias.
+            if (migrated.selectedAsrEngineKey != "vosk_small_es") {
+                migrated.copy(selectedAsrEngineKey = "vosk_small_es")
+            } else {
+                migrated
+            }
         }.getOrElse { AppPreferences() }
     }
 

@@ -1,0 +1,1100 @@
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "251.Tijera Alfil"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "2r1k3/5p1p/6pb/pp6/n2R4/P1N2P2/1PK2P1P/5B2 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "251.Tijera Alfil - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/4duy2jd7"]
+[FEN "2r1k3/5p1p/6pb/pp6/n2R4/P1N2P2/1PK2P1P/5B2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+251.Tijera Alfil } { [%csl Gf1] }
+1. Bxb5+ { 1-0 White wins. } { [%cal Gb5a4,Gb5e8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "252.Tijera Alfil"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r3kb1r/pp1bpp1p/6p1/8/2P1N3/N3PP2/Pn1BK1PP/R6R w kq - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "252.Tijera Alfil - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/MEIatsSy"]
+[FEN "r3kb1r/pp1bpp1p/6p1/8/2P1N3/N3PP2/Pn1BK1PP/R6R w kq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+252.Tijera Alfil } { [%csl Gd2] }
+1. Bc3 { 1-0 White wins. } { [%cal Gc3b2,Gc3h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "253.Tijera Alfil"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "2r3k1/pp3ppp/1b1pr3/1B2p3/4P3/2P4P/PP2RPP1/3R2K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "253.Tijera Alfil - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/UffjD3ly"]
+[FEN "2r3k1/pp3ppp/1b1pr3/1B2p3/4P3/2P4P/PP2RPP1/3R2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+253.Tijera Alfil } { [%csl Gb5] }
+1. Bd7 { 1-0 White wins. } { [%cal Gd7c8,Gd7e6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "254.Tijera Alfil"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "rnn2rk1/1pp3pp/4p2b/p1PqP3/3P1PB1/1Q2B3/PP5P/R4RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "254.Tijera Alfil - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/JzM3ER6q"]
+[FEN "rnn2rk1/1pp3pp/4p2b/p1PqP3/3P1PB1/1Q2B3/PP5P/R4RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+254.Tijera Alfil } { [%csl Gg4] }
+1. Bxe6+ { 1-0 White wins. } { [%cal Ge6d5,Ge6g8] } 1... Qxe6 { [%csl Gb3] } 2. Qxe6+ 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "255.Tijera Peon"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "2r1r3/6kp/3P1pp1/8/p7/7P/5PP1/1R3RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "255.Tijera Peon - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/uSd1IeFq"]
+[FEN "2r1r3/6kp/3P1pp1/8/p7/7P/5PP1/1R3RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+255.Tijera Peon } { [%csl Gd6] }
+1. d7 { 1-0 White wins. } { [%cal Gd7c8,Gd7e8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "256.Tijera Peon"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r1b2rk1/ppp2ppp/2P2n1b/4p3/8/2N3P1/PPP2PBP/3R1RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "256.Tijera Peon - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/q4B7SKIg"]
+[FEN "r1b2rk1/ppp2ppp/2P2n1b/4p3/8/2N3P1/PPP2PBP/3R1RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+256.Tijera Peon } { [%csl Gc6] }
+1. cxb7 { 1-0 White wins. } { [%cal Gb7a8,Gb7c8,Gg2b7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "257.Tijera Peon"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r1b2rk1/pp2ppb1/1n1q1npp/8/2P5/1N3N2/PP1BBPPP/R2Q1RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "257.Tijera Peon - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/w9prA9IU"]
+[FEN "r1b2rk1/pp2ppb1/1n1q1npp/8/2P5/1N3N2/PP1BBPPP/R2Q1RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+257.Tijera Peon } { [%csl Gc4] }
+1. c5 { 1-0 White wins. } { [%cal Gc5b6,Gc5d6,Gb3c5] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "258.Tijera Peon"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r2q1rk1/ppp2ppp/2npbn2/4p3/3P4/2N1BN2/PPP2PPP/R2Q1RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "258.Tijera Peon - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/FNv88tZe"]
+[FEN "r2q1rk1/ppp2ppp/2npbn2/4p3/3P4/2N1BN2/PPP2PPP/R2Q1RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+258.Tijera Peon } { [%csl Gd4] }
+1. d5 { 1-0 White wins. } { [%cal Gd5c6,Gd5e6,Gc3d5] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "259.Tijera Rey"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/2p1K3/1pp5/k7/8/P1P5/1P6/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "259.Tijera Rey - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/SDURFR7s"]
+[FEN "8/2p1K3/1pp5/k7/8/P1P5/1P6/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+259.Tijera Rey } { [%csl Ge7] }
+1. Kd7 { 1-0 White wins. } { [%cal Gd7c7,Gd7c6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "260.Tijera Rey"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "5k2/5p2/1pnp4/5P2/1P2K1P1/2B5/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "260.Tijera Rey - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/tKYvOUT7"]
+[FEN "5k2/5p2/1pnp4/5P2/1P2K1P1/2B5/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+260.Tijera Rey } { [%csl Ge4] }
+1. Kd5 { 1-0 White wins. } { [%cal Gd5c6,Gd5d6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "261.Tijera Rey"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/5k2/PR6/8/8/5K1n/7P/7r w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "261.Tijera Rey - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/7g3TzfaP"]
+[FEN "8/5k2/PR6/8/8/5K1n/7P/7r w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+261.Tijera Rey } { [%csl Gf3] }
+1. Kg2 { 1-0 White wins. } { [%cal Gg2h3,Gg2h1] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "262.Tijera Rey"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "6k1/1p3p1p/p5p1/3P4/R3P1P1/3K1n1P/PP3b2/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "262.Tijera Rey - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/8Hm6BwyT"]
+[FEN "6k1/1p3p1p/p5p1/3P4/R3P1P1/3K1n1P/PP3b2/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+262.Tijera Rey } { [%csl Gd3] }
+1. Ke2 { 1-0 White wins. } { [%cal Ge2f3,Ge2f2] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "263.Desviaciones"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/5K2/8/8/8/R7/2k4r/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "263.Desviaciones - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/nVEY6RdC"]
+[FEN "8/5K2/8/8/8/R7/2k4r/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+263.Desviaciones } { [%csl Ga3] }
+1. Ra2+ { 1-0 White wins. } { [%cal Ga2h2] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "264.Desviaciones"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/1rp3k1/1pn4p/6pB/8/8/1PPR1PP1/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "264.Desviaciones - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/CyR1xzMn"]
+[FEN "8/1rp3k1/1pn4p/6pB/8/8/1PPR1PP1/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+264.Desviaciones } { [%csl Gh5] }
+1. Bf3 { 1-0 White wins. } { [%cal Gf3b7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "265.Desviaciones"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/3r4/1Pp1bp1Q/1nP1pk2/8/8/5P1K/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "265.Desviaciones - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/aH4u1Rit"]
+[FEN "8/3r4/1Pp1bp1Q/1nP1pk2/8/8/5P1K/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+265.Desviaciones } { [%csl Gh6] }
+1. Qh3+ { 1-0 White wins. } { [%cal Gh3e6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "266.Desviaciones"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r4rk1/1pp1bppp/p7/8/4n3/1B3N2/PPP2PPP/R4RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "266.Desviaciones - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/oT5qCdi2"]
+[FEN "r4rk1/1pp1bppp/p7/8/4n3/1B3N2/PPP2PPP/R4RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+266.Desviaciones } { [%csl Gf1] }
+1. Rfe1 { 1-0 White wins. } { [%cal Ge1e7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "267.Desviaciones"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "rn2r1k1/pp3pp1/2p4p/8/8/1Q3N2/PPP1qPPP/R2R2K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "267.Desviaciones - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/VPkN5Ns9"]
+[FEN "rn2r1k1/pp3pp1/2p4p/8/8/1Q3N2/PPP1qPPP/R2R2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+267.Desviaciones } { [%csl Gd1] }
+1. Re1 { 1-0 White wins. } { [%cal Ge1e8,Ga1e1,Gf3e1] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "268.Desviaciones"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "rnb2rk1/ppp2ppp/8/8/4n1q1/1BP3P1/P1PPN1Q1/R1B1K2R w KQ - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "268.Desviaciones - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/uSSTWaAs"]
+[FEN "rnb2rk1/ppp2ppp/8/8/4n1q1/1BP3P1/P1PPN1Q1/R1B1K2R w KQ - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+268.Desviaciones } { [%csl Gh1] }
+1. Rh4 { 1-0 White wins. } { [%cal Gh4e4,Gg2e4] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "269.Desviaciones"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "Q1bq2k1/2bn1ppp/8/p7/8/1P2P1P1/PB3P1P/2R3K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "269.Desviaciones - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/szcybPmB"]
+[FEN "Q1bq2k1/2bn1ppp/8/p7/8/1P2P1P1/PB3P1P/2R3K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+269.Desviaciones } { [%csl Ga8] }
+1. Qc6 { 1-0 White wins. } { [%cal Gc1c8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "270.Desviaciones"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "2Qn2k1/pp4p1/1r1q4/7P/1b4P1/2N5/1P3PB1/5RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "270.Desviaciones - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/XWG4rMHv"]
+[FEN "2Qn2k1/pp4p1/1r1q4/7P/1b4P1/2N5/1P3PB1/5RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+270.Desviaciones } { [%csl Gf1] }
+1. Rd1 { 1-0 White wins. } { [%cal Gd1d8,Gc8d8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "271.Descubierta y Jaque Doble"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/3r4/4R1Bk/3n4/1p6/6P1/8/5K2 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "271.Descubierta y Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/VrzT5Ymw"]
+[FEN "8/3r4/4R1Bk/3n4/1p6/6P1/8/5K2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+271.Descubierta y Jaque Doble } { [%csl Gg6] }
+1. Be8+ { 1-0 White wins. } { [%cal Ge8d7,Ge6h6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "272.Descubierta y Jaque Doble"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "4k2r/p7/1pp5/8/8/n3B2P/P5P1/4RK2 w k - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "272.Descubierta y Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/sIvfbS5I"]
+[FEN "4k2r/p7/1pp5/8/8/n3B2P/P5P1/4RK2 w k - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+272.Descubierta y Jaque Doble } { [%csl Ge3] }
+1. Bd4+ { 1-0 White wins. } { [%cal Ge1e8,Gd4h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "273.Descubierta y Jaque Doble"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "2r3k1/4bp1p/5p2/pp2p3/4P3/P5B1/1PP2P1P/2K3R1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "273.Descubierta y Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/m45jBlOC"]
+[FEN "2r3k1/4bp1p/5p2/pp2p3/4P3/P5B1/1PP2P1P/2K3R1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+273.Descubierta y Jaque Doble } { [%csl Gg3] }
+1. Bxe5+ { 1-0 White wins. } { [%cal Gg1g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "274.Descubierta y Jaque Doble"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r3k3/ppp1r1p1/1b4Rp/q4p1Q/3P4/4B3/PPP2P1P/1K1R4 w q - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "274.Descubierta y Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/NQyBAeKE"]
+[FEN "r3k3/ppp1r1p1/1b4Rp/q4p1Q/3P4/4B3/PPP2P1P/1K1R4 w q - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+274.Descubierta y Jaque Doble } { [%csl Gg6] }
+1. Rxb6+ { 1-0 White wins. } { [%cal Gh5e8,Gb6b7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "275.Descubierta y Jaque Doble"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "2r1r3/3n1pbk/pqb2npB/4p3/1p2P1PQ/3B1R2/PPP1N2P/5R1K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "275.Descubierta y Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/Iqct3L6x"]
+[FEN "2r1r3/3n1pbk/pqb2npB/4p3/1p2P1PQ/3B1R2/PPP1N2P/5R1K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+275.Descubierta y Jaque Doble } { [%csl Gh6] }
+1. Be3+ { 1-0 White wins. } { [%cal Gh4h7,Ge3b6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "276.Descubierta y Jaque Doble"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r1bqkb1r/1pp2ppp/p4n2/4N3/3p4/8/PPPP1PPP/RNBQR1K1 w kq - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "276.Descubierta y Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/UZUP8Hxt"]
+[FEN "r1bqkb1r/1pp2ppp/p4n2/4N3/3p4/8/PPPP1PPP/RNBQR1K1 w kq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+276.Descubierta y Jaque Doble } { [%csl Ge5] }
+1. Nc6+ { 1-0 White wins. } { [%cal Gc6d8,Ge1e8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "277.Descubierta y Jaque Doble"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "5k2/1r6/8/p7/p2b1N1P/P5P1/5R2/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "277.Descubierta y Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/5nSfNPoi"]
+[FEN "5k2/1r6/8/p7/p2b1N1P/P5P1/5R2/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+277.Descubierta y Jaque Doble } { [%csl Gf4] }
+1. Ne6+ { 1-0 White wins. } { [%cal Ge6d4,Ge6f8,Gf2f8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "278.Descubierta y Jaque Doble"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "2q5/k3pr1r/p6p/1p6/8/1P2R2P/P4QP1/R4K2 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "278.Descubierta y Jaque Doble - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/ykjvMUvk"]
+[FEN "2q5/k3pr1r/p6p/1p6/8/1P2R2P/P4QP1/R4K2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+278.Descubierta y Jaque Doble } { [%csl Ge3] }
+1. Rxe7+ { 1-0 White wins. } { [%cal Gf2a7,Ge7a7,Ge7f7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "279.Ataque a la Descubierta"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "4k3/2b2b2/p7/3p4/1pP3P1/1P6/K7/2R5 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "279.Ataque a la Descubierta - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/Y5neXs2P"]
+[FEN "4k3/2b2b2/p7/3p4/1pP3P1/1P6/K7/2R5 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+279.Ataque a la Descubierta } { [%csl Gc4] }
+1. cxd5 { 1-0 White wins. } { [%cal Gc1c7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "280.Ataque a la Descubierta"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/8/2k5/2np4/1b2p3/2N5/PPPB4/1K6 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "280.Ataque a la Descubierta - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/lnliIOs2"]
+[FEN "8/8/2k5/2np4/1b2p3/2N5/PPPB4/1K6 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+280.Ataque a la Descubierta } { [%csl Gc3] }
+1. Nxe4 { 1-0 White wins. } { [%cal Gd2b4,Ge4d2] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "281.Ataque a la Descubierta"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/5kp1/3b1p2/8/r2B3R/4P3/5PK1/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "281.Ataque a la Descubierta - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/UZ4lOpMx"]
+[FEN "8/5kp1/3b1p2/8/r2B3R/4P3/5PK1/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+281.Ataque a la Descubierta } { [%csl Gd4] }
+1. Bxf6 { 1-0 White wins. } { [%cal Gh4a4,Gf6h4] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "282.Ataque a la Descubierta"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r3q1k1/p2b3p/6p1/2p5/2Pp4/3P4/P2QN1PP/4R2K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "282.Ataque a la Descubierta - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/aDX4IShh"]
+[FEN "r3q1k1/p2b3p/6p1/2p5/2Pp4/3P4/P2QN1PP/4R2K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+282.Ataque a la Descubierta } { [%csl Ge2] }
+1. Nxd4 { 1-0 White wins. } { [%cal Ge1e8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "283.Ataque a la Descubierta"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "6k1/5p2/1pb4p/p5p1/P2PN3/1P3BP1/7P/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "283.Ataque a la Descubierta - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/chnuXYRT"]
+[FEN "6k1/5p2/1pb4p/p5p1/P2PN3/1P3BP1/7P/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+283.Ataque a la Descubierta } { [%csl Ge4] }
+1. Nxg5 { 1-0 White wins. } { [%cal Gg5f3,Gf3c6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "284.Ataque a la Descubierta"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r2q2k1/pp2bpp1/2p4p/8/8/5Q2/PPPB1PPP/3R2K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "284.Ataque a la Descubierta - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/EbCJYyoa"]
+[FEN "r2q2k1/pp2bpp1/2p4p/8/8/5Q2/PPPB1PPP/3R2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+284.Ataque a la Descubierta } { [%csl Gd2] }
+1. Bxh6 { 1-0 White wins. } { [%cal Gd1d8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "285.Ataque a la Descubierta"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "5r2/pq1p3k/2R1p1rp/1p6/3PQ3/PRP3P1/5P1P/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "285.Ataque a la Descubierta - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/JhV8dRyH"]
+[FEN "5r2/pq1p3k/2R1p1rp/1p6/3PQ3/PRP3P1/5P1P/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+285.Ataque a la Descubierta } { [%csl Gc6] }
+1. Rxe6 { 1-0 White wins. } { [%cal Ge6e4,Ge4b7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "286.Ataque a la Descubierta"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "5rk1/p3q2p/3R1np1/1p6/1Qb1P3/P5PP/6B1/B6K w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "286.Ataque a la Descubierta - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/ZTRSaUkZ"]
+[FEN "5rk1/p3q2p/3R1np1/1p6/1Qb1P3/P5PP/6B1/B6K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+286.Ataque a la Descubierta } { [%csl Gd6] }
+1. Rxf6 { 1-0 White wins. } { [%cal Gb4e7,Ga1f6] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "287.Ataque Doble con Jaque"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "5q1k/7p/8/8/8/8/5BPP/5RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "287.Ataque Doble con Jaque - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/t21nDnWT"]
+[FEN "5q1k/7p/8/8/8/8/5BPP/5RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+287.Ataque Doble con Jaque } { [%csl Gf2] }
+1. Bd4+ { 1-0 White wins. } { [%cal Gf1f8,Gd4h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "288.Ataque Doble con Jaque"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/pp4pk/1n2Q3/8/4N3/P7/KP6/4q3 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "288.Ataque Doble con Jaque - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/k9FAYNeS"]
+[FEN "8/pp4pk/1n2Q3/8/4N3/P7/KP6/4q3 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+288.Ataque Doble con Jaque } { [%csl Ge4] }
+1. Ng5+ { 1-0 White wins. } { [%cal Ge6e1,Gg5h7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "289.Ataque Doble con Jaque"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r1n4k/6p1/7p/8/4R3/P4B2/6PK/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "289.Ataque Doble con Jaque - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/KFB3PS9n"]
+[FEN "r1n4k/6p1/7p/8/4R3/P4B2/6PK/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+289.Ataque Doble con Jaque } { [%csl Ge4] }
+1. Re8+ { 1-0 White wins. } { [%cal Gf3a8,Ge8h8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "290.Ataque Doble con Jaque"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "5rk1/3q1ppp/5b2/5N2/6Q1/6PP/6PK/5R2 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "290.Ataque Doble con Jaque - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/c3v0F5sR"]
+[FEN "5rk1/3q1ppp/5b2/5N2/6Q1/6PP/6PK/5R2 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+290.Ataque Doble con Jaque } { [%csl Gf5] }
+1. Nh6+ { 1-0 White wins. } { [%cal Gg4d7,Gh6g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "291.Ataque Doble con Jaque"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "4b1kr/5ppp/1p2q3/8/4B3/Q7/P4PPP/4R1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "291.Ataque Doble con Jaque - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/ms6X5PQt"]
+[FEN "4b1kr/5ppp/1p2q3/8/4B3/Q7/P4PPP/4R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+291.Ataque Doble con Jaque } { [%csl Ge4] }
+1. Bxh7+ { 1-0 White wins. } { [%cal Ge1e6,Gh7g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "292.Ataque Doble con Jaque"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/1p3pk1/p3nNp1/1b2B3/8/Q6P/3q1PP1/6K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "292.Ataque Doble con Jaque - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/kWsZzvL4"]
+[FEN "8/1p3pk1/p3nNp1/1b2B3/8/Q6P/3q1PP1/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+292.Ataque Doble con Jaque } { [%csl Gf6] }
+1. Ne4+ { 1-0 White wins. } { [%cal Ge4d2,Ge5g7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "293.Ataque Doble con Jaque"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r5nk/2p1b1p1/7p/pp5P/1P3NP1/P5B1/5PK1/1R6 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "293.Ataque Doble con Jaque - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/TLJRoLr6"]
+[FEN "r5nk/2p1b1p1/7p/pp5P/1P3NP1/P5B1/5PK1/1R6 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+293.Ataque Doble con Jaque } { [%csl Gf4] }
+1. Ng6+ { 1-0 White wins. } { [%cal Gg6h8,Gg3c7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "294.Ataque Doble con Jaque"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "2r2rk1/4bppp/p2p4/1p1qpP2/4N1P1/P3BQ2/1PP4P/5RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "294.Ataque Doble con Jaque - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/WkUHQfum"]
+[FEN "2r2rk1/4bppp/p2p4/1p1qpP2/4N1P1/P3BQ2/1PP4P/5RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+294.Ataque Doble con Jaque } { [%csl Ge4] }
+1. Nf6+ { 1-0 White wins. } { [%cal Gf3d5,Gf6g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "295.Ataque Doble con Jaque"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "2r3kr/p5p1/2N1pp1n/4P3/4Q3/qP6/5PPP/2RR2K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "295.Ataque Doble con Jaque - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/WrcbdY3n"]
+[FEN "2r3kr/p5p1/2N1pp1n/4P3/4Q3/qP6/5PPP/2RR2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+295.Ataque Doble con Jaque } { [%csl Gc6] }
+1. Ne7+ { 1-0 White wins. } { [%cal Gc1c8,Ge7g8,Ge7c8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "296.Ataque Doble con Jaque"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "1r2n1k1/r1p1q1pp/B4p2/R3pb2/1P6/2Q1PP2/1B4PP/2R3K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "296.Ataque Doble con Jaque - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/4Ry5lzVh"]
+[FEN "1r2n1k1/r1p1q1pp/B4p2/R3pb2/1P6/2Q1PP2/1B4PP/2R3K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+296.Ataque Doble con Jaque } { [%csl Ga6] }
+1. Bc4+ { 1-0 White wins. } { [%cal Gc4g8,Ga5a7] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "297.Ataque Doble con Jaque"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "rn2k2r/2p2qpp/p1nb4/4pb2/1P2N2N/P3B3/2Q1BPPP/1R1R2K1 w kq - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "297.Ataque Doble con Jaque - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/9qvPXoYt"]
+[FEN "rn2k2r/2p2qpp/p1nb4/4pb2/1P2N2N/P3B3/2Q1BPPP/1R1R2K1 w kq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+297.Ataque Doble con Jaque } { [%csl Ge4] }
+1. Nxd6+ { 1-0 White wins. } { [%cal Gd6e8,Gc2f5,Gh4f5] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "298.Ataque Doble con Jaque"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "r4rk1/pbp1npp1/1pn4p/8/Q1B3q1/2P2N2/PP3PPP/R1B1R1K1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "298.Ataque Doble con Jaque - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/ZvQ2MU4n"]
+[FEN "r4rk1/pbp1npp1/1pn4p/8/Q1B3q1/2P2N2/PP3PPP/R1B1R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+298.Ataque Doble con Jaque } { [%csl Gc4] }
+1. Bxf7+ { 1-0 White wins. } { [%cal Ga4g4,Gf7g8] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "299.Ataque Doble sin Jaque"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "8/4k3/3n4/8/P2K1p2/3R4/8/8 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "299.Ataque Doble sin Jaque - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/a5NUsS74"]
+[FEN "8/4k3/3n4/8/P2K1p2/3R4/8/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+299.Ataque Doble sin Jaque } { [%csl Gd4] }
+1. Ke5 { 1-0 White wins. } { [%cal Ge5d6,Ge5f4] } 1-0
+
+
+[Event "La Familia del Ajedrez"]
+[Date "????.??.??"]
+[White "Blancas"]
+[Black "300.Ataque Doble sin Jaque"]
+[Result "1-0"]
+[Annotator "Elfer Cutipa Loayza"]
+[FEN "7r/5k1p/pp4p1/2pb1p2/8/1PP5/PB3PPP/5RK1 w - - 0 1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "6.1.Táctica 251 - 300"]
+[ChapterName "300.Ataque Doble sin Jaque - Blancas"]
+[ChapterURL "https://lichess.org/study/0VkfInE3/82q694kS"]
+[FEN "7r/5k1p/pp4p1/2pb1p2/8/1PP5/PB3PPP/5RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Blancas
+300.Ataque Doble sin Jaque } { [%csl Gc3] }
+1. c4 { 1-0 White wins. } { [%cal Gc4d5,Gb2h8] } 1-0
+
+

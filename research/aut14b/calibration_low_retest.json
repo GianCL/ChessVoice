@@ -1,0 +1,38 @@
+[
+  {
+    "level": 1,
+    "display_elo": 100,
+    "internal_target_elo": 400,
+    "anchor_elo": 1320,
+    "games": 6,
+    "wins": 0,
+    "draws": 2,
+    "losses": 4,
+    "score_pct": 16.7,
+    "est_rel_elo": 1040
+  },
+  {
+    "level": 4,
+    "display_elo": 400,
+    "internal_target_elo": 640,
+    "anchor_elo": 1320,
+    "games": 6,
+    "wins": 0,
+    "draws": 1,
+    "losses": 5,
+    "score_pct": 8.3,
+    "est_rel_elo": 903
+  },
+  {
+    "level": 8,
+    "display_elo": 800,
+    "internal_target_elo": 1010,
+    "anchor_elo": 1320,
+    "games": 6,
+    "wins": 1,
+    "draws": 3,
+    "losses": 2,
+    "score_pct": 41.7,
+    "est_rel_elo": 1262
+  }
+]

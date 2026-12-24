@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.FlipCameraAndroid
 import androidx.compose.material.icons.filled.GraphicEq
@@ -30,6 +31,8 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -61,8 +64,11 @@ import androidx.compose.ui.unit.sp
 import com.chessvoice.app.core.voice.VoiceBridgeState
 import com.chessvoice.app.ui.ClockUiState
 import com.chessvoice.app.ui.GameUiState
+import com.chessvoice.app.ui.components.BoardThemeQuickDialog
 import com.chessvoice.app.ui.components.ChessBoardView
-import com.chessvoice.app.ui.components.OpponentPortrait
+import com.chessvoice.app.ui.components.KeepScreenOnEffect
+import com.chessvoice.app.ui.components.DinosaurAvatar
+import com.chessvoice.app.ui.components.NewGameProtectionDialog
 import com.chessvoice.app.ui.components.Voice4StatePillRow
 import com.chessvoice.app.ui.components.VoiceDisplayPhase
 import com.chessvoice.app.ui.components.resolveVoiceDisplayPhase
@@ -73,6 +79,7 @@ import com.chessvoice.core.chess.Move
 import com.chessvoice.core.chess.PieceType
 import com.chessvoice.core.chess.Square
 import com.chessvoice.core.data.AppPreferences
+import com.chessvoice.core.engine.DifficultyLevels30
 import com.chessvoice.core.voice.VoiceInputMode
 import kotlinx.coroutines.flow.StateFlow
 
@@ -91,12 +98,15 @@ fun GameScreen(
     preferences: AppPreferences,
     onBack: () -> Unit,
     onOpenPhysicalMode: () -> Unit,
+    onRestartSameConfig: () -> Unit,
     onOpenNewSetup: () -> Unit,
     onSquareClick: (Square) -> Unit,
     onMoveDrag: (Square, Square) -> Unit,
     onPromotionSelected: (PieceType) -> Unit,
     onDismissPromotion: () -> Unit,
     onResolveAmbiguous: (Move) -> Unit,
+    onConfirmPending: () -> Unit = {},
+    onCancelPending: () -> Unit = {},
     onMicClick: () -> Unit,
     onToggleContinuousVoice: () -> Unit,
     onRepeatLastMove: () -> Unit,
@@ -104,12 +114,16 @@ fun GameScreen(
     onFlipBoard: () -> Unit,
     onSaveGame: (String?) -> Unit,
     onHint: () -> Unit,
+    onAnalyzeGame: () -> Unit = {},
     onUpdateVoiceQuickSettings: (Boolean, Float) -> Unit,
+    onSelectBoardTheme: (String) -> Unit = {},
     pgnProvider: () -> String
 ) {
-    val boardPalette = preferences.boardTheme.toBoardPalette()
-    val clockState by clockStateFlow.collectAsState()
+    val boardPalette = remember(preferences.selectedBoardThemeId, preferences.boardTheme) { preferences.toBoardPalette() }
+    val movePairs = remember(gameState.moveHistorySan) { gameState.moveHistorySan.chunked(2) }
     var showHistoryDialog by remember { mutableStateOf(false) }
+    var showNewGameDialog by remember { mutableStateOf(false) }
+    var showBoardThemeDialog by remember { mutableStateOf(false) }
 
     val voicePhase = resolveVoiceDisplayPhase(
         pipelineState = voiceState.pipelineState,
@@ -117,8 +131,6 @@ fun GameScreen(
     )
     val isContinuous = voiceState.inputMode == VoiceInputMode.AUTO_ON_USER_TURN
     val machineIsWhite = gameState.userColor == ChessColor.BLACK
-    val machineClockMs = if (machineIsWhite) clockState.whiteRemainingMs else clockState.blackRemainingMs
-    val userClockMs = if (machineIsWhite) clockState.blackRemainingMs else clockState.whiteRemainingMs
     val machineTurn = !gameState.isUserTurn && !gameState.isGameOver
     val userTurn = gameState.isUserTurn && !gameState.isGameOver
 
@@ -126,6 +138,7 @@ fun GameScreen(
         (gameState.flipped && gameState.userColor == ChessColor.BLACK)
 
     val moveRibbonScroll = rememberScrollState()
+    KeepScreenOnEffect()
     LaunchedEffect(gameState.moveHistorySan.size) {
         moveRibbonScroll.animateScrollTo(moveRibbonScroll.maxValue)
     }
@@ -146,14 +159,21 @@ fun GameScreen(
             IconButton(onClick = onBack, modifier = Modifier.size(38.dp)) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Menú", tint = ChessVoiceColors.TextPrimary, modifier = Modifier.size(20.dp))
             }
+            val topTier = gameState.difficultyTier
             Text(
-                text = "${gameState.personality.personaName} · ${gameState.personality.displayName}",
+                text = "${topTier.avatarName} · ${topTier.displayLabel}",
                 style = MaterialTheme.typography.titleMedium,
                 color = ChessVoiceColors.TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
+            IconButton(onClick = { showNewGameDialog = true }, modifier = Modifier.size(38.dp)) {
+                Icon(Icons.Default.Refresh, contentDescription = "Volver a empezar", tint = ChessVoiceColors.AccentBlue, modifier = Modifier.size(20.dp))
+            }
+            IconButton(onClick = { showBoardThemeDialog = true }, modifier = Modifier.size(38.dp)) {
+                Icon(Icons.Default.Palette, contentDescription = "Tema de tablero", tint = ChessVoiceColors.AccentGold, modifier = Modifier.size(20.dp))
+            }
             IconButton(onClick = onOpenPhysicalMode, modifier = Modifier.size(38.dp)) {
                 Icon(Icons.Default.GraphicEq, contentDescription = "Modo tablero físico", tint = ChessVoiceColors.AccentEmerald, modifier = Modifier.size(20.dp))
             }
@@ -193,8 +213,8 @@ fun GameScreen(
                         color = ChessVoiceColors.TextSecondary
                     )
                 } else {
-                    gameState.moveHistorySan.chunked(2).forEachIndexed { idx, pair ->
-                        val isLatestPair = (idx == (gameState.moveHistorySan.size - 1) / 2)
+                    movePairs.forEachIndexed { idx, pair ->
+                        val isLatestPair = (idx == movePairs.lastIndex)
                         Text(
                             text = "${idx + 1}. ${pair.joinToString(" ")}",
                             style = MaterialTheme.typography.labelMedium,
@@ -216,15 +236,17 @@ fun GameScreen(
         ) {
             Spacer(modifier = Modifier.height(2.dp))
 
-            // 3. Franja superior de jugador
+            // 3. Franja superior de jugador (reloj aislado para evitar recomposiciones del tablero)
             if (topIsMachine) {
+                val oppTier = gameState.difficultyTier
                 PlayerStripRow(
-                    name = gameState.personality.personaName,
-                    subtitle = "~${gameState.personality.targetElo} Elo",
+                    name = oppTier.avatarName,
+                    subtitle = oppTier.displayLabel,
                     profile = gameState.personality,
                     isActiveTurn = machineTurn,
                     statusLabel = if (gameState.engineThinking) "Pensando…" else null,
-                    clockMs = if (gameState.timeControlEnabled) machineClockMs else null
+                    clockStateFlow = if (gameState.timeControlEnabled) clockStateFlow else null,
+                    clockIsWhite = machineIsWhite
                 )
             } else {
                 PlayerStripRow(
@@ -233,7 +255,8 @@ fun GameScreen(
                     profile = null,
                     isActiveTurn = userTurn,
                     statusLabel = if (userTurn) "Tu turno" else null,
-                    clockMs = if (gameState.timeControlEnabled) userClockMs else null
+                    clockStateFlow = if (gameState.timeControlEnabled) clockStateFlow else null,
+                    clockIsWhite = !machineIsWhite
                 )
             }
 
@@ -259,7 +282,7 @@ fun GameScreen(
                 onSquareClick = onSquareClick
             )
 
-            // 5. Franja inferior de jugador
+            // 5. Franja inferior de jugador (reloj aislado para evitar recomposiciones del tablero)
             if (topIsMachine) {
                 PlayerStripRow(
                     name = "Tú",
@@ -267,21 +290,62 @@ fun GameScreen(
                     profile = null,
                     isActiveTurn = userTurn,
                     statusLabel = if (userTurn) "Tu turno" else null,
-                    clockMs = if (gameState.timeControlEnabled) userClockMs else null
+                    clockStateFlow = if (gameState.timeControlEnabled) clockStateFlow else null,
+                    clockIsWhite = !machineIsWhite
                 )
             } else {
+                val oppTier = gameState.difficultyTier
                 PlayerStripRow(
-                    name = gameState.personality.personaName,
-                    subtitle = "~${gameState.personality.targetElo} Elo",
+                    name = oppTier.avatarName,
+                    subtitle = oppTier.displayLabel,
                     profile = gameState.personality,
                     isActiveTurn = machineTurn,
                     statusLabel = if (gameState.engineThinking) "Pensando…" else null,
-                    clockMs = if (gameState.timeControlEnabled) machineClockMs else null
+                    clockStateFlow = if (gameState.timeControlEnabled) clockStateFlow else null,
+                    clockIsWhite = machineIsWhite
                 )
             }
 
-            // 6. Aclaración rápida de jugada ambigua (solo si ocurre)
-            if (gameState.ambiguousCandidates.isNotEmpty()) {
+            // 6. Confirmación hablada/táctil pendiente o aclaración rápida de jugada ambigua
+            gameState.pendingConfirmationPrompt?.let { prompt ->
+                Surface(
+                    color = ChessVoiceColors.AccentGoldSoft,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = prompt,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ChessVoiceColors.TextPrimary
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = onConfirmPending,
+                                shape = RoundedCornerShape(8.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Confirmar (Sí)", color = Color.White, fontSize = 12.sp)
+                            }
+                            OutlinedButton(
+                                onClick = onCancelPending,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Corregir (No)", fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (gameState.ambiguousCandidates.size > 1) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -295,6 +359,56 @@ fun GameScreen(
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Text("${cand.from.algebraic} → ${cand.to.algebraic}", fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+
+            // 6b. Pista progresiva del Profesor (Niveles 1 -> 2 -> 3)
+            if (gameState.hintLevel > 0 && gameState.hintMessage.isNotBlank()) {
+                Surface(
+                    color = ChessVoiceColors.AccentBlueSoft,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Lightbulb,
+                            contentDescription = null,
+                            tint = ChessVoiceColors.AccentGold,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            val stepTitle = when (gameState.hintLevel) {
+                                1 -> "Profesor · Pista 1/3 (Idea)"
+                                2 -> "Profesor · Pista 2/3 (Pieza y zona)"
+                                else -> "Profesor · Pista 3/3 (Jugada exacta)"
+                            }
+                            Text(
+                                text = stepTitle,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = ChessVoiceColors.AccentGold
+                            )
+                            Text(
+                                text = gameState.hintMessage,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ChessVoiceColors.TextPrimary
+                            )
+                        }
+                        if (gameState.hintLevel < 3 && gameState.isUserTurn) {
+                            OutlinedButton(
+                                onClick = onHint,
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("Más (${gameState.hintLevel + 1}/3)", fontSize = 11.sp)
+                            }
                         }
                     }
                 }
@@ -320,13 +434,15 @@ fun GameScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val micBg = when (voicePhase) {
+                    VoiceDisplayPhase.PREPARING -> ChessVoiceColors.AccentGold
                     VoiceDisplayPhase.LISTENING -> ChessVoiceColors.AccentEmerald
                     VoiceDisplayPhase.THINKING -> ChessVoiceColors.AccentGold
                     VoiceDisplayPhase.SPEAKING -> ChessVoiceColors.AccentCyan
                     VoiceDisplayPhase.DISABLED -> ChessVoiceColors.AccentBlue
                 }
                 val micLabel = when (voicePhase) {
-                    VoiceDisplayPhase.LISTENING -> "Escuchando… (toca para parar)"
+                    VoiceDisplayPhase.PREPARING -> "Preparando micrófono…"
+                    VoiceDisplayPhase.LISTENING -> "Escuchando · Habla ahora"
                     VoiceDisplayPhase.THINKING -> "Pensando…"
                     VoiceDisplayPhase.SPEAKING -> "Hablando…"
                     VoiceDisplayPhase.DISABLED -> "Hablar jugada"
@@ -387,16 +503,28 @@ fun GameScreen(
             }
 
             if (gameState.isGameOver) {
-                Button(
-                    onClick = onOpenNewSetup,
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 10.dp)
-                        .height(44.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald)
+                        .padding(horizontal = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("Nueva partida", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Button(
+                        onClick = onAnalyzeGame,
+                        modifier = Modifier.weight(1f).height(44.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentBlue)
+                    ) {
+                        Text("Analizar partida", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    }
+                    Button(
+                        onClick = { showNewGameDialog = true },
+                        modifier = Modifier.weight(1f).height(44.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald)
+                    ) {
+                        Text("Volver a empezar", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    }
                 }
             }
 
@@ -419,9 +547,27 @@ fun GameScreen(
                 GameToolbarAction(Icons.Default.FlipCameraAndroid, "Girar", onFlipBoard)
                 GameToolbarAction(Icons.Default.BookmarkBorder, "Guardar", onClick = { onSaveGame(null) })
                 GameToolbarAction(Icons.Default.History, "PGN", onClick = { showHistoryDialog = true })
-                GameToolbarAction(Icons.Default.Lightbulb, "Pista", onHint, tint = ChessVoiceColors.AccentGold)
+                val hintLabel = if (gameState.hintLevel in 1..3) "Pista ${gameState.hintLevel}/3" else "Pista"
+                GameToolbarAction(Icons.Default.Lightbulb, hintLabel, onHint, tint = ChessVoiceColors.AccentGold)
             }
         }
+    }
+
+    if (showNewGameDialog) {
+        NewGameProtectionDialog(
+            gameState = gameState,
+            onDismiss = { showNewGameDialog = false },
+            onRestartSameConfig = onRestartSameConfig,
+            onChangeSetup = onOpenNewSetup
+        )
+    }
+
+    if (showBoardThemeDialog) {
+        BoardThemeQuickDialog(
+            selectedThemeId = preferences.resolvedBoardTheme().id,
+            onSelectTheme = onSelectBoardTheme,
+            onDismiss = { showBoardThemeDialog = false }
+        )
     }
 
     if (showHistoryDialog) {
@@ -449,7 +595,8 @@ private fun PlayerStripRow(
     profile: com.chessvoice.core.personalities.PersonalityProfile?,
     isActiveTurn: Boolean,
     statusLabel: String?,
-    clockMs: Long?
+    clockStateFlow: StateFlow<ClockUiState>?,
+    clockIsWhite: Boolean
 ) {
     Row(
         modifier = Modifier
@@ -458,8 +605,9 @@ private fun PlayerStripRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (profile != null) {
-            OpponentPortrait(profile = profile, size = 32.dp, circular = true, highlighted = isActiveTurn)
-            Spacer(modifier = Modifier.width(10.dp))
+            val tier = DifficultyLevels30.closestForElo(profile.targetElo)
+            DinosaurAvatar(tier = tier, size = 36.dp)
+            Spacer(modifier = Modifier.width(8.dp))
         } else {
             Box(
                 modifier = Modifier
@@ -493,21 +641,36 @@ private fun PlayerStripRow(
                 )
             }
         }
-        if (clockMs != null) {
-            Surface(
-                color = if (isActiveTurn) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Surface,
-                shape = RoundedCornerShape(6.dp)
-            ) {
-                Text(
-                    text = formatClockCompact(clockMs),
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    color = if (isActiveTurn) Color.White else ChessVoiceColors.TextPrimary,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                )
-            }
+        if (clockStateFlow != null) {
+            IsolatedClockBadge(
+                clockStateFlow = clockStateFlow,
+                isWhite = clockIsWhite,
+                isActiveTurn = isActiveTurn
+            )
         }
+    }
+}
+
+@Composable
+private fun IsolatedClockBadge(
+    clockStateFlow: StateFlow<ClockUiState>,
+    isWhite: Boolean,
+    isActiveTurn: Boolean
+) {
+    val clockState by clockStateFlow.collectAsState()
+    val clockMs = if (isWhite) clockState.whiteRemainingMs else clockState.blackRemainingMs
+    Surface(
+        color = if (isActiveTurn) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Surface,
+        shape = RoundedCornerShape(6.dp)
+    ) {
+        Text(
+            text = formatClockCompact(clockMs),
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            fontSize = 14.sp,
+            color = if (isActiveTurn) Color.White else ChessVoiceColors.TextPrimary,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+        )
     }
 }
 

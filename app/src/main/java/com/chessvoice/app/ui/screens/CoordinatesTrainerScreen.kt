@@ -65,7 +65,7 @@ fun CoordinatesTrainerScreen(
     onSpeakTarget: () -> Unit,
     onMicClick: () -> Unit
 ) {
-    val palette = preferences.boardTheme.toBoardPalette()
+    val palette = preferences.toBoardPalette()
     val emptyBoard = remember { ChessBoard.initial() }
     val isListening = voiceState.pipelineState == VoicePipelineState.LISTENING_USER
     val feedbackColor = when (state.lastFeedbackCorrect) {

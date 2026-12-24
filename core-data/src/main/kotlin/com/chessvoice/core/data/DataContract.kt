@@ -8,6 +8,7 @@ import com.chessvoice.core.personalities.PersonalityProfile
 enum class TrainingModality {
     DIGITAL_BOARD,
     PHYSICAL_BOARD_VOICE,
+    BLINDFOLD_VOICE,
     PERSONALITIES_PRACTICE
 }
 

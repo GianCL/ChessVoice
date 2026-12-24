@@ -1,5 +1,9 @@
 package com.chessvoice.core.personalities
 
+import com.chessvoice.core.engine.HUMANIZED_BEGINNER_ID
+import com.chessvoice.core.engine.KOTLIN_ENGINE_ID
+import com.chessvoice.core.engine.RODENT_ID
+import com.chessvoice.core.engine.STOCKFISH_ID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -38,7 +42,7 @@ sealed interface PackValidationResult {
 }
 
 object PersonalityPackCodec {
-    const val RECOMMENDED_MAX_ROSTER_SIZE = 200
+    const val RECOMMENDED_MAX_ROSTER_SIZE = 500
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -70,7 +74,7 @@ object PersonalityPackCodec {
             if (p.id.isBlank()) errors.add("Personalidad sin id")
             if (!seenIds.add(p.id)) errors.add("ID duplicado en el paquete: ${p.id}")
             if (p.displayName.isBlank()) errors.add("Nombre vacío en ${p.id}")
-            if (p.targetElo !in 400..3200) errors.add("ELO fuera de rango (400..3200) en ${p.id}: ${p.targetElo}")
+            if (p.targetElo !in 200..3400) errors.add("ELO fuera de rango (200..3400) en ${p.id}: ${p.targetElo}")
             val traits = listOf(
                 p.aggression, p.defense, p.sacrificeWillingness,
                 p.positionalBias, p.tacticalBias, p.endgamePrecision, p.timePressureSensitivity
@@ -120,16 +124,26 @@ object PersonalityPackCodec {
         archetype: PersonalityArchetype,
         shortDescription: String = ""
     ): PersonalityProfile {
-        val clampedElo = targetElo.coerceIn(450, 2800)
-        val strengthFactor = ((clampedElo - 450).toDouble() / 2350.0).coerceIn(0.0, 1.0)
-        val humanNoise = ((1.0 - strengthFactor) * (1.0 - strengthFactor) * 260.0).toInt()
+        val clampedElo = targetElo.coerceIn(250, 3200)
+        val strengthFactor = ((clampedElo - 250).toDouble() / 2950.0).coerceIn(0.0, 1.0)
+        val humanNoise = ((1.0 - strengthFactor) * (1.0 - strengthFactor) * 240.0).toInt()
         val maxStyleDrop = (18 + (1.0 - strengthFactor) * 140.0).toInt()
         val skill = (strengthFactor * 20.0).toInt().coerceIn(0, 20)
-        val uciElo = if (clampedElo in 1320..2600) clampedElo else null
-        val depthCap = when {
-            clampedElo < 800 -> 2
-            clampedElo < 1100 -> 3
-            clampedElo < 1320 -> 4
+        val chosenEngineId = when {
+            clampedElo < 700 -> HUMANIZED_BEGINNER_ID
+            clampedElo < 1350 -> KOTLIN_ENGINE_ID
+            archetype == PersonalityArchetype.MAESTRO || clampedElo >= 2450 -> STOCKFISH_ID
+            else -> RODENT_ID
+        }
+        val useStockfish = chosenEngineId == STOCKFISH_ID
+        val uciElo = when (chosenEngineId) {
+            STOCKFISH_ID -> if (clampedElo >= 3050) null else clampedElo.coerceIn(1320, 3000)
+            RODENT_ID -> clampedElo.coerceIn(800, 2600)
+            else -> null
+        }
+        val depthCap = when (chosenEngineId) {
+            HUMANIZED_BEGINNER_ID -> 1
+            KOTLIN_ENGINE_ID -> if (clampedElo < 900) 2 else 3
             else -> null
         }
 
@@ -146,6 +160,17 @@ object PersonalityPackCodec {
             PersonalityArchetype.MAESTRO -> StyleSeed(70, 85, 65, 92, 95, 20, null)
         }
 
+        val rodentOpts = if (chosenEngineId != RODENT_ID) emptyMap() else mapOf(
+            "OwnAttack" to (50 + agg * 18 / 10).coerceIn(50, 240).toString(),
+            "OppAttack" to (50 + def * 16 / 10).coerceIn(50, 220).toString(),
+            "OwnMobility" to (80 + (tac + pos) * 3 / 10).coerceIn(80, 160).toString(),
+            "PawnStructure" to (85 + pos * 7 / 10).coerceIn(85, 170).toString(),
+            "PawnShield" to (90 + def * 8 / 10).coerceIn(90, 180).toString(),
+            "KeepQueen" to if (def > 75 && agg < 45) "10" else (agg * 9 / 10).coerceIn(0, 100).toString(),
+            "Contempt" to contempt.coerceIn(-40, 50).toString(),
+            "SearchSkill" to (strengthFactor * 10.0).toInt().coerceIn(0, 10).toString()
+        )
+
         return PersonalityProfile(
             id = id,
             displayName = displayName,
@@ -157,17 +182,29 @@ object PersonalityPackCodec {
             drawContempt = contempt,
             endgamePrecision = (25 + strengthFactor * 73).toInt().coerceIn(20, 98),
             timePressureSensitivity = (80 - strengthFactor * 68).toInt().coerceIn(10, 85),
-            shortDescription = shortDescription.ifBlank { "Oponente original estilo ${archetype.displayName.lowercase()} (~$clampedElo Elo)." },
+            shortDescription = shortDescription.ifBlank { "Oponente original estilo ${archetype.displayName.lowercase()} (~$clampedElo Elo orientativo)." },
             styleTag = archetype.displayName,
             tacticalBias = tac,
             humanNoiseCp = humanNoise,
             maxStyleEvalDropCp = maxStyleDrop,
-            multiPvBreadth = if (clampedElo >= 2500) 1 else if (clampedElo < 1000) 7 else 5,
+            multiPvBreadth = if (clampedElo >= 2500) 3 else if (clampedElo < 1000) 7 else 5,
             searchDepthCap = depthCap,
             skillLevel = skill,
             uciEloLimit = uciElo,
             openingBookId = book,
-            thinkingTimeMultiplier = (0.55f + strengthFactor.toFloat() * 0.85f)
+            whiteOpeningBookId = book,
+            blackOpeningBookId = book,
+            maxOpeningBookPlies = when {
+                clampedElo < 800 -> 4
+                clampedElo < 1200 -> 6
+                clampedElo < 1800 -> 10
+                else -> 14
+            },
+            thinkingTimeMultiplier = (0.55f + strengthFactor.toFloat() * 0.85f),
+            engineId = chosenEngineId,
+            engineOptions = rodentOpts,
+            isEloCalibrated = false,
+            preferredThreads = if (chosenEngineId == RODENT_ID || (chosenEngineId == STOCKFISH_ID && uciElo != null)) 1 else null
         )
     }
 

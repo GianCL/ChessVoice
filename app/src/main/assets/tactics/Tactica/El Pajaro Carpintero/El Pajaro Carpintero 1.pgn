@@ -1,0 +1,906 @@
+[Event "Pajaro Carpintero 1: Problema 1"]
+[Date "????.??.??"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 1"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/fwfSBWrv"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r6r/1pp3k1/1b6/p2P1p2/P1N1pn2/2P2PP1/BP5P/4RR1K b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 1. Carl Hamppe - Guillermo Steinitz, Viena 1860 }
+1... Rxh2+ 2. Kxh2 Rh8# { [%csl Rg1,Rg2][%cal Gh8h1] } 0-1
+
+
+[Event "Pajaro Carpintero 1: Problema 2"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 2"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/dcjGdMtd"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "rnb3kr/ppp4p/3b3B/3Pp2n/2BP4/3K1Rp1/PPP3q1/RN1Q4 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 2. Wilhelm Steinitz - J. Wilson, Londres 1862 }
+1. Rf8+ Bxf8 2. d6+ Be6 3. Bxe6# { [%csl Rg7][%cal Ge6g8] } 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 3"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 3"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/pufswUOT"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r2q1rk1/pppb1ppp/3b4/4p1P1/4Pn2/2N1B2P/PPPQBP2/2KR3R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 3. Wilhelm Steinitz - Serafino Dubois, Londres (6) 1862 }
+1. Bxf4 exf4 2. e5 { [%cal Gd1d7,Ge5d6] } 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 4"]
+[Date "????.??.??"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 4"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/OSoBao5d"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2kr4/1pp4p/1p1r4/5Pp1/1P2q3/2P1R2P/P3KP2/1Q1R4 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 4. Valentine Green - Wilhelm Steinitz, Londres 1864 }
+1... Rd2+ 2. Rxd2 Qxb1 0-1
+
+
+[Event "Pajaro Carpintero 1: Problema 5"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 5"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/mR2mW2PN"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "rn1qk2r/ppp2ppp/5n2/2b1p3/2B1P1b1/3P1N2/PPP3PP/RNBQK2R w KQkq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 5. Wilhelm Steinitz George Barry, Dublín (simultáneo) 1865 }
+1. Bxf7+ Kxf7 2. Nxe5+ { [%cal Ge5f7,Ge5g4] } 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 6"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 6"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/PlbxLRbX"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r2k3r/pp1b3p/1qn1p1p1/1B1pPn2/Q7/P4N2/1P1BNPPP/2R3K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 6. George Fraser - Wilhelm Steinitz, Dundee 1867 }
+1. Rxc6 bxc6 2. Ba5 { [%cal Ga5d8,Ga4a5] } 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 7"]
+[Date "????.??.??"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 7"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/W8Adw4kf"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2r1k2r/1b1p2q1/p4p2/4p3/PpB1Pp1p/7P/1PPRQPP1/4R1K1 b k - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 7. Wilhelm Steinitz - Jonathan Baker, Londres (simulación) 1868 }
+1... f3 2. Qxf3 Rxc4 0-1
+
+
+[Event "Pajaro Carpintero 1: Problema 8"]
+[Date "????.??.??"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 8"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/s4T4XOFp"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r3k2r/p1ppbppp/1pn1q3/4P3/2BP2n1/5NB1/1PP1Q1PP/R4K1R b kq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 8. Wilhelm Steinitz - Johannes Minckwitz, Baden-Baden 1870 }
+1... Qxc4 2. Qxc4 Ne3+ { [%cal Ge3f1,Ge3c4] } 0-1
+
+
+[Event "Pajaro Carpintero 1: Problema 9"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 9"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/2R07ZOmM"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1b6/3n1p2/r1k1p1pp/Pr2P3/1PK2P2/3R4/3B2PP/R7 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 9. Wilhelm Steinitz - Maximilian Fleissig, Viena 1873 }
+1. Rxd7 Kxd7 2. Kxb5 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 10"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 10"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/i1EHLZNW"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2b5/4Q1pp/pp3n1k/3p3q/P2P1P2/BP1B2P1/7P/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 10. Wilhelm Steinitz Oscar Gelbfuhs, Viena 1873 }
+1. Qxf6+ gxf6 2. Bf8# { [%csl Rg6,Rg5][%cal Gf8h6] } 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 11"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 11"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/NugH7pLP"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4r2k/1b3Q1p/p1q3p1/1p4B1/2pb4/8/PPB3PP/5R1K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 11. George Mackenzie – Wilhelm Steinitz, Viena 1882 }
+1. Be4 Qxe4 2. Bf6+ Bxf6 3. Qxf6+ Kg8 4. Qf7+ 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 12"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 12"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/x4p6qRxU"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1n5/pp2q1kp/2ppr1p1/4p1Q1/8/2N4R/PPP3PP/5RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 12. Joseph Blackburne - Wilhelm Steinitz, Londres 1883 }
+1. Qh6+ Kg8 2. Rf8+ Qxf8 3. Qxh7# { [%csl Rf7,Rg7,Rh8][%cal Gh3h7] } 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 13"]
+[Date "????.??.??"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 13"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/cEpJiSC6"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4rrk1/ppp3pp/3p2n1/3Ppqb1/nPP5/6P1/P1NBQP1P/2R1NRK1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 13. Isidor Gunsberg - Wilhelm Steinitz, Nueva York (2) 1890 }
+1... Nc3 2. Bxc3 Bxc1 0-1
+
+
+[Event "Pajaro Carpintero 1: Problema 14"]
+[Date "????.??.??"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 14"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/G3ktndLH"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2kr3r/p4pp1/2p4p/4p3/2n4q/1NPPnP1P/PP2Q2P/R1K2B1R b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 14. Wilhelm Steinitz - Mikhail Chigorin, La Habana (8) 1892 }
+1... Rxd3 2. Qxd3 Qe1+ 3. Qd1 Qxd1# { [%csl Rc2,Rd2][%cal Ge3d1] } 0-1
+
+
+[Event "Pajaro Carpintero 1: Problema 15"]
+[Date "????.??.??"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 15"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/mpz6GzTw"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "6k1/5pp1/p1n1r2p/2NQ4/1P1p4/P6P/1B1bqPP1/5RK1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 15. Wilhelm Steinitz - Dirk van Foreest, Haarlem (símulo) 1896 }
+1... Qxf1+ 2. Kxf1 Re1# { [%csl Re2][%cal Gd2e1,Ge1g1] } 0-1
+
+
+[Event "Pajaro Carpintero 1: Problema 16"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 16"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/JF7pPohr"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bqk1nr/pppp3p/2n2p2/b5p1/2BPPp1P/2P2N2/P5P1/RNBQK2R w KQkq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 16. Wilhelm Steinitz - Reyne, Haarlem (simular) 1896 }
+1. Nxg5 fxg5 2. Qh5+ Ke7 3. Qf7+ 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 17"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 17"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/gvp858av"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2kr1bnr/p1ppqp1p/bpn5/1N4p1/P2PPp2/5N2/1PP2KPP/R1BQ1B1R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 17. Wilhelm Steinitz - Falk, Moscú 1896 }
+1. Nxa7+ Nxa7 2. Bxa6+ 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 18"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 18"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/LtRlsPRA"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "rn1qk1nr/ppp2ppp/8/2b1p3/2B1P1b1/5N2/PPPP2PP/RNBQK2R w KQkq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 18. Wilhelm Steinitz - T.J.D. Enderle, Haarlem (simular) 1896 }
+1. Bxf7+ Kxf7 2. Nxe5+ { [%cal Ge5f7,Ge5g4] } 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 19"]
+[Date "????.??.??"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 19"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/ZQqoTo7j"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "1k2r3/2p3p1/p4p2/1p3q1p/1n6/PQ2P3/1P2B2P/2KR4 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 19. Jackson Showalter - Wilhelm Steinitz, Viena 1898 }
+1... Rxe3 2. Qxb4 Rxe2 0-1
+
+
+[Event "Pajaro Carpintero 1: Problema 20"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 20"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/m15WoUeZ"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bqkbnr/pppp3p/2n2p2/6p1/2BPPp2/5N2/PPP3PP/RNBQK2R w KQkq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ Emanuel Lasker - C.R. McBride, EE. UU. (simular) 1902 }
+1. Nxg5 fxg5 2. Qh5+ Ke7 3. Qf7+ Kd6 4. e5+ Nxe5 5. Qd5+ Ke7 6. Qxe5# 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 21"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 21"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/y8o17FkF"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "rnbqkbnr/pppp3p/5p2/6p1/4Pp1P/5N2/PPPP2P1/RNBQKB1R w KQkq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 21. Emanuel Lasker - EW Witchard, Gloucester (símulo) 1908 }
+1. Nxg5 fxg5 2. Qh5+ Ke7 3. Qxg5+ Ke8 4. Qh5+ Ke7 5. Qe5+ 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 22"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 22"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/qzSa86p7"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "rnbqkb1r/pp1p2pp/2p2p2/4p3/2B5/2P2N2/PPP2PPP/R1BQ1RK1 w kq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 22. Carl Hartlaub - Emanuel Lasker, Alemania 1908 }
+1. Nxe5 fxe5 2. Qh5+ g6 3. Qxe5+ { [%cal Ge5e8,Ge5h8] } 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 23"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 23"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/hxvvLesp"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2r3k1/p3qppp/2pr4/Q2b4/1P2p3/4P3/P3BPPP/2RR2K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 23. Emanuel Lasker - Dawid Janowski, Berlín (1) 1910 }
+1. Rxd5 Rxd5 2. Qxd5 cxd5 3. Rxc8+ { [%cal Gc8g8] } 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 24"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 24"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/KidRNj0H"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "6k1/2p3pp/q3pn2/1pp1p3/4P3/1P1P1P2/rNP2P1P/1Q3RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 24. Emanuel Lasker - Efim Bogoljubov, Océano Atlántico 1924 }
+1. Na4 Ra3 2. Qb2 b4 3. Qxe5 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 25"]
+[Date "????.??.??"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 25"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/QhllxXkI"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "8/1p3q1k/2p3pp/4P1r1/8/4Q3/PP5P/3R3K b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 25. George Thomas - Emanuel Lasker, Nottingham 1936 }
+1... Rxe5 2. Qxe5 Qf3+ { [%cal Gf3h1,Gf3d1] } 0-1
+
+
+[Event "Pajaro Carpintero 1: Problema 26"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 26"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/8NEKBG21"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r5k1/1b1n2r1/p3n2q/1p1pPRN1/2pP3P/2P3P1/PPBQ4/5R1K w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ José Raúl Capablanca - C.E. Watson, Schenectady 1909 }
+1. Rf6 Nxf6 2. Rxf6 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 27"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 27"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/dinPrlPN"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b2rk1/p2p1p2/2p5/1p2PPqn/1b1p2N1/1B1P3Q/PPP3PP/R4RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 27. Jose Raul Capablanca - E.B. Schrader, Saint Louis (simulo) 1909 }
+1. Qxh5 Qxh5 2. Nf6+ { [%cal Gf6g8,Gf6h5] } 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 28"]
+[Date "????.??.??"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 28"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/GebHzl1T"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r5r1/p1p1k3/3q3B/5p2/4p3/1P6/P1P1QPP1/R4RK1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 28. Jose Raul Capablanca - D.W. Pomeroy, Saint Louis (simulo) 1909 }
+1... Rxg2+ 2. Kxg2 Rg8+ 3. Kh1 Qxh6+ 4. Qh5 Qxh5# { [%csl Rg1,Rg2][%cal Gh5h1] } 0-1
+
+
+[Event "Pajaro Carpintero 1: Problema 29"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 29"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/5ymKZDTP"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "6rk/p1q2p2/2p1rb1P/1p2pN2/4P1Q1/2PP4/PPB5/2K4R w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 29. Jose Raul Capablanca - T.A. Cartero, Saint Louis (simulo) 1909 }
+1. Qg7+ Rxg7 2. hxg7+ Kg8 3. Rh8# { [%csl Rh7][%cal Gg7h8,Gf5g7,Gh8f8] } 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 30"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 30"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/Lfj4xKhr"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4q1k1/2r3pp/1p6/8/1b2N3/4R1P1/PP3P1P/R5K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 30. Jose Raul Capablanca - Frank Marshall, New York 1910 }
+1. Nf6+ gxf6 2. Rxe8+ 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 31"]
+[Date "????.??.??"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 31"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/MHR2l42x"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4k3/1bp4r/p7/1p1P4/2P3pN/1P2r1P1/1BP2RPK/8 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 31. Jose Raul Capablanca - Luis Piazzini, Buenos Aires 1911 }
+1... Rxh4+ 2. gxh4 g3+ { [%cal Gg3h2,Gg3f2,Ge3g3] } 0-1
+
+
+[Event "Pajaro Carpintero 1: Problema 32"]
+[Date "????.??.??"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 32"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/pHHBQbOZ"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2q4k/5Qp1/4B2p/p1p5/1P6/6PK/r4P1P/8 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 32. Jose Raul Capablanca - Rasmussen, Copenhagen (simulo) 1911 }
+1... Rxf2 2. Qxf2 Qxe6+ 0-1
+
+
+[Event "Pajaro Carpintero 1: Problema 33"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 33"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/MYU7Uzad"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "5Rnk/pp1q4/7p/3p2rN/3Pp1Q1/2P5/PP5P/6K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 33. Jose Raul Capablanca - Will Randolph, New York 1912 }
+1. Qxg5 hxg5 2. Rxg8+ Kxg8 3. Nf6+ { [%cal Gf6d7,Gf6g8] } 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 34"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 34"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/RbS5rjUq"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1bq2k1/pp3rpp/2n2b2/3p1p2/3P4/BQPB1N2/P4PPP/R3R1K1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 34. Jose Raul Capablanca - F.S. Dunkelsbuhler, London (simul) 1913 }
+1. Qxd5 Qxd5 2. Re8+ Rf8 3. Rxf8# { [%csl Rf7][%cal Ga3f8,Gf8h8] } 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 35"]
+[Date "????.??.??"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 35"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/3L4scQ3X"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2r3k1/pb2bp1p/1p2p1p1/8/q1NPP3/3B4/P3QPPP/3R2K1 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 35. Albert Beauregard Hodges - Jose Raul Capablanca, New York 1915 }
+1... Bxe4 2. Bxe4 Rxc4 0-1
+
+
+[Event "Pajaro Carpintero 1: Problema 36"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 36"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/9Z085qVv"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "6r1/2r1k3/R3p3/p4pPp/1pPK1P2/1P3B1P/P7/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 36. Jose Raul Capablanca - Einar Michelsen, New York (simulo) 1915 }
+1. Rxe6+ Kxe6 2. Bd5+ { [%cal Gd5g8] } 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 37"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 37"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/Ro4Yavhc"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r4r1k/pppqNppp/3p1B2/4p3/3nP3/3P1b2/PPPQ1PPP/R4RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 37. Jose Raul Capablanca - N.N., New York 1918 }
+1. Bxg7+ Kxg7 2. Qg5+ Kh8 3. Qf6# { [%csl Rg8][%cal Gf6h8] } 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 38"]
+[Date "????.??.??"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 38"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/ZaHgnot8"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3r2k1/2p2pp1/p1Q2n1p/7q/8/1P1N2P1/P1P2P2/R3K3 b - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 38. Jose Raul Capablanca - J. Birch, Glasgow 1919 }
+1... Rxd3 2. cxd3 Qe5+ { [%cal Ge5e1,Ge5a1] } 0-1
+
+
+[Event "Pajaro Carpintero 1: Problema 39"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 39"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/YZD03ZDB"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b2rk1/pp3qpp/2p1p3/2Ppb1PP/5B2/3BP3/PP3Q2/2R1K2R w K - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 39. José Raúl Capablanca - G.H. Hadland, Thornton Heath 1919 }
+1. Bxh7+ Kxh7 2. g6+ { [%cal Gg6f7,Gg6h7,Gh5g6] } 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 40"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 40"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/5trOjrvE"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2r2rk1/pQ1n1pp1/1p2p2p/3p4/P2P4/4P2P/1qB2PP1/2R2RK1 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 40. Jose Raul Capablanca - Milan Vidmar, London 1922 }
+1. Bh7+ Kxh7 2. Rxc8 Rxc8 3. Qxc8 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 41"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 41"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/DtLZD8Tn"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "3k4/p1p2prr/1p5N/3PRPP1/b1P5/4B3/P4K2/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 41. Jose Raul Capablanca - W. Malowan, New York (simul) 1922 }
+1. Nxf7+ (1. f6 Rg6 2. Bf4) 1... Rxf7 2. g6 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 42"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 42"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/ZcK126Ni"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r3k2r/pbp2qb1/1pn1p2p/3nP1pQ/3PNp2/2PB4/PP1N1BPP/R4RK1 w kq - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 42. Jose Raul Capablanca - N.N., Moscow (simulo) 1925 }
+1. Nd6+ cxd6 2. Bg6 { [%cal Gg6e8,Gh5g6] } 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 43"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 43"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/GN3j45zo"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4k3/1r2r1pp/1nR2p2/pp1p4/1N1P2P1/1R2PP2/PP3K1P/8 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 43. Jose Raul Capablanca - Jacques Mieses, Bad Kissingen 1928 }
+1. Rxb6 axb4 2. Rxb7 Rxb7 3. Rxb4 Kd7 4. a4 { [%cal Ga4b5,Gb4b7] } 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 44"]
+[Date "????.??.??"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 44"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/PdOa8Bbx"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "7r/1p3pp1/pn1kb2p/3p4/3N1P1P/PP1BP3/3K2P1/2R5 w - - 0 1"]
+[SetUp "1"]
+[ChapterMode "gamebook"]
+
+{ 44. Jose Raul Capablanca - Arpad Vajda, Budapest 1929 }
+1. Bxa6 bxa6 2. Rc6+ { [%cal Gc6b6,Gc6d6,Gd4c6] } 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 45"]
+[Date "2026.02.14"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 45"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/UXfYx4qo"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r3nrk1/1bp2ppp/pp2p3/3q2N1/1b1PNP2/3B2P1/PP2QP1P/2RR2K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.14"]
+[UTCTime "00:20:26"]
+[ChapterMode "gamebook"]
+
+1. Nxh7 Kxh7 2. Nf6+ { [%cal Gf6d5,Gf6h7,Gd3h7] } 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 46"]
+[Date "2026.02.14"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 46"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/PvCM9cVb"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r1b1k2r/2qp1ppp/ppnbpn2/8/2PNP3/P1N1BP2/1P4PP/2RQKB1R w Kkq - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.14"]
+[UTCTime "00:22:23"]
+[ChapterMode "gamebook"]
+
+1. Ndb5 axb5 2. Nxb5 { [%cal Gb5c7,Gb5d6] } 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 47"]
+[Date "2026.02.14"]
+[Result "0-1"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 47"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/51JjCDkl"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "4r1k1/6qp/pp4p1/2pP4/4Pp2/1P6/P1R3PP/4Q2K b - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.14"]
+[UTCTime "00:23:52"]
+[ChapterMode "gamebook"]
+
+1... Rxe4 2. Qxe4 Qa1+ { [%cal Ga1h1] } 0-1
+
+
+[Event "Pajaro Carpintero 1: Problema 48"]
+[Date "2026.02.14"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 48"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/LaMwpHP6"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "2bq1r2/4bpk1/4pp1N/7Q/1p1p4/3B4/PP3PPP/R5K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.14"]
+[UTCTime "00:26:14"]
+[ChapterMode "gamebook"]
+
+1. Nxf7 Rxf7 2. Qh7+ Kf8 3. Qh8# 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 49"]
+[Date "2026.02.14"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 49"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/lVxc9fgK"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r3r1k1/3b2pp/2p5/p1RpPp2/3Q1P2/1q2P1P1/6BP/R5K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.14"]
+[UTCTime "00:28:48"]
+[ChapterMode "gamebook"]
+
+1. Rxd5 cxd5 2. Bxd5+ { [%cal Gd5b3,Gd5g8,Gd4d5] } 1-0
+
+
+[Event "Pajaro Carpintero 1: Problema 50"]
+[Date "2026.02.14"]
+[Result "1-0"]
+[Variant "Standard"]
+[ECO "?"]
+[Opening "?"]
+[StudyName "Pajaro Carpintero 1"]
+[ChapterName "Problema 50"]
+[ChapterURL "https://lichess.org/study/Z17X2TbA/sfnNTqq9"]
+[Annotator "https://lichess.org/@/LaFamiliaDelAjedrez"]
+[FEN "r3br1k/pp5p/4B1p1/4NpP1/P2Pn3/q1PQ3R/7P/3R2K1 w - - 0 1"]
+[SetUp "1"]
+[UTCDate "2026.02.14"]
+[UTCTime "00:30:36"]
+[ChapterMode "gamebook"]
+
+1. Rxh7+ Kxh7 2. Qh3+ Kg7 3. Qh6# { [%csl Rf6,Rf7,Rg8,Rh8,Rh7][%cal Gg5h6,Gh6g7] } 1-0
+
+
