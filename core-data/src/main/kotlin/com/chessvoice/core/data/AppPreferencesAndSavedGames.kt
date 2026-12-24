@@ -17,7 +17,13 @@ enum class AppThemeMode(val displayName: String) {
 enum class PieceSetId(val displayName: String, val licenseTag: String) {
     CBURNETT("Cburnett", "GPLv2+"),
     MERIDA("Mérida", "GPLv2+"),
-    KOSAL("Kosal", "CC BY 4.0")
+    KOSAL("Kosal", "CC BY 4.0"),
+    CHESSNUT("Chessnut", "Apache 2.0"),
+    FANTASY("Fantasy", "MIT"),
+    SPATIAL("Spatial", "MIT"),
+    CELTIC("Celtic", "MIT"),
+    MPCHESS("MP Chess", "GPLv3+"),
+    KIWEN_SUWI("Kiwen Suwi", "CC BY 4.0")
 }
 
 @Serializable

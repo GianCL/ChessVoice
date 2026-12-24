@@ -73,6 +73,7 @@ import com.chessvoice.core.data.DinoRankingScope
 import com.chessvoice.core.data.DinoTacticsMode
 import com.chessvoice.core.data.DinoTacticsProgressState
 import com.chessvoice.core.data.DinoTaskIndexEntry
+import com.chessvoice.core.data.PieceSetId
 
 @Composable
 fun DinoTacticsScreen(
@@ -97,6 +98,7 @@ fun DinoTacticsScreen(
     onSpeakClick: () -> Unit,
     onRestartTask: () -> Unit,
     onSelectBoardTheme: (String) -> Unit = {},
+    onSelectPieceSet: (PieceSetId) -> Unit = {},
     onTimerPausedChanged: (Boolean) -> Unit = {}
 ) {
     val activeTask = state.activeTask
@@ -125,6 +127,7 @@ fun DinoTacticsScreen(
             onRestartTask = onRestartTask,
             onOpenLeaderboard = { onOpenLeaderboard(activeTask) },
             onSelectBoardTheme = onSelectBoardTheme,
+            onSelectPieceSet = onSelectPieceSet,
             onTimerPausedChanged = onTimerPausedChanged
         )
         else -> DinoTaskBrowserView(
@@ -328,6 +331,7 @@ private fun DinoActiveTaskView(
     onRestartTask: () -> Unit,
     onOpenLeaderboard: () -> Unit,
     onSelectBoardTheme: (String) -> Unit = {},
+    onSelectPieceSet: (PieceSetId) -> Unit = {},
     onTimerPausedChanged: (Boolean) -> Unit = {}
 ) {
     val session = state.session ?: return
@@ -347,6 +351,8 @@ private fun DinoActiveTaskView(
         BoardThemeQuickDialog(
             selectedThemeId = preferences.resolvedBoardTheme().id,
             onSelectTheme = onSelectBoardTheme,
+            selectedPieceSet = preferences.pieceSet,
+            onSelectPieceSet = onSelectPieceSet,
             onDismiss = { showBoardThemeDialog = false }
         )
     }

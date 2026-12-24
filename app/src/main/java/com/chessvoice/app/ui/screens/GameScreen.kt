@@ -79,6 +79,7 @@ import com.chessvoice.core.chess.Move
 import com.chessvoice.core.chess.PieceType
 import com.chessvoice.core.chess.Square
 import com.chessvoice.core.data.AppPreferences
+import com.chessvoice.core.data.PieceSetId
 import com.chessvoice.core.engine.DifficultyLevels30
 import com.chessvoice.core.voice.VoiceInputMode
 import kotlinx.coroutines.flow.StateFlow
@@ -117,6 +118,7 @@ fun GameScreen(
     onAnalyzeGame: () -> Unit = {},
     onUpdateVoiceQuickSettings: (Boolean, Float) -> Unit,
     onSelectBoardTheme: (String) -> Unit = {},
+    onSelectPieceSet: (PieceSetId) -> Unit = {},
     pgnProvider: () -> String
 ) {
     val boardPalette = remember(preferences.selectedBoardThemeId, preferences.boardTheme) { preferences.toBoardPalette() }
@@ -566,6 +568,8 @@ fun GameScreen(
         BoardThemeQuickDialog(
             selectedThemeId = preferences.resolvedBoardTheme().id,
             onSelectTheme = onSelectBoardTheme,
+            selectedPieceSet = preferences.pieceSet,
+            onSelectPieceSet = onSelectPieceSet,
             onDismiss = { showBoardThemeDialog = false }
         )
     }

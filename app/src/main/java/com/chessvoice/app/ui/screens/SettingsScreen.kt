@@ -68,6 +68,7 @@ import com.chessvoice.app.core.voice.VoicePermissionStatus
 import com.chessvoice.app.ui.AppScreen
 import com.chessvoice.app.ui.UpdaterUiState
 import com.chessvoice.app.ui.components.BoardThemePreviewGrid
+import com.chessvoice.app.ui.components.PieceSetPreviewGrid
 import com.chessvoice.app.ui.components.ChessVoiceBottomNavBar
 import com.chessvoice.app.ui.components.CloudSyncStatusRow
 import com.chessvoice.app.ui.components.ProfileAvatarImage
@@ -351,42 +352,13 @@ fun SettingsScreen(
                     }
                 }
 
-                // Selector independiente de conjunto de piezas (licencia abierta verificada)
-                Text("Conjunto de piezas (código abierto)", style = MaterialTheme.typography.labelMedium)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    for (setId in PieceSetId.entries) {
-                        val isSel = preferences.pieceSet == setId
-                        Surface(
-                            color = if (isSel) ChessVoiceColors.AccentGoldSoft else ChessVoiceColors.SurfaceElevated,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .border(
-                                    if (isSel) 1.5.dp else 1.dp,
-                                    if (isSel) ChessVoiceColors.AccentGold else ChessVoiceColors.Divider,
-                                    RoundedCornerShape(12.dp)
-                                )
-                                .clickable { onUpdatePreferences { it.copy(pieceSet = setId) } }
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Image(
-                                    painter = painterResource(id = Piece.WHITE_KNIGHT.toDrawableRes(setId)),
-                                    contentDescription = setId.displayName,
-                                    modifier = Modifier.size(34.dp)
-                                )
-                                Spacer(modifier = Modifier.height(3.dp))
-                                Text(setId.displayName, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ChessVoiceColors.TextPrimary)
-                                Text(setId.licenseTag, fontSize = 9.sp, color = ChessVoiceColors.TextSecondary)
-                            }
-                        }
-                    }
-                }
+                // Selector independiente de conjunto de piezas (licencia abierta apta para Google Play)
+                Text("Conjunto de piezas (${PieceSetId.entries.size} estilos libres)", style = MaterialTheme.typography.labelMedium)
+                PieceSetPreviewGrid(
+                    selectedPieceSet = preferences.pieceSet,
+                    onSelectPieceSet = { setId -> onUpdatePreferences { it.copy(pieceSet = setId) } },
+                    columns = 3
+                )
 
                 // Selector visual global de temas de tablero (8 Web + 5 Clásicos con miniatura 4×4)
                 Text("Temas de tablero (8 Web + 5 Clásicos)", style = MaterialTheme.typography.labelMedium)

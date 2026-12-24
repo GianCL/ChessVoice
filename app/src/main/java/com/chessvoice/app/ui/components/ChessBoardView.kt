@@ -109,6 +109,90 @@ fun Piece.toDrawableRes(pieceSet: PieceSetId = PieceSetId.CBURNETT): Int = when 
         Piece.BLACK_QUEEN -> R.drawable.piece_kosal_bq
         Piece.BLACK_KING -> R.drawable.piece_kosal_bk
     }
+    PieceSetId.CHESSNUT -> when (this) {
+        Piece.WHITE_PAWN -> R.drawable.piece_chessnut_wp
+        Piece.WHITE_KNIGHT -> R.drawable.piece_chessnut_wn
+        Piece.WHITE_BISHOP -> R.drawable.piece_chessnut_wb
+        Piece.WHITE_ROOK -> R.drawable.piece_chessnut_wr
+        Piece.WHITE_QUEEN -> R.drawable.piece_chessnut_wq
+        Piece.WHITE_KING -> R.drawable.piece_chessnut_wk
+        Piece.BLACK_PAWN -> R.drawable.piece_chessnut_bp
+        Piece.BLACK_KNIGHT -> R.drawable.piece_chessnut_bn
+        Piece.BLACK_BISHOP -> R.drawable.piece_chessnut_bb
+        Piece.BLACK_ROOK -> R.drawable.piece_chessnut_br
+        Piece.BLACK_QUEEN -> R.drawable.piece_chessnut_bq
+        Piece.BLACK_KING -> R.drawable.piece_chessnut_bk
+    }
+    PieceSetId.FANTASY -> when (this) {
+        Piece.WHITE_PAWN -> R.drawable.piece_fantasy_wp
+        Piece.WHITE_KNIGHT -> R.drawable.piece_fantasy_wn
+        Piece.WHITE_BISHOP -> R.drawable.piece_fantasy_wb
+        Piece.WHITE_ROOK -> R.drawable.piece_fantasy_wr
+        Piece.WHITE_QUEEN -> R.drawable.piece_fantasy_wq
+        Piece.WHITE_KING -> R.drawable.piece_fantasy_wk
+        Piece.BLACK_PAWN -> R.drawable.piece_fantasy_bp
+        Piece.BLACK_KNIGHT -> R.drawable.piece_fantasy_bn
+        Piece.BLACK_BISHOP -> R.drawable.piece_fantasy_bb
+        Piece.BLACK_ROOK -> R.drawable.piece_fantasy_br
+        Piece.BLACK_QUEEN -> R.drawable.piece_fantasy_bq
+        Piece.BLACK_KING -> R.drawable.piece_fantasy_bk
+    }
+    PieceSetId.SPATIAL -> when (this) {
+        Piece.WHITE_PAWN -> R.drawable.piece_spatial_wp
+        Piece.WHITE_KNIGHT -> R.drawable.piece_spatial_wn
+        Piece.WHITE_BISHOP -> R.drawable.piece_spatial_wb
+        Piece.WHITE_ROOK -> R.drawable.piece_spatial_wr
+        Piece.WHITE_QUEEN -> R.drawable.piece_spatial_wq
+        Piece.WHITE_KING -> R.drawable.piece_spatial_wk
+        Piece.BLACK_PAWN -> R.drawable.piece_spatial_bp
+        Piece.BLACK_KNIGHT -> R.drawable.piece_spatial_bn
+        Piece.BLACK_BISHOP -> R.drawable.piece_spatial_bb
+        Piece.BLACK_ROOK -> R.drawable.piece_spatial_br
+        Piece.BLACK_QUEEN -> R.drawable.piece_spatial_bq
+        Piece.BLACK_KING -> R.drawable.piece_spatial_bk
+    }
+    PieceSetId.CELTIC -> when (this) {
+        Piece.WHITE_PAWN -> R.drawable.piece_celtic_wp
+        Piece.WHITE_KNIGHT -> R.drawable.piece_celtic_wn
+        Piece.WHITE_BISHOP -> R.drawable.piece_celtic_wb
+        Piece.WHITE_ROOK -> R.drawable.piece_celtic_wr
+        Piece.WHITE_QUEEN -> R.drawable.piece_celtic_wq
+        Piece.WHITE_KING -> R.drawable.piece_celtic_wk
+        Piece.BLACK_PAWN -> R.drawable.piece_celtic_bp
+        Piece.BLACK_KNIGHT -> R.drawable.piece_celtic_bn
+        Piece.BLACK_BISHOP -> R.drawable.piece_celtic_bb
+        Piece.BLACK_ROOK -> R.drawable.piece_celtic_br
+        Piece.BLACK_QUEEN -> R.drawable.piece_celtic_bq
+        Piece.BLACK_KING -> R.drawable.piece_celtic_bk
+    }
+    PieceSetId.MPCHESS -> when (this) {
+        Piece.WHITE_PAWN -> R.drawable.piece_mpchess_wp
+        Piece.WHITE_KNIGHT -> R.drawable.piece_mpchess_wn
+        Piece.WHITE_BISHOP -> R.drawable.piece_mpchess_wb
+        Piece.WHITE_ROOK -> R.drawable.piece_mpchess_wr
+        Piece.WHITE_QUEEN -> R.drawable.piece_mpchess_wq
+        Piece.WHITE_KING -> R.drawable.piece_mpchess_wk
+        Piece.BLACK_PAWN -> R.drawable.piece_mpchess_bp
+        Piece.BLACK_KNIGHT -> R.drawable.piece_mpchess_bn
+        Piece.BLACK_BISHOP -> R.drawable.piece_mpchess_bb
+        Piece.BLACK_ROOK -> R.drawable.piece_mpchess_br
+        Piece.BLACK_QUEEN -> R.drawable.piece_mpchess_bq
+        Piece.BLACK_KING -> R.drawable.piece_mpchess_bk
+    }
+    PieceSetId.KIWEN_SUWI -> when (this) {
+        Piece.WHITE_PAWN -> R.drawable.piece_kiwen_wp
+        Piece.WHITE_KNIGHT -> R.drawable.piece_kiwen_wn
+        Piece.WHITE_BISHOP -> R.drawable.piece_kiwen_wb
+        Piece.WHITE_ROOK -> R.drawable.piece_kiwen_wr
+        Piece.WHITE_QUEEN -> R.drawable.piece_kiwen_wq
+        Piece.WHITE_KING -> R.drawable.piece_kiwen_wk
+        Piece.BLACK_PAWN -> R.drawable.piece_kiwen_bp
+        Piece.BLACK_KNIGHT -> R.drawable.piece_kiwen_bn
+        Piece.BLACK_BISHOP -> R.drawable.piece_kiwen_bb
+        Piece.BLACK_ROOK -> R.drawable.piece_kiwen_br
+        Piece.BLACK_QUEEN -> R.drawable.piece_kiwen_bq
+        Piece.BLACK_KING -> R.drawable.piece_kiwen_bk
+    }
 }
 
 private fun squareToGrid(sq: Square, flipped: Boolean): Pair<Int, Int> {

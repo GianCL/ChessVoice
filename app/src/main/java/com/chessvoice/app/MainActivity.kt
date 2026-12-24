@@ -257,6 +257,9 @@ class MainActivity : ComponentActivity() {
                                     onSelectBoardTheme = { id ->
                                         controller.updatePreferences { it.withSelectedBoardTheme(id) }
                                     },
+                                    onSelectPieceSet = { setId ->
+                                        controller.updatePreferences { it.copy(pieceSet = setId) }
+                                    },
                                     onTimerPausedChanged = { paused ->
                                         controller.setDinoTimerPaused(paused)
                                     }
@@ -387,6 +390,9 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onSelectBoardTheme = { id ->
                                         controller.updatePreferences { it.withSelectedBoardTheme(id) }
+                                    },
+                                    onSelectPieceSet = { setId ->
+                                        controller.updatePreferences { it.copy(pieceSet = setId) }
                                     },
                                     pgnProvider = { controller.getCurrentGamePgn() }
                                 )

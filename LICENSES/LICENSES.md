@@ -31,11 +31,24 @@ Todos los componentes externos de Reyes del Ajedrez (con tecnología de voz Ches
 
 ## 2. Piezas de ajedrez (conjuntos abiertos verificados en Lichess)
 
-Los archivos vectoriales SVG originales se conservan en el repositorio bajo `art/` junto con sus recursos derivados para Android:
+Todos los conjuntos integrados en Reyes del Ajedrez permiten uso comercial y distribución en Google Play (sin cláusulas `NC` ni recursos propietarios de Chess.com). Los archivos vectoriales SVG originales se conservan en el repositorio bajo `art/` junto con sus recursos derivados `.webp`/`.xml` para Android:
 
 - **Cburnett (predeterminado):** `cburnett` (`wP`–`bK`), autor Colin M. L. Burnett · **GPLv2+** · https://github.com/lichess-org/lila/tree/master/public/piece/cburnett (`art/cburnett_svg/` → `app/src/main/res/drawable/piece_*.xml`).
 - **Mérida:** `merida` (`wP`–`bK`), autor Armando Hernández Marroquín · **GPLv2+** · https://github.com/lichess-org/lila/tree/master/public/piece/merida (`art/merida_svg/` → `app/src/main/res/drawable/piece_merida_*.webp`).
-- **Kosal:** `kosal` (`wP`–`bK`), autor Philatype · **Creative Commons Attribution 4.0 (CC BY 4.0)** · https://github.com/lichess-org/lila/tree/master/public/piece/kosal (`art/kosal_svg/` → `app/src/main/res/drawable/piece_kosal_*.webp`).
+- **Kosal:** `kosal` (`wP`–`bK`), autor Philatype · **CC BY 4.0** · https://github.com/lichess-org/lila/tree/master/public/piece/kosal (`art/kosal_svg/` → `app/src/main/res/drawable/piece_kosal_*.webp`).
+- **Chessnut:** `chessnut` (`wP`–`bK`), autor Alexis Luengas · **Apache 2.0** · https://github.com/lichess-org/lila/tree/master/public/piece/chessnut (`art/chessnut_svg/` → `app/src/main/res/drawable/piece_chessnut_*.webp`).
+- **Fantasy:** `fantasy` (`wP`–`bK`), autor Maurizio Monge · **MIT** · https://github.com/lichess-org/lila/tree/master/public/piece/fantasy (`art/fantasy_svg/` → `app/src/main/res/drawable/piece_fantasy_*.webp`).
+- **Spatial:** `spatial` (`wP`–`bK`), autor Maurizio Monge · **MIT** · https://github.com/lichess-org/lila/tree/master/public/piece/spatial (`art/spatial_svg/` → `app/src/main/res/drawable/piece_spatial_*.webp`).
+- **Celtic:** `celtic` (`wP`–`bK`), autor Maurizio Monge · **MIT** · https://github.com/lichess-org/lila/tree/master/public/piece/celtic (`art/celtic_svg/` → `app/src/main/res/drawable/piece_celtic_*.webp`).
+- **MP Chess:** `mpchess` (`wP`–`bK`), autor Maxime Chupin · **GPLv3+** · https://github.com/lichess-org/lila/tree/master/public/piece/mpchess (`art/mpchess_svg/` → `app/src/main/res/drawable/piece_mpchess_*.webp`).
+- **Kiwen Suwi:** `kiwen-suwi` (`wP`–`bK`), autor neverRare · **CC BY 4.0** · https://github.com/lichess-org/lila/tree/master/public/piece/kiwen-suwi (`art/kiwen_suwi_svg/` → `app/src/main/res/drawable/piece_kiwen_*.webp`).
+
+**Conjuntos evaluados y excluidos por licencia no comercial (`NC`) o indefinida (verificado en `lichess-org/lila/master/COPYING.md`):**
+
+- `maestro`, `fresca`, `staunty`, `cardinal` (sadsnake1): **CC BY-NC-SA 4.0** (cláusula no comercial `NC`; excluidos para publicación comercial en Google Play).
+- `alpha` (Eric Bentzen): *"free for personal non commercial use"* (excluido por restricción no comercial).
+- `chess7`, `companion`, `leipzig`: etiquetados únicamente como *"freeware"* sin licencia comercial explícita (excluidos).
+- `reillycraig`, `riohacha`: sin licencia declarada en `COPYING.md` (excluidos).
 - **Política de propiedad intelectual:** No se utilizan piezas propietarias de Chess.com ni conjuntos bajo licencias no comerciales (`NC`).
 
 ## 3. Reconocimiento de voz sin conexión (Vosk y JNA)
