@@ -70,7 +70,15 @@ import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.core.chess.ChessClockState
 import com.chessvoice.core.chess.Color as ChessColor
 import com.chessvoice.core.chess.Move
+import com.chessvoice.core.data.BroadcastOutbox
 import com.chessvoice.core.data.ClockSwitchMode
+import com.chessvoice.core.data.LichessRelayContract
+import com.chessvoice.core.data.MatchActiveLinkStatus
+import com.chessvoice.core.data.MatchDeviceRole
+import com.chessvoice.core.data.MatchEventJournal
+import com.chessvoice.core.data.MatchPairingInfo
+import com.chessvoice.core.data.MatchSyncEvent
+import com.chessvoice.core.data.MatchTransportMode
 import com.chessvoice.core.data.SavedGameRecord
 import com.chessvoice.core.data.TableVoiceSensitivity
 import com.chessvoice.core.data.TwoPlayerApplyOutcome
@@ -82,6 +90,7 @@ import com.chessvoice.core.voice.ChessMoveSpeechFormatter
 import com.chessvoice.core.voice.VoicePipelineState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.QrCode2
 import kotlinx.coroutines.delay
 
 /**
@@ -123,6 +132,19 @@ fun TwoPlayerMatchScreen(
     var echoGuardNonce by remember { mutableLongStateOf(0L) }
     var localEchoBlocking by remember { mutableStateOf(false) }
     var bannerText by remember { mutableStateOf<String?>(null) }
+    // Estado multi-enlace / QR / BroadcastOutbox offline-first (cero secretos/tokens en APK).
+    var pairingInfo by remember { mutableStateOf(MatchPairingInfo.generate()) }
+    var transportMode by remember { mutableStateOf(MatchTransportMode.AUTO) }
+    var deviceRole by remember { mutableStateOf(MatchDeviceRole.PLAYER) }
+    var linkStatus by remember { mutableStateOf(MatchActiveLinkStatus.LOCAL) }
+    var relayUrlInput by remember { mutableStateOf("") }
+    var joinCodeInput by remember { mutableStateOf("") }
+    var showMultiLinkDialog by remember { mutableStateOf(false) }
+    var eventJournal by remember(pairingInfo.sessionId) { mutableStateOf(MatchEventJournal(pairingInfo.sessionId, pairingInfo.round, pairingInfo.board)) }
+    val broadcastOutbox = remember(pairingInfo.sessionId) { BroadcastOutbox() }
+    var outboxPendingCount by remember(pairingInfo.sessionId) { mutableStateOf(0) }
+    var linkConflictCount by remember(pairingInfo.sessionId) { mutableStateOf(0) }
+    var multiLinkHint by remember { mutableStateOf<String?>(null) }
 
     // Bloqueo half-duplex local ajustado al perfil de sensibilidad/ruido en mesa.
     LaunchedEffect(echoGuardNonce, matchState.voiceSensitivity) {
@@ -157,6 +179,34 @@ fun TwoPlayerMatchScreen(
                 if (outcome.clockSwitched) {
                     onSharedClockChange(outcome.clock)
                     clockSoundPlayer.playClick(enabled = outcome.clock.settings.soundsEnabled && !outcome.clock.muted)
+                }
+                // Registrar evento con seq/relojes en diario + cola offline-first sin detener el reloj.
+                val lastMove = outcome.state.moves.lastOrNull()
+                if (lastMove != null) {
+                    val ev = MatchSyncEvent(
+                        seq = eventJournal.nextLocalSeq(),
+                        sessionId = pairingInfo.sessionId,
+                        round = pairingInfo.round,
+                        board = pairingInfo.board,
+                        moveSan = lastMove.san,
+                        moveUci = lastMove.uci,
+                        ply = lastMove.ply,
+                        whiteClockMs = outcome.clock.whiteRemainingMs,
+                        blackClockMs = outcome.clock.blackRemainingMs,
+                        clockSwitchMode = outcome.state.clockSwitchMode.name,
+                        senderRole = deviceRole
+                    )
+                    val ingested = eventJournal.ingest(ev)
+                    linkConflictCount = eventJournal.discrepancyCount()
+                    if (ingested.conflictDetected) {
+                        matchState = TwoPlayerMatchEngine.toggleMoveFlag(matchState, lastMove.ply, ingested.event.discrepancyReason)
+                    }
+                    if (deviceRole == MatchDeviceRole.ARBITER_BROADCASTER && LichessRelayContract.isValidRelayUrl(relayUrlInput)) {
+                        broadcastOutbox.enqueue(ev, nowMs = SystemClock.elapsedRealtime())
+                        outboxPendingCount = broadcastOutbox.pendingCount()
+                        linkStatus = MatchActiveLinkStatus.RECONNECTING
+                        multiLinkHint = "En cola para relay (${outboxPendingCount}) · reloj activo."
+                    }
                 }
                 triggerTwoPlayerHaptic(context, illegal = false, enabled = sharedClock.settings.vibratorEnabled)
                 moveInput = ""
@@ -241,6 +291,136 @@ fun TwoPlayerMatchScreen(
             },
             confirmButton = {
                 TextButton(onClick = { pendingPromotions = emptyList() }) { Text("Cancelar") }
+            }
+        )
+    }
+
+    if (showMultiLinkDialog) {
+        val qrPayload = pairingInfo.copy(transportMode = transportMode).toQrPayload()
+        AlertDialog(
+            onDismissRequest = { showMultiLinkDialog = false },
+            containerColor = ChessVoiceColors.Surface,
+            title = {
+                Text("Enlace 2 celulares · Relay", color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.Bold)
+            },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Código corto: ${pairingInfo.shortCode} · Ronda ${pairingInfo.round} · Mesa ${pairingInfo.board}",
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ChessVoiceColors.AccentGold
+                    )
+                    Text("Modo de transporte:", fontSize = 11.sp, color = ChessVoiceColors.TextSecondary)
+                    Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        MatchTransportMode.entries.forEach { mode ->
+                            val sel = transportMode == mode
+                            Surface(
+                                color = if (sel) ChessVoiceColors.AccentEmerald else ChessVoiceColors.SurfaceElevated,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier
+                                    .border(1.dp, if (sel) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider, RoundedCornerShape(8.dp))
+                                    .clickable {
+                                        transportMode = mode
+                                        pairingInfo = pairingInfo.copy(transportMode = mode)
+                                        linkStatus = when (mode) {
+                                            MatchTransportMode.WIFI_LAN -> MatchActiveLinkStatus.WIFI_LAN
+                                            MatchTransportMode.BLUETOOTH -> MatchActiveLinkStatus.BLUETOOTH
+                                            MatchTransportMode.RELAY_ONLY -> MatchActiveLinkStatus.RECONNECTING
+                                            MatchTransportMode.AUTO -> MatchActiveLinkStatus.LOCAL
+                                        }
+                                        multiLinkHint = "Transporte: ${mode.labelEs} (fallback sin detener el reloj)."
+                                    }
+                            ) {
+                                Text(
+                                    text = mode.labelEs,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (sel) ChessVoiceColors.OnEmerald else ChessVoiceColors.TextSecondary,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
+                    }
+                    Text("Rol de este celular:", fontSize = 11.sp, color = ChessVoiceColors.TextSecondary)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        MatchDeviceRole.entries.forEach { role ->
+                            val sel = deviceRole == role
+                            Surface(
+                                color = if (sel) ChessVoiceColors.AccentBlue else ChessVoiceColors.SurfaceElevated,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .border(1.dp, if (sel) ChessVoiceColors.AccentBlue else ChessVoiceColors.Divider, RoundedCornerShape(8.dp))
+                                    .clickable { deviceRole = role }
+                            ) {
+                                Text(
+                                    text = role.labelEs,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (sel) Color.White else ChessVoiceColors.TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
+                    }
+                    if (deviceRole == MatchDeviceRole.ARBITER_BROADCASTER) {
+                        OutlinedTextField(
+                            value = relayUrlInput,
+                            onValueChange = { relayUrlInput = it },
+                            label = { Text("URL Relay HTTPS (sin token en APK)", fontSize = 11.sp) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    OutlinedTextField(
+                        value = joinCodeInput,
+                        onValueChange = { joinCodeInput = it },
+                        label = { Text("Unirse con código o URI QR", fontSize = 11.sp) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        text = "Estado: ${broadcastOutbox.statusBadge(linkStatus)} · Conflictos: $linkConflictCount · Cola: $outboxPendingCount",
+                        fontSize = 11.sp,
+                        color = if (outboxPendingCount > 0 || linkConflictCount > 0) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentEmerald
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(
+                            onClick = {
+                                val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                cb?.setPrimaryClip(ClipData.newPlainText("QR Mesa Reyes", qrPayload))
+                                bannerText = "URI de emparejamiento QR copiado (${pairingInfo.shortCode})."
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(8.dp)
+                        ) { Text("Copiar QR", fontSize = 11.sp) }
+                        OutlinedButton(
+                            onClick = {
+                                val parsed = MatchPairingInfo.parseQrPayload(joinCodeInput)
+                                if (parsed != null) {
+                                    pairingInfo = parsed
+                                    transportMode = parsed.transportMode
+                                    joinCodeInput = ""
+                                    bannerText = "Sesión vinculada: ${parsed.shortCode} (R${parsed.round}/M${parsed.board})."
+                                } else {
+                                    bannerText = "Código o URI QR no válido."
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(8.dp)
+                        ) { Text("Vincular", fontSize = 11.sp) }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showMultiLinkDialog = false }) { Text("Listo", color = ChessVoiceColors.AccentEmerald, fontWeight = FontWeight.Bold) }
             }
         )
     }
@@ -631,6 +811,42 @@ fun TwoPlayerMatchScreen(
                     modifier = Modifier.weight(1f)
                 )
                 Text("Editar PGN", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = ChessVoiceColors.AccentGold)
+            }
+        }
+
+        // Estado compacto multi-enlace (`Local / Wi-Fi / BT / Cola N / En vivo`) + botón QR/Relay
+        val linkBadge = broadcastOutbox.statusBadge(linkStatus)
+        val isReconnectingOrQueued = outboxPendingCount > 0 || linkStatus == MatchActiveLinkStatus.RECONNECTING
+        Surface(
+            color = if (isReconnectingOrQueued) ChessVoiceColors.AccentGoldSoft else ChessVoiceColors.SurfaceElevated,
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(
+                    1.dp,
+                    if (isReconnectingOrQueued) ChessVoiceColors.AccentGold else ChessVoiceColors.Divider,
+                    RoundedCornerShape(10.dp)
+                )
+                .clickable { showMultiLinkDialog = true }
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.QrCode2, contentDescription = "Enlace QR", tint = ChessVoiceColors.AccentCyan, modifier = Modifier.size(16.dp))
+                    Text(
+                        text = "$linkBadge · ${transportMode.labelEs}${if (linkConflictCount > 0) " · ⚑$linkConflictCount" else ""}" +
+                            if (isReconnectingOrQueued) " · Reconectando" else "",
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isReconnectingOrQueued) ChessVoiceColors.AccentGold else ChessVoiceColors.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text("Enlace / QR", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = ChessVoiceColors.AccentCyan)
             }
         }
 
