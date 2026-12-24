@@ -111,7 +111,10 @@ fun PhysicalBoardScreen(
     onPromotionSelected: (PieceType) -> Unit,
     onDismissPromotion: () -> Unit,
     onConfirmPending: () -> Unit = {},
-    onCancelPending: () -> Unit = {}
+    onCancelPending: () -> Unit = {},
+    sharedClock: com.chessvoice.core.chess.ChessClockState? = null,
+    onOpenFullClock: () -> Unit = {},
+    onToggleClockPause: () -> Unit = {}
 ) {
     val showVerifyBoard = gameState.showPositionOverlay
     var showNewGameDialog by remember { mutableStateOf(false) }
@@ -176,6 +179,14 @@ fun PhysicalBoardScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            // Reloj 7-segmentos físico desacoplado (acceso directo sin perder turno/incremento)
+            if (sharedClock != null) {
+                OtbMiniClockStrip(
+                    clock = sharedClock,
+                    onOpenFullClock = onOpenFullClock,
+                    onTogglePause = onToggleClockPause
+                )
+            }
             // Reloj opcional (aislado para evitar recomposiciones innecesarias en el resto de la pantalla)
             if (gameState.timeControlEnabled) {
                 IsolatedPhysicalClockRow(clockStateFlow = clockStateFlow)

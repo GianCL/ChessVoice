@@ -17,7 +17,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -139,6 +141,16 @@ class MainActivity : ComponentActivity() {
                                 .safeDrawingPadding()
                         ) {
                         val screen by controller.screen.collectAsState()
+                        var sharedOtbClock by remember { mutableStateOf(com.chessvoice.core.chess.ChessClockState()) }
+                        var clockReturnScreen by remember { mutableStateOf(AppScreen.PHYSICAL_BOARD) }
+
+                        // Mantiene el reloj 7-segmentos corriendo sin pérdida al alternar entre OTB y reloj.
+                        androidx.compose.runtime.LaunchedEffect(sharedOtbClock.phase) {
+                            while (sharedOtbClock.phase == com.chessvoice.core.chess.ClockPhase.RUNNING) {
+                                kotlinx.coroutines.delay(100L)
+                                sharedOtbClock = sharedOtbClock.tick(android.os.SystemClock.elapsedRealtime())
+                            }
+                        }
 
                         val handleMicClick: () -> Unit = {
                             if (controller.voiceBridge.hasRecordAudioPermission()) {
@@ -475,7 +487,15 @@ class MainActivity : ComponentActivity() {
                                     onPromotionSelected = { controller.onGamePromotionSelected(it) },
                                     onDismissPromotion = { controller.dismissGamePromotion() },
                                     onConfirmPending = { controller.confirmPendingVoiceAction() },
-                                    onCancelPending = { controller.cancelPendingVoiceAction() }
+                                    onCancelPending = { controller.cancelPendingVoiceAction() },
+                                    sharedClock = sharedOtbClock,
+                                    onOpenFullClock = {
+                                        clockReturnScreen = AppScreen.PHYSICAL_BOARD
+                                        controller.navigateTo(AppScreen.SIMPLE_CLOCK)
+                                    },
+                                    onToggleClockPause = {
+                                        sharedOtbClock = sharedOtbClock.togglePause(android.os.SystemClock.elapsedRealtime())
+                                    }
                                 )
                             }
 
@@ -597,6 +617,14 @@ class MainActivity : ComponentActivity() {
                                 com.chessvoice.app.ui.screens.OtbCameraScreen(
                                     boardPalette = preferences.toBoardPalette(),
                                     pieceSet = preferences.pieceSet,
+                                    sharedClock = sharedOtbClock,
+                                    onOpenFullClock = {
+                                        clockReturnScreen = AppScreen.OTB_CAMERA_LAB
+                                        controller.navigateTo(AppScreen.SIMPLE_CLOCK)
+                                    },
+                                    onToggleClockPause = {
+                                        sharedOtbClock = sharedOtbClock.togglePause(android.os.SystemClock.elapsedRealtime())
+                                    },
                                     onBack = { controller.navigateTo(AppScreen.MORE) },
                                     onSpeakValidatedMove = { spoken ->
                                         controller.voiceBridge.speak(spoken, forceEvenIfDisabled = true)
@@ -606,7 +634,10 @@ class MainActivity : ComponentActivity() {
 
                             AppScreen.SIMPLE_CLOCK -> {
                                 com.chessvoice.app.ui.screens.SimpleChessClockScreen(
-                                    onBack = { controller.navigateTo(AppScreen.MENU) }
+                                    externalClock = sharedOtbClock,
+                                    onExternalClockChange = { sharedOtbClock = it },
+                                    manageTickLoopInternally = false,
+                                    onBack = { controller.navigateTo(clockReturnScreen) }
                                 )
                             }
 

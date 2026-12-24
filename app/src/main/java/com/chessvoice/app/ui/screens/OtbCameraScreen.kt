@@ -160,6 +160,9 @@ fun OtbCameraScreen(
     boardPalette: BoardPalette = AppPreferences().toBoardPalette(),
     pieceSet: PieceSetId = PieceSetId.CBURNETT,
     configuredModelPath: String = "",
+    sharedClock: com.chessvoice.core.chess.ChessClockState? = null,
+    onOpenFullClock: () -> Unit = {},
+    onToggleClockPause: () -> Unit = {},
     onBack: () -> Unit,
     onSpeakValidatedMove: (String) -> Unit = {}
 ) {
@@ -762,6 +765,16 @@ fun OtbCameraScreen(
                     modifier = Modifier.size(20.dp)
                 )
             }
+        }
+
+        // Mini-barra desacoplada del reloj 7-segmentos (no corta PAUSED_IDLE ni pierde turno/incremento)
+        if (sharedClock != null) {
+            OtbMiniClockStrip(
+                clock = sharedClock,
+                onOpenFullClock = onOpenFullClock,
+                onTogglePause = onToggleClockPause,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp)
+            )
         }
 
         // Vista previa de cámara + guía 4 esquinas 8×8

@@ -102,6 +102,9 @@ private val ClockMutedLabel = Color(0xFFD5DADB)
  */
 @Composable
 fun SimpleChessClockScreen(
+    externalClock: ChessClockState? = null,
+    onExternalClockChange: ((ChessClockState) -> Unit)? = null,
+    manageTickLoopInternally: Boolean = externalClock == null,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -112,7 +115,15 @@ fun SimpleChessClockScreen(
         runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 65) }.getOrNull()
     }
 
-    var clock by remember { mutableStateOf(ChessClockState()) }
+    var localClock by remember { mutableStateOf(ChessClockState()) }
+    val clock = externalClock ?: localClock
+    fun updateClock(next: ChessClockState) {
+        if (onExternalClockChange != null) {
+            onExternalClockChange(next)
+        } else {
+            localClock = next
+        }
+    }
     var showSettings by remember { mutableStateOf(false) }
 
     // Apaisado por defecto, con opción de pantalla vertical; restaura `portrait` al salir.
@@ -132,11 +143,11 @@ fun SimpleChessClockScreen(
         }
     }
 
-    // Tick monotónico cada 100 ms solo mientras corre el reloj
-    LaunchedEffect(clock.phase) {
-        while (clock.phase == ClockPhase.RUNNING) {
+    // Tick monotónico cada 100 ms solo cuando este composable gestiona el estado local
+    LaunchedEffect(clock.phase, manageTickLoopInternally) {
+        while (manageTickLoopInternally && clock.phase == ClockPhase.RUNNING) {
             delay(100L)
-            clock = clock.tick(SystemClock.elapsedRealtime())
+            updateClock(clock.tick(SystemClock.elapsedRealtime()))
         }
     }
 
@@ -144,7 +155,7 @@ fun SimpleChessClockScreen(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) {
-                clock = clock.pauseOnLifecycle(SystemClock.elapsedRealtime())
+                updateClock(clock.pauseOnLifecycle(SystemClock.elapsedRealtime()))
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -166,14 +177,14 @@ fun SimpleChessClockScreen(
         val next = clock.tapSide(side, SystemClock.elapsedRealtime())
         if (next != clock) {
             emitFeedback()
-            clock = next
+            updateClock(next)
         }
     }
 
     if (showSettings) {
         ClockSettingsDialog(
             clock = clock,
-            onClockChange = { clock = it },
+            onClockChange = { updateClock(it) },
             onDismiss = { showSettings = false }
         )
     }
@@ -207,13 +218,15 @@ fun SimpleChessClockScreen(
                 onBack = onBack,
                 onPrimaryAction = {
                     val now = SystemClock.elapsedRealtime()
-                    clock = when (clock.phase) {
-                        ClockPhase.READY -> clock.startIfReady(now)
-                        ClockPhase.RUNNING, ClockPhase.PAUSED -> clock.togglePause(now)
-                        ClockPhase.FLAGGED -> clock.reset()
-                    }
+                    updateClock(
+                        when (clock.phase) {
+                            ClockPhase.READY -> clock.startIfReady(now)
+                            ClockPhase.RUNNING, ClockPhase.PAUSED -> clock.togglePause(now)
+                            ClockPhase.FLAGGED -> clock.reset()
+                        }
+                    )
                 },
-                onReset = { clock = clock.reset() },
+                onReset = { updateClock(clock.reset()) },
                 onOpenSettings = { showSettings = true }
             )
             ClockPanelWithBar(
@@ -231,13 +244,15 @@ fun SimpleChessClockScreen(
                 onBack = onBack,
                 onPrimaryAction = {
                     val now = SystemClock.elapsedRealtime()
-                    clock = when (clock.phase) {
-                        ClockPhase.READY -> clock.startIfReady(now)
-                        ClockPhase.RUNNING, ClockPhase.PAUSED -> clock.togglePause(now)
-                        ClockPhase.FLAGGED -> clock.reset()
-                    }
+                    updateClock(
+                        when (clock.phase) {
+                            ClockPhase.READY -> clock.startIfReady(now)
+                            ClockPhase.RUNNING, ClockPhase.PAUSED -> clock.togglePause(now)
+                            ClockPhase.FLAGGED -> clock.reset()
+                        }
+                    )
                 },
-                onReset = { clock = clock.reset() },
+                onReset = { updateClock(clock.reset()) },
                 onOpenSettings = { showSettings = true }
             )
             Row(
@@ -816,4 +831,72 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
+}
+
+/**
+ * Mini-barra compacta del reloj 7-segmentos para mostrar dentro de `OtbCameraScreen` o
+ * `PhysicalBoardScreen` sin interferir con `PAUSED_IDLE`, cámara ni inferencia.
+ */
+@Composable
+fun OtbMiniClockStrip(
+    clock: ChessClockState,
+    onOpenFullClock: () -> Unit,
+    onTogglePause: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val whiteActive = clock.phase == ClockPhase.RUNNING && clock.activeSide == ClockSide.WHITE
+    val blackActive = clock.phase == ClockPhase.RUNNING && clock.activeSide == ClockSide.BLACK
+    Surface(
+        color = ClockPanelFill.copy(alpha = 0.94f),
+        shape = RoundedCornerShape(10.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .border(1.dp, if (clock.phase == ClockPhase.RUNNING) ClockAmber.copy(alpha = 0.7f) else ClockInactiveBorder, RoundedCornerShape(10.dp))
+            .clickable(onClick = onOpenFullClock)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "B ${ChessClockState.formatRemainingMs(clock.whiteRemainingMs)}",
+                    fontSize = 12.5.sp,
+                    fontWeight = if (whiteActive) FontWeight.Bold else FontWeight.Medium,
+                    color = if (whiteActive) ClockAmber else Color.White
+                )
+                Text("·", color = ClockMutedLabel)
+                Text(
+                    text = "N ${ChessClockState.formatRemainingMs(clock.blackRemainingMs)}",
+                    fontSize = 12.5.sp,
+                    fontWeight = if (blackActive) FontWeight.Bold else FontWeight.Medium,
+                    color = if (blackActive) ClockAmber else Color.White
+                )
+                Text(
+                    text = "(${clock.preset.label})",
+                    fontSize = 10.5.sp,
+                    color = ClockMutedLabel
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (clock.phase == ClockPhase.RUNNING || clock.phase == ClockPhase.PAUSED) {
+                    Icon(
+                        imageVector = if (clock.phase == ClockPhase.RUNNING) Icons.Default.Pause else Icons.Default.PlayArrow,
+                        contentDescription = if (clock.phase == ClockPhase.RUNNING) "Pausar reloj" else "Reanudar reloj",
+                        tint = ClockAmber,
+                        modifier = Modifier
+                            .size(20.dp)
+                            .clickable(onClick = onTogglePause)
+                    )
+                }
+                Text(
+                    text = "Abrir reloj ›",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = ClockAmber
+                )
+            }
+        }
+    }
 }

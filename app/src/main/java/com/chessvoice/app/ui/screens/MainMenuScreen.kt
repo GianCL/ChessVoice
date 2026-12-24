@@ -465,7 +465,7 @@ fun MainMenuScreen(
                             }
                         }
 
-                        // Accesos directos: Ejercicios PGN · Reloj · Tablero físico (Beta) · Ajustes/Nube
+                        // Accesos directos sin duplicados: Ejercicios PGN · OTB + Reloj · Ajustes/Nube
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -478,21 +478,12 @@ fun MainMenuScreen(
                                 modifier = Modifier.weight(1f)
                             )
                             HomeShortcutChip(
-                                label = "Reloj",
+                                label = if (showOtbCameraLab) "OTB + Reloj" else "Físico + Reloj",
                                 icon = Icons.Default.Timer,
                                 tint = ChessVoiceColors.AccentBlue,
-                                onClick = onOpenClock,
-                                modifier = Modifier.weight(1f)
+                                onClick = if (showOtbCameraLab) onOpenOtbCameraLab else onOpenPhysicalBoardSetup,
+                                modifier = Modifier.weight(1.25f)
                             )
-                            if (showOtbCameraLab) {
-                                HomeShortcutChip(
-                                    label = "OTB Beta",
-                                    icon = Icons.Default.CameraAlt,
-                                    tint = ChessVoiceColors.AccentEmerald,
-                                    onClick = onOpenOtbCameraLab,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
                             HomeShortcutChip(
                                 label = "Nube",
                                 icon = Icons.Default.CloudDone,
