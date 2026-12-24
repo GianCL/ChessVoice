@@ -162,7 +162,40 @@ data class OtbTelemetrySnapshot(
     val narratedMovesCount: Long = 0L,
     val narrationThrottledCount: Long = 0L,
     val persistFramesToDisk: Boolean = false
-)
+) {
+    /**
+     * Resumen compacto de telemetría en memoria para pegar en reportes de QA de campo.
+     */
+    fun toCompactQaReport(status: OtbScannerStatus): String = buildString {
+        append("status=").append(status.name)
+        append(" | eval=").append(framesEvaluated)
+        append(" | quadReuses=").append(quadReuses)
+        append(" | motionSkip=").append(framesSkippedMotionGate)
+        append(" | thermalSkip=").append(framesSkippedThermal)
+        append(" | idleSkip=").append(framesSkippedIdle)
+        append(" | lifeSkip=").append(framesSkippedLifecycle)
+        append(" | intervalMs=").append(activeSamplingIntervalMs)
+        append(" | voiceThrottled=").append(narrationThrottledCount)
+        append(" | quadCached=").append(boardQuadCached)
+        append(" | disk=").append(persistFramesToDisk)
+        append(" | lastPause=").append(lastPauseReason ?: "-")
+    }
+}
+
+/**
+ * Clasifica luz muy baja vs caída brusca por mano para evitar falsos `PAUSED_OCCLUSION` en cuartos oscuros.
+ */
+object OtbLightingHeuristics {
+    fun evaluate(meanLuma: Float, stdDev: Float, previousMeanLuma: Float?): Pair<Float, Boolean> {
+        val sharpDrop = previousMeanLuma != null && (previousMeanLuma - meanLuma) >= 35f
+        val confidence = when {
+            meanLuma < 32f || meanLuma > 235f -> 0.35f
+            stdDev < 12f -> 0.45f
+            else -> (0.72f + (stdDev / 200f)).coerceIn(0.65f, 0.96f)
+        }
+        return confidence to sharpDrop
+    }
+}
 
 /**
  * Contrato de validación con `:core-chess` antes de permitir que Reina narre una jugada OTB.

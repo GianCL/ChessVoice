@@ -1,6 +1,8 @@
 package com.chessvoice.app.ui.screens
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -41,6 +43,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
@@ -68,6 +71,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
@@ -83,6 +87,7 @@ import com.chessvoice.core.data.BoardQuad
 import com.chessvoice.core.data.OtbCameraPipelineController
 import com.chessvoice.core.data.OtbFrameObservation
 import com.chessvoice.core.data.OtbLifecycleContext
+import com.chessvoice.core.data.OtbLightingHeuristics
 import com.chessvoice.core.data.OtbMoveValidator
 import com.chessvoice.core.data.OtbPipelineResult
 import com.chessvoice.core.data.OtbSamplingConfig
@@ -91,21 +96,20 @@ import com.chessvoice.core.data.OtbThermalLevel
 import com.chessvoice.core.data.Point2D
 import com.chessvoice.core.data.withTransientFrameBuffer
 import java.util.concurrent.Executors
-import kotlin.math.abs
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /**
- * Vista de prueba CameraX para el escáner OTB de tablero físico (AUT-20-CAMERAX-UI).
+ * Vista de prueba CameraX para el escáner OTB de tablero físico (AUT-20-CAMERAX-UI / AUT-20-QA-CAMPO).
  *
- * Garantías:
- * - `persistFramesToDisk = false` (ninguna captura se guarda en disco ni se envía por red).
- * - `ImageAnalysis` con `STRATEGY_KEEP_ONLY_LATEST` y resolución reducida (`320×240`).
- * - Cada `ImageProxy` se libera de inmediato con `withTransientFrameBuffer(...)`.
- * - Pausa inmediata (`PAUSED_LIFECYCLE`) y cierre limpio (`onCloseCameraSession()`) al salir,
- *   bloquear pantalla o perder foco.
- * - Guía interactiva de 4 esquinas (`BoardQuad`) proyectando las 64 casillas 8×8.
- * - HUD mínimo de telemetría exclusivamente en memoria.
+ * Correcciones aplicadas en AUT-20-QA-CAMPO:
+ * 1. `AtomicReference` para `normCorners`: el analizador lee siempre las esquinas arrastradas actuales.
+ * 2. Rebind limpio de `CameraX` al volver de `PAUSED_LIFECYCLE` (`ON_RESUME`), evitando vista previa congelada.
+ * 3. Actualización de `latestResult` en hilo principal (`ContextCompat.getMainExecutor`).
+ * 4. Radio táctil de esquinas en `dp` (`36.dp`) y botón «Copiar» telemetría para QA de campo.
+ * 5. `OtbLightingHeuristics`: distingue baja luz (`PAUSED_LOW_CONFIDENCE`) de caída brusca por mano (`PAUSED_OCCLUSION`).
  */
 @Composable
 fun OtbCameraScreen(
@@ -114,6 +118,8 @@ fun OtbCameraScreen(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val mainExecutor = remember(context) { ContextCompat.getMainExecutor(context) }
+    val cornerTouchRadiusPx = with(LocalDensity.current) { 36.dp.toPx() }
 
     var hasCameraPermission by remember {
         mutableStateOf(
@@ -124,12 +130,15 @@ fun OtbCameraScreen(
     var cameraActive by remember { mutableStateOf(true) }
     var viewSize by remember { mutableStateOf(IntSize(1, 1)) }
     var normCorners by remember { mutableStateOf(defaultNormalizedQuad()) }
+    val normCornersRef = remember { AtomicReference(defaultNormalizedQuad()) }
+    val prevMeanLumaRef = remember { AtomicReference<Float?>(null) }
     var draggingCornerIdx by remember { mutableIntStateOf(-1) }
+    var copiedFeedback by remember { mutableStateOf(false) }
 
     val pipeline = remember {
         OtbCameraPipelineController(
             validator = OtbMoveValidator { _, _, _ ->
-                // Fase AUT-20-CAMERAX-UI: sin clasificador neuronal todavía; mantiene gate seguro de validación.
+                // Sin clasificador neuronal en esta fase; mantiene gate de validación seguro.
                 null
             },
             stabilizationMs = 500L,
@@ -151,7 +160,57 @@ fun OtbCameraScreen(
     }
 
     val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
-    var cameraProviderRef by remember { mutableStateOf<ProcessCameraProvider?>(null) }
+    val cameraProviderRef = remember { AtomicReference<ProcessCameraProvider?>(null) }
+    val previewViewRef = remember { AtomicReference<PreviewView?>(null) }
+
+    fun bindCameraSession(pv: PreviewView) {
+        val providerFuture = ProcessCameraProvider.getInstance(context)
+        providerFuture.addListener({
+            val provider = runCatching { providerFuture.get() }.getOrNull() ?: return@addListener
+            cameraProviderRef.set(provider)
+            val preview = Preview.Builder().build().also {
+                it.surfaceProvider = pv.surfaceProvider
+            }
+            val resSelector = ResolutionSelector.Builder()
+                .setResolutionStrategy(
+                    ResolutionStrategy(
+                        Size(320, 240),
+                        ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER
+                    )
+                )
+                .build()
+            val analysis = ImageAnalysis.Builder()
+                .setResolutionSelector(resSelector)
+                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                .build()
+            analysis.setAnalyzer(analysisExecutor) { imageProxy ->
+                withTransientFrameBuffer(imageProxy) {
+                    val obs = analyzeFrameSafely(
+                        imageProxy = imageProxy,
+                        normQuad = normCornersRef.get(),
+                        prevMeanLumaRef = prevMeanLumaRef,
+                        context = context
+                    )
+                    val res = pipeline.onFrame(obs)
+                    mainExecutor.execute {
+                        latestResult = res
+                        res.moveToNarrate?.let { mv ->
+                            onSpeakValidatedMove(mv.spokenSpanish)
+                        }
+                    }
+                }
+            }
+            runCatching {
+                provider.unbindAll()
+                provider.bindToLifecycle(
+                    lifecycleOwner,
+                    CameraSelector.DEFAULT_BACK_CAMERA,
+                    preview,
+                    analysis
+                )
+            }
+        }, mainExecutor)
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -159,11 +218,13 @@ fun OtbCameraScreen(
         hasCameraPermission = granted
         if (granted) {
             cameraActive = true
+            prevMeanLumaRef.set(null)
             latestResult = pipeline.startCalibration()
+            previewViewRef.get()?.let { bindCameraSession(it) }
         }
     }
 
-    // Ciclo de vida estricto: pausar y cerrar CameraX al bloquear pantalla o salir de la vista
+    // Ciclo de vida estricto: desvincular en PAUSE/STOP y re-vincular limpiamente en RESUME
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -180,11 +241,13 @@ fun OtbCameraScreen(
                         )
                     )
                     latestResult = pausedRes
-                    runCatching { cameraProviderRef?.unbindAll() }
+                    runCatching { cameraProviderRef.get()?.unbindAll() }
                 }
                 Lifecycle.Event.ON_RESUME -> {
                     if (hasCameraPermission && cameraActive && pipeline.status == OtbScannerStatus.PAUSED_LIFECYCLE) {
+                        prevMeanLumaRef.set(null)
                         latestResult = pipeline.startCalibration()
+                        previewViewRef.get()?.let { bindCameraSession(it) }
                     }
                 }
                 else -> Unit
@@ -193,7 +256,7 @@ fun OtbCameraScreen(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            runCatching { cameraProviderRef?.unbindAll() }
+            runCatching { cameraProviderRef.get()?.unbindAll() }
             latestResult = pipeline.onCloseCameraSession()
             analysisExecutor.shutdown()
         }
@@ -216,7 +279,6 @@ fun OtbCameraScreen(
             .fillMaxSize()
             .background(ChessVoiceColors.Background)
     ) {
-        // Cabecera
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -225,7 +287,7 @@ fun OtbCameraScreen(
         ) {
             IconButton(
                 onClick = {
-                    runCatching { cameraProviderRef?.unbindAll() }
+                    runCatching { cameraProviderRef.get()?.unbindAll() }
                     pipeline.onCloseCameraSession()
                     onBack()
                 },
@@ -246,9 +308,24 @@ fun OtbCameraScreen(
                     color = ChessVoiceColors.TextSecondary
                 )
             }
+            IconButton(
+                onClick = {
+                    val report = tel.toCompactQaReport(latestResult.status)
+                    val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                    cb?.setPrimaryClip(ClipData.newPlainText("OTB Telemetry", report))
+                    copiedFeedback = true
+                },
+                modifier = Modifier.size(40.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ContentCopy,
+                    contentDescription = "Copiar telemetría",
+                    tint = if (copiedFeedback) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         }
 
-        // Vista previa CameraX + guía interactiva de 4 esquinas / 64 casillas
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -258,17 +335,15 @@ fun OtbCameraScreen(
                 .background(Color.Black)
                 .border(1.5.dp, statusColor.copy(alpha = 0.65f), RoundedCornerShape(16.dp))
                 .onSizeChanged { viewSize = it }
-                .pointerInput(Unit) {
+                .pointerInput(cornerTouchRadiusPx) {
                     detectDragGestures(
                         onDragStart = { start ->
                             val w = viewSize.width.coerceAtLeast(1).toFloat()
                             val h = viewSize.height.coerceAtLeast(1).toFloat()
                             var bestIdx = -1
-                            var bestDist = 72f
+                            var bestDist = cornerTouchRadiusPx
                             normCorners.forEachIndexed { idx, pt ->
-                                val px = pt.x * w
-                                val py = pt.y * h
-                                val d = hypot(start.x - px, start.y - py)
+                                val d = hypot(start.x - pt.x * w, start.y - pt.y * h)
                                 if (d < bestDist) {
                                     bestDist = d
                                     bestIdx = idx
@@ -286,7 +361,9 @@ fun OtbCameraScreen(
                                 val h = viewSize.height.coerceAtLeast(1).toFloat()
                                 val nx = (change.position.x / w).coerceIn(0.03f, 0.97f)
                                 val ny = (change.position.y / h).coerceIn(0.03f, 0.97f)
-                                normCorners = normCorners.toMutableList().also { it[idx] = Point2D(nx, ny) }
+                                val updated = normCorners.toMutableList().also { it[idx] = Point2D(nx, ny) }
+                                normCorners = updated
+                                normCornersRef.set(updated)
                             }
                         }
                     )
@@ -297,49 +374,8 @@ fun OtbCameraScreen(
                     factory = { ctx ->
                         PreviewView(ctx).apply {
                             scaleType = PreviewView.ScaleType.FILL_CENTER
-                            val providerFuture = ProcessCameraProvider.getInstance(ctx)
-                            providerFuture.addListener({
-                                val provider = runCatching { providerFuture.get() }.getOrNull() ?: return@addListener
-                                cameraProviderRef = provider
-                                val preview = Preview.Builder().build().also {
-                                    it.surfaceProvider = surfaceProvider
-                                }
-                                val resSelector = ResolutionSelector.Builder()
-                                    .setResolutionStrategy(
-                                        ResolutionStrategy(
-                                            Size(320, 240),
-                                            ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER
-                                        )
-                                    )
-                                    .build()
-                                val analysis = ImageAnalysis.Builder()
-                                    .setResolutionSelector(resSelector)
-                                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                                    .build()
-                                analysis.setAnalyzer(analysisExecutor) { imageProxy ->
-                                    withTransientFrameBuffer(imageProxy) {
-                                        val obs = analyzeFrameSafely(
-                                            imageProxy = imageProxy,
-                                            normQuad = normCorners,
-                                            context = ctx
-                                        )
-                                        val res = pipeline.onFrame(obs)
-                                        latestResult = res
-                                        res.moveToNarrate?.let { mv ->
-                                            onSpeakValidatedMove(mv.spokenSpanish)
-                                        }
-                                    }
-                                }
-                                runCatching {
-                                    provider.unbindAll()
-                                    provider.bindToLifecycle(
-                                        lifecycleOwner,
-                                        CameraSelector.DEFAULT_BACK_CAMERA,
-                                        preview,
-                                        analysis
-                                    )
-                                }
-                            }, ContextCompat.getMainExecutor(ctx))
+                            previewViewRef.set(this)
+                            bindCameraSession(this)
                         }
                     },
                     modifier = Modifier.fillMaxSize()
@@ -355,7 +391,7 @@ fun OtbCameraScreen(
                     Icon(
                         imageVector = Icons.Default.CameraAlt,
                         contentDescription = null,
-                        tint = ChessVoiceColors.TextSecondary,
+                        tint = Color.White.copy(alpha = 0.7f),
                         modifier = Modifier.size(44.dp)
                     )
                     Spacer(modifier = Modifier.height(10.dp))
@@ -375,6 +411,7 @@ fun OtbCameraScreen(
                                 permissionLauncher.launch(Manifest.permission.CAMERA)
                             } else {
                                 cameraActive = true
+                                prevMeanLumaRef.set(null)
                                 latestResult = pipeline.startCalibration()
                             }
                         },
@@ -389,7 +426,6 @@ fun OtbCameraScreen(
                 }
             }
 
-            // Overlay vectorial de BoardQuad (64 casillas 8×8) con esquinas arrastrables
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val w = size.width
                 val h = size.height
@@ -408,8 +444,7 @@ fun OtbCameraScreen(
                 }
                 drawPath(outline, color = statusColor, style = Stroke(width = 3.5f))
 
-                // Proyección bilineal 8×8 (64 casillas)
-                val gridColor = statusColor.copy(alpha = 0.45f)
+                val gridColor = statusColor.copy(alpha = 0.50f)
                 for (i in 1..7) {
                     val t = i / 8f
                     val tx = quad.topLeft.x + (quad.topRight.x - quad.topLeft.x) * t
@@ -425,15 +460,13 @@ fun OtbCameraScreen(
                     drawLine(gridColor, Offset(lx, ly), Offset(rx, ry), strokeWidth = 1.5f)
                 }
 
-                // Puntos de las 4 esquinas arrastrables
                 listOf(quad.topLeft, quad.topRight, quad.bottomRight, quad.bottomLeft).forEach { pt ->
-                    drawCircle(color = statusColor, radius = 14f, center = Offset(pt.x, pt.y))
-                    drawCircle(color = Color.White, radius = 6f, center = Offset(pt.x, pt.y))
+                    drawCircle(color = statusColor, radius = 16f, center = Offset(pt.x, pt.y))
+                    drawCircle(color = Color.White, radius = 7f, center = Offset(pt.x, pt.y))
                 }
             }
         }
 
-        // HUD mínimo de telemetría en memoria + controles
         Surface(
             color = ChessVoiceColors.Surface,
             shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
@@ -470,9 +503,9 @@ fun OtbCameraScreen(
                 }
 
                 Text(
-                    text = latestResult.detail,
+                    text = if (copiedFeedback) "Telemetría copiada al portapapeles." else latestResult.detail,
                     style = MaterialTheme.typography.bodySmall,
-                    color = ChessVoiceColors.TextSecondary
+                    color = if (copiedFeedback) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary
                 )
 
                 Surface(
@@ -510,7 +543,12 @@ fun OtbCameraScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OutlinedButton(
-                        onClick = { normCorners = defaultNormalizedQuad() },
+                        onClick = {
+                            val reset = defaultNormalizedQuad()
+                            normCorners = reset
+                            normCornersRef.set(reset)
+                            copiedFeedback = false
+                        },
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.weight(1f).height(40.dp)
                     ) {
@@ -520,12 +558,14 @@ fun OtbCameraScreen(
                     }
                     Button(
                         onClick = {
+                            copiedFeedback = false
                             if (cameraActive) {
                                 cameraActive = false
-                                runCatching { cameraProviderRef?.unbindAll() }
+                                runCatching { cameraProviderRef.get()?.unbindAll() }
                                 latestResult = pipeline.onCloseCameraSession()
                             } else if (hasCameraPermission) {
                                 cameraActive = true
+                                prevMeanLumaRef.set(null)
                                 latestResult = pipeline.startCalibration()
                             } else {
                                 permissionLauncher.launch(Manifest.permission.CAMERA)
@@ -567,6 +607,7 @@ private fun defaultNormalizedQuad(): List<Point2D> = listOf(
 private fun analyzeFrameSafely(
     imageProxy: ImageProxy,
     normQuad: List<Point2D>,
+    prevMeanLumaRef: AtomicReference<Float?>,
     context: Context
 ): OtbFrameObservation {
     val w = imageProxy.width.coerceAtLeast(1)
@@ -604,15 +645,14 @@ private fun analyzeFrameSafely(
         bottomLeft = Point2D(normQuad[3].x * w, normQuad[3].y * h)
     )
 
-    // Heurística ligera: baja luz (< 32), sobreexposición (> 235) o contraste plano indican baja confianza
-    val stdDev = kotlin.math.sqrt(variance)
-    val confidence = when {
-        meanLuma < 32f || meanLuma > 235f -> 0.35f
-        stdDev < 12f -> 0.45f
-        else -> (0.72f + (stdDev / 200f)).coerceIn(0.65f, 0.96f)
-    }
+    val stdDev = sqrt(variance)
+    val prevLuma = prevMeanLumaRef.getAndSet(meanLuma)
+    val (confidence, handOccluded) = OtbLightingHeuristics.evaluate(
+        meanLuma = meanLuma,
+        stdDev = stdDev,
+        previousMeanLuma = prevLuma
+    )
 
-    // Firma gruesa de luminancia cuantizada (no persiste imágenes ni intenta adivinar piezas aún)
     val sig = "l${(meanLuma / 12f).roundToInt()}_c${(stdDev / 10f).roundToInt()}_q${(normQuad[0].x * 20).roundToInt()}"
 
     val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
@@ -636,9 +676,6 @@ private fun analyzeFrameSafely(
     val level = batteryIntent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
     val scale = batteryIntent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
     val lowBattery = level in 0..19 && scale > 0 && (level * 100 / scale) < 20
-
-    // Si hay caída muy brusca de brillo/contraste en cámara estable, marcar oclusión para pausa rápida
-    val handOccluded = abs(meanLuma) < 18f
 
     return OtbFrameObservation(
         quad = quad,

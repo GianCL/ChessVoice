@@ -58,3 +58,20 @@ Tras retirar el escáner de pantalla (`MediaProjection`, `AUT-12J`), el esfuerzo
 3. **Reflejos y sombras:** tableros plastificados o luz directa fuerte provocan falsos positivos en casillas vacías; la validación por `:core-chess` evita anunciar jugadas imposibles.
 4. **Diversidad de juegos físicos:** piezas de torneo (Staunton) con buen contraste ofrecen mayor precisión que juegos decorativos o monocromáticos.
 5. **Validación previa a narrar:** Reina **nunca** debe anunciar una jugada detectada visualmente sin pasar primero por `OtbMoveValidator`.
+
+---
+
+## 4. Bitácora estructurada de QA de campo (`AUT-20-QA-CAMPO`)
+
+**Datos de prueba física:**
+- Dispositivo / ROM / ángulo (45°–85°): **[PENDIENTE PRUEBA FÍSICA]**
+- Lecturas HUD (`eval`, `quadReuses`, `motionSkip`, `thermalSkip`, `lifeSkip`, `intervalMs`, `voiceThrottled`): **[PENDIENTE PRUEBA FÍSICA]** *(usar botón «Copiar» en cabecera de `Cámara OTB (Beta)`)*
+
+| ID | Severidad | Hallazgo / reproducción | Causa probable | Estado |
+|---|---|---|---|---|
+| QA-01 | **Alta** | Arrastrar las 4 esquinas movía la guía visual pero el analizador seguía leyendo las esquinas iniciales | `setAnalyzer` capturaba `normCorners` por valor en lugar de referencia actualizada | **Resuelto** (`AtomicReference<List<Point2D>>`) |
+| QA-02 | **Alta** | Volver de `PAUSED_LIFECYCLE` (pantalla bloqueada / app minimizada) dejaba la vista previa congelada | `ON_PAUSE`/`ON_STOP` ejecutaban `unbindAll()`, pero `ON_RESUME` no re-vinculaba `CameraX` | **Resuelto** (`bindCameraSession()` al reanudar desde `PAUSED_LIFECYCLE`) |
+| QA-03 | **Media** | `latestResult` se mutaba desde `analysisExecutor` (hilo secundario) | Escritura directa a `mutableStateOf` fuera del hilo principal | **Resuelto** (`mainExecutor.execute { ... }`) |
+| QA-04 | **Media** | Cuarto oscuro marcaba falso `PAUSED_OCCLUSION` en vez de `PAUSED_LOW_CONFIDENCE` | `abs(meanLuma) < 18f` no distinguía oscuridad estable de caída brusca por mano | **Resuelto** (`OtbLightingHeuristics`) |
+| QA-05 | **Baja** | Radio táctil fijo `72f px` difícil de arrastrar en pantallas de alta densidad | Falta conversión `dp → px` | **Resuelto** (`36.dp.toPx()`) |
+| QA-06 | **Info** | Validación física real en dispositivo (`45°–85°`, calor, luz real) | Aún sin registro físico completado | **Pendiente prueba física** |
