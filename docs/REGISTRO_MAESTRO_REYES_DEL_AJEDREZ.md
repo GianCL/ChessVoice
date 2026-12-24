@@ -1,6 +1,6 @@
 # Registro Maestro — Reyes del Ajedrez (Chess Voice)
 
-Última actualización: **2026-12-24** · Fase activa: **AUT-CHESSVOICE-30 — Reloj regresivo 60 s por ejercicio en Dino Tácticas Competitivo + reinicio aleatorio**
+Última actualización: **2026-12-24** · Fase activa: **AUT-CHESSVOICE-31 — Foto real de perfil Google con caché offline-first en Inicio y Ajustes**
 
 ---
 
@@ -50,7 +50,8 @@
 | `ReyesDelAjedrez-1.4-CLOUD-SYNC-CANDIDATO.apk` | AUT-27 | 144.12 | `9894769619f4d0bb…` | Sincronización en la nube (`user_progress` D1 + Google ID Token, AES-256-GCM, merge offline-first, «Sincronizar ahora») |
 | `ReyesDelAjedrez-1.4-LOGIN-INVITADO-CANDIDATO.apk` | AUT-28 | 144.13 | `7cbf1a76b09fdc3a…` | Login amable al inicio para invitados, botón «Cerrar sesión» con confirmación y push final best-effort |
 | `ReyesDelAjedrez-1.4-PERFIL-BONITO-CANDIDATO.apk` | AUT-29 | 144.13 | `944325a31b12d344…` | Avatar/saludo en Inicio (`Hola, Gian F.`), omisión automática de formulario si perfil existe en D1, «30 niveles y dinosaurios» |
-| **`ReyesDelAjedrez-1.4-TACTICAS-RELOJ-CANDIDATO.apk`** | **AUT-30** | **144.13** | **`d8e06d8264f641cc…`** | **Reloj regresivo 60 s por ejercicio (verde/ámbar/rojo) + pausa auto + rebarajado distinto al perder vida + indicador de turno** |
+| `ReyesDelAjedrez-1.4-TACTICAS-RELOJ-CANDIDATO.apk` | AUT-30 | 144.13 | `d8e06d8264f641cc…` | Reloj regresivo 60 s por ejercicio (verde/ámbar/rojo) + pausa auto + rebarajado distinto al perder vida + indicador de turno |
+| **`ReyesDelAjedrez-1.4-AVATAR-GOOGLE-CANDIDATO.apk`** | **AUT-31** | **144.13** | **`7d95d8d7e9267cb0…`** | **Foto real de cuenta Google (`profile_avatar.jpg` offline-first, `inSampleSize` 256 px) en Inicio/Ajustes con fallback a iniciales** |
 
 ---
 
@@ -74,4 +75,5 @@
 - **AUT-28 (Login amable + Cerrar sesión):** `PlayerProfileStore.kt` (`isGoogleSessionActive`, `shouldShowWelcomePromptOnLaunch`, `shouldShowSignOutButton`, `signOutToGuest`), «Continuar como invitado», diálogo de confirmación **«Cerrar sesión»** en Ajustes/Perfil (con `push` best-effort previo, limpieza de token cifrado sin borrar D1) y acceso rápido **«Continuar con Google»** en Dino Tácticas y Ajustes. **`223` tests JVM** (`0` fallos, `0` errores, `3` omitidos), **`lintRelease`: `0` errores** (`63` avisos), `CN=Chess Voice` (`APKSIGNER_RC=0`), `zipalign -c -P 16 4` `RC=0`, **`6/6` `.so` `arm64-v8a` en `0x4000`**.
 - **AUT-29 (Saludo/avatar en Inicio + Saltar formulario con perfil D1):** chip/avatar circular (`Hola, <nombre abreviado>` + estado de nube, o `Modo invitado` + `Iniciar sesión`) en `MainMenuScreen.kt`, `CloudProfileSnapshot.isProfileComplete()` + `pullAndDecideOnboarding(...)` (salta el formulario si D1 ya tiene perfil completo), texto actualizado a *«30 niveles y dinosaurios · Reloj opcional»*. **`226` tests JVM** (`0` fallos, `0` errores, `3` omitidos), **`lintRelease`: `0` errores** (`63` avisos), `CN=Chess Voice` (`APKSIGNER_RC=0`), `zipalign -c -P 16 4` `RC=0`, **`6/6` `.so` `arm64-v8a` en `0x4000`**.
 - **AUT-30 (Reloj regresivo 60 s en Dino Tácticas Competitivo):** `DinoTacticsEngine.kt` (`exerciseRemainingMs = 60_000L`, `onExerciseTimeout()`, `shuffleAvoidingSameFirst()`), barra verde/ámbar/rojo + indicador circular de turno + pausa automática (`ON_PAUSE`, 🎨, 🔄, 🏆) en `DinoTacticsScreen.kt` / `ChessVoiceController.kt`. **`230` tests JVM** (`0` fallos, `0` errores, `3` omitidos), **`lintRelease`: `0` errores** (`63` avisos), `CN=Chess Voice` (`APKSIGNER_RC=0`), `zipalign -c -P 16 4` `RC=0`, **`6/6` `.so` `arm64-v8a` en `0x4000`**.
-- **Pendiente confirmación del propietario:** probar `ReyesDelAjedrez-1.4-TACTICAS-RELOJ-CANDIDATO.apk` en teléfono físico (sin push ni merge a `main`).
+- **AUT-31 (Foto real de perfil Google offline-first):** `GoogleSignInHelper.kt` (`profilePictureUri`), `ProfileAvatarCache.kt` (`filesDir/profile_avatar.jpg`, máx. 512 KB / 256 px), `ProfileAvatarImage.kt` (`CircleShape`, `ContentScale.Crop`, fallback a iniciales), limpieza en `signOutToGuest()`, cero exposición en `/api/tactics/leaderboard`. **`233` tests JVM** (`0` fallos, `0` errores, `3` omitidos), **`lintRelease`: `0` errores** (`64` avisos), `CN=Chess Voice` (`APKSIGNER_RC=0`), `zipalign -c -P 16 4` `RC=0`, **`6/6` `.so` `arm64-v8a` en `0x4000`**.
+- **Pendiente confirmación del propietario:** probar `ReyesDelAjedrez-1.4-AVATAR-GOOGLE-CANDIDATO.apk` en teléfono físico (sin push ni merge a `main`).

@@ -1582,10 +1582,11 @@ class ChessVoiceController(
     fun onGoogleIdTokenReceived(
         idToken: String,
         email: String = "",
-        fullName: String = ""
+        fullName: String = "",
+        photoUrl: String = ""
     ) {
         val clean = idToken.trim()
-        if (clean.isEmpty()) return
+        if (clean.isEmpty() && photoUrl.isBlank()) return
         if (email.isNotBlank() || fullName.isNotBlank()) {
             val updated = _playerProfile.value.ensurePlayerId(_dinoTacticsProgress.value.playerId).copy(
                 email = email.trim().ifBlank { _playerProfile.value.email },
@@ -1596,6 +1597,17 @@ class ChessVoiceController(
             _playerProfile.value = updated
             scope.launch(persistDispatcher) { runCatching { playerProfileStore.save(updated) } }
         }
+        if (photoUrl.isNotBlank()) {
+            scope.launch(Dispatchers.IO) {
+                val cachedPath = com.chessvoice.app.core.auth.ProfileAvatarCache.downloadAndCache(appContext, photoUrl)
+                if (!cachedPath.isNullOrBlank()) {
+                    val withAvatar = _playerProfile.value.copy(localAvatarPath = cachedPath)
+                    _playerProfile.value = withAvatar
+                    withContext(persistDispatcher) { runCatching { playerProfileStore.save(withAvatar) } }
+                }
+            }
+        }
+        if (clean.isEmpty()) return
         scope.launch(Dispatchers.IO) {
             secureTokenStore.saveToken(clean)
             cloudSyncManager.setSignedIn(true)
@@ -1649,6 +1661,7 @@ class ChessVoiceController(
                 }
             }
             secureTokenStore.clearToken()
+            com.chessvoice.app.core.auth.ProfileAvatarCache.clearAvatar(appContext)
             cloudSyncManager.setSignedIn(false)
             val guestProf = _playerProfile.value.signOutToGuest()
             _playerProfile.value = guestProf

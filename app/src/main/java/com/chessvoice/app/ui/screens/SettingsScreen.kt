@@ -70,6 +70,7 @@ import com.chessvoice.app.ui.UpdaterUiState
 import com.chessvoice.app.ui.components.BoardThemePreviewGrid
 import com.chessvoice.app.ui.components.ChessVoiceBottomNavBar
 import com.chessvoice.app.ui.components.CloudSyncStatusRow
+import com.chessvoice.app.ui.components.ProfileAvatarImage
 import com.chessvoice.app.ui.components.TrophyShowcaseCard
 import com.chessvoice.app.ui.components.toDrawableRes
 import com.chessvoice.app.ui.theme.ChessVoiceColors
@@ -215,8 +216,14 @@ fun SettingsScreen(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    ProfileAvatarImage(
+                        localAvatarPath = playerProfile.localAvatarPath,
+                        initials = playerProfile.avatarInitials,
+                        isGoogleSignedIn = isGoogleSignedIn,
+                        size = 40.dp
+                    )
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = if (playerProfile.fullName.isNotBlank()) {

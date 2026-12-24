@@ -17,7 +17,8 @@ sealed interface GoogleSignInResult {
     data class Success(
         val email: String,
         val fullName: String,
-        val idToken: String = ""
+        val idToken: String = "",
+        val photoUrl: String = ""
     ) : GoogleSignInResult
     data object Cancelled : GoogleSignInResult
     data class Unavailable(val message: String) : GoogleSignInResult
@@ -76,7 +77,8 @@ object GoogleSignInHelper {
                 GoogleSignInResult.Success(
                     email = email,
                     fullName = fullName,
-                    idToken = googleCred.idToken
+                    idToken = googleCred.idToken,
+                    photoUrl = googleCred.profilePictureUri?.toString().orEmpty()
                 )
             } else {
                 GoogleSignInResult.Error(

@@ -24,6 +24,7 @@ data class PlayerProfileState(
     val academy: String = DEFAULT_ACADEMY,
     val countryCode: String = "PE",
     val city: String = "Lima",
+    val localAvatarPath: String = "",
     val updatedAtEpochMs: Long = 0L
 ) {
     val displayName: String
@@ -68,6 +69,9 @@ data class PlayerProfileState(
     fun shouldShowSignOutButton(hasStoredToken: Boolean): Boolean =
         isGoogleSessionActive(hasStoredToken)
 
+    fun hasReadableAvatar(isGoogleSignedIn: Boolean, fileExists: (String) -> Boolean): Boolean =
+        isGoogleSignedIn && localAvatarPath.isNotBlank() && fileExists(localAvatarPath)
+
     /**
      * Cierra la sesión local de Google volviendo a estado invitado sin borrar progreso local
      * ni el respaldo en Cloudflare D1.
@@ -77,6 +81,7 @@ data class PlayerProfileState(
         offlineOnly = true,
         email = "",
         fullName = "",
+        localAvatarPath = "",
         updatedAtEpochMs = nowMs
     )
 

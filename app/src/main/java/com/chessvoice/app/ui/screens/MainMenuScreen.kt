@@ -62,6 +62,7 @@ import com.chessvoice.app.ui.components.LichessListSection
 import com.chessvoice.app.ui.components.LichessSectionHeader
 import com.chessvoice.app.ui.components.LichessStatTile
 import com.chessvoice.app.ui.components.OpponentPortrait
+import com.chessvoice.app.ui.components.ProfileAvatarImage
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.core.data.AppThemeMode
 import com.chessvoice.core.data.CloudSyncStatus
@@ -161,22 +162,12 @@ fun MainMenuScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (isGoogleSignedIn) ChessVoiceColors.AccentEmerald else ChessVoiceColors.SurfaceElevated
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = if (isGoogleSignedIn) playerProfile.avatarInitials else "?",
-                                color = if (isGoogleSignedIn) Color.White else ChessVoiceColors.TextSecondary,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp
-                            )
-                        }
+                        ProfileAvatarImage(
+                            localAvatarPath = playerProfile.localAvatarPath,
+                            initials = playerProfile.avatarInitials,
+                            isGoogleSignedIn = isGoogleSignedIn,
+                            size = 34.dp
+                        )
                         if (isGoogleSignedIn) {
                             val cloudLabel = when {
                                 cloudSyncStatus.isSyncing -> "Sincronizando…"

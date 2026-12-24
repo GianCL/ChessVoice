@@ -165,8 +165,8 @@ class MainActivity : ComponentActivity() {
                                     trophySummary = trophySummary,
                                     cloudSyncStatus = cloudSyncStatus,
                                     isGoogleSignedIn = isGoogleSignedIn,
-                                    onGoogleIdTokenReceived = { tok, em, fn ->
-                                        controller.onGoogleIdTokenReceived(tok, em, fn)
+                                    onGoogleIdTokenReceived = { tok, em, fn, photo ->
+                                        controller.onGoogleIdTokenReceived(tok, em, fn, photo)
                                     },
                                     onSyncCloudNow = { controller.syncCloudProgressNow() },
                                     onSignOutGoogle = { controller.signOutGoogleAccount() },
