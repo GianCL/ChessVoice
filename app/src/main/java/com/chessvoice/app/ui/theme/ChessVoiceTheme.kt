@@ -13,6 +13,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.chessvoice.core.data.AppPreferences
+import com.chessvoice.core.data.AppThemeCatalog
+import com.chessvoice.core.data.AppThemeDefinition
 import com.chessvoice.core.data.AppThemeMode
 import com.chessvoice.core.data.BoardThemeCatalog
 import com.chessvoice.core.data.BoardThemeDefinition
@@ -184,23 +186,54 @@ private val ChessVoiceTypography = Typography(
     labelSmall = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium)
 )
 
+fun AppThemeDefinition.toUiPalette(): ChessVoiceUiPalette {
+    val accentColor = accentHex.toComposeColor()
+    val goldColor = goldHex.toComposeColor()
+    val emeraldColor = emeraldHex.toComposeColor()
+    val softAlpha = if (isDark) 0.22f else 0.14f
+    return ChessVoiceUiPalette(
+        isDark = isDark,
+        background = backgroundHex.toComposeColor(),
+        backgroundTopGlow = backgroundTopGlowHex.toComposeColor(),
+        surface = surfaceHex.toComposeColor(),
+        surfaceElevated = surfaceElevatedHex.toComposeColor(),
+        surfaceHighlight = surfaceHighlightHex.toComposeColor(),
+        navBarBackground = navBarBackgroundHex.toComposeColor(),
+        navIndicator = navIndicatorHex.toComposeColor(),
+        accentBlue = accentColor,
+        accentBlueSoft = accentColor.copy(alpha = softAlpha),
+        accentGold = goldColor,
+        accentGoldSoft = goldColor.copy(alpha = softAlpha),
+        onGold = onGoldHex.toComposeColor(),
+        accentEmerald = emeraldColor,
+        accentEmeraldSoft = emeraldColor.copy(alpha = softAlpha),
+        onEmerald = onEmeraldHex.toComposeColor(),
+        accentCyan = cyanHex.toComposeColor(),
+        errorCoral = errorHex.toComposeColor(),
+        textPrimary = textPrimaryHex.toComposeColor(),
+        textSecondary = textSecondaryHex.toComposeColor(),
+        divider = dividerHex.toComposeColor()
+    )
+}
+
 @Composable
 fun ChessVoiceTheme(
-    themeMode: AppThemeMode = AppThemeMode.DARK,
+    appTheme: AppThemeDefinition = AppThemeCatalog.resolve(AppThemeCatalog.DEFAULT_DARK_THEME_ID),
     boardPalette: BoardPalette = LocalBoardPalette.current,
     content: @Composable () -> Unit
 ) {
-    val palette = if (themeMode == AppThemeMode.LIGHT) LightChessVoicePalette else DarkChessVoicePalette
+    val palette = appTheme.toUiPalette()
+    val onAccent = appTheme.accentTextHex.toComposeColor()
     val colorScheme = if (palette.isDark) {
         darkColorScheme(
             primary = palette.accentBlue,
-            onPrimary = Color(0xFF101820),
+            onPrimary = onAccent,
             primaryContainer = palette.accentBlueSoft,
             onPrimaryContainer = palette.accentBlue,
             secondary = palette.accentEmerald,
             onSecondary = palette.onEmerald,
-            secondaryContainer = palette.accentBlueSoft,
-            onSecondaryContainer = palette.accentBlue,
+            secondaryContainer = palette.surfaceElevated,
+            onSecondaryContainer = palette.textPrimary,
             tertiary = palette.accentGold,
             onTertiary = palette.onGold,
             background = palette.background,
@@ -210,19 +243,19 @@ fun ChessVoiceTheme(
             surfaceVariant = palette.surfaceElevated,
             onSurfaceVariant = palette.textSecondary,
             error = palette.errorCoral,
-            onError = Color.White,
+            onError = Color(0xFF1F0A0A),
             outline = palette.divider
         )
     } else {
         lightColorScheme(
             primary = palette.accentBlue,
-            onPrimary = Color.White,
+            onPrimary = onAccent,
             primaryContainer = palette.accentBlueSoft,
             onPrimaryContainer = palette.accentBlue,
             secondary = palette.accentEmerald,
             onSecondary = palette.onEmerald,
-            secondaryContainer = palette.accentBlueSoft,
-            onSecondaryContainer = palette.accentBlue,
+            secondaryContainer = palette.surfaceElevated,
+            onSecondaryContainer = palette.textPrimary,
             tertiary = palette.accentGold,
             onTertiary = palette.onGold,
             background = palette.background,
@@ -247,4 +280,17 @@ fun ChessVoiceTheme(
             content = content
         )
     }
+}
+
+@Composable
+fun ChessVoiceTheme(
+    themeMode: AppThemeMode,
+    boardPalette: BoardPalette = LocalBoardPalette.current,
+    content: @Composable () -> Unit
+) {
+    ChessVoiceTheme(
+        appTheme = AppThemeCatalog.resolve(null, themeMode),
+        boardPalette = boardPalette,
+        content = content
+    )
 }

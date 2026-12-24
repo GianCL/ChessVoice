@@ -110,8 +110,9 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val preferences by controller.preferences.collectAsState()
+            val resolvedAppTheme = preferences.resolvedAppTheme()
             val view = LocalView.current
-            val isLightTheme = preferences.themeMode == AppThemeMode.LIGHT
+            val isLightTheme = !resolvedAppTheme.isDark
             SideEffect {
                 val insetsController = WindowCompat.getInsetsController(window, view)
                 insetsController.isAppearanceLightStatusBars = isLightTheme
@@ -119,7 +120,7 @@ class MainActivity : ComponentActivity() {
             }
 
             ChessVoiceTheme(
-                themeMode = preferences.themeMode,
+                appTheme = resolvedAppTheme,
                 boardPalette = preferences.toBoardPalette()
             ) {
                 Surface(
@@ -195,10 +196,17 @@ class MainActivity : ComponentActivity() {
                                     stats = stats,
                                     savedGames = savedGames,
                                     themeMode = preferences.themeMode,
+                                    selectedAppThemeId = resolvedAppTheme.id,
                                     playerProfile = homeProfile,
                                     cloudSyncStatus = homeSync,
                                     onOpenAccountSettings = { controller.navigateTo(AppScreen.SETTINGS) },
                                     onOpenGoogleSignIn = { controller.openPlayerProfileEditor() },
+                                    onSelectAppTheme = { id ->
+                                        controller.updatePreferences { it.withSelectedAppTheme(id) }
+                                    },
+                                    onSyncBoardTheme = { boardId ->
+                                        controller.updatePreferences { it.withSelectedBoardTheme(boardId) }
+                                    },
                                     onToggleTheme = { controller.toggleThemeMode() },
                                     onResumeActiveGame = { controller.resumeActiveGame() },
                                     onOpenPlaySetup = { controller.openMatchSetup(physicalBoardMode = false, blindfoldMode = false) },

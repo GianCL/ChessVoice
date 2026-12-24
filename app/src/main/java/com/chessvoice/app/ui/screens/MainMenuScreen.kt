@@ -25,7 +25,7 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.GridOn
-import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PlayArrow
@@ -40,6 +40,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,6 +58,7 @@ import com.chessvoice.app.core.voice.VoiceBridgeState
 import com.chessvoice.app.ui.AppScreen
 import com.chessvoice.app.ui.GameUiState
 import com.chessvoice.app.ui.TacticsUiState
+import com.chessvoice.app.ui.components.AppThemeQuickDialog
 import com.chessvoice.app.ui.components.ChessVoiceBottomNavBar
 import com.chessvoice.app.ui.components.ChessVoiceLogoMark
 import com.chessvoice.app.ui.components.LichessInsetDivider
@@ -87,10 +92,13 @@ fun MainMenuScreen(
     stats: UserTrainingStats,
     savedGames: List<SavedGameRecord>,
     themeMode: AppThemeMode,
+    selectedAppThemeId: String = "",
     playerProfile: PlayerProfileState = PlayerProfileState(),
     cloudSyncStatus: CloudSyncStatus = CloudSyncStatus(),
     onOpenAccountSettings: () -> Unit = {},
     onOpenGoogleSignIn: () -> Unit = {},
+    onSelectAppTheme: (String) -> Unit = {},
+    onSyncBoardTheme: (String) -> Unit = {},
     onToggleTheme: () -> Unit,
     onResumeActiveGame: () -> Unit,
     onOpenPlaySetup: () -> Unit,
@@ -102,6 +110,17 @@ fun MainMenuScreen(
     onOpenHistory: () -> Unit,
     onNavigateTab: (AppScreen) -> Unit
 ) {
+    var showAppThemeDialog by remember { mutableStateOf(false) }
+
+    if (showAppThemeDialog) {
+        AppThemeQuickDialog(
+            selectedThemeId = selectedAppThemeId.ifBlank { if (themeMode == AppThemeMode.LIGHT) "claro" else "clasico" },
+            onSelectTheme = { id -> onSelectAppTheme(id) },
+            onSyncBoardTheme = { boardId -> onSyncBoardTheme(boardId) },
+            onDismiss = { showAppThemeDialog = false }
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -134,11 +153,11 @@ fun MainMenuScreen(
                             color = ChessVoiceColors.TextSecondary
                         )
                     }
-                    IconButton(onClick = onToggleTheme, modifier = Modifier.size(38.dp)) {
+                    IconButton(onClick = { showAppThemeDialog = true }, modifier = Modifier.size(38.dp)) {
                         Icon(
-                            imageVector = if (themeMode == AppThemeMode.DARK) Icons.Default.LightMode else Icons.Default.DarkMode,
-                            contentDescription = if (themeMode == AppThemeMode.DARK) "Cambiar a tema claro" else "Cambiar a tema oscuro",
-                            tint = ChessVoiceColors.TextSecondary,
+                            imageVector = Icons.Default.Palette,
+                            contentDescription = "Cambiar tema de apariencia",
+                            tint = ChessVoiceColors.AccentBlue,
                             modifier = Modifier.size(20.dp)
                         )
                     }

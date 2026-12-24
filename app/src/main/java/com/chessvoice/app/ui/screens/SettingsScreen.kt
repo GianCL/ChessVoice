@@ -67,6 +67,7 @@ import com.chessvoice.app.core.voice.VoiceBridgeState
 import com.chessvoice.app.core.voice.VoicePermissionStatus
 import com.chessvoice.app.ui.AppScreen
 import com.chessvoice.app.ui.UpdaterUiState
+import com.chessvoice.app.ui.components.AppThemePreviewGrid
 import com.chessvoice.app.ui.components.BoardThemePreviewGrid
 import com.chessvoice.app.ui.components.PieceSetPreviewGrid
 import com.chessvoice.app.ui.components.ChessVoiceBottomNavBar
@@ -281,45 +282,39 @@ fun SettingsScreen(
                 }
             }
 
-            // === 1. APARIENCIA, TEMA CLARO/OSCURO, PIEZAS Y TABLEROS CON VISTA PREVIA ===
+            // === 1. APARIENCIA (8 TEMAS WEB + CLARO), PIEZAS Y TABLEROS CON VISTA PREVIA ===
             SettingsSectionCard(title = "Apariencia, piezas y tablero") {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ThemeModeOption(
-                        label = "Tema Oscuro",
-                        icon = Icons.Default.DarkMode,
-                        selected = preferences.themeMode == AppThemeMode.DARK,
-                        onClick = { onUpdatePreferences { it.copy(themeMode = AppThemeMode.DARK) } },
-                        modifier = Modifier.weight(1f)
-                    )
-                    ThemeModeOption(
-                        label = "Tema Claro",
-                        icon = Icons.Default.LightMode,
-                        selected = preferences.themeMode == AppThemeMode.LIGHT,
-                        onClick = { onUpdatePreferences { it.copy(themeMode = AppThemeMode.LIGHT) } },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                // Vista previa compacta de la opción Tema Claro
-                Surface(
-                    color = Color(0xFFEDECEA),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, Color(0xFFDDE2E7), RoundedCornerShape(10.dp))
-                        .clickable { onUpdatePreferences { it.copy(themeMode = AppThemeMode.LIGHT) } }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                val resolvedAppTheme = preferences.resolvedAppTheme()
+                Text(
+                    "Tema de la app: ${resolvedAppTheme.icon} ${resolvedAppTheme.displayName} (8 oficiales web + Claro)",
+                    style = MaterialTheme.typography.labelMedium
+                )
+                AppThemePreviewGrid(
+                    selectedThemeId = resolvedAppTheme.id,
+                    onSelectTheme = { themeId ->
+                        onUpdatePreferences { it.withSelectedAppTheme(themeId) }
+                    },
+                    columns = 3
+                )
+                val matchingBoardId = resolvedAppTheme.matchingBoardThemeId
+                if (matchingBoardId != null && preferences.resolvedBoardTheme().id != matchingBoardId) {
+                    Surface(
+                        color = ChessVoiceColors.SurfaceElevated,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(10.dp))
+                            .clickable {
+                                onUpdatePreferences { it.withSelectedBoardTheme(matchingBoardId) }
+                            }
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Vista previa · Tema Claro", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0B1526))
-                            Text("Fondo blanco hielo con alto contraste diurno.", fontSize = 11.sp, color = Color(0xFF4A5E7A))
-                        }
-                        Surface(color = Color(0xFF059669), shape = RoundedCornerShape(8.dp)) {
-                            Text("Activar", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
-                        }
+                        Text(
+                            text = "Sincronizar también el tablero con «${resolvedAppTheme.displayName}»",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = ChessVoiceColors.AccentBlue,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        )
                     }
                 }
 

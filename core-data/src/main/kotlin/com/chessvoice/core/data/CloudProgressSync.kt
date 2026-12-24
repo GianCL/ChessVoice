@@ -21,6 +21,7 @@ data class CloudProfileSnapshot(
     val city: String = "Lima",
     val selectedBoardThemeId: String = "",
     val themeMode: String = AppThemeMode.DARK.name,
+    val selectedAppThemeId: String = "",
     val pieceSet: String = PieceSetId.CBURNETT.name
 ) {
     /**
@@ -118,6 +119,7 @@ object CloudProgressMerger {
             city = DinoRankingComparator.cleanCityDisplay(local.profile.city),
             selectedBoardThemeId = local.preferences.resolvedBoardTheme().id,
             themeMode = local.preferences.themeMode.name,
+            selectedAppThemeId = local.preferences.selectedAppThemeId,
             pieceSet = local.preferences.pieceSet.name
         )
         return CloudProgressSnapshot(
@@ -255,11 +257,20 @@ object CloudProgressMerger {
             }
         )
 
-        val mergedPrefs = if (remoteIsNewer && remote.profile.selectedBoardThemeId.isNotBlank()) {
-            val withTheme = local.preferences.withSelectedBoardTheme(remote.profile.selectedBoardThemeId)
-            val mode = runCatching { AppThemeMode.valueOf(remote.profile.themeMode) }.getOrDefault(withTheme.themeMode)
-            val piece = runCatching { PieceSetId.valueOf(remote.profile.pieceSet) }.getOrDefault(withTheme.pieceSet)
-            withTheme.copy(themeMode = mode, pieceSet = piece)
+        val mergedPrefs = if (remoteIsNewer && (remote.profile.selectedBoardThemeId.isNotBlank() || remote.profile.selectedAppThemeId.isNotBlank())) {
+            val withBoard = if (remote.profile.selectedBoardThemeId.isNotBlank()) {
+                local.preferences.withSelectedBoardTheme(remote.profile.selectedBoardThemeId)
+            } else {
+                local.preferences
+            }
+            val mode = runCatching { AppThemeMode.valueOf(remote.profile.themeMode) }.getOrDefault(withBoard.themeMode)
+            val withApp = if (remote.profile.selectedAppThemeId.isNotBlank()) {
+                withBoard.withSelectedAppTheme(remote.profile.selectedAppThemeId)
+            } else {
+                withBoard.copy(themeMode = mode)
+            }
+            val piece = runCatching { PieceSetId.valueOf(remote.profile.pieceSet) }.getOrDefault(withApp.pieceSet)
+            withApp.copy(pieceSet = piece)
         } else {
             local.preferences
         }

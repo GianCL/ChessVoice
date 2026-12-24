@@ -56,6 +56,11 @@ data class CustomPerformanceLimits(
 data class AppPreferences(
     val schemaVersion: Int = 5,
     val themeMode: AppThemeMode = AppThemeMode.DARK,
+    /**
+     * AUT-CHESSVOICE-34: identificador global del tema de apariencia (`AppThemeCatalog`).
+     * Si está vacío o no existe, resuelve automáticamente según `themeMode` (`clasico` o `claro`).
+     */
+    val selectedAppThemeId: String = "",
     val boardTheme: BoardThemeId = BoardThemeId.TOURNAMENT_GREEN,
     /**
      * AUT-CHESSVOICE-25: identificador global del tema de tablero (`BoardThemeCatalog`).
@@ -127,6 +132,17 @@ data class AppPreferences(
      */
     val selectedAsrEngineKey: String = "vosk_small_es"
 ) {
+    fun resolvedAppTheme(): AppThemeDefinition =
+        AppThemeCatalog.resolve(selectedAppThemeId, themeMode)
+
+    fun withSelectedAppTheme(themeId: String): AppPreferences {
+        val resolved = AppThemeCatalog.resolve(themeId, themeMode)
+        return copy(
+            selectedAppThemeId = resolved.id,
+            themeMode = if (resolved.isDark) AppThemeMode.DARK else AppThemeMode.LIGHT
+        )
+    }
+
     fun resolvedBoardTheme(): BoardThemeDefinition =
         BoardThemeCatalog.resolve(selectedBoardThemeId, boardTheme)
 

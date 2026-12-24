@@ -48,6 +48,7 @@ import com.chessvoice.core.data.AcademyModule
 import com.chessvoice.core.data.AcademyProgressState
 import com.chessvoice.core.data.ActiveSessionSnapshot
 import com.chessvoice.core.data.AppPreferences
+import com.chessvoice.core.data.AppThemeCatalog
 import com.chessvoice.core.data.AppThemeMode
 import com.chessvoice.core.data.CloudProgressSyncManager
 import com.chessvoice.core.data.CloudSyncStatus
@@ -875,9 +876,8 @@ class ChessVoiceController(
 
     fun toggleThemeMode() {
         updatePreferences { prefs ->
-            prefs.copy(
-                themeMode = if (prefs.themeMode == AppThemeMode.DARK) AppThemeMode.LIGHT else AppThemeMode.DARK
-            )
+            val current = prefs.resolvedAppTheme()
+            prefs.withSelectedAppTheme(if (current.isDark) AppThemeCatalog.DEFAULT_LIGHT_THEME_ID else AppThemeCatalog.DEFAULT_DARK_THEME_ID)
         }
     }
 
@@ -3387,6 +3387,7 @@ class ChessVoiceController(
                 prefsStore.save(updated)
             }
             if (prev.selectedBoardThemeId != updated.selectedBoardThemeId ||
+                prev.selectedAppThemeId != updated.selectedAppThemeId ||
                 prev.themeMode != updated.themeMode ||
                 prev.pieceSet != updated.pieceSet
             ) {
