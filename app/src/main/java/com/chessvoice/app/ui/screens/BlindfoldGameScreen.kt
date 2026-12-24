@@ -1,5 +1,10 @@
 package com.chessvoice.app.ui.screens
 
+import android.content.Context
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,6 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
@@ -34,6 +40,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -42,9 +49,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -52,6 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -72,10 +83,16 @@ import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.app.ui.theme.toBoardPalette
 import com.chessvoice.core.chess.Move
 import com.chessvoice.core.data.AppPreferences
+import com.chessvoice.core.data.BlindfoldLeaderboard
+import com.chessvoice.core.data.BlindfoldOutcome
+import com.chessvoice.core.data.BlindfoldSessionState
+import com.chessvoice.core.data.BlindfoldVisibilityMode
+import com.chessvoice.core.data.FileBlindfoldLeaderboardStore
 import com.chessvoice.core.voice.ChessMoveSpeechFormatter
 import com.chessvoice.core.voice.VoiceInputMode
 import com.chessvoice.core.voice.VoiceRuntimeDiagnostics
 import kotlinx.coroutines.flow.StateFlow
+import java.io.File
 
 /**
  * Modalidad independiente de entrenamiento A CIEGAS (AUT-CHESSVOICE-12 Sección 6):
@@ -109,6 +126,114 @@ fun BlindfoldGameScreen(
     onResolveAmbiguous: (Move) -> Unit
 ) {
     var showNewGameDialog by remember { mutableStateOf(false) }
+    var showLeaderboardDialog by remember { mutableStateOf(false) }
+    var includeAssistedInRanking by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val leaderboardStore = remember(context) {
+        FileBlindfoldLeaderboardStore(File(context.filesDir, "blindfold_leaderboard_v1.json"))
+    }
+    var leaderboard by remember { mutableStateOf(leaderboardStore.load()) }
+    var blindSession by remember { mutableStateOf(BlindfoldSessionState()) }
+    var lastObservedMoveCount by remember { mutableIntStateOf(gameState.moveHistorySan.size) }
+    var lastObservedIllegals by remember { mutableIntStateOf(gameState.sessionChessErrors) }
+
+    // Sincroniza jugadas legales (vibración fuerte) e ilegales (alerta doble pulso + límite 3/5)
+    LaunchedEffect(gameState.moveHistorySan.size, gameState.sessionChessErrors, gameState.isGameOver) {
+        if (gameState.moveHistorySan.size > lastObservedMoveCount) {
+            lastObservedMoveCount = gameState.moveHistorySan.size
+            triggerBlindfoldHaptic(context, illegal = false)
+            blindSession = blindSession.onLegalMoveConfirmed(gameState.moveHistorySan.size)
+        }
+        if (gameState.sessionChessErrors > lastObservedIllegals) {
+            lastObservedIllegals = gameState.sessionChessErrors
+            triggerBlindfoldHaptic(context, illegal = true)
+            val reason = gameState.feedbackBanner.ifBlank { "Ilegal #${gameState.sessionChessErrors}" }
+            blindSession = blindSession.onIllegalMove(reason)
+        }
+        if (gameState.isGameOver && !blindSession.finished) {
+            val st = gameState.status
+            val outcome = when {
+                gameState.timeoutWinner == gameState.userColor -> BlindfoldOutcome.WIN
+                gameState.timeoutWinner != null -> BlindfoldOutcome.LOSS
+                st is com.chessvoice.core.chess.GameStatus.Checkmate && st.winner == gameState.userColor -> BlindfoldOutcome.WIN
+                st is com.chessvoice.core.chess.GameStatus.Checkmate -> BlindfoldOutcome.LOSS
+                st is com.chessvoice.core.chess.GameStatus.Stalemate ||
+                    st is com.chessvoice.core.chess.GameStatus.DrawFiftyMoveRule ||
+                    st is com.chessvoice.core.chess.GameStatus.DrawThreefoldRepetition ||
+                    st is com.chessvoice.core.chess.GameStatus.DrawInsufficientMaterial -> BlindfoldOutcome.DRAW
+                gameState.feedbackBanner.contains("abandon", ignoreCase = true) -> BlindfoldOutcome.RESIGNED
+                else -> BlindfoldOutcome.LOSS
+            }
+            blindSession = blindSession.finish(outcome)
+        }
+        if (blindSession.finished && !blindSession.savedToLeaderboard) {
+            val rec = blindSession.toRecord()
+            leaderboard = leaderboard.addRecord(rec)
+            leaderboardStore.save(leaderboard)
+            blindSession = blindSession.markSaved()
+        }
+    }
+
+    if (showLeaderboardDialog) {
+        val entries = leaderboard.topEntries(
+            timeControlLabel = blindSession.timeControlLabel,
+            includeAssisted = includeAssistedInRanking
+        )
+        AlertDialog(
+            onDismissRequest = { showLeaderboardDialog = false },
+            containerColor = ChessVoiceColors.Surface,
+            title = {
+                Text("Mejores a ciegas · ${blindSession.timeControlLabel}", fontWeight = FontWeight.Bold, color = ChessVoiceColors.TextPrimary)
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = if (includeAssistedInRanking) "Incluye asistidas" else "Solo puntuadas (sin vista)",
+                            fontSize = 11.sp,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                        TextButton(onClick = { includeAssistedInRanking = !includeAssistedInRanking }) {
+                            Text(if (includeAssistedInRanking) "Ocultar asistidas" else "Ver asistidas", fontSize = 11.sp)
+                        }
+                    }
+                    if (entries.isEmpty()) {
+                        Text("Aún no hay partidas registradas en este control.", fontSize = 12.sp, color = ChessVoiceColors.TextSecondary)
+                    } else {
+                        entries.forEachIndexed { idx, r ->
+                            Surface(color = ChessVoiceColors.SurfaceElevated, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "#${idx + 1} ${r.outcome.labelEs} · ${r.movesPlayed} jug · ${r.illegalMovesCount}/${r.maxIllegalMoves} il.",
+                                        fontSize = 11.5.sp,
+                                        color = ChessVoiceColors.TextPrimary
+                                    )
+                                    Text(
+                                        text = r.displayTagEs,
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (r.assistedRun) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentEmerald
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showLeaderboardDialog = false }) { Text("Cerrar") }
+            }
+        )
+    }
+
     val phase = resolveVoiceDisplayPhase(
         pipelineState = voiceState.pipelineState,
         engineThinking = gameState.engineThinking
@@ -168,6 +293,9 @@ fun BlindfoldGameScreen(
                     clockStateFlow = clockStateFlow,
                     userColor = gameState.userColor
                 )
+            }
+            IconButton(onClick = { showLeaderboardDialog = true }) {
+                Icon(Icons.Default.EmojiEvents, contentDescription = "Mejores partidas", tint = ChessVoiceColors.AccentGold)
             }
             IconButton(onClick = { showNewGameDialog = true }) {
                 Icon(Icons.Default.Refresh, contentDescription = "Volver a empezar", tint = ChessVoiceColors.AccentEmerald)
@@ -342,15 +470,15 @@ fun BlindfoldGameScreen(
                 }
             }
 
-            // Contadores separados: Errores de ajedrez vs Errores de reconocimiento (Sección 6)
+            // Contadores separados: Ilegales X/max, Errores de voz y Aprendizajes (AUT-21-BLINDFOLD-MODE)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 BlindfoldStatPill(
-                    label = "Errores de ajedrez",
-                    value = gameState.sessionChessErrors.toString(),
-                    accent = ChessVoiceColors.AccentGold,
+                    label = "Ilegales",
+                    value = "${blindSession.illegalMovesCount}/${blindSession.maxIllegalMoves}",
+                    accent = if (blindSession.illegalMovesCount >= blindSession.maxIllegalMoves) ChessVoiceColors.ErrorCoral else ChessVoiceColors.AccentGold,
                     modifier = Modifier.weight(1f)
                 )
                 BlindfoldStatPill(
@@ -360,14 +488,137 @@ fun BlindfoldGameScreen(
                     modifier = Modifier.weight(1f)
                 )
                 BlindfoldStatPill(
-                    label = "Aprendizajes",
-                    value = gameState.learnedCorrectionsCount.toString(),
-                    accent = ChessVoiceColors.AccentEmerald,
+                    label = if (blindSession.assistedRun) "Modo" else "Aprendizajes",
+                    value = if (blindSession.assistedRun) "Asistida" else gameState.learnedCorrectionsCount.toString(),
+                    accent = if (blindSession.assistedRun) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentEmerald,
                     modifier = Modifier.weight(1f)
                 )
             }
 
-            // Consulta opcional «Ver posición» / «Ocultar posición» (oculta por defecto, solo lectura)
+            // Controles compactos: tiempo recomendado, límite ilegales (3/5) y política de visibilidad
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BlindfoldSessionState.RECOMMENDED_TIME_CONTROLS.forEach { tc ->
+                    val sel = blindSession.timeControlLabel == tc
+                    Surface(
+                        color = if (sel) ChessVoiceColors.AccentBlue else ChessVoiceColors.SurfaceElevated,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.clickable { blindSession = blindSession.selectTimeControl(tc) }
+                    ) {
+                        Text(
+                            text = tc,
+                            fontSize = 11.sp,
+                            fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
+                            color = if (sel) Color.White else ChessVoiceColors.TextSecondary,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                listOf(3, 5).forEach { limit ->
+                    val sel = blindSession.maxIllegalMoves == limit
+                    Surface(
+                        color = if (sel) ChessVoiceColors.AccentGold else ChessVoiceColors.SurfaceElevated,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.clickable { blindSession = blindSession.selectMaxIllegalMoves(limit) }
+                    ) {
+                        Text(
+                            text = "Máx $limit",
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (sel) Color(0xFF1A1E20) else ChessVoiceColors.TextSecondary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+            }
+
+            // Selector de visibilidad: HIDDEN / PEEK_LIMITED / EVERY_N_MOVES
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                BlindfoldVisibilityMode.entries.forEach { mode ->
+                    val sel = blindSession.visibilityMode == mode
+                    Surface(
+                        color = if (sel) ChessVoiceColors.AccentEmeraldSoft else ChessVoiceColors.Surface,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .border(1.dp, if (sel) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider, RoundedCornerShape(8.dp))
+                            .clickable {
+                                blindSession = blindSession.selectVisibilityMode(mode)
+                                if (gameState.showPositionOverlay && !blindSession.boardCurrentlyVisible) {
+                                    onToggleShowPosition()
+                                }
+                            }
+                    ) {
+                        Text(
+                            text = mode.labelEs,
+                            fontSize = 10.5.sp,
+                            fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
+                            color = if (sel) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+            }
+
+            // Resumen final si alcanzó maxIllegalMoves o finalizó la partida
+            if (blindSession.finished) {
+                Surface(
+                    color = ChessVoiceColors.Surface,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, ChessVoiceColors.ErrorCoral.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "Resumen: ${blindSession.outcome.labelEs}",
+                            fontWeight = FontWeight.Bold,
+                            color = ChessVoiceColors.TextPrimary
+                        )
+                        Text(
+                            text = "Jugadas: ${blindSession.movesPlayed} · Ilegales: ${blindSession.illegalMovesCount}/${blindSession.maxIllegalMoves} · ${if (blindSession.assistedRun) "Asistida (fuera del Top)" else "Puntuada"}",
+                            fontSize = 12.sp,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                        if (blindSession.illegalMoveHistory.isNotEmpty()) {
+                            Text(
+                                text = "Historial ilegales: ${blindSession.illegalMoveHistory.joinToString(" · ")}",
+                                fontSize = 11.sp,
+                                color = ChessVoiceColors.ErrorCoral
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(onClick = { showLeaderboardDialog = true }, modifier = Modifier.weight(1f)) {
+                                Text("Ranking", fontSize = 12.sp)
+                            }
+                            Button(
+                                onClick = {
+                                    blindSession = blindSession.reset()
+                                    lastObservedMoveCount = 0
+                                    lastObservedIllegals = 0
+                                    onRestartSameConfig()
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Reintentar", color = ChessVoiceColors.OnEmerald, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Consulta controlada «Ver posición» / «Ocultar posición» según visibilidad elegida
             Surface(
                 color = ChessVoiceColors.Surface,
                 shape = RoundedCornerShape(12.dp),
@@ -376,34 +627,44 @@ fun BlindfoldGameScreen(
                     .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(12.dp))
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
+                    val peekStatusLabel = when (blindSession.visibilityMode) {
+                        BlindfoldVisibilityMode.HIDDEN -> "Bloqueado (Puntuada)"
+                        BlindfoldVisibilityMode.PEEK_LIMITED -> "Cupo: ${blindSession.peeksRemaining}/${blindSession.maxPeeks}"
+                        BlindfoldVisibilityMode.EVERY_N_MOVES -> "Práctica (Asistida)"
+                    }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable(onClick = onToggleShowPosition)
+                            .clickable(enabled = blindSession.boardCurrentlyVisible || blindSession.canPeekNow()) {
+                                blindSession = blindSession.requestPeek(isScoredRun = true)
+                                if (blindSession.boardCurrentlyVisible != gameState.showPositionOverlay) {
+                                    onToggleShowPosition()
+                                }
+                            }
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = if (gameState.showPositionOverlay) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                            imageVector = if (blindSession.boardCurrentlyVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
                             contentDescription = null,
-                            tint = ChessVoiceColors.AccentGold,
+                            tint = if (blindSession.canPeekNow() || blindSession.boardCurrentlyVisible) ChessVoiceColors.AccentGold else ChessVoiceColors.TextSecondary,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = if (gameState.showPositionOverlay) "Ocultar posición" else "Ver posición",
+                            text = if (blindSession.boardCurrentlyVisible) "Ocultar posición" else "Ver posición",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = ChessVoiceColors.TextPrimary,
                             modifier = Modifier.weight(1f)
                         )
                         Text(
-                            text = if (gameState.showPositionOverlay) "Solo lectura" else "Oculto por defecto",
+                            text = peekStatusLabel,
                             style = MaterialTheme.typography.labelSmall,
                             color = ChessVoiceColors.TextSecondary
                         )
                     }
-                    if (gameState.showPositionOverlay) {
+                    if (blindSession.boardCurrentlyVisible) {
                         ChessBoardView(
                             board = gameState.board,
                             palette = preferences.toBoardPalette(),
@@ -527,6 +788,24 @@ fun BlindfoldGameScreen(
             onRestartSameConfig = onRestartSameConfig,
             onChangeSetup = onOpenNewSetup
         )
+    }
+}
+
+private fun triggerBlindfoldHaptic(context: Context, illegal: Boolean) {
+    runCatching {
+        val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
+        if (vibrator != null && vibrator.hasVibrator()) {
+            if (illegal) {
+                vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0L, 60L, 50L, 90L), -1))
+            } else {
+                vibrator.vibrate(VibrationEffect.createOneShot(70L, VibrationEffect.DEFAULT_AMPLITUDE))
+            }
+        }
     }
 }
 
