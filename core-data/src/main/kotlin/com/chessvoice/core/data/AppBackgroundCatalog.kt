@@ -1,63 +1,57 @@
 package com.chessvoice.core.data
 
 /**
- * Catálogo de fondos vectoriales ligeros (0 KB de imágenes) para la pantalla de Inicio (AUT-38).
- * Se dibujan en Compose `Canvas` adaptándose automáticamente a la paleta clara u oscura del tema activo.
+ * Catálogo de los 9 fondos ilustrados en WebP (`res/drawable-nodpi/bg_theme_*.webp`)
+ * emparejados automáticamente con los 8 temas web + Claro, más `minimal_smooth` (AUT-39).
  */
 data class AppBackgroundDefinition(
     val id: String,
     val displayName: String,
     val icon: String,
-    val subtitle: String
+    val subtitle: String,
+    val drawableKey: String? = null,
+    val pairedThemeId: String? = null
 )
 
 object AppBackgroundCatalog {
-    const val DEFAULT_BACKGROUND_ID = "chessboard"
+    const val DEFAULT_BACKGROUND_ID = "theme_clasico"
 
     val all: List<AppBackgroundDefinition> = listOf(
-        AppBackgroundDefinition(
-            id = "chessboard",
-            displayName = "Tablero clásico",
-            icon = "♟️",
-            subtitle = "Cuadrícula sutil"
-        ),
-        AppBackgroundDefinition(
-            id = "starry_night",
-            displayName = "Noche estrellada",
-            icon = "✨",
-            subtitle = "Estrellas y destellos"
-        ),
-        AppBackgroundDefinition(
-            id = "jurassic_jungle",
-            displayName = "Jungla jurásica",
-            icon = "🌿",
-            subtitle = "Hojas y curvas"
-        ),
-        AppBackgroundDefinition(
-            id = "adventure_sky",
-            displayName = "Cielo de aventura",
-            icon = "☁️",
-            subtitle = "Nubes y luz suave"
-        ),
-        AppBackgroundDefinition(
-            id = "royal_kingdom",
-            displayName = "Reino real",
-            icon = "👑",
-            subtitle = "Ondas y coronas"
-        ),
-        AppBackgroundDefinition(
-            id = "minimal_smooth",
-            displayName = "Liso minimalista",
-            icon = "◯",
-            subtitle = "Degradado limpio"
-        )
+        AppBackgroundDefinition("theme_clasico", "Clásico", "♟️", "Tablero y piezas", "bg_theme_clasico", "clasico"),
+        AppBackgroundDefinition("theme_bosque", "Bosque", "🌲", "Selva jurásica", "bg_theme_bosque", "bosque"),
+        AppBackgroundDefinition("theme_oceano", "Océano", "🌊", "Fondo marino", "bg_theme_oceano", "oceano"),
+        AppBackgroundDefinition("theme_hielo", "Hielo", "❄️", "Nieve y aurora", "bg_theme_hielo", "hielo"),
+        AppBackgroundDefinition("theme_dorado", "Dorado", "👑", "Castillo real", "bg_theme_dorado", "dorado"),
+        AppBackgroundDefinition("theme_rosa", "Rosa", "🌸", "Nubes y pétalos", "bg_theme_rosa", "rosa"),
+        AppBackgroundDefinition("theme_volcan", "Volcán", "🔥", "Lava y dinos", "bg_theme_volcan", "volcan"),
+        AppBackgroundDefinition("theme_noche", "Noche", "🌙", "Luna y estrellas", "bg_theme_noche", "noche"),
+        AppBackgroundDefinition("theme_claro", "Claro", "☀️", "Cielo y castillo", "bg_theme_claro", "claro"),
+        AppBackgroundDefinition("minimal_smooth", "Liso", "◯", "Degradado limpio", null, null)
     )
 
     private val byId: Map<String, AppBackgroundDefinition> = all.associateBy { it.id }
 
-    fun findById(id: String?): AppBackgroundDefinition? =
-        id?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }?.let { byId[it] }
+    private val legacyAliases: Map<String, String> = mapOf(
+        "chessboard" to "theme_clasico",
+        "starry_night" to "theme_noche",
+        "jurassic_jungle" to "theme_bosque",
+        "adventure_sky" to "theme_claro",
+        "royal_kingdom" to "theme_dorado"
+    )
+
+    private val byPairedTheme: Map<String, AppBackgroundDefinition> =
+        all.mapNotNull { def -> def.pairedThemeId?.let { it to def } }.toMap()
+
+    fun findById(id: String?): AppBackgroundDefinition? {
+        val clean = id?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
+        return byId[clean] ?: legacyAliases[clean]?.let { byId[it] }
+    }
 
     fun resolve(id: String?): AppBackgroundDefinition =
         findById(id) ?: byId.getValue(DEFAULT_BACKGROUND_ID)
+
+    fun backgroundIdForTheme(themeId: String?): String {
+        val clean = themeId?.trim()?.lowercase().orEmpty()
+        return byPairedTheme[clean]?.id ?: DEFAULT_BACKGROUND_ID
+    }
 }

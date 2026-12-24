@@ -299,7 +299,7 @@ fun SettingsScreen(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    "Fondo de la pantalla de Inicio (vectorial · 0 KB)",
+                    "Fondo de la pantalla de Inicio (9 ilustrados + Liso)",
                     style = MaterialTheme.typography.labelMedium
                 )
                 AppBackgroundPreviewGrid(

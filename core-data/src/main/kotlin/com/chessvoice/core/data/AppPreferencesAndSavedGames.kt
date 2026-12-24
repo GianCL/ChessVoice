@@ -151,7 +151,8 @@ data class AppPreferences(
         val resolved = AppThemeCatalog.resolve(themeId, themeMode)
         return copy(
             selectedAppThemeId = resolved.id,
-            themeMode = if (resolved.isDark) AppThemeMode.DARK else AppThemeMode.LIGHT
+            themeMode = if (resolved.isDark) AppThemeMode.DARK else AppThemeMode.LIGHT,
+            selectedBackgroundId = AppBackgroundCatalog.backgroundIdForTheme(resolved.id)
         )
     }
 

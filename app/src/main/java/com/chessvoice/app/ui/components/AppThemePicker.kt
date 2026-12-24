@@ -263,7 +263,7 @@ fun AppThemeQuickDialog(
                     }
                 } else {
                     Text(
-                        text = "Elige un fondo vectorial ligero (0 KB de imágenes) que se adapta automáticamente al tema activo.",
+                        text = "Elige uno de los 9 fondos ilustrados o Liso minimalista. Al cambiar de tema se aplica automáticamente su fondo.",
                         style = MaterialTheme.typography.bodySmall,
                         color = ChessVoiceColors.TextSecondary
                     )
