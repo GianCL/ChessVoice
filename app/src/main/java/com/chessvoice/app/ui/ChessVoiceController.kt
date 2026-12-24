@@ -162,7 +162,8 @@ enum class AppScreen {
     SETTINGS,
     VOICE_CALIBRATION,
     VOICE_LAB,
-    OTB_CAMERA_LAB
+    OTB_CAMERA_LAB,
+    SIMPLE_CLOCK
 }
 
 data class VoiceLabUiState(

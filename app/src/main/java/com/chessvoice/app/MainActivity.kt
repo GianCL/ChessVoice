@@ -244,6 +244,7 @@ class MainActivity : ComponentActivity() {
                                     onResumeActiveGame = { controller.resumeActiveGame() },
                                     onOpenPlaySetup = { controller.openMatchSetup(physicalBoardMode = false, blindfoldMode = false) },
                                     onOpenDinoTactics = { controller.openDinoTacticsHub() },
+                                    onOpenClock = { controller.navigateTo(AppScreen.SIMPLE_CLOCK) },
                                     onOpenOtbCameraLab = { controller.navigateTo(AppScreen.OTB_CAMERA_LAB) },
                                     onOpenAcademy = { controller.navigateTo(AppScreen.LEARN) },
                                     onOpenSettings = { controller.navigateTo(AppScreen.SETTINGS) },
@@ -600,6 +601,12 @@ class MainActivity : ComponentActivity() {
                                     onSpeakValidatedMove = { spoken ->
                                         controller.voiceBridge.speak(spoken, forceEvenIfDisabled = true)
                                     }
+                                )
+                            }
+
+                            AppScreen.SIMPLE_CLOCK -> {
+                                com.chessvoice.app.ui.screens.SimpleChessClockScreen(
+                                    onBack = { controller.navigateTo(AppScreen.MENU) }
                                 )
                             }
 

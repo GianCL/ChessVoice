@@ -133,6 +133,7 @@ fun MainMenuScreen(
     onResumeActiveGame: () -> Unit,
     onOpenPlaySetup: () -> Unit,
     onOpenDinoTactics: () -> Unit = {},
+    onOpenClock: () -> Unit = {},
     onOpenOtbCameraLab: () -> Unit = {},
     onOpenAcademy: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
@@ -480,7 +481,7 @@ fun MainMenuScreen(
                                 label = "Reloj",
                                 icon = Icons.Default.Timer,
                                 tint = ChessVoiceColors.AccentBlue,
-                                onClick = onOpenPlaySetup,
+                                onClick = onOpenClock,
                                 modifier = Modifier.weight(1f)
                             )
                             if (showOtbCameraLab) {
