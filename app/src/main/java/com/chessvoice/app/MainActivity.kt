@@ -257,6 +257,7 @@ class MainActivity : ComponentActivity() {
                                     onOpenPlaySetup = { controller.openMatchSetup(physicalBoardMode = false, blindfoldMode = false) },
                                     onOpenDinoTactics = { controller.openDinoTacticsHub() },
                                     onOpenClock = { controller.navigateTo(AppScreen.SIMPLE_CLOCK) },
+                                    onOpenTwoPlayerMatch = { controller.navigateTo(AppScreen.TWO_PLAYER_MATCH) },
                                     onOpenOtbCameraLab = { controller.navigateTo(AppScreen.OTB_CAMERA_LAB) },
                                     onOpenAcademy = { controller.navigateTo(AppScreen.LEARN) },
                                     onOpenSettings = { controller.navigateTo(AppScreen.SETTINGS) },
@@ -638,6 +639,23 @@ class MainActivity : ComponentActivity() {
                                     onExternalClockChange = { sharedOtbClock = it },
                                     manageTickLoopInternally = false,
                                     onBack = { controller.navigateTo(clockReturnScreen) }
+                                )
+                            }
+
+                            AppScreen.TWO_PLAYER_MATCH -> {
+                                val voiceState by controller.voiceState.collectAsState()
+                                com.chessvoice.app.ui.screens.TwoPlayerMatchScreen(
+                                    sharedClock = sharedOtbClock,
+                                    onSharedClockChange = { sharedOtbClock = it },
+                                    voiceState = voiceState,
+                                    onMicClick = handleMicClick,
+                                    onOpenFullClock = {
+                                        clockReturnScreen = AppScreen.TWO_PLAYER_MATCH
+                                        controller.navigateTo(AppScreen.SIMPLE_CLOCK)
+                                    },
+                                    onSaveToLibrary = { controller.saveCustomRecordToLibrary(it) },
+                                    onSaveAndOpenAnalysis = { controller.openCustomRecordForAnalysis(it) },
+                                    onBack = { controller.navigateTo(AppScreen.MENU) }
                                 )
                             }
 

@@ -134,6 +134,7 @@ fun MainMenuScreen(
     onOpenPlaySetup: () -> Unit,
     onOpenDinoTactics: () -> Unit = {},
     onOpenClock: () -> Unit = {},
+    onOpenTwoPlayerMatch: () -> Unit = {},
     onOpenOtbCameraLab: () -> Unit = {},
     onOpenAcademy: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
@@ -616,6 +617,15 @@ fun MainMenuScreen(
                         iconTint = ChessVoiceColors.AccentEmerald,
                         showChevron = true,
                         onClick = onOpenPhysicalBoardSetup
+                    )
+                    LichessInsetDivider()
+                    LichessListRow(
+                        title = "Partida 2 jugadores · Voz y PGN",
+                        subtitle = "Reloj 7-segmentos, planilla en vivo y análisis",
+                        icon = Icons.Default.Timer,
+                        iconTint = ChessVoiceColors.AccentBlue,
+                        showChevron = true,
+                        onClick = onOpenTwoPlayerMatch
                     )
                     LichessInsetDivider()
                     LichessListRow(

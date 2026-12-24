@@ -163,7 +163,8 @@ enum class AppScreen {
     VOICE_CALIBRATION,
     VOICE_LAB,
     OTB_CAMERA_LAB,
-    SIMPLE_CLOCK
+    SIMPLE_CLOCK,
+    TWO_PLAYER_MATCH
 }
 
 data class VoiceLabUiState(
@@ -1150,6 +1151,17 @@ class ChessVoiceController(
             isFeedbackError = false
         )
         persistActiveSession()
+    }
+
+    fun saveCustomRecordToLibrary(record: SavedGameRecord) {
+        savedGamesStore.saveOrUpdate(record)
+        _savedGames.value = savedGamesStore.listAll()
+    }
+
+    fun openCustomRecordForAnalysis(record: SavedGameRecord) {
+        saveCustomRecordToLibrary(record)
+        openGameForAnalysis(record)
+        navigateTo(AppScreen.HISTORY)
     }
 
     fun deleteSavedGame(id: String) {
