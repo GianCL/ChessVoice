@@ -148,7 +148,7 @@ fun GameScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(ChessVoiceColors.Background)
+            .background(androidx.compose.ui.graphics.Color.Transparent)
     ) {
         // 1. Barra superior compacta (44 dp)
         Row(

@@ -82,8 +82,8 @@ fun AppBackgroundLayer(
                 alignment = Alignment.BottomCenter,
                 modifier = Modifier.fillMaxSize()
             )
-            // Velo translúcido suave (en vista previa se reduce para apreciar mejor la ilustración)
-            val veilAlpha = if (previewMode) 0.08f else if (palette.isDark) 0.24f else 0.20f
+            // Velo translúcido protector para mantener contraste WCAG AA en todas las pantallas
+            val veilAlpha = if (previewMode) 0.08f else if (palette.isDark) 0.42f else 0.40f
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -91,8 +91,8 @@ fun AppBackgroundLayer(
                         Brush.verticalGradient(
                             colors = listOf(
                                 palette.background.copy(alpha = veilAlpha),
-                                palette.background.copy(alpha = veilAlpha * 0.85f),
-                                palette.background.copy(alpha = veilAlpha * 0.45f)
+                                palette.background.copy(alpha = veilAlpha * 0.92f),
+                                palette.background.copy(alpha = veilAlpha * 0.72f)
                             )
                         )
                     )

@@ -15,8 +15,8 @@ import kotlin.random.Random
 class Aut21ShuffleAndOneTapTest {
 
     @Test
-    fun shufflePreservesCountAndCompetitiveResetReturnsToFirstOfSameShuffledList() {
-        val original = (0 until 20).map { idx ->
+    fun uniqueDeckQueueNeverRepeatsAndWrongMoveRetriesSameExercise() {
+        val original = (0 until 55).map { idx ->
             DinoExercise(
                 index = idx,
                 title = "Ej ${idx + 1}",
@@ -27,30 +27,44 @@ class Aut21ShuffleAndOneTapTest {
                 commentEs = ""
             )
         }
-        val shuffledA = DinoTacticsSessionState.shuffleExercises(original, Random(42))
-        val shuffledB = DinoTacticsSessionState.shuffleExercises(original, Random(99))
+        // Incluso con duplicados en entrada, la cola los deduplica y no repite hasta completar los 55
+        val withDupes = original + original.take(5)
+        val queueA = DinoTacticsSessionState.buildUniqueDeckQueue(withDupes, random = Random(42))
+        val queueB = DinoTacticsSessionState.buildUniqueDeckQueue(withDupes, previousFirstIndex = queueA.first().index, random = Random(99))
 
-        assertEquals(original.size, shuffledA.size)
-        assertEquals(original.map { it.index }.toSet(), shuffledA.map { it.index }.toSet())
-        assertNotEquals("El orden barajado debe diferir del original", original.map { it.index }, shuffledA.map { it.index })
-        assertNotEquals("Un nuevo intento debe generar otro orden", shuffledA.map { it.index }, shuffledB.map { it.index })
+        assertEquals(55, queueA.size)
+        assertEquals(55, queueA.map { it.index }.toSet().size)
+        assertNotEquals("El orden barajado debe diferir del original", original.map { it.index }, queueA.map { it.index })
+        assertNotEquals("Un nuevo intento debe evitar el mismo ejercicio inicial", queueA.first().index, queueB.first().index)
 
-        // En Competitivo, perder vida regresa al índice 0 de ESA misma lista barajada sin reiniciar el cronómetro
-        val firstShuffledIndex = shuffledA.first().index
-        var session = DinoTacticsSessionState("t_shuf", DinoTacticsMode.COMPETITIVE, shuffledA.size)
+        // En Competitivo, perder vida mantiene al alumno en el MISMO ejercicio sin repetir los ya resueltos
+        var session = DinoTacticsSessionState("t_shuf", DinoTacticsMode.COMPETITIVE, queueA.size)
+        val seenIndices = mutableListOf<Int>()
         repeat(5) {
+            seenIndices.add(queueA[session.currentIndex].index)
             session = session.addElapsed(10_000L).onExerciseSolved()
         }
+        assertEquals(5, seenIndices.toSet().size)
         assertEquals(5, session.currentIndex)
         assertEquals(50_000L, session.elapsedMs)
         assertFalse(session.hintsAllowed)
 
+        val retryExerciseId = queueA[session.currentIndex].index
         session = session.addElapsed(5_000L).onWrongMove()
         assertEquals(2, session.livesLeft)
-        assertEquals(0, session.currentIndex)
-        assertEquals(firstShuffledIndex, shuffledA[session.currentIndex].index)
+        assertEquals("Debe permanecer en el mismo ejercicio 5 para reintentarlo", 5, session.currentIndex)
+        assertEquals(retryExerciseId, queueA[session.currentIndex].index)
         assertEquals("El cronómetro acumulativo NO debe reiniciarse", 55_000L, session.elapsedMs)
         assertFalse(session.canRequestHint())
+    }
+
+    @Test
+    fun oneTapMoveResolverBlocksAutoMoveWhenPieceIsAlreadySelected() {
+        val initial = ChessBoard.initial()
+        val selectedPawnE2 = Square.parse("e2")!!
+        // Con una pieza ya seleccionada, tocar otra casilla (a4, destino de otra pieza) NO debe moverla sola
+        val blocked = OneTapMoveResolver.resolve(initial, Square.parse("a4")!!, selectedSquare = selectedPawnE2)
+        assertEquals(OneTapMoveResult.None, blocked)
     }
 
     @Test

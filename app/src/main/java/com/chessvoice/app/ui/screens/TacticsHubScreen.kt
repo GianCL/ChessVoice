@@ -86,7 +86,7 @@ fun TacticsHubScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(ChessVoiceColors.Background)
+            .background(androidx.compose.ui.graphics.Color.Transparent)
     ) {
         // Cabecera limpia
         Row(

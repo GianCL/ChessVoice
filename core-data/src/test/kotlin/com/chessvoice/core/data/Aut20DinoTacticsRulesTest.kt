@@ -9,7 +9,7 @@ import java.io.File
 class Aut20DinoTacticsRulesTest {
 
     @Test
-    fun competitiveModeResetsToExerciseOneWithoutResettingTimerAndBlocksHints() {
+    fun competitiveModeRetriesSameExerciseWithoutResettingTimerAndBlocksHints() {
         var state = DinoTacticsSessionState(
             taskId = "task_60",
             mode = DinoTacticsMode.COMPETITIVE,
@@ -27,23 +27,29 @@ class Aut20DinoTacticsRulesTest {
         assertEquals(59, state.completedCount)
         assertEquals(472_000L, state.elapsedMs)
 
-        // Fallo en el ejercicio 60: pierde 1 vida, regresa al ejercicio 1 (índice 0) y NO reinicia cronómetro
+        // Fallo en el ejercicio 60: pierde 1 vida, SE MANTIENE en el MISMO ejercicio y NO reinicia cronómetro
         state = state.addElapsed(8_000L).onWrongMove()
         assertEquals(2, state.livesLeft)
-        assertEquals("Debe regresar obligatoriamente al ejercicio 1 (índice 0)", 0, state.currentIndex)
+        assertEquals("Debe mantenerse en el mismo ejercicio para reintentar", 59, state.currentIndex)
         assertEquals("El cronómetro acumulativo NO debe reiniciarse", 480_000L, state.elapsedMs)
         assertEquals("El mejor progreso alcanzado debe conservarse", 59, state.completedCount)
-        assertTrue(state.errorResetTriggered)
+        assertFalse(state.errorResetTriggered)
         assertFalse(state.finished)
 
-        // Fallar 2 veces más agota vidas y finaliza la sesión
+        // Fallar 2 veces más agota vidas, guarda puntaje y finaliza la sesión
         state = state.addElapsed(5_000L).onWrongMove()
         assertEquals(1, state.livesLeft)
+        assertEquals(59, state.currentIndex)
         assertEquals(485_000L, state.elapsedMs)
         state = state.addElapsed(5_000L).onWrongMove()
         assertEquals(0, state.livesLeft)
         assertTrue(state.finished)
+        assertEquals(59, state.completedCount)
         assertEquals(490_000L, state.elapsedMs)
+        val record = state.toTaskRecord(nickname = "Mateo")
+        assertEquals(59, record.completedCount)
+        assertEquals(0, record.livesLeft)
+        assertEquals(490_000L, record.elapsedMs)
     }
 
     @Test

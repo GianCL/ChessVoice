@@ -20,8 +20,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.LocalFireDepartment
@@ -32,6 +35,7 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -77,6 +81,7 @@ import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.core.data.AppThemeMode
 import com.chessvoice.core.data.ClassicalMusicCatalog
 import com.chessvoice.core.data.CloudSyncStatus
+import com.chessvoice.core.data.DinoTacticsSessionState
 import com.chessvoice.core.data.MusicPlaybackOrder
 import com.chessvoice.core.data.PlayerProfileState
 import com.chessvoice.core.data.SavedGameRecord
@@ -108,6 +113,11 @@ fun MainMenuScreen(
     backgroundMusicOrder: MusicPlaybackOrder = MusicPlaybackOrder.PLAYLIST_LOOP,
     academyCompletedLessons: Int = 0,
     academyTotalLessons: Int = 21,
+    dinoSession: DinoTacticsSessionState? = null,
+    dinoBestCompleted: Int = 0,
+    dinoBestTotal: Int = 50,
+    dinoBestLives: Int = 3,
+    showOtbCameraLab: Boolean = false,
     playerProfile: PlayerProfileState = PlayerProfileState(),
     cloudSyncStatus: CloudSyncStatus = CloudSyncStatus(),
     onOpenAccountSettings: () -> Unit = {},
@@ -123,6 +133,7 @@ fun MainMenuScreen(
     onResumeActiveGame: () -> Unit,
     onOpenPlaySetup: () -> Unit,
     onOpenDinoTactics: () -> Unit = {},
+    onOpenOtbCameraLab: () -> Unit = {},
     onOpenAcademy: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onOpenPhysicalBoardSetup: () -> Unit,
@@ -168,15 +179,9 @@ fun MainMenuScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(ChessVoiceColors.Background)
+            .background(Color.Transparent)
     ) {
         Box(modifier = Modifier.weight(1f)) {
-            // Fondo vectorial seleccionado por el usuario (0 KB, adaptado a los 9 temas y contraste WCAG AA)
-            AppBackgroundLayer(
-                backgroundId = selectedBackgroundId,
-                modifier = Modifier.fillMaxSize()
-            )
-
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -361,17 +366,20 @@ fun MainMenuScreen(
                     }
                 }
 
-                // 3. Banner motivador con dinosaurio real («¡Listo para jugar!»)
+                // 3. CTA principal «Continuar (X/N)» con vidas restantes + accesos directos (AUT-21)
+                val ctaDone = dinoSession?.completedCount ?: dinoBestCompleted
+                val ctaTotal = (dinoSession?.totalCount ?: dinoBestTotal).coerceAtLeast(1)
+                val ctaLives = (dinoSession?.livesLeft ?: dinoBestLives).coerceIn(0, DinoTacticsSessionState.MAX_LIVES)
                 val bannerBrush = Brush.horizontalGradient(
                     colors = if (isDark) {
                         listOf(
-                            ChessVoiceColors.SurfaceElevated,
-                            ChessVoiceColors.AccentBlue.copy(alpha = 0.22f)
+                            ChessVoiceColors.SurfaceElevated.copy(alpha = 0.94f),
+                            ChessVoiceColors.AccentBlue.copy(alpha = 0.28f)
                         )
                     } else {
                         listOf(
-                            Color(0xFFE3F2FD),
-                            Color(0xFFFFF8E1)
+                            Color(0xFFE3F2FD).copy(alpha = 0.95f),
+                            Color(0xFFFFF8E1).copy(alpha = 0.95f)
                         )
                     }
                 )
@@ -382,62 +390,115 @@ fun MainMenuScreen(
                         .fillMaxWidth()
                         .shadow(if (isDark) 0.dp else 3.dp, RoundedCornerShape(20.dp))
                         .background(bannerBrush, RoundedCornerShape(20.dp))
-                        .border(1.dp, ChessVoiceColors.AccentBlue.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
-                        .clickable(onClick = onOpenPlaySetup)
+                        .border(1.dp, ChessVoiceColors.AccentBlue.copy(alpha = 0.40f), RoundedCornerShape(20.dp))
+                        .clickable(onClick = onOpenDinoTactics)
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        DinosaurAvatar(
-                            tier = bannerDinoTier,
-                            size = 64.dp
-                        )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Text(
-                                text = "¡Listo para jugar!",
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = ChessVoiceColors.TextPrimary
+                            DinosaurAvatar(
+                                tier = bannerDinoTier,
+                                size = 60.dp
                             )
-                            Text(
-                                text = "¡Elige un dinosaurio y supera tu récord!",
-                                fontSize = 12.5.sp,
-                                lineHeight = 16.sp,
-                                color = ChessVoiceColors.TextSecondary,
-                                maxLines = 2
-                            )
-                            Spacer(modifier = Modifier.height(3.dp))
-                            Surface(
-                                color = ChessVoiceColors.AccentBlue,
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.clickable(onClick = onOpenPlaySetup)
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
+                                Text(
+                                    text = "¡Listo para entrenar!",
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ChessVoiceColors.TextPrimary
+                                )
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Default.PlayArrow,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimary,
-                                        modifier = Modifier.size(18.dp)
-                                    )
+                                    for (i in 1..DinoTacticsSessionState.MAX_LIVES) {
+                                        Icon(
+                                            imageVector = Icons.Default.Favorite,
+                                            contentDescription = null,
+                                            tint = if (i <= ctaLives) ChessVoiceColors.ErrorCoral else ChessVoiceColors.TextSecondary.copy(alpha = 0.35f),
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
                                     Text(
-                                        text = "Jugar",
-                                        color = MaterialTheme.colorScheme.onPrimary,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp
+                                        text = "Vidas $ctaLives/${DinoTacticsSessionState.MAX_LIVES}",
+                                        fontSize = 12.sp,
+                                        color = ChessVoiceColors.TextSecondary
                                     )
                                 }
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Surface(
+                                    color = ChessVoiceColors.AccentBlue,
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.clickable(onClick = onOpenDinoTactics)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.PlayArrow,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onPrimary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Text(
+                                            text = "Continuar ($ctaDone/$ctaTotal)",
+                                            color = MaterialTheme.colorScheme.onPrimary,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 13.5.sp
+                                        )
+                                    }
+                                }
                             }
+                        }
+
+                        // Accesos directos: Ejercicios PGN · Reloj · Tablero físico (Beta) · Ajustes/Nube
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            HomeShortcutChip(
+                                label = "Ejercicios",
+                                icon = Icons.Default.Extension,
+                                tint = ChessVoiceColors.AccentGold,
+                                onClick = onOpenDinoTactics,
+                                modifier = Modifier.weight(1f)
+                            )
+                            HomeShortcutChip(
+                                label = "Reloj",
+                                icon = Icons.Default.Timer,
+                                tint = ChessVoiceColors.AccentBlue,
+                                onClick = onOpenPlaySetup,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (showOtbCameraLab) {
+                                HomeShortcutChip(
+                                    label = "OTB Beta",
+                                    icon = Icons.Default.CameraAlt,
+                                    tint = ChessVoiceColors.AccentEmerald,
+                                    onClick = onOpenOtbCameraLab,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            HomeShortcutChip(
+                                label = "Nube",
+                                icon = Icons.Default.CloudDone,
+                                tint = ChessVoiceColors.AccentCyan,
+                                onClick = onOpenSettings,
+                                modifier = Modifier.weight(1f)
+                            )
                         }
                     }
                 }
@@ -622,5 +683,44 @@ fun MainMenuScreen(
             currentScreen = AppScreen.MENU,
             onNavigate = onNavigateTab
         )
+    }
+}
+
+@Composable
+private fun HomeShortcutChip(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    tint: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = ChessVoiceColors.Surface.copy(alpha = 0.92f),
+        shape = RoundedCornerShape(11.dp),
+        modifier = modifier
+            .border(1.dp, ChessVoiceColors.Divider.copy(alpha = 0.75f), RoundedCornerShape(11.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = tint,
+                modifier = Modifier.size(14.dp)
+            )
+            Spacer(modifier = Modifier.width(3.dp))
+            Text(
+                text = label,
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = ChessVoiceColors.TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }

@@ -1441,8 +1441,8 @@ class ChessVoiceController(
             )
             return
         }
-        if (_preferences.value.oneTapSmartMove) {
-            when (val res = OneTapMoveResolver.resolve(st.board, square)) {
+        if (sel == null && _preferences.value.oneTapSmartMove) {
+            when (val res = OneTapMoveResolver.resolve(st.board, square, selectedSquare = sel)) {
                 is OneTapMoveResult.SingleMove -> {
                     applyAcademyMove(res.move)
                     return
@@ -1833,7 +1833,7 @@ class ChessVoiceController(
             val exercises = withContext(Dispatchers.IO) {
                 runCatching {
                     val raw = appContext.assets.open(task.assetPath).bufferedReader(Charsets.UTF_8).use { it.readText() }
-                    DinoTacticsSessionState.shuffleAvoidingSameFirst(
+                    DinoTacticsSessionState.buildUniqueDeckQueue(
                         exercises = DinoTacticsParser.parsePgnExercises(raw),
                         previousFirstIndex = avoidFirstIndex
                     )
@@ -1921,20 +1921,15 @@ class ChessVoiceController(
                         finalizeCompetitiveDinoRun(afterTimeout)
                         break
                     } else {
-                        val prevFirstId = st.exercises.firstOrNull()?.index
-                        val reshuffled = DinoTacticsSessionState.shuffleAvoidingSameFirst(
-                            exercises = st.exercises,
-                            previousFirstIndex = prevFirstId
-                        )
-                        val firstEx = reshuffled.firstOrNull()
-                        val nextBoard = if (firstEx != null) {
-                            ChessBoard.fromFen(firstEx.fen).getOrNull() ?: st.board
+                        // AUT-21-UX-POLISH-EXERCISES: mantener mazo único y reintentar el MISMO ejercicio
+                        val retryEx = st.exercises.getOrNull(afterTimeout.currentIndex)
+                        val retryBoard = if (retryEx != null) {
+                            ChessBoard.fromFen(retryEx.fen).getOrNull() ?: st.board
                         } else st.board
                         _dinoTacticsState.value = st.copy(
-                            exercises = reshuffled,
                             session = afterTimeout,
-                            board = nextBoard,
-                            flipped = nextBoard.sideToMove == Color.BLACK,
+                            board = retryBoard,
+                            flipped = retryBoard.sideToMove == Color.BLACK,
                             moveStepIndex = 0,
                             selectedSquare = null,
                             legalTargets = emptySet(),
@@ -1966,8 +1961,8 @@ class ChessVoiceController(
             _dinoTacticsState.value = st.copy(selectedSquare = square, legalTargets = targets, pendingPromotionMoves = emptyList())
             return
         }
-        if (_preferences.value.oneTapSmartMove) {
-            when (val res = OneTapMoveResolver.resolve(st.board, square)) {
+        if (sel == null && _preferences.value.oneTapSmartMove) {
+            when (val res = OneTapMoveResolver.resolve(st.board, square, selectedSquare = sel)) {
                 is OneTapMoveResult.SingleMove -> {
                     applyDinoMove(res.move)
                     return
@@ -2028,22 +2023,9 @@ class ChessVoiceController(
         if (!move.toUci().equals(expected, ignoreCase = true)) {
             soundManager.play(BoardSoundEffect.ILLEGAL)
             val nextSess = sess.onWrongMove()
-            val nextExercises = if (nextSess.errorResetTriggered && nextSess.mode == DinoTacticsMode.COMPETITIVE) {
-                DinoTacticsSessionState.shuffleAvoidingSameFirst(
-                    exercises = st.exercises,
-                    previousFirstIndex = st.exercises.firstOrNull()?.index
-                )
-            } else {
-                st.exercises
-            }
-            val targetEx = nextExercises.getOrNull(nextSess.currentIndex) ?: ex
-            val targetBoard = if (nextSess.errorResetTriggered) {
-                ChessBoard.fromFen(targetEx.fen).getOrNull() ?: st.board
-            } else {
-                ChessBoard.fromFen(ex.fen).getOrNull() ?: st.board
-            }
+            // AUT-21-UX-POLISH-EXERCISES: mantener cola PGN sin repetición y reintentar el MISMO ejercicio
+            val targetBoard = ChessBoard.fromFen(ex.fen).getOrNull() ?: st.board
             _dinoTacticsState.value = st.copy(
-                exercises = nextExercises,
                 session = nextSess,
                 board = targetBoard,
                 flipped = targetBoard.sideToMove == Color.BLACK,
@@ -2400,8 +2382,8 @@ class ChessVoiceController(
             )
             return
         }
-        if (_preferences.value.oneTapSmartMove) {
-            when (val res = OneTapMoveResolver.resolve(activeGame.currentBoard, square)) {
+        if (selected == null && _preferences.value.oneTapSmartMove) {
+            when (val res = OneTapMoveResolver.resolve(activeGame.currentBoard, square, selectedSquare = selected)) {
                 is OneTapMoveResult.SingleMove -> {
                     invalidatePendingConfirmation()
                     applyUserMoveInGame(res.move, spokenByVoice = false)
@@ -3236,8 +3218,8 @@ class ChessVoiceController(
             )
             return
         }
-        if (_preferences.value.oneTapSmartMove) {
-            when (val res = OneTapMoveResolver.resolve(tacticsGame.currentBoard, square)) {
+        if (selected == null && _preferences.value.oneTapSmartMove) {
+            when (val res = OneTapMoveResolver.resolve(tacticsGame.currentBoard, square, selectedSquare = selected)) {
                 is OneTapMoveResult.SingleMove -> {
                     applyTacticsUserMove(res.move)
                     return

@@ -163,7 +163,7 @@ private fun DinoTaskBrowserView(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(ChessVoiceColors.Background)
+            .background(androidx.compose.ui.graphics.Color.Transparent)
     ) {
         Row(
             modifier = Modifier
@@ -395,7 +395,7 @@ private fun DinoActiveTaskView(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(ChessVoiceColors.Background)
+            .background(androidx.compose.ui.graphics.Color.Transparent)
     ) {
         Row(
             modifier = Modifier
@@ -607,22 +607,58 @@ private fun DinoActiveTaskView(
             }
 
             if (session.finished) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = onOpenLeaderboard,
-                        modifier = Modifier.weight(1f).height(42.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentBlue)
+                Surface(
+                    color = ChessVoiceColors.Surface,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(
+                            1.dp,
+                            if (session.livesLeft == 0) ChessVoiceColors.ErrorCoral.copy(alpha = 0.55f) else ChessVoiceColors.AccentEmerald.copy(alpha = 0.55f),
+                            RoundedCornerShape(14.dp)
+                        )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("Ver Ranking", color = Color.White, fontWeight = FontWeight.SemiBold)
-                    }
-                    Button(
-                        onClick = onRestartTask,
-                        modifier = Modifier.weight(1f).height(42.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald)
-                    ) {
-                        Text("Volver a empezar", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1)
+                        Text(
+                            text = if (session.livesLeft == 0) "Partida finalizada · Sin vidas" else "¡Mazo completado!",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ChessVoiceColors.TextPrimary
+                        )
+                        Text(
+                            text = "Puntaje: ${session.completedCount}/${session.totalCount} · Vidas: ${session.livesLeft}/${com.chessvoice.core.data.DinoTacticsSessionState.MAX_LIVES} · Tiempo: ${formatDinoTime(session.elapsedMs)}",
+                            fontSize = 12.sp,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                        if (isComp) {
+                            Text(
+                                text = "Puntaje guardado en tu ranking local y listo para sincronizar.",
+                                fontSize = 11.5.sp,
+                                color = ChessVoiceColors.AccentEmerald,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = onOpenLeaderboard,
+                                modifier = Modifier.weight(1f).height(42.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentBlue)
+                            ) {
+                                Text("Ver Ranking", color = Color.White, fontWeight = FontWeight.SemiBold)
+                            }
+                            Button(
+                                onClick = onRestartTask,
+                                modifier = Modifier.weight(1f).height(42.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald)
+                            ) {
+                                Text("Volver a jugar", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1)
+                            }
+                        }
                     }
                 }
             }
@@ -667,7 +703,7 @@ private fun DinoLeaderboardView(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(ChessVoiceColors.Background)
+            .background(androidx.compose.ui.graphics.Color.Transparent)
     ) {
         Row(
             modifier = Modifier

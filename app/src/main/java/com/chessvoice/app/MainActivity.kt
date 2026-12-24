@@ -127,11 +127,17 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = ChessVoiceColors.Background
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .safeDrawingPadding()
-                    ) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        // AUT-21-UX-POLISH-EXERCISES: fondo visual unificado en todas las pantallas
+                        com.chessvoice.app.ui.components.AppBackgroundLayer(
+                            backgroundId = preferences.selectedBackgroundId,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .safeDrawingPadding()
+                        ) {
                         val screen by controller.screen.collectAsState()
 
                         val handleMicClick: () -> Unit = {
@@ -189,6 +195,8 @@ class MainActivity : ComponentActivity() {
                                 val homeProfile by controller.playerProfile.collectAsState()
                                 val homeSync by controller.cloudSyncStatus.collectAsState()
                                 val homeAcademy by controller.academyProgress.collectAsState()
+                                val homeDinoState by controller.dinoTacticsState.collectAsState()
+                                val homeDinoProgress by controller.dinoTacticsProgress.collectAsState()
                                 MainMenuScreen(
                                     gameState = gameState,
                                     tacticsState = tacticsState,
@@ -204,6 +212,11 @@ class MainActivity : ComponentActivity() {
                                     backgroundMusicOrder = com.chessvoice.core.data.MusicPlaybackOrder.fromKey(preferences.backgroundMusicOrder),
                                     academyCompletedLessons = homeAcademy.completedLessonIds.size,
                                     academyTotalLessons = com.chessvoice.core.data.AcademyCatalog.allLessons.size,
+                                    dinoSession = homeDinoState.session,
+                                    dinoBestCompleted = homeDinoProgress.bestByTask.values.maxOfOrNull { it.completedCount } ?: 0,
+                                    dinoBestTotal = homeDinoProgress.bestByTask.values.maxOfOrNull { it.totalCount } ?: 50,
+                                    dinoBestLives = homeDinoProgress.bestByTask.values.maxOfOrNull { it.livesLeft } ?: 3,
+                                    showOtbCameraLab = BuildConfig.ENABLE_OTB_CAMERA_LAB,
                                     playerProfile = homeProfile,
                                     cloudSyncStatus = homeSync,
                                     onOpenAccountSettings = { controller.navigateTo(AppScreen.SETTINGS) },
@@ -231,6 +244,7 @@ class MainActivity : ComponentActivity() {
                                     onResumeActiveGame = { controller.resumeActiveGame() },
                                     onOpenPlaySetup = { controller.openMatchSetup(physicalBoardMode = false, blindfoldMode = false) },
                                     onOpenDinoTactics = { controller.openDinoTacticsHub() },
+                                    onOpenOtbCameraLab = { controller.navigateTo(AppScreen.OTB_CAMERA_LAB) },
                                     onOpenAcademy = { controller.navigateTo(AppScreen.LEARN) },
                                     onOpenSettings = { controller.navigateTo(AppScreen.SETTINGS) },
                                     onOpenPhysicalBoardSetup = { controller.openMatchSetup(physicalBoardMode = true, blindfoldMode = false) },
@@ -774,6 +788,7 @@ class MainActivity : ComponentActivity() {
                                     onResetGuidedCalibration = { controller.resetGuidedCalibrationProfile() }
                                 )
                             }
+                        }
                         }
                     }
                 }

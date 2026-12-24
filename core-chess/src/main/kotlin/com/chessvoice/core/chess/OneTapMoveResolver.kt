@@ -19,9 +19,17 @@ sealed interface OneTapMoveResult {
 
 /**
  * Resolvedor puro y determinista de **«Toque directo»** sobre las reglas legales de `core-chess`.
+ *
+ * AUT-21-UX-POLISH-EXERCISES: si ya hay una pieza seleccionada (`selectedSquare != null`),
+ * jamás mueve automáticamente otra pieza ni reasigna el destino ante toques ambiguos/secundarios.
  */
 object OneTapMoveResolver {
-    fun resolve(board: ChessBoard, targetSquare: Square): OneTapMoveResult {
+    fun resolve(
+        board: ChessBoard,
+        targetSquare: Square,
+        selectedSquare: Square? = null
+    ): OneTapMoveResult {
+        if (selectedSquare != null) return OneTapMoveResult.None
         val matching = board.legalMoves().filter { it.to == targetSquare }
         if (matching.isEmpty()) return OneTapMoveResult.None
         val origins = matching.map { it.from }.toSet()

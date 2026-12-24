@@ -129,9 +129,11 @@ object DinoRankingComparator : Comparator<DinoTaskRecord> {
 
 /**
  * Estado inmutable de una sesión activa de Dino Tácticas.
- * Garantías oficiales en modo `COMPETITIVE`:
+ * Garantías oficiales en modo `COMPETITIVE` (AUT-21-UX-POLISH-EXERCISES):
  * - Empieza con 3 vidas.
- * - Un error resta 1 vida y regresa al ejercicio índice `0` (ejercicio #1), incluso desde el último.
+ * - Un error o tiempo agotado resta 1 vida y **mantiene al alumno en el MISMO ejercicio** para reintentarlo.
+ * - El mazo de la sesión NO repite ejercicios (cola única por archivo PGN).
+ * - Al llegar a 0 vidas se guarda el ranking/puntaje obtenido y finaliza la partida en pantalla de resumen.
  * - `elapsedMs` es monotónico y **NUNCA** se reinicia al perder una vida.
  * - `hintsAllowed` es siempre `false` en `COMPETITIVE`.
  */
@@ -198,16 +200,17 @@ data class DinoTacticsSessionState(
                 finished = true,
                 wrongExerciseIndexes = nextWrong,
                 errorResetTriggered = false,
-                lastFeedbackEs = "¡Tiempo agotado! Sin vidas restantes. Resultado registrado: $completedCount/$totalCount."
+                lastFeedbackEs = "¡Tiempo agotado! Sin vidas restantes. Puntaje guardado: $completedCount/$totalCount."
             )
         }
         return copy(
-            currentIndex = 0,
+            // AUT-21-UX-POLISH-EXERCISES: mantener en el MISMO ejercicio para reintentar
+            currentIndex = currentIndex,
             livesLeft = nextLives,
             exerciseRemainingMs = COMPETITIVE_EXERCISE_TIME_LIMIT_MS,
             wrongExerciseIndexes = nextWrong,
-            errorResetTriggered = true,
-            lastFeedbackEs = "¡Tiempo agotado! Pierdes 1 vida — vuelves al ejercicio 1 · El tiempo total sigue corriendo."
+            errorResetTriggered = false,
+            lastFeedbackEs = "¡Tiempo agotado! Pierdes 1 vida ($nextLives/$MAX_LIVES). Reintenta este mismo ejercicio · El tiempo sigue corriendo."
         )
     }
 
@@ -228,16 +231,17 @@ data class DinoTacticsSessionState(
                 finished = true,
                 wrongExerciseIndexes = nextWrong,
                 errorResetTriggered = false,
-                lastFeedbackEs = "Sin vidas restantes. Resultado registrado: $completedCount/$totalCount."
+                lastFeedbackEs = "Sin vidas restantes. Puntaje guardado: $completedCount/$totalCount."
             )
         }
         return copy(
-            currentIndex = 0, // REGLA OFICIAL: regreso obligatorio al ejercicio 1 incluso desde el último
+            // AUT-21-UX-POLISH-EXERCISES: mantener en el MISMO ejercicio para reintentar (nunca reiniciar al #1)
+            currentIndex = currentIndex,
             livesLeft = nextLives,
             exerciseRemainingMs = COMPETITIVE_EXERCISE_TIME_LIMIT_MS,
             wrongExerciseIndexes = nextWrong,
-            errorResetTriggered = true,
-            lastFeedbackEs = "Perdiste 1 vida — vuelves al ejercicio 1 · El tiempo sigue corriendo."
+            errorResetTriggered = false,
+            lastFeedbackEs = "Perdiste 1 vida ($nextLives/$MAX_LIVES). Reintenta este mismo ejercicio · El tiempo sigue corriendo."
         )
     }
 
@@ -279,12 +283,26 @@ data class DinoTacticsSessionState(
 
         /**
          * Baraja el orden de los ejercicios de una tarea PGN para una nueva sesión (AUT-CHESSVOICE-21).
-         * Mantiene el conteo total exacto `N` sin duplicar ni omitir ejercicios.
+         * Deduplica por índice para garantizar cola sin repeticiones hasta completar los `N` ejercicios.
          */
         fun shuffleExercises(
             exercises: List<DinoExercise>,
             random: kotlin.random.Random = kotlin.random.Random.Default
-        ): List<DinoExercise> = exercises.shuffled(random)
+        ): List<DinoExercise> = exercises.distinctBy { it.index }.shuffled(random)
+
+        /**
+         * Construye una cola única sin repeticiones por mazo PGN (evita repetir el ejercicio inicial
+         * entre sesiones consecutivas cuando `size > 1`).
+         */
+        fun buildUniqueDeckQueue(
+            exercises: List<DinoExercise>,
+            previousFirstIndex: Int? = null,
+            random: kotlin.random.Random = kotlin.random.Random.Default
+        ): List<DinoExercise> = shuffleAvoidingSameFirst(
+            exercises = exercises.distinctBy { it.index },
+            previousFirstIndex = previousFirstIndex,
+            random = random
+        )
 
         /**
          * AUT-CHESSVOICE-30: baraja el mazo evitando repetir el mismo ejercicio inicial

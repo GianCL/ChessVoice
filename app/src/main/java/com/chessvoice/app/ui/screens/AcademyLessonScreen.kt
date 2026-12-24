@@ -83,7 +83,7 @@ fun AcademyLessonScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(ChessVoiceColors.Background)
+            .background(androidx.compose.ui.graphics.Color.Transparent)
     ) {
         // Barra superior
         Row(

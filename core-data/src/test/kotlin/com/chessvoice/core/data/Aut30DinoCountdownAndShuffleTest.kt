@@ -24,7 +24,7 @@ class Aut30DinoCountdownAndShuffleTest {
         }
 
     @Test
-    fun timeoutWithThreeLivesDropsToTwoResetsToFirstAndReshufflesDifferentStart() {
+    fun timeoutWithThreeLivesDropsToTwoAndRetriesSameExercise() {
         val deck = sampleDeck(5)
         val prevFirstId = deck.first().index
         var session = DinoTacticsSessionState(
@@ -43,10 +43,10 @@ class Aut30DinoCountdownAndShuffleTest {
 
         val afterTimeout = session.onExerciseTimeout()
         assertEquals(2, afterTimeout.livesLeft)
-        assertEquals(0, afterTimeout.currentIndex)
+        assertEquals("Debe mantenerse en el mismo ejercicio 2 para reintentar", 2, afterTimeout.currentIndex)
         assertEquals(60_000L, afterTimeout.elapsedMs) // el tiempo total NO se reinicia
         assertEquals(DinoTacticsSessionState.COMPETITIVE_EXERCISE_TIME_LIMIT_MS, afterTimeout.exerciseRemainingMs)
-        assertTrue(afterTimeout.errorResetTriggered)
+        assertFalse(afterTimeout.errorResetTriggered)
         assertFalse(afterTimeout.finished)
         assertTrue(afterTimeout.lastFeedbackEs.contains("Tiempo agotado", ignoreCase = true))
 
