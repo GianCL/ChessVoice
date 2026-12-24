@@ -24,6 +24,7 @@ import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +34,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -42,9 +44,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -52,7 +58,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -64,6 +73,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -74,6 +84,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -82,17 +94,23 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.chessvoice.app.BuildConfig
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.core.data.BoardQuad
+import com.chessvoice.core.data.OtbBroadcastConfig
+import com.chessvoice.core.data.OtbBroadcastMode
 import com.chessvoice.core.data.OtbCameraPipelineController
 import com.chessvoice.core.data.OtbFrameObservation
+import com.chessvoice.core.data.OtbLichessBroadcaster
 import com.chessvoice.core.data.OtbLifecycleContext
 import com.chessvoice.core.data.OtbLightingHeuristics
-import com.chessvoice.core.data.OtbMoveValidator
+import com.chessvoice.core.data.OtbPgnRecorder
 import com.chessvoice.core.data.OtbPipelineResult
 import com.chessvoice.core.data.OtbSamplingConfig
 import com.chessvoice.core.data.OtbScannerStatus
 import com.chessvoice.core.data.OtbThermalLevel
+import com.chessvoice.core.data.OtbValidatedMove
+import com.chessvoice.core.data.OtbVoiceCooldownGate
 import com.chessvoice.core.data.Point2D
 import com.chessvoice.core.data.withTransientFrameBuffer
 import java.util.concurrent.Executors
@@ -102,14 +120,13 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
- * Vista de prueba CameraX para el escáner OTB de tablero físico (AUT-20-CAMERAX-UI / AUT-20-QA-CAMPO).
+ * Vista de laboratorio **Tablero físico (Beta)** (`AUT-20-CAMERAX-UI` / `AUT-20-QA-CAMPO` / `AUT-20-BROADCAST-LAB`).
  *
- * Correcciones aplicadas en AUT-20-QA-CAMPO:
- * 1. `AtomicReference` para `normCorners`: el analizador lee siempre las esquinas arrastradas actuales.
- * 2. Rebind limpio de `CameraX` al volver de `PAUSED_LIFECYCLE` (`ON_RESUME`), evitando vista previa congelada.
- * 3. Actualización de `latestResult` en hilo principal (`ContextCompat.getMainExecutor`).
- * 4. Radio táctil de esquinas en `dp` (`36.dp`) y botón «Copiar» telemetría para QA de campo.
- * 5. `OtbLightingHeuristics`: distingue baja luz (`PAUSED_LOW_CONFIDENCE`) de caída brusca por mano (`PAUSED_OCCLUSION`).
+ * Incluye:
+ * - Vista `CameraX` con guía arrastrable de 4 esquinas 8×8 (`persistFramesToDisk = false`).
+ * - 3 interruptores apagados por defecto hasta calibrar esquinas: Voz (Reina), Grabar PGN y Transmitir a Lichess (`DRY_RUN`).
+ * - Controles rápidos: Confirmar jugada, Deshacer última, Copiar PGN y Reiniciar partida.
+ * - Botón «Simular jugada» protegido por `BuildConfig.ENABLE_OTB_CAMERA_LAB`.
  */
 @Composable
 fun OtbCameraScreen(
@@ -133,14 +150,37 @@ fun OtbCameraScreen(
     val normCornersRef = remember { AtomicReference(defaultNormalizedQuad()) }
     val prevMeanLumaRef = remember { AtomicReference<Float?>(null) }
     var draggingCornerIdx by remember { mutableIntStateOf(-1) }
-    var copiedFeedback by remember { mutableStateOf(false) }
+    var bannerMessage by remember { mutableStateOf<String?>(null) }
+    var bannerIsPositive by remember { mutableStateOf(true) }
+
+    // Interruptores de Tablero físico (Beta): todos apagados por defecto hasta calibrar esquinas.
+    var voiceEnabled by remember { mutableStateOf(false) }
+    var recordPgnEnabled by remember { mutableStateOf(false) }
+    var broadcastEnabled by remember { mutableStateOf(false) }
+    var broadcastMode by remember { mutableStateOf(OtbBroadcastMode.DRY_RUN) }
+    var roundIdInput by remember { mutableStateOf("") }
+    var tokenInput by remember { mutableStateOf("") }
+
+    val voiceEnabledRef = remember { AtomicReference(false) }
+    val pgnRecorder = remember { OtbPgnRecorder(persistFramesToDisk = false) }
+    val broadcaster = remember { OtbLichessBroadcaster() }
+    val voiceCooldownGate = remember { OtbVoiceCooldownGate(OtbSamplingConfig().narrationCooldownMs) }
+
+    var pendingCandidate by remember { mutableStateOf<OtbValidatedMove?>(null) }
+    var pgnMovesCount by remember { mutableIntStateOf(0) }
+    var lastSan by remember { mutableStateOf<String?>(null) }
+    var broadcastPushCount by remember { mutableStateOf(0L) }
+    var lastBroadcastStatus by remember { mutableStateOf("Inactivo") }
+    var voiceThrottledUiCount by remember { mutableStateOf(0L) }
+
+    val broadcastExecutor = remember { Executors.newSingleThreadExecutor() }
+    val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
+    val cameraProviderRef = remember { AtomicReference<ProcessCameraProvider?>(null) }
+    val previewViewRef = remember { AtomicReference<PreviewView?>(null) }
 
     val pipeline = remember {
         OtbCameraPipelineController(
-            validator = OtbMoveValidator { _, _, _ ->
-                // Sin clasificador neuronal en esta fase; mantiene gate de validación seguro.
-                null
-            },
+            validator = pgnRecorder.createMoveValidator(),
             stabilizationMs = 500L,
             minConfidence = 0.65f,
             persistFramesToDisk = false,
@@ -159,9 +199,77 @@ fun OtbCameraScreen(
         )
     }
 
-    val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
-    val cameraProviderRef = remember { AtomicReference<ProcessCameraProvider?>(null) }
-    val previewViewRef = remember { AtomicReference<PreviewView?>(null) }
+    fun syncBroadcastConfig(
+        enabled: Boolean = broadcastEnabled,
+        mode: OtbBroadcastMode = broadcastMode,
+        roundId: String = roundIdInput,
+        token: String = tokenInput
+    ) {
+        val effectiveMode = if (!enabled) OtbBroadcastMode.OFF else mode
+        broadcaster.updateConfig(
+            OtbBroadcastConfig(
+                mode = effectiveMode,
+                roundId = roundId,
+                apiToken = token
+            )
+        )
+        lastBroadcastStatus = broadcaster.lastStatus
+        broadcastPushCount = broadcaster.pushCount
+    }
+
+    fun speakWithCooldown(spoken: String) {
+        if (!voiceEnabledRef.get()) return
+        if (voiceCooldownGate.tryAcquire()) {
+            onSpeakValidatedMove(spoken)
+        }
+        voiceThrottledUiCount = voiceCooldownGate.throttledCount
+    }
+
+    fun pushPgnIfBroadcastEnabled(pgn: String, moves: Int) {
+        if (!broadcastEnabled) return
+        val effectiveMode = broadcastMode
+        broadcaster.updateConfig(
+            OtbBroadcastConfig(
+                mode = effectiveMode,
+                roundId = roundIdInput,
+                apiToken = tokenInput
+            )
+        )
+        broadcastExecutor.execute {
+            val res = broadcaster.enqueueAndPush(pgn = pgn, moveCount = moves)
+            mainExecutor.execute {
+                broadcastPushCount = broadcaster.pushCount
+                lastBroadcastStatus = res.summary
+            }
+        }
+    }
+
+    fun confirmPendingOrNextMove() {
+        val candidate = pendingCandidate ?: run {
+            bannerMessage = "Sin jugada candidata. Usa «Simular jugada» para probar el flujo."
+            bannerIsPositive = false
+            return
+        }
+        val recorded = pgnRecorder.recordValidatedMove(candidate)
+        if (recorded == null) {
+            pendingCandidate = null
+            bannerMessage = "La jugada ${candidate.san} ya no es legal en la posición."
+            bannerIsPositive = false
+            return
+        }
+        pendingCandidate = null
+        pgnMovesCount = pgnRecorder.moveCount()
+        lastSan = recorded.san
+        speakWithCooldown(candidate.spokenSpanish)
+
+        val currentPgn = if (recordPgnEnabled || broadcastEnabled) pgnRecorder.exportPgn() else ""
+        if (broadcastEnabled) {
+            pushPgnIfBroadcastEnabled(currentPgn, pgnMovesCount)
+        }
+        val pgnTag = if (recordPgnEnabled) " · PGN #$pgnMovesCount" else ""
+        bannerMessage = "Confirmada: ${recorded.san} (${candidate.spokenSpanish})$pgnTag"
+        bannerIsPositive = true
+    }
 
     fun bindCameraSession(pv: PreviewView) {
         val providerFuture = ProcessCameraProvider.getInstance(context)
@@ -195,7 +303,8 @@ fun OtbCameraScreen(
                     mainExecutor.execute {
                         latestResult = res
                         res.moveToNarrate?.let { mv ->
-                            onSpeakValidatedMove(mv.spokenSpanish)
+                            pendingCandidate = mv
+                            speakWithCooldown(mv.spokenSpanish)
                         }
                     }
                 }
@@ -224,7 +333,6 @@ fun OtbCameraScreen(
         }
     }
 
-    // Ciclo de vida estricto: desvincular en PAUSE/STOP y re-vincular limpiamente en RESUME
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -258,7 +366,11 @@ fun OtbCameraScreen(
             lifecycleOwner.lifecycle.removeObserver(observer)
             runCatching { cameraProviderRef.get()?.unbindAll() }
             latestResult = pipeline.onCloseCameraSession()
+            // Limpiar token en memoria al salir de la pantalla.
+            tokenInput = ""
+            broadcaster.clearSecrets()
             analysisExecutor.shutdown()
+            broadcastExecutor.shutdown()
         }
     }
 
@@ -272,7 +384,14 @@ fun OtbCameraScreen(
         OtbScannerStatus.IDLE -> ChessVoiceColors.TextSecondary
     }
 
-    val tel = latestResult.telemetry
+    val effectiveBroadcastMode = if (broadcastEnabled) broadcastMode else OtbBroadcastMode.OFF
+    val tel = latestResult.telemetry.copy(
+        narrationThrottledCount = latestResult.telemetry.narrationThrottledCount + voiceThrottledUiCount,
+        pgnMovesCount = pgnMovesCount,
+        broadcastMode = effectiveBroadcastMode,
+        broadcastPushCount = broadcastPushCount,
+        lastBroadcastStatus = lastBroadcastStatus
+    )
 
     Column(
         modifier = Modifier
@@ -282,13 +401,15 @@ fun OtbCameraScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
+                .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(
                 onClick = {
                     runCatching { cameraProviderRef.get()?.unbindAll() }
                     pipeline.onCloseCameraSession()
+                    tokenInput = ""
+                    broadcaster.clearSecrets()
                     onBack()
                 },
                 modifier = Modifier.size(40.dp)
@@ -297,15 +418,17 @@ fun OtbCameraScreen(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Cámara OTB (Beta)",
+                    text = "Tablero físico (Beta)",
                     style = MaterialTheme.typography.titleLarge,
                     color = ChessVoiceColors.TextPrimary,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Tablero físico · Solo memoria (sin guardar fotos)",
+                    text = "Solo memoria · sin fotos en disco · Lichess $effectiveBroadcastMode",
                     style = MaterialTheme.typography.labelSmall,
-                    color = ChessVoiceColors.TextSecondary
+                    color = ChessVoiceColors.TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             IconButton(
@@ -313,23 +436,26 @@ fun OtbCameraScreen(
                     val report = tel.toCompactQaReport(latestResult.status)
                     val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                     cb?.setPrimaryClip(ClipData.newPlainText("OTB Telemetry", report))
-                    copiedFeedback = true
+                    bannerMessage = "Telemetría copiada al portapapeles."
+                    bannerIsPositive = true
                 },
                 modifier = Modifier.size(40.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.ContentCopy,
                     contentDescription = "Copiar telemetría",
-                    tint = if (copiedFeedback) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary,
+                    tint = ChessVoiceColors.TextSecondary,
                     modifier = Modifier.size(20.dp)
                 )
             }
         }
 
+        // Vista previa de cámara + guía 4 esquinas 8×8
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f)
+                .weight(0.46f)
+                .heightIn(min = 190.dp)
                 .padding(horizontal = 12.dp)
                 .clip(RoundedCornerShape(16.dp))
                 .background(Color.Black)
@@ -384,7 +510,7 @@ fun OtbCameraScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(24.dp),
+                        .padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
@@ -392,19 +518,19 @@ fun OtbCameraScreen(
                         imageVector = Icons.Default.CameraAlt,
                         contentDescription = null,
                         tint = Color.White.copy(alpha = 0.7f),
-                        modifier = Modifier.size(44.dp)
+                        modifier = Modifier.size(38.dp)
                     )
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = if (!hasCameraPermission) {
-                            "Autoriza el acceso a la cámara para alinear tu tablero físico."
+                            "Autoriza la cámara para alinear el tablero físico."
                         } else {
                             "Cámara pausada."
                         },
                         color = Color.White,
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodySmall
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     Button(
                         onClick = {
                             if (!hasCameraPermission) {
@@ -461,17 +587,19 @@ fun OtbCameraScreen(
                 }
 
                 listOf(quad.topLeft, quad.topRight, quad.bottomRight, quad.bottomLeft).forEach { pt ->
-                    drawCircle(color = statusColor, radius = 16f, center = Offset(pt.x, pt.y))
-                    drawCircle(color = Color.White, radius = 7f, center = Offset(pt.x, pt.y))
+                    drawCircle(color = statusColor, radius = 15f, center = Offset(pt.x, pt.y))
+                    drawCircle(color = Color.White, radius = 6.5f, center = Offset(pt.x, pt.y))
                 }
             }
         }
 
+        // Panel inferior desplazable con 3 interruptores, controles rápidos y telemetría
         Surface(
             color = ChessVoiceColors.Surface,
             shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
             modifier = Modifier
                 .fillMaxWidth()
+                .weight(0.54f)
                 .padding(top = 8.dp)
                 .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
         ) {
@@ -479,35 +607,283 @@ fun OtbCameraScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                // Estado y enfriamiento
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(statusColor))
+                    Box(modifier = Modifier.size(9.dp).clip(CircleShape).background(statusColor))
                     Text(
                         text = latestResult.status.displayLabel,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
+                        fontSize = 13.5.sp,
                         color = statusColor
                     )
                     Spacer(modifier = Modifier.weight(1f))
                     Text(
-                        text = "${tel.activeSamplingIntervalMs} ms",
+                        text = "PGN: $pgnMovesCount${lastSan?.let { " · $it" } ?: ""} · ${tel.activeSamplingIntervalMs} ms",
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
+                        fontSize = 10.5.sp,
                         color = ChessVoiceColors.TextSecondary
                     )
                 }
 
-                Text(
-                    text = if (copiedFeedback) "Telemetría copiada al portapapeles." else latestResult.detail,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (copiedFeedback) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary
-                )
+                // Banner de mensaje o candidata pendiente
+                val pending = pendingCandidate
+                if (pending != null) {
+                    Surface(
+                        color = ChessVoiceColors.AccentEmerald.copy(alpha = 0.14f),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, ChessVoiceColors.AccentEmerald.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                    ) {
+                        Text(
+                            text = "Candidata legal: ${pending.san} (${pending.spokenSpanish}) · Pulsa «Confirmar jugada».",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ChessVoiceColors.TextPrimary,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                        )
+                    }
+                } else {
+                    Text(
+                        text = bannerMessage ?: latestResult.detail,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = when {
+                            bannerMessage != null && bannerIsPositive -> ChessVoiceColors.AccentEmerald
+                            bannerMessage != null -> ChessVoiceColors.AccentGold
+                            else -> ChessVoiceColors.TextSecondary
+                        }
+                    )
+                }
 
+                // 3 interruptores (apagados por defecto hasta calibrar esquinas)
+                Surface(
+                    color = ChessVoiceColors.SurfaceElevated,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        OtbCompactToggleRow(
+                            title = "Voz (Reina)",
+                            subtitle = "Enfriamiento 1200 ms",
+                            checked = voiceEnabled,
+                            onCheckedChange = {
+                                voiceEnabled = it
+                                voiceEnabledRef.set(it)
+                            }
+                        )
+                        OtbCompactToggleRow(
+                            title = "Grabar PGN",
+                            subtitle = "Solo memoria (:core-chess)",
+                            checked = recordPgnEnabled,
+                            onCheckedChange = { recordPgnEnabled = it }
+                        )
+                        OtbCompactToggleRow(
+                            title = "Transmitir a Lichess",
+                            subtitle = if (broadcastEnabled) "Modo: ${broadcastMode.name}" else "Por defecto DRY_RUN seguro",
+                            checked = broadcastEnabled,
+                            onCheckedChange = { enabled ->
+                                broadcastEnabled = enabled
+                                if (enabled && broadcastMode == OtbBroadcastMode.OFF) {
+                                    broadcastMode = OtbBroadcastMode.DRY_RUN
+                                }
+                                syncBroadcastConfig(enabled = enabled, mode = if (enabled) broadcastMode else OtbBroadcastMode.OFF)
+                            }
+                        )
+
+                        if (broadcastEnabled) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                listOf(OtbBroadcastMode.DRY_RUN, OtbBroadcastMode.LIVE).forEach { m ->
+                                    val selected = broadcastMode == m
+                                    Surface(
+                                        color = if (selected) ChessVoiceColors.AccentEmerald.copy(alpha = 0.2f) else ChessVoiceColors.Surface,
+                                        shape = RoundedCornerShape(8.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .border(
+                                                1.dp,
+                                                if (selected) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider,
+                                                RoundedCornerShape(8.dp)
+                                            )
+                                            .clickable {
+                                                broadcastMode = m
+                                                syncBroadcastConfig(mode = m)
+                                            }
+                                    ) {
+                                        Text(
+                                            text = if (m == OtbBroadcastMode.DRY_RUN) "DRY_RUN (seguro)" else "LIVE (token)",
+                                            fontSize = 11.sp,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                            color = if (selected) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            if (broadcastMode == OtbBroadcastMode.LIVE) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    OutlinedTextField(
+                                        value = roundIdInput,
+                                        onValueChange = {
+                                            roundIdInput = it
+                                            syncBroadcastConfig(roundId = it)
+                                        },
+                                        label = { Text("ID ronda", fontSize = 10.sp) },
+                                        singleLine = true,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    OutlinedTextField(
+                                        value = tokenInput,
+                                        onValueChange = {
+                                            tokenInput = it
+                                            syncBroadcastConfig(token = it)
+                                        },
+                                        label = { Text("Token (memoria)", fontSize = 10.sp) },
+                                        singleLine = true,
+                                        visualTransformation = PasswordVisualTransformation(),
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Controles rápidos: Confirmar jugada + Deshacer última
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = { confirmPendingOrNextMove() },
+                        enabled = pendingCandidate != null,
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
+                        modifier = Modifier.weight(1f).height(38.dp)
+                    ) {
+                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp), tint = ChessVoiceColors.OnEmerald)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Confirmar", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ChessVoiceColors.OnEmerald)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            val undone = pgnRecorder.undoLastMove()
+                            if (undone != null) {
+                                pendingCandidate = null
+                                pgnMovesCount = pgnRecorder.moveCount()
+                                lastSan = pgnRecorder.lastSan()
+                                bannerMessage = "Deshecha: ${undone.san}."
+                                bannerIsPositive = true
+                                if (broadcastEnabled) {
+                                    pushPgnIfBroadcastEnabled(pgnRecorder.exportPgn(), pgnMovesCount)
+                                }
+                            } else {
+                                bannerMessage = "No hay jugadas para deshacer."
+                                bannerIsPositive = false
+                            }
+                        },
+                        enabled = pgnMovesCount > 0,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1f).height(38.dp)
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Deshacer", fontSize = 12.sp)
+                    }
+                }
+
+                // Copiar PGN + Reiniciar partida
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            val pgn = pgnRecorder.exportPgn()
+                            val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                            cb?.setPrimaryClip(ClipData.newPlainText("OTB PGN", pgn))
+                            bannerMessage = "PGN copiado (${pgnMovesCount} jug.)."
+                            bannerIsPositive = true
+                        },
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1f).height(38.dp)
+                    ) {
+                        Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Copiar PGN", fontSize = 11.5.sp)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            pgnRecorder.reset()
+                            broadcaster.resetState()
+                            voiceCooldownGate.reset()
+                            pendingCandidate = null
+                            pgnMovesCount = 0
+                            lastSan = null
+                            broadcastPushCount = 0L
+                            lastBroadcastStatus = broadcaster.lastStatus
+                            voiceThrottledUiCount = 0L
+                            bannerMessage = "Partida reiniciada en memoria."
+                            bannerIsPositive = true
+                        },
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1f).height(38.dp)
+                    ) {
+                        Icon(Icons.Default.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Reiniciar", fontSize = 11.5.sp)
+                    }
+                }
+
+                // Botón de laboratorio: Simular jugada (solo detrás de ENABLE_OTB_CAMERA_LAB)
+                if (BuildConfig.ENABLE_OTB_CAMERA_LAB) {
+                    OutlinedButton(
+                        onClick = {
+                            val next = pgnRecorder.pickNextSimulatedCandidate()
+                            if (next == null) {
+                                bannerMessage = "No hay jugadas legales disponibles (fin de partida)."
+                                bannerIsPositive = false
+                            } else {
+                                // Pasa por OtbMoveValidator antes de quedar como candidata.
+                                val validator = pgnRecorder.createMoveValidator()
+                                val validated = validator.validateCandidateTransition(
+                                    previousSignature = pgnRecorder.currentFen(),
+                                    newSignature = next.uci,
+                                    confidence = next.confidence
+                                )
+                                pendingCandidate = validated
+                                bannerMessage = validated?.let {
+                                    "Simulada: ${it.san} · Pulsa «Confirmar» para probar Voz/PGN/Lichess."
+                                } ?: "Jugada simulada rechazada por validador."
+                                bannerIsPositive = validated != null
+                            }
+                        },
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth().height(38.dp)
+                    ) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp), tint = ChessVoiceColors.AccentCyan)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Simular jugada (Lab)", fontSize = 12.sp, color = ChessVoiceColors.AccentCyan, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+
+                // HUD compacto de telemetría
                 Surface(
                     color = ChessVoiceColors.SurfaceElevated,
                     shape = RoundedCornerShape(10.dp),
@@ -520,24 +896,27 @@ fun OtbCameraScreen(
                         Text(
                             text = "eval=${tel.framesEvaluated} · quadReuses=${tel.quadReuses} · motionSkip=${tel.framesSkippedMotionGate} · thermalSkip=${tel.framesSkippedThermal}",
                             fontFamily = FontFamily.Monospace,
-                            fontSize = 10.5.sp,
+                            fontSize = 10.sp,
                             color = ChessVoiceColors.TextPrimary
                         )
                         Text(
                             text = "idleSkip=${tel.framesSkippedIdle} · lifeSkip=${tel.framesSkippedLifecycle} · voiceThrottled=${tel.narrationThrottledCount} · disk=${tel.persistFramesToDisk}",
                             fontFamily = FontFamily.Monospace,
-                            fontSize = 10.5.sp,
+                            fontSize = 10.sp,
                             color = ChessVoiceColors.TextSecondary
                         )
                         Text(
-                            text = "lastPauseReason=${tel.lastPauseReason ?: "—"} · quadCached=${tel.boardQuadCached}",
+                            text = "pgn=${tel.pgnMovesCount} · broadcast=${tel.broadcastMode.name} · pushes=${tel.broadcastPushCount} · ${tel.lastBroadcastStatus}",
                             fontFamily = FontFamily.Monospace,
-                            fontSize = 10.5.sp,
-                            color = ChessVoiceColors.AccentEmerald
+                            fontSize = 10.sp,
+                            color = ChessVoiceColors.AccentEmerald,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
 
+                // Controles de cámara
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -547,10 +926,11 @@ fun OtbCameraScreen(
                             val reset = defaultNormalizedQuad()
                             normCorners = reset
                             normCornersRef.set(reset)
-                            copiedFeedback = false
+                            bannerMessage = "Esquinas restablecidas."
+                            bannerIsPositive = true
                         },
                         shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.weight(1f).height(40.dp)
+                        modifier = Modifier.weight(1f).height(38.dp)
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
@@ -558,7 +938,7 @@ fun OtbCameraScreen(
                     }
                     Button(
                         onClick = {
-                            copiedFeedback = false
+                            bannerMessage = null
                             if (cameraActive) {
                                 cameraActive = false
                                 runCatching { cameraProviderRef.get()?.unbindAll() }
@@ -575,7 +955,7 @@ fun OtbCameraScreen(
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (cameraActive) ChessVoiceColors.ErrorCoral else ChessVoiceColors.AccentEmerald
                         ),
-                        modifier = Modifier.weight(1f).height(40.dp)
+                        modifier = Modifier.weight(1f).height(38.dp)
                     ) {
                         Icon(
                             imageVector = if (cameraActive) Icons.Default.Stop else Icons.Default.CameraAlt,
@@ -594,6 +974,44 @@ fun OtbCameraScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun OtbCompactToggleRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = ChessVoiceColors.TextPrimary
+            )
+            Text(
+                text = subtitle,
+                fontSize = 10.sp,
+                color = ChessVoiceColors.TextSecondary
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = Modifier.scale(0.82f),
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = ChessVoiceColors.OnEmerald,
+                checkedTrackColor = ChessVoiceColors.AccentEmerald
+            )
+        )
     }
 }
 

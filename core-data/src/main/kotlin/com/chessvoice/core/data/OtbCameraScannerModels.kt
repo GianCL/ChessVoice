@@ -149,6 +149,12 @@ data class OtbValidatedMove(
     val confidence: Float
 )
 
+enum class OtbBroadcastMode(val label: String) {
+    OFF("OFF"),
+    DRY_RUN("DRY_RUN"),
+    LIVE("LIVE")
+}
+
 data class OtbTelemetrySnapshot(
     val framesEvaluated: Long = 0L,
     val framesSkippedIdle: Long = 0L,
@@ -161,7 +167,11 @@ data class OtbTelemetrySnapshot(
     val activeSamplingIntervalMs: Long = 750L,
     val narratedMovesCount: Long = 0L,
     val narrationThrottledCount: Long = 0L,
-    val persistFramesToDisk: Boolean = false
+    val persistFramesToDisk: Boolean = false,
+    val pgnMovesCount: Int = 0,
+    val broadcastMode: OtbBroadcastMode = OtbBroadcastMode.OFF,
+    val broadcastPushCount: Long = 0L,
+    val lastBroadcastStatus: String = "Inactivo"
 ) {
     /**
      * Resumen compacto de telemetría en memoria para pegar en reportes de QA de campo.
@@ -176,7 +186,9 @@ data class OtbTelemetrySnapshot(
         append(" | lifeSkip=").append(framesSkippedLifecycle)
         append(" | intervalMs=").append(activeSamplingIntervalMs)
         append(" | voiceThrottled=").append(narrationThrottledCount)
-        append(" | quadCached=").append(boardQuadCached)
+        append(" | pgnMoves=").append(pgnMovesCount)
+        append(" | broadcast=").append(broadcastMode.name)
+        append(" | pushes=").append(broadcastPushCount)
         append(" | disk=").append(persistFramesToDisk)
         append(" | lastPause=").append(lastPauseReason ?: "-")
     }

@@ -75,3 +75,15 @@ Tras retirar el escáner de pantalla (`MediaProjection`, `AUT-12J`), el esfuerzo
 | QA-04 | **Media** | Cuarto oscuro marcaba falso `PAUSED_OCCLUSION` en vez de `PAUSED_LOW_CONFIDENCE` | `abs(meanLuma) < 18f` no distinguía oscuridad estable de caída brusca por mano | **Resuelto** (`OtbLightingHeuristics`) |
 | QA-05 | **Baja** | Radio táctil fijo `72f px` difícil de arrastrar en pantallas de alta densidad | Falta conversión `dp → px` | **Resuelto** (`36.dp.toPx()`) |
 | QA-06 | **Info** | Validación física real en dispositivo (`45°–85°`, calor, luz real) | Aún sin registro físico completado | **Pendiente prueba física** |
+
+---
+
+## 5. Flujo **Tablero físico (Beta)** y Lichess Broadcast (`AUT-20-BROADCAST-LAB`)
+
+- **Acceso:** **Más → Tablero físico (Beta)** (aislado tras `BuildConfig.ENABLE_OTB_CAMERA_LAB`, compila limpio con `-PenableOtbCameraLab=false`).
+- **3 interruptores (apagados por defecto hasta calibrar esquinas):**
+  1. **Voz (Reina):** narra jugadas confirmadas respetando `narrationCooldownMs = 1200 ms` (`OtbVoiceCooldownGate`).
+  2. **Grabar PGN:** `OtbPgnRecorder` en memoria respaldado por `:core-chess` (`persistFramesToDisk = false`, cero fotos en disco).
+  3. **Transmitir a Lichess:** `OtbLichessBroadcaster` con modo **`DRY_RUN`** por defecto (no requiere token ni realiza llamadas de red), cola corta (`maxQueueSize = 4`), throttle (`minPushIntervalMs = 2000 ms`) y reintentos acotados (`maxRetries = 2`).
+- **Seguridad de credenciales:** en modo opcional `LIVE`, el `ID de ronda` y el `Token API` viven únicamente en memoria, enmascarados con `PasswordVisualTransformation`, se limpian con `clearSecrets()` al salir (`onDispose`) y nunca se guardan en disco ni aparecen en logs o telemetría.
+- **Controles rápidos:** **Confirmar**, **Deshacer**, **Copiar PGN**, **Reiniciar** y **Simular jugada (Lab)** (exclusivo tras `ENABLE_OTB_CAMERA_LAB`) para validar de extremo a extremo `OtbMoveValidator → Voz Reina → PGN → Lichess DRY_RUN → Deshacer`.

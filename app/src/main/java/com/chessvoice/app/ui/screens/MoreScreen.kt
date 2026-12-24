@@ -154,8 +154,8 @@ fun MoreScreen(
                 if (BuildConfig.ENABLE_OTB_CAMERA_LAB) {
                     LichessInsetDivider()
                     LichessListRow(
-                        title = "Cámara OTB (Beta)",
-                        subtitle = "CameraX · Guía 4 esquinas 8×8 · Solo memoria y telemetría",
+                        title = "Tablero físico (Beta)",
+                        subtitle = "Cámara · Voz Reina · PGN en memoria · Lichess Broadcast (DRY_RUN)",
                         icon = Icons.Default.CameraAlt,
                         iconTint = ChessVoiceColors.AccentCyan,
                         trailingText = "LAB",
