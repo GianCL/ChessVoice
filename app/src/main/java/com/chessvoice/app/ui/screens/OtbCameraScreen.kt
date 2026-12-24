@@ -221,10 +221,11 @@ fun OtbCameraScreen(
         OptionalModelOtbPieceClassifier(
             batchRunner = LocalFileOtbModelRunner(
                 OtbModelDescriptor(
-                    modelName = "chess_13_states_int8",
+                    modelName = "chess_13_states_v2",
                     modelPath = configuredModelPath,
-                    format = "tflite",
-                    inputSize = 64
+                    format = "onnx",
+                    inputSize = 96,
+                    expectedSha256 = "be9d0af58861b0d618b658173b46b4a28c524ab70d21e64e8bf3fdec686d22ee"
                 )
             )
         )

@@ -168,3 +168,15 @@ E:\Datasets\ChessOTB_13States\
   1. **Respaldo automático:** sin archivo de modelo válido o ante error de carga/inferencia, mantiene `HEURISTIC` sin bloquear ni degradar la app.
   2. **Umbral conservador `0.85f`:** `effectiveConf = min(meanInvolvedConf * purity, minKeyConf)` — si cualquier casilla clave baja de `0.85f`, la jugada queda en `PENDING_MANUAL` (`LOW_CONF`).
   3. **Perfil de calibración local en memoria:** referencia de luminancia/contraste, `BoardQuad` estabilizado (`AUTO_LOCKED` / `MANUAL_OVERRIDE`) y conteo `hiConfSq` residen únicamente en RAM (`persistFramesToDisk = false`, cero fotos guardadas en disco).
+
+---
+
+## 11. Auditoría de runtime Android para `chess_13_states.onnx` (`AUT-20-ANDROID-RUNTIME-CANDIDATE`)
+
+- **Bloqueo exacto detectado antes de añadir dependencias pesadas:**
+  - `libs/sherpa-onnx-static-link-onnxruntime-1.13.8.aar` enlaza ONNX Runtime **estáticamente y solo para TTS (`sherpa-onnx`)**; no expone `ai.onnxruntime.OrtEnvironment` ni `OrtSession` para inferencia de visión.
+  - `app/build.gradle.kts` no incluye actualmente `onnxruntime-android` ni `litert`.
+- **Opciones oficiales compatibles con `16 KiB` (`arm64-v8a`, `p_align >= 0x4000`):**
+  1. **`com.microsoft.onnxruntime:onnxruntime-android:1.22.0`** (`>= 1.21.0` trae alineación de `16 KiB`): carga directa de `chess_13_states.onnx` (`opset 17`, `96×96`, `5.85 MiB`), impacto estimado de `+15–22 MiB` en el APK.
+  2. **Alternativa ultraligera:** convertir v2 a **LiteRT / TFLite INT8** (`~1.5–2.0 MiB`) para dispositivos de 3 GB de RAM (Galaxy A12).
+- **Estado actual seguro:** `OtbModelDescriptor` y `LocalFileOtbModelRunner.verifyModelFileIntegrity()` quedaron alineados al contrato exacto del modelo v2 (`chess_13_states_v2`, `onnx`, `96×96`, SHA-256 `be9d0af58861b0d618b658173b46b4a28c524ab70d21e64e8bf3fdec686d22ee`) conservando **fallback `HEURISTIC`**, umbral `0.85f` (`minKeyConf`) y `8/8 .so` en `0x4000`.

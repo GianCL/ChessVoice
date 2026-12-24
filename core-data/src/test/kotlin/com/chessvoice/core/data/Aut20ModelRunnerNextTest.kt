@@ -38,15 +38,50 @@ class Aut20ModelRunnerNextTest {
     fun missingDatasetModelPathKeepsHeuristicFallbackAndConservativeThreshold() {
         val runner = LocalFileOtbModelRunner(
             OtbModelDescriptor(
-                modelName = "chess_13_states_int8",
-                modelPath = "E:/Datasets/ChessVoice-OTB-13/model.tflite",
-                format = "tflite",
-                inputSize = 64
+                modelName = "chess_13_states_v2",
+                modelPath = "E:/Datasets/ChessVoice-OTB-13/missing_model.onnx",
+                format = "onnx",
+                inputSize = 96,
+                expectedSha256 = "be9d0af58861b0d618b658173b46b4a28c524ab70d21e64e8bf3fdec686d22ee"
             )
         )
         val classifier = OptionalModelOtbPieceClassifier(batchRunner = runner)
+        assertEquals(false, runner.lastIntegrityVerified)
         assertEquals(OtbClassifierBackendKind.HEURISTIC, classifier.backendKind)
         assertEquals(0.85f, OtbClassifierMoveProvider.AUTO_COMMIT_THRESHOLD, 0.0001f)
         classifier.close()
+    }
+
+    @Test
+    fun integrityCheckRejectsWrongShaAndValidatesV2ModelWhenPresent() {
+        val badRunner = LocalFileOtbModelRunner(
+            OtbModelDescriptor(
+                modelName = "chess_13_states_v2",
+                modelPath = "E:/Datasets/ChessVoice-OTB-13/models/chess_13_states.onnx",
+                format = "onnx",
+                inputSize = 96,
+                expectedSha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+            )
+        )
+        assertFalse(badRunner.verifyModelFileIntegrity())
+        assertFalse(badRunner.loadIfAvailable())
+
+        val v2File = java.io.File("E:/Datasets/ChessVoice-OTB-13/models/chess_13_states.onnx")
+        if (v2File.exists()) {
+            val goodRunner = LocalFileOtbModelRunner(
+                OtbModelDescriptor(
+                    modelName = "chess_13_states_v2",
+                    modelPath = v2File.absolutePath,
+                    format = "onnx",
+                    inputSize = 96,
+                    expectedSha256 = "be9d0af58861b0d618b658173b46b4a28c524ab70d21e64e8bf3fdec686d22ee"
+                )
+            )
+            assertTrue(goodRunner.verifyModelFileIntegrity())
+            // Sin runtime nativo onnxruntime-android aún vinculado, mantiene fallback seguro a HEURISTIC
+            val classifier = OptionalModelOtbPieceClassifier(batchRunner = goodRunner)
+            assertEquals(OtbClassifierBackendKind.HEURISTIC, classifier.backendKind)
+            classifier.close()
+        }
     }
 }

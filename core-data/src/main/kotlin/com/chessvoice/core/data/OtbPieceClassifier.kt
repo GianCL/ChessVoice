@@ -253,10 +253,11 @@ enum class OtbRejectionReason(val code: String) {
  * Metadatos del modelo local de 13 estados (sin subir pesos ni fotos al repositorio).
  */
 data class OtbModelDescriptor(
-    val modelName: String = "chess_13_states_int8",
+    val modelName: String = "chess_13_states_v2",
     val modelPath: String = "",
-    val format: String = "tflite",
-    val inputSize: Int = 64
+    val format: String = "onnx",
+    val inputSize: Int = 96,
+    val expectedSha256: String = ""
 )
 
 /**
@@ -280,7 +281,8 @@ interface OtbPieceModelRunner : AutoCloseable {
 
 /**
  * Runner de verificación segura para modelos externos `.tflite`/`.onnx` en ruta local de laboratorio.
- * Sin archivo de modelo válido en disco, devuelve `loadIfAvailable() = false` para activar el respaldo `HEURISTIC`.
+ * Verifica existencia, tamaño y SHA-256 opcional; sin enlace nativo `onnxruntime-android` (16 KiB)
+ * aprobado en `app/build.gradle.kts`, mantiene `loadIfAvailable() = false` para activar el respaldo `HEURISTIC`.
  */
 class LocalFileOtbModelRunner(
     override val descriptor: OtbModelDescriptor
@@ -289,18 +291,43 @@ class LocalFileOtbModelRunner(
     override var isLoaded: Boolean = false
         private set
 
-    override fun loadIfAvailable(): Boolean {
+    @Volatile
+    var lastIntegrityVerified: Boolean = false
+        private set
+
+    fun verifyModelFileIntegrity(): Boolean {
         val path = descriptor.modelPath.trim()
         if (path.isEmpty()) {
-            isLoaded = false
+            lastIntegrityVerified = false
             return false
         }
-        val exists = runCatching {
+        val ok = runCatching {
             val f = java.io.File(path)
-            f.exists() && f.isFile && f.length() > 0L
+            if (!f.exists() || !f.isFile || f.length() <= 0L) return@runCatching false
+            val expected = descriptor.expectedSha256.trim().lowercase()
+            if (expected.isEmpty()) return@runCatching true
+            val md = java.security.MessageDigest.getInstance("SHA-256")
+            f.inputStream().use { input ->
+                val buf = ByteArray(8192)
+                while (true) {
+                    val read = input.read(buf)
+                    if (read <= 0) break
+                    md.update(buf, 0, read)
+                }
+            }
+            val actual = md.digest().joinToString("") { "%02x".format(it) }
+            actual == expected
         }.getOrDefault(false)
-        // Nota: el enlace nativo LiteRT/ONNX (16 KiB) se adjunta cuando el modelo entrenado esté disponible.
-        isLoaded = false && exists
+        lastIntegrityVerified = ok
+        return ok
+    }
+
+    override fun loadIfAvailable(): Boolean {
+        val integrityOk = verifyModelFileIntegrity()
+        // Bloqueo documentado (AUT-20-ANDROID-RUNTIME-CANDIDATE):
+        // sherpa-onnx-static-link-onnxruntime-1.13.8.aar es solo TTS y no expone OrtSession para visión.
+        // Requiere aprobar com.microsoft.onnxruntime:onnxruntime-android:1.22.0 (16 KiB) o LiteRT INT8.
+        isLoaded = false && integrityOk
         return isLoaded
     }
 
