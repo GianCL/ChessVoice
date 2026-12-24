@@ -20,8 +20,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -94,7 +97,7 @@ fun PlayerOnboardingScreen(
     var countryCode by remember(initialProfile.countryCode) { mutableStateOf(initialProfile.countryCode) }
     var city by remember(initialProfile.city) { mutableStateOf(initialProfile.city) }
     var isGoogleSignInBusy by remember { mutableStateOf(false) }
-    var googleStatusMessage by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+    var googleStatusBanner by remember { mutableStateOf<GoogleStatusBanner?>(null) }
     var showSignOutConfirmDialog by remember { mutableStateOf(false) }
     var validationError by remember { mutableStateOf<String?>(null) }
 
@@ -115,7 +118,7 @@ fun PlayerOnboardingScreen(
                         showSignOutConfirmDialog = false
                         email = ""
                         fullName = ""
-                        googleStatusMessage = null
+                        googleStatusBanner = null
                         onSignOutGoogle()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.ErrorCoral)
@@ -219,7 +222,7 @@ fun PlayerOnboardingScreen(
                 onClick = {
                     if (isGoogleSignInBusy) return@Button
                     isGoogleSignInBusy = true
-                    googleStatusMessage = null
+                    googleStatusBanner = null
                     coroutineScope.launch {
                         val result = GoogleSignInHelper.signIn(
                             context = context,
@@ -238,14 +241,27 @@ fun PlayerOnboardingScreen(
                                     onGoogleIdTokenReceived(result.idToken, result.email, result.fullName, result.photoUrl)
                                 }
                                 validationError = null
-                                googleStatusMessage = true to "Cuenta Google seleccionada (${result.email}). Completa los datos restantes y pulsa Guardar."
+                                googleStatusBanner = GoogleStatusBanner(
+                                    tone = GoogleStatusTone.SUCCESS,
+                                    message = "Cuenta Google seleccionada (${result.email}). Completa los datos restantes y pulsa Guardar."
+                                )
                             }
                             GoogleSignInResult.Cancelled -> Unit
                             is GoogleSignInResult.Unavailable -> {
-                                googleStatusMessage = false to result.message
+                                googleStatusBanner = GoogleStatusBanner(
+                                    tone = GoogleStatusTone.WARNING,
+                                    message = result.message,
+                                    showRecoveryHint = true,
+                                    isEmulator = result.isEmulator
+                                )
                             }
                             is GoogleSignInResult.Error -> {
-                                googleStatusMessage = false to result.message
+                                googleStatusBanner = GoogleStatusBanner(
+                                    tone = GoogleStatusTone.ERROR,
+                                    message = result.message,
+                                    showRecoveryHint = true,
+                                    isEmulator = result.isEmulator
+                                )
                             }
                         }
                     }
@@ -270,22 +286,66 @@ fun PlayerOnboardingScreen(
                 }
             }
 
-            googleStatusMessage?.let { (isSuccess, msg) ->
+            googleStatusBanner?.let { banner ->
+                val bgColor = when (banner.tone) {
+                    GoogleStatusTone.SUCCESS -> ChessVoiceColors.AccentEmeraldSoft
+                    GoogleStatusTone.WARNING -> ChessVoiceColors.AccentGoldSoft
+                    GoogleStatusTone.ERROR -> ChessVoiceColors.ErrorCoral.copy(alpha = 0.14f)
+                }
+                val accentColor = when (banner.tone) {
+                    GoogleStatusTone.SUCCESS -> ChessVoiceColors.AccentEmerald
+                    GoogleStatusTone.WARNING -> ChessVoiceColors.AccentGold
+                    GoogleStatusTone.ERROR -> ChessVoiceColors.ErrorCoral
+                }
+                val icon = when (banner.tone) {
+                    GoogleStatusTone.SUCCESS -> Icons.Default.CheckCircle
+                    GoogleStatusTone.WARNING -> Icons.Default.WarningAmber
+                    GoogleStatusTone.ERROR -> Icons.Default.ErrorOutline
+                }
                 Surface(
-                    color = if (isSuccess) ChessVoiceColors.AccentEmeraldSoft else ChessVoiceColors.AccentBlueSoft,
+                    color = bgColor,
                     shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, accentColor.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
                 ) {
-                    Text(
-                        text = msg,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (isSuccess) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextPrimary,
-                        modifier = Modifier.padding(10.dp)
-                    )
+                    Row(
+                        modifier = Modifier.padding(10.dp),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = accentColor,
+                            modifier = Modifier.size(18.dp).padding(top = 1.dp)
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = banner.message,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (banner.tone == GoogleStatusTone.SUCCESS) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextPrimary
+                            )
+                            if (banner.showRecoveryHint) {
+                                Text(
+                                    text = if (banner.isEmulator) {
+                                        "Sugerencia (emulador): revisa tu cuenta Google en Ajustes → Cuentas / Play Store y actualiza Servicios de Google Play, o continúa manualmente / como invitado."
+                                    } else {
+                                        "Sugerencia: verifica tu cuenta en Ajustes → Cuentas / Play Store (y Servicios de Google Play al día), o continúa manualmente / como invitado."
+                                    },
+                                    fontSize = 10.sp,
+                                    color = ChessVoiceColors.TextSecondary
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
-            if (!googleOAuthConfigured && googleStatusMessage == null) {
+            if (!googleOAuthConfigured && googleStatusBanner == null) {
                 Surface(
                     color = ChessVoiceColors.AccentBlueSoft,
                     shape = RoundedCornerShape(10.dp),
@@ -462,3 +522,16 @@ fun PlayerOnboardingScreen(
         }
     }
 }
+
+private enum class GoogleStatusTone {
+    SUCCESS,
+    WARNING,
+    ERROR
+}
+
+private data class GoogleStatusBanner(
+    val tone: GoogleStatusTone,
+    val message: String,
+    val showRecoveryHint: Boolean = false,
+    val isEmulator: Boolean = false
+)
