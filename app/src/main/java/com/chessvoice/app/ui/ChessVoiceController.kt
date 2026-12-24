@@ -528,6 +528,8 @@ class ChessVoiceController(
     private var tacticsReplyJob: Job? = null
     private var dinoTimerJob: Job? = null
     private var dinoReplyJob: Job? = null
+    private var dinoTimerPausedByDialog: Boolean = false
+    private var dinoAppPaused: Boolean = false
     private var prefsSaveJob: Job? = null
     private var clockJob: Job? = null
     private var physicalModeEnteredAtMs: Long? = null
@@ -1771,15 +1773,19 @@ class ChessVoiceController(
         }
     }
 
-    fun startDinoTask(task: DinoTaskIndexEntry) {
+    fun startDinoTask(task: DinoTaskIndexEntry, avoidFirstIndex: Int? = null) {
         dinoTimerJob?.cancel()
         dinoReplyJob?.cancel()
+        dinoTimerPausedByDialog = false
         val mode = _dinoTacticsState.value.selectedMode
         scope.launch {
             val exercises = withContext(Dispatchers.IO) {
                 runCatching {
                     val raw = appContext.assets.open(task.assetPath).bufferedReader(Charsets.UTF_8).use { it.readText() }
-                    DinoTacticsSessionState.shuffleExercises(DinoTacticsParser.parsePgnExercises(raw))
+                    DinoTacticsSessionState.shuffleAvoidingSameFirst(
+                        exercises = DinoTacticsParser.parsePgnExercises(raw),
+                        previousFirstIndex = avoidFirstIndex
+                    )
                 }.getOrDefault(emptyList())
             }
             if (exercises.isEmpty()) return@launch
@@ -1789,8 +1795,9 @@ class ChessVoiceController(
                 taskId = task.id,
                 mode = mode,
                 totalCount = exercises.size,
+                exerciseRemainingMs = DinoTacticsSessionState.COMPETITIVE_EXERCISE_TIME_LIMIT_MS,
                 lastFeedbackEs = if (mode == DinoTacticsMode.COMPETITIVE) {
-                    "Modo Competitivo: 3 vidas · Sin pistas · El cronómetro nunca se reinicia."
+                    "Modo Competitivo: 3 vidas · 60 s por ejercicio · Sin pistas · El cronómetro total nunca se reinicia."
                 } else {
                     "Entrenamiento libre: usa pistas o escucha con Reina cuando lo necesites."
                 }
@@ -1815,8 +1822,20 @@ class ChessVoiceController(
     }
 
     fun restartActiveDinoTask() {
-        val task = _dinoTacticsState.value.activeTask ?: return
-        startDinoTask(task)
+        val st = _dinoTacticsState.value
+        val task = st.activeTask ?: return
+        val prevFirstId = st.exercises.firstOrNull()?.index
+        startDinoTask(task, avoidFirstIndex = prevFirstId)
+    }
+
+    fun setDinoTimerPaused(paused: Boolean) {
+        dinoTimerPausedByDialog = paused
+        if (paused) {
+            dinoTimerJob?.cancel()
+            dinoTimerJob = null
+        } else if (!dinoAppPaused && _dinoTacticsState.value.session?.finished == false && _dinoTacticsState.value.leaderboardTask == null) {
+            startDinoTimerLoop()
+        }
     }
 
     fun exitDinoTaskToList() {
@@ -1834,13 +1853,49 @@ class ChessVoiceController(
 
     private fun startDinoTimerLoop() {
         dinoTimerJob?.cancel()
+        if (dinoAppPaused || dinoTimerPausedByDialog) return
         dinoTimerJob = scope.launch {
             while (true) {
                 delay(1_000L)
+                if (dinoAppPaused || dinoTimerPausedByDialog) break
                 val st = _dinoTacticsState.value
                 val sess = st.session ?: break
-                if (sess.finished) break
-                _dinoTacticsState.value = st.copy(session = sess.addElapsed(1_000L))
+                if (sess.finished || st.leaderboardTask != null) break
+                val ticked = sess.addElapsed(1_000L)
+                if (ticked.mode == DinoTacticsMode.COMPETITIVE && ticked.exerciseRemainingMs <= 0L) {
+                    soundManager.play(BoardSoundEffect.ILLEGAL)
+                    val afterTimeout = ticked.onExerciseTimeout()
+                    if (afterTimeout.finished) {
+                        _dinoTacticsState.value = st.copy(session = afterTimeout)
+                        finalizeCompetitiveDinoRun(afterTimeout)
+                        break
+                    } else {
+                        val prevFirstId = st.exercises.firstOrNull()?.index
+                        val reshuffled = DinoTacticsSessionState.shuffleAvoidingSameFirst(
+                            exercises = st.exercises,
+                            previousFirstIndex = prevFirstId
+                        )
+                        val firstEx = reshuffled.firstOrNull()
+                        val nextBoard = if (firstEx != null) {
+                            ChessBoard.fromFen(firstEx.fen).getOrNull() ?: st.board
+                        } else st.board
+                        _dinoTacticsState.value = st.copy(
+                            exercises = reshuffled,
+                            session = afterTimeout,
+                            board = nextBoard,
+                            flipped = nextBoard.sideToMove == Color.BLACK,
+                            moveStepIndex = 0,
+                            selectedSquare = null,
+                            legalTargets = emptySet(),
+                            pendingPromotionMoves = emptyList(),
+                            lastMove = null,
+                            hintFromSquare = null,
+                            hintToSquare = null
+                        )
+                    }
+                } else {
+                    _dinoTacticsState.value = st.copy(session = ticked)
+                }
             }
         }
     }
@@ -1922,13 +1977,22 @@ class ChessVoiceController(
         if (!move.toUci().equals(expected, ignoreCase = true)) {
             soundManager.play(BoardSoundEffect.ILLEGAL)
             val nextSess = sess.onWrongMove()
-            val targetEx = st.exercises.getOrNull(nextSess.currentIndex) ?: ex
+            val nextExercises = if (nextSess.errorResetTriggered && nextSess.mode == DinoTacticsMode.COMPETITIVE) {
+                DinoTacticsSessionState.shuffleAvoidingSameFirst(
+                    exercises = st.exercises,
+                    previousFirstIndex = st.exercises.firstOrNull()?.index
+                )
+            } else {
+                st.exercises
+            }
+            val targetEx = nextExercises.getOrNull(nextSess.currentIndex) ?: ex
             val targetBoard = if (nextSess.errorResetTriggered) {
                 ChessBoard.fromFen(targetEx.fen).getOrNull() ?: st.board
             } else {
                 ChessBoard.fromFen(ex.fen).getOrNull() ?: st.board
             }
             _dinoTacticsState.value = st.copy(
+                exercises = nextExercises,
                 session = nextSess,
                 board = targetBoard,
                 flipped = targetBoard.sideToMove == Color.BLACK,
@@ -3410,6 +3474,14 @@ class ChessVoiceController(
     fun buildUnknownSourcesIntent(): Intent = updater.buildUnknownSourcesSettingsIntent()
 
     fun onResumeApp() {
+        dinoAppPaused = false
+        if (_screen.value == AppScreen.DINO_TACTICS &&
+            !dinoTimerPausedByDialog &&
+            _dinoTacticsState.value.leaderboardTask == null &&
+            _dinoTacticsState.value.session?.finished == false
+        ) {
+            startDinoTimerLoop()
+        }
         refreshVoicePermissionStatus()
         resourceManager.onAppForegrounded()
         val curScreen = _screen.value
@@ -3938,6 +4010,9 @@ class ChessVoiceController(
     }
 
     fun onPauseApp() {
+        dinoAppPaused = true
+        dinoTimerJob?.cancel()
+        dinoTimerJob = null
         if (isBackgroundContinuityRunning()) {
             // Continuidad autorizada (Tablero físico / A ciegas): mantener voz, reloj y turno rival activos
             resourceManager.onAppPaused()

@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,8 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -35,6 +38,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -42,6 +46,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -90,7 +96,8 @@ fun DinoTacticsScreen(
     onHintClick: () -> Unit,
     onSpeakClick: () -> Unit,
     onRestartTask: () -> Unit,
-    onSelectBoardTheme: (String) -> Unit = {}
+    onSelectBoardTheme: (String) -> Unit = {},
+    onTimerPausedChanged: (Boolean) -> Unit = {}
 ) {
     val activeTask = state.activeTask
     val leaderboardTask = state.leaderboardTask
@@ -117,7 +124,8 @@ fun DinoTacticsScreen(
             onSpeakClick = onSpeakClick,
             onRestartTask = onRestartTask,
             onOpenLeaderboard = { onOpenLeaderboard(activeTask) },
-            onSelectBoardTheme = onSelectBoardTheme
+            onSelectBoardTheme = onSelectBoardTheme,
+            onTimerPausedChanged = onTimerPausedChanged
         )
         else -> DinoTaskBrowserView(
             state = state,
@@ -319,13 +327,21 @@ private fun DinoActiveTaskView(
     onSpeakClick: () -> Unit,
     onRestartTask: () -> Unit,
     onOpenLeaderboard: () -> Unit,
-    onSelectBoardTheme: (String) -> Unit = {}
+    onSelectBoardTheme: (String) -> Unit = {},
+    onTimerPausedChanged: (Boolean) -> Unit = {}
 ) {
     val session = state.session ?: return
     val isComp = session.mode == DinoTacticsMode.COMPETITIVE
     val boardPalette = remember(preferences.selectedBoardThemeId, preferences.boardTheme) { preferences.toBoardPalette() }
     var showRestartDialog by remember { mutableStateOf(false) }
     var showBoardThemeDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(showBoardThemeDialog, showRestartDialog) {
+        onTimerPausedChanged(showBoardThemeDialog || showRestartDialog)
+    }
+    DisposableEffect(Unit) {
+        onDispose { onTimerPausedChanged(false) }
+    }
 
     if (showBoardThemeDialog) {
         BoardThemeQuickDialog(
@@ -454,6 +470,50 @@ private fun DinoActiveTaskView(
             }
         }
 
+        // Barra regresiva sutil de 60 s por ejercicio (solo en Competitivo — AUT-CHESSVOICE-30)
+        if (isComp) {
+            val secLeft = session.exerciseRemainingSeconds
+            val timerColor = when {
+                secLeft > 20 -> ChessVoiceColors.AccentEmerald
+                secLeft > 10 -> ChessVoiceColors.AccentGold
+                else -> ChessVoiceColors.ErrorCoral
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Tiempo del ejercicio",
+                        fontSize = 10.sp,
+                        color = ChessVoiceColors.TextSecondary
+                    )
+                    Text(
+                        text = formatDinoTime(session.exerciseRemainingMs),
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = timerColor
+                    )
+                }
+                LinearProgressIndicator(
+                    progress = { session.exerciseTimeFraction },
+                    color = timerColor,
+                    trackColor = ChessVoiceColors.SurfaceElevated,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                )
+            }
+        }
+
         Spacer(modifier = Modifier.height(6.dp))
 
         Column(
@@ -463,13 +523,30 @@ private fun DinoActiveTaskView(
                 .padding(horizontal = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            val sideText = if (state.board.sideToMove == com.chessvoice.core.chess.Color.WHITE) "Juegan Blancas" else "Juegan Negras"
-            Text(
-                text = "${state.currentExercise?.title ?: ""} · $sideText",
-                style = MaterialTheme.typography.labelMedium,
-                color = ChessVoiceColors.TextSecondary,
+            val isWhiteTurn = state.board.sideToMove == com.chessvoice.core.chess.Color.WHITE
+            val sideText = if (isWhiteTurn) "Juegan Blancas" else "Juegan Negras"
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.padding(horizontal = 2.dp)
-            )
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(12.dp)
+                        .clip(CircleShape)
+                        .background(if (isWhiteTurn) Color.White else Color(0xFF111827))
+                        .border(
+                            width = 1.5.dp,
+                            color = if (isWhiteTurn) Color(0xFF334155) else Color(0xFFE2E8F0),
+                            shape = CircleShape
+                        )
+                )
+                Text(
+                    text = "${state.currentExercise?.title ?: ""} · $sideText",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = ChessVoiceColors.TextSecondary
+                )
+            }
 
             ChessBoardView(
                 board = state.board,

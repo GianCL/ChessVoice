@@ -143,6 +143,7 @@ data class DinoTacticsSessionState(
     val maxCompletedCount: Int = 0,
     val livesLeft: Int = MAX_LIVES,
     val elapsedMs: Long = 0L,
+    val exerciseRemainingMs: Long = COMPETITIVE_EXERCISE_TIME_LIMIT_MS,
     val finished: Boolean = false,
     val errorResetTriggered: Boolean = false,
     val wrongExerciseIndexes: Set<Int> = emptySet(),
@@ -150,10 +151,21 @@ data class DinoTacticsSessionState(
 ) {
     val hintsAllowed: Boolean get() = mode == DinoTacticsMode.FREE_TRAINING
     val completedCount: Int get() = maxCompletedCount.coerceIn(0, totalCount)
+    val exerciseRemainingSeconds: Int get() = ((exerciseRemainingMs + 999L) / 1000L).toInt().coerceAtLeast(0)
+    val exerciseTimeFraction: Float
+        get() = (exerciseRemainingMs.toFloat() / COMPETITIVE_EXERCISE_TIME_LIMIT_MS.toFloat()).coerceIn(0f, 1f)
 
     fun addElapsed(deltaMs: Long): DinoTacticsSessionState {
         if (finished || deltaMs <= 0L) return this
-        return copy(elapsedMs = elapsedMs + deltaMs)
+        val nextRemaining = if (mode == DinoTacticsMode.COMPETITIVE) {
+            (exerciseRemainingMs - deltaMs).coerceAtLeast(0L)
+        } else {
+            exerciseRemainingMs
+        }
+        return copy(
+            elapsedMs = elapsedMs + deltaMs,
+            exerciseRemainingMs = nextRemaining
+        )
     }
 
     fun onExerciseSolved(): DinoTacticsSessionState {
@@ -164,6 +176,7 @@ data class DinoTacticsSessionState(
         return copy(
             currentIndex = if (completedAll) currentIndex else nextIdx,
             maxCompletedCount = nextBest,
+            exerciseRemainingMs = if (completedAll) exerciseRemainingMs else COMPETITIVE_EXERCISE_TIME_LIMIT_MS,
             finished = completedAll,
             errorResetTriggered = false,
             lastFeedbackEs = if (completedAll) {
@@ -171,6 +184,30 @@ data class DinoTacticsSessionState(
             } else {
                 "¡Correcto! Pasas al ejercicio ${nextIdx + 1} de $totalCount."
             }
+        )
+    }
+
+    fun onExerciseTimeout(): DinoTacticsSessionState {
+        if (finished || mode != DinoTacticsMode.COMPETITIVE) return this
+        val nextWrong = wrongExerciseIndexes + currentIndex
+        val nextLives = (livesLeft - 1).coerceAtLeast(0)
+        if (nextLives == 0) {
+            return copy(
+                livesLeft = 0,
+                exerciseRemainingMs = 0L,
+                finished = true,
+                wrongExerciseIndexes = nextWrong,
+                errorResetTriggered = false,
+                lastFeedbackEs = "¡Tiempo agotado! Sin vidas restantes. Resultado registrado: $completedCount/$totalCount."
+            )
+        }
+        return copy(
+            currentIndex = 0,
+            livesLeft = nextLives,
+            exerciseRemainingMs = COMPETITIVE_EXERCISE_TIME_LIMIT_MS,
+            wrongExerciseIndexes = nextWrong,
+            errorResetTriggered = true,
+            lastFeedbackEs = "¡Tiempo agotado! Pierdes 1 vida — vuelves al ejercicio 1 · El tiempo total sigue corriendo."
         )
     }
 
@@ -197,6 +234,7 @@ data class DinoTacticsSessionState(
         return copy(
             currentIndex = 0, // REGLA OFICIAL: regreso obligatorio al ejercicio 1 incluso desde el último
             livesLeft = nextLives,
+            exerciseRemainingMs = COMPETITIVE_EXERCISE_TIME_LIMIT_MS,
             wrongExerciseIndexes = nextWrong,
             errorResetTriggered = true,
             lastFeedbackEs = "Perdiste 1 vida — vuelves al ejercicio 1 · El tiempo sigue corriendo."
@@ -237,6 +275,7 @@ data class DinoTacticsSessionState(
 
     companion object {
         const val MAX_LIVES = 3
+        const val COMPETITIVE_EXERCISE_TIME_LIMIT_MS = 60_000L
 
         /**
          * Baraja el orden de los ejercicios de una tarea PGN para una nueva sesión (AUT-CHESSVOICE-21).
@@ -246,6 +285,37 @@ data class DinoTacticsSessionState(
             exercises: List<DinoExercise>,
             random: kotlin.random.Random = kotlin.random.Random.Default
         ): List<DinoExercise> = exercises.shuffled(random)
+
+        /**
+         * AUT-CHESSVOICE-30: baraja el mazo evitando repetir el mismo ejercicio inicial
+         * (`problemIndex`) cuando hay más de 1 ejercicio en la lista.
+         */
+        fun shuffleAvoidingSameFirst(
+            exercises: List<DinoExercise>,
+            previousFirstIndex: Int?,
+            random: kotlin.random.Random = kotlin.random.Random.Default
+        ): List<DinoExercise> {
+            if (exercises.size <= 1) return exercises.toList()
+            var candidate = exercises.shuffled(random)
+            if (previousFirstIndex != null) {
+                var attempts = 0
+                while (candidate.first().index == previousFirstIndex && attempts < 8) {
+                    candidate = exercises.shuffled(random)
+                    attempts++
+                }
+                if (candidate.first().index == previousFirstIndex) {
+                    val swapIdx = candidate.indexOfFirst { it.index != previousFirstIndex }
+                    if (swapIdx > 0) {
+                        val mutable = candidate.toMutableList()
+                        val first = mutable[0]
+                        mutable[0] = mutable[swapIdx]
+                        mutable[swapIdx] = first
+                        candidate = mutable
+                    }
+                }
+            }
+            return candidate
+        }
 
         fun sanitizeNickname(raw: String): String {
             val cleaned = raw.trim().replace(Regex("""[^A-Za-z0-9ÁÉÍÓÚáéíóúÑñ_\- ]"""), "").take(20).trim()

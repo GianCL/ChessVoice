@@ -256,6 +256,9 @@ class MainActivity : ComponentActivity() {
                                     onRestartTask = { controller.restartActiveDinoTask() },
                                     onSelectBoardTheme = { id ->
                                         controller.updatePreferences { it.withSelectedBoardTheme(id) }
+                                    },
+                                    onTimerPausedChanged = { paused ->
+                                        controller.setDinoTimerPaused(paused)
                                     }
                                 )
                             }
