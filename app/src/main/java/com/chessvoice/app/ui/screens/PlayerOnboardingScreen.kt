@@ -78,7 +78,7 @@ fun PlayerOnboardingScreen(
     trophySummary: DinoTrophySummary = DinoTrophySummary(),
     cloudSyncStatus: CloudSyncStatus = CloudSyncStatus(),
     isGoogleSignedIn: Boolean = false,
-    onGoogleIdTokenReceived: (String) -> Unit = {},
+    onGoogleIdTokenReceived: (idToken: String, email: String, fullName: String) -> Unit = { _, _, _ -> },
     onSyncCloudNow: () -> Unit = {},
     onSignOutGoogle: () -> Unit = {},
     onBack: () -> Unit,
@@ -235,7 +235,7 @@ fun PlayerOnboardingScreen(
                                     fullName = result.fullName.take(80)
                                 }
                                 if (result.idToken.isNotBlank()) {
-                                    onGoogleIdTokenReceived(result.idToken)
+                                    onGoogleIdTokenReceived(result.idToken, result.email, result.fullName)
                                 }
                                 validationError = null
                                 googleStatusMessage = true to "Cuenta Google seleccionada (${result.email}). Completa los datos restantes y pulsa Guardar."

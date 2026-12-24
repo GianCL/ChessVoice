@@ -165,7 +165,9 @@ class MainActivity : ComponentActivity() {
                                     trophySummary = trophySummary,
                                     cloudSyncStatus = cloudSyncStatus,
                                     isGoogleSignedIn = isGoogleSignedIn,
-                                    onGoogleIdTokenReceived = { controller.onGoogleIdTokenReceived(it) },
+                                    onGoogleIdTokenReceived = { tok, em, fn ->
+                                        controller.onGoogleIdTokenReceived(tok, em, fn)
+                                    },
                                     onSyncCloudNow = { controller.syncCloudProgressNow() },
                                     onSignOutGoogle = { controller.signOutGoogleAccount() },
                                     onBack = { controller.navigateTo(AppScreen.SETTINGS) },
@@ -183,6 +185,8 @@ class MainActivity : ComponentActivity() {
                                 val engineDiagnostics by controller.engineDiagnostics.collectAsState()
                                 val stats by controller.stats.collectAsState()
                                 val savedGames by controller.savedGames.collectAsState()
+                                val homeProfile by controller.playerProfile.collectAsState()
+                                val homeSync by controller.cloudSyncStatus.collectAsState()
                                 MainMenuScreen(
                                     gameState = gameState,
                                     tacticsState = tacticsState,
@@ -191,6 +195,10 @@ class MainActivity : ComponentActivity() {
                                     stats = stats,
                                     savedGames = savedGames,
                                     themeMode = preferences.themeMode,
+                                    playerProfile = homeProfile,
+                                    cloudSyncStatus = homeSync,
+                                    onOpenAccountSettings = { controller.navigateTo(AppScreen.SETTINGS) },
+                                    onOpenGoogleSignIn = { controller.openPlayerProfileEditor() },
                                     onToggleTheme = { controller.toggleThemeMode() },
                                     onResumeActiveGame = { controller.resumeActiveGame() },
                                     onOpenPlaySetup = { controller.openMatchSetup(physicalBoardMode = false, blindfoldMode = false) },

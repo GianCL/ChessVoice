@@ -29,6 +29,12 @@ data class PlayerProfileState(
     val displayName: String
         get() = formatPublicDisplayName(fullName)
 
+    /**
+     * AUT-CHESSVOICE-29: iniciales compactas para el avatar circular en Inicio.
+     */
+    val avatarInitials: String
+        get() = initialsForName(displayName.ifBlank { fullName })
+
     val category: String
         get() = categoryForAge(age)
 
@@ -103,6 +109,18 @@ data class PlayerProfileState(
             val lastInitial = parts[lastNameIdx].firstOrNull { it.isLetter() }?.uppercaseChar()
                 ?: return firstName
             return "$firstName $lastInitial."
+        }
+
+        fun initialsForName(rawName: String): String {
+            val parts = rawName.trim()
+                .replace(".", "")
+                .split(Regex("""\s+"""))
+                .filter { it.isNotBlank() }
+            if (parts.isEmpty()) return "J"
+            val first = parts[0].firstOrNull { it.isLetter() }?.uppercaseChar() ?: 'J'
+            if (parts.size == 1) return first.toString()
+            val second = parts[1].firstOrNull { it.isLetter() }?.uppercaseChar()
+            return if (second != null) "$first$second" else first.toString()
         }
 
         /**

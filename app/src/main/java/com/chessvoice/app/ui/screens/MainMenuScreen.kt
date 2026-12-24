@@ -64,6 +64,8 @@ import com.chessvoice.app.ui.components.LichessStatTile
 import com.chessvoice.app.ui.components.OpponentPortrait
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.core.data.AppThemeMode
+import com.chessvoice.core.data.CloudSyncStatus
+import com.chessvoice.core.data.PlayerProfileState
 import com.chessvoice.core.data.SavedGameRecord
 import com.chessvoice.core.data.UserTrainingStats
 import com.chessvoice.core.personalities.BuiltInPersonalities
@@ -84,6 +86,10 @@ fun MainMenuScreen(
     stats: UserTrainingStats,
     savedGames: List<SavedGameRecord>,
     themeMode: AppThemeMode,
+    playerProfile: PlayerProfileState = PlayerProfileState(),
+    cloudSyncStatus: CloudSyncStatus = CloudSyncStatus(),
+    onOpenAccountSettings: () -> Unit = {},
+    onOpenGoogleSignIn: () -> Unit = {},
     onToggleTheme: () -> Unit,
     onResumeActiveGame: () -> Unit,
     onOpenPlaySetup: () -> Unit,
@@ -134,6 +140,102 @@ fun MainMenuScreen(
                             tint = ChessVoiceColors.TextSecondary,
                             modifier = Modifier.size(20.dp)
                         )
+                    }
+                }
+
+                // 1b. Saludo y avatar de cuenta Google / Modo invitado (AUT-CHESSVOICE-29)
+                val isGoogleSignedIn = playerProfile.isGoogleSessionActive(cloudSyncStatus.isSignedIn)
+                Surface(
+                    color = ChessVoiceColors.Surface,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            if (isGoogleSignedIn) onOpenAccountSettings() else onOpenGoogleSignIn()
+                        }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (isGoogleSignedIn) ChessVoiceColors.AccentEmerald else ChessVoiceColors.SurfaceElevated
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (isGoogleSignedIn) playerProfile.avatarInitials else "?",
+                                color = if (isGoogleSignedIn) Color.White else ChessVoiceColors.TextSecondary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp
+                            )
+                        }
+                        if (isGoogleSignedIn) {
+                            val cloudLabel = when {
+                                cloudSyncStatus.isSyncing -> "Sincronizando…"
+                                cloudSyncStatus.lastSyncSucceeded -> "☁ Sincronizado"
+                                else -> "Nube activa"
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Hola, ${playerProfile.displayName}",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = ChessVoiceColors.TextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "$cloudLabel · ${playerProfile.category}",
+                                    fontSize = 11.sp,
+                                    color = if (cloudSyncStatus.lastSyncSucceeded) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Text(
+                                text = "Perfil ›",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = ChessVoiceColors.AccentBlue
+                            )
+                        } else {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Modo invitado",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = ChessVoiceColors.TextPrimary
+                                )
+                                Text(
+                                    text = "Guarda tu progreso y rankings en la nube",
+                                    fontSize = 11.sp,
+                                    color = ChessVoiceColors.TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Surface(
+                                color = ChessVoiceColors.AccentBlue,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.clickable(onClick = onOpenGoogleSignIn)
+                            ) {
+                                Text(
+                                    text = "Iniciar sesión",
+                                    color = Color.White,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -281,7 +383,7 @@ fun MainMenuScreen(
                 LichessListSection {
                     LichessListRow(
                         title = "Jugar contra la máquina",
-                        subtitle = "${BuiltInPersonalities.allPersonalities().size} personalidades diferenciadas · Reloj opcional",
+                        subtitle = "30 niveles y dinosaurios · Reloj opcional",
                         icon = Icons.Default.SmartToy,
                         iconTint = ChessVoiceColors.AccentBlue,
                         showChevron = true,

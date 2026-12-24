@@ -22,7 +22,25 @@ data class CloudProfileSnapshot(
     val selectedBoardThemeId: String = "",
     val themeMode: String = AppThemeMode.DARK.name,
     val pieceSet: String = PieceSetId.CBURNETT.name
-)
+) {
+    /**
+     * AUT-CHESSVOICE-29: indica si el perfil recuperado de D1 ya contiene los datos mínimos
+     * para omitir el formulario de onboarding y entrar directo al Inicio.
+     */
+    fun isProfileComplete(): Boolean {
+        val cleanName = displayName.trim()
+        return cleanName.isNotEmpty() &&
+            !cleanName.equals("Jugador", ignoreCase = true) &&
+            category.isNotBlank() &&
+            countryCode.trim().length == 2 &&
+            city.trim().length >= 2
+    }
+}
+
+enum class GoogleSignInSyncOutcome {
+    SKIP_FORM_TO_HOME,
+    SHOW_FORM_NEW_USER
+}
 
 @Serializable
 data class CloudDinoRecordsSnapshot(
@@ -215,17 +233,22 @@ object CloudProgressMerger {
         val remoteIsNewer = remote.updatedAtEpochMs > local.updatedAtEpochMs
         val mergedProfile = local.profile.copy(
             playerId = canonicalPlayerId,
-            academy = if (remoteIsNewer && remote.profile.academy.isNotBlank() && local.profile.academy == PlayerProfileState.DEFAULT_ACADEMY) {
+            fullName = if (local.profile.fullName.isBlank() && remote.profile.isProfileComplete()) {
+                remote.profile.displayName
+            } else {
+                local.profile.fullName
+            },
+            academy = if (remote.profile.academy.isNotBlank() && (local.profile.academy.isBlank() || (remoteIsNewer && local.profile.academy == PlayerProfileState.DEFAULT_ACADEMY))) {
                 remote.profile.academy
             } else {
                 local.profile.academy
             },
-            city = if (remoteIsNewer && remote.profile.city.isNotBlank() && local.profile.city.isBlank()) {
+            city = if (remote.profile.city.isNotBlank() && (local.profile.city.isBlank() || remoteIsNewer)) {
                 remote.profile.city
             } else {
                 local.profile.city
             },
-            countryCode = if (remoteIsNewer && remote.profile.countryCode.length == 2 && local.profile.countryCode.isBlank()) {
+            countryCode = if (remote.profile.countryCode.length == 2 && (local.profile.countryCode.isBlank() || remoteIsNewer)) {
                 remote.profile.countryCode
             } else {
                 local.profile.countryCode
@@ -397,6 +420,91 @@ class CloudProgressSyncManager(
                     lastSyncMessage = "Modo offline: progreso guardado localmente."
                 )
                 false
+            }
+        }
+    }
+
+    /**
+     * AUT-CHESSVOICE-29: al iniciar sesión con Google, ejecuta `pull` ANTES de decidir si
+     * mostrar el formulario. Si D1 ya contiene un perfil completo, fusiona el progreso y
+     * devuelve [GoogleSignInSyncOutcome.SKIP_FORM_TO_HOME]; en caso contrario devuelve
+     * [GoogleSignInSyncOutcome.SHOW_FORM_NEW_USER].
+     */
+    suspend fun pullAndDecideOnboarding(
+        idToken: String?,
+        readLocal: () -> LocalProgressBundle,
+        onMerged: suspend (LocalProgressBundle) -> Unit
+    ): GoogleSignInSyncOutcome {
+        val token = idToken?.trim().orEmpty()
+        if (token.isEmpty()) return GoogleSignInSyncOutcome.SHOW_FORM_NEW_USER
+
+        _status.value = _status.value.copy(
+            isSignedIn = true,
+            isSyncing = true,
+            lastSyncMessage = "Comprobando perfil en la nube…"
+        )
+
+        val local = readLocal()
+        return when (val pull = transport.pull(token)) {
+            is CloudPullResult.Found -> {
+                val hasProfile = pull.snapshot.profile.isProfileComplete()
+                val merged = CloudProgressMerger.mergeAll(local, pull.snapshot)
+                val readyBundle = if (hasProfile) {
+                    merged.bundle.copy(
+                        profile = merged.bundle.profile.copy(
+                            onboardingCompleted = true,
+                            offlineOnly = false
+                        )
+                    )
+                } else {
+                    merged.bundle
+                }
+                if (merged.changedLocally || hasProfile) {
+                    onMerged(readyBundle)
+                }
+                if (merged.needsPushBack) {
+                    val pushSnap = CloudProgressMerger.buildSnapshot(
+                        readyBundle.copy(updatedAtEpochMs = maxOf(readyBundle.updatedAtEpochMs, clockMs()))
+                    )
+                    handlePushResult(transport.push(token, pushSnap))
+                } else {
+                    val now = clockMs()
+                    _status.value = _status.value.copy(
+                        isSyncing = false,
+                        lastSyncSucceeded = true,
+                        lastSyncEpochMs = now,
+                        lastSyncMessage = "Progreso sincronizado."
+                    )
+                }
+                if (hasProfile) {
+                    GoogleSignInSyncOutcome.SKIP_FORM_TO_HOME
+                } else {
+                    GoogleSignInSyncOutcome.SHOW_FORM_NEW_USER
+                }
+            }
+            CloudPullResult.Empty -> {
+                _status.value = _status.value.copy(
+                    isSyncing = false,
+                    lastSyncSucceeded = true,
+                    lastSyncMessage = "Completa tu perfil para comenzar."
+                )
+                GoogleSignInSyncOutcome.SHOW_FORM_NEW_USER
+            }
+            CloudPullResult.Unauthorized -> {
+                _status.value = _status.value.copy(
+                    isSyncing = false,
+                    lastSyncSucceeded = false,
+                    lastSyncMessage = "Sesión expirada. Completa tus datos manualmente."
+                )
+                GoogleSignInSyncOutcome.SHOW_FORM_NEW_USER
+            }
+            is CloudPullResult.OfflineOrError -> {
+                _status.value = _status.value.copy(
+                    isSyncing = false,
+                    lastSyncSucceeded = false,
+                    lastSyncMessage = "Sin conexión. Completa tus datos para continuar offline."
+                )
+                GoogleSignInSyncOutcome.SHOW_FORM_NEW_USER
             }
         }
     }

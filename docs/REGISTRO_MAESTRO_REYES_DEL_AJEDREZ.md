@@ -1,6 +1,6 @@
 # Registro Maestro — Reyes del Ajedrez (Chess Voice)
 
-Última actualización: **2026-12-24** · Fase activa: **AUT-CHESSVOICE-28 — Login amable para invitados + Botón «Cerrar sesión» (v1.4)**
+Última actualización: **2026-12-24** · Fase activa: **AUT-CHESSVOICE-29 — Saludo/avatar en Inicio + Saltar formulario con perfil en D1 + «30 niveles y dinosaurios»**
 
 ---
 
@@ -48,7 +48,8 @@
 | `ReyesDelAjedrez-1.3-GOOGLE-OAUTH-CANDIDATO.apk` | AUT-25B | 144.10 | `a34dbc2bb60b676a…` | Google Sign-In nativo (Credential Manager `1.6.0` + `googleid:1.1.1` + `fragment:1.6.2`), `GOOGLE_WEB_CLIENT_ID` en `local.properties` |
 | `ReyesDelAjedrez-1.3-FINAL.apk` | AUT-26 | 144.10 | `98bfa1637a8db068…` | Lanzamiento oficial v1.3 (`versionCode = 4`) publicado en GitHub Releases (`v1.3`), `web_client_id_in_dex=True` |
 | `ReyesDelAjedrez-1.4-CLOUD-SYNC-CANDIDATO.apk` | AUT-27 | 144.12 | `9894769619f4d0bb…` | Sincronización en la nube (`user_progress` D1 + Google ID Token, AES-256-GCM, merge offline-first, «Sincronizar ahora») |
-| **`ReyesDelAjedrez-1.4-LOGIN-INVITADO-CANDIDATO.apk`** | **AUT-28** | **144.13** | **`7cbf1a76b09fdc3a…`** | **Login amable al inicio para invitados, botón «Cerrar sesión» con confirmación y push final best-effort** |
+| `ReyesDelAjedrez-1.4-LOGIN-INVITADO-CANDIDATO.apk` | AUT-28 | 144.13 | `7cbf1a76b09fdc3a…` | Login amable al inicio para invitados, botón «Cerrar sesión» con confirmación y push final best-effort |
+| **`ReyesDelAjedrez-1.4-PERFIL-BONITO-CANDIDATO.apk`** | **AUT-29** | **144.13** | **`944325a31b12d344…`** | **Avatar/saludo en Inicio (`Hola, Gian F.`), omisión automática de formulario si perfil existe en D1, «30 niveles y dinosaurios»** |
 
 ---
 
@@ -70,4 +71,5 @@
 - **Worker en vivo (\$0):** `https://dino-tactics-leaderboard.gifer64.workers.dev` con `/`, `/privacidad` y `/api/tactics/leaderboard` respondiendo `HTTP 200` (Version ID `ac2cdb94-338d-4ffe-9894-b292f8dff049`).
 - **AUT-27 (Sincronización en la nube v1.4, offline-first, \$0):** tabla D1 `user_progress` (`google_sub` PK, `num_tables: 3`), endpoints `GET /api/sync/pull` y `POST /api/sync/push` desplegados (**Version ID `5730bbe5-0633-4dca-a672-a71d69d4e475`**), `SecureGoogleTokenStore.kt` (Android Keystore AES-256-GCM), `CloudProgressSync.kt` (merge conservador + unificación `playerId`), `CloudSyncHttpTransport.kt` y `CloudSyncStatusRow` («Sincronizar ahora»). **`220` tests JVM** (`0` fallos, `0` errores, `3` omitidos), **`lintRelease`: `0` errores** (`63` avisos), `CN=Chess Voice` (`APKSIGNER_RC=0`), `zipalign -c -P 16 4` `RC=0`, **`6/6` `.so` `arm64-v8a` en `0x4000`**.
 - **AUT-28 (Login amable + Cerrar sesión):** `PlayerProfileStore.kt` (`isGoogleSessionActive`, `shouldShowWelcomePromptOnLaunch`, `shouldShowSignOutButton`, `signOutToGuest`), «Continuar como invitado», diálogo de confirmación **«Cerrar sesión»** en Ajustes/Perfil (con `push` best-effort previo, limpieza de token cifrado sin borrar D1) y acceso rápido **«Continuar con Google»** en Dino Tácticas y Ajustes. **`223` tests JVM** (`0` fallos, `0` errores, `3` omitidos), **`lintRelease`: `0` errores** (`63` avisos), `CN=Chess Voice` (`APKSIGNER_RC=0`), `zipalign -c -P 16 4` `RC=0`, **`6/6` `.so` `arm64-v8a` en `0x4000`**.
-- **Pendiente confirmación del propietario:** probar `ReyesDelAjedrez-1.4-LOGIN-INVITADO-CANDIDATO.apk` en teléfono físico (sin push ni merge a `main`).
+- **AUT-29 (Saludo/avatar en Inicio + Saltar formulario con perfil D1):** chip/avatar circular (`Hola, <nombre abreviado>` + estado de nube, o `Modo invitado` + `Iniciar sesión`) en `MainMenuScreen.kt`, `CloudProfileSnapshot.isProfileComplete()` + `pullAndDecideOnboarding(...)` (salta el formulario si D1 ya tiene perfil completo), texto actualizado a *«30 niveles y dinosaurios · Reloj opcional»*. **`226` tests JVM** (`0` fallos, `0` errores, `3` omitidos), **`lintRelease`: `0` errores** (`63` avisos), `CN=Chess Voice` (`APKSIGNER_RC=0`), `zipalign -c -P 16 4` `RC=0`, **`6/6` `.so` `arm64-v8a` en `0x4000`**.
+- **Pendiente confirmación del propietario:** probar `ReyesDelAjedrez-1.4-PERFIL-BONITO-CANDIDATO.apk` en teléfono físico (sin push ni merge a `main`).

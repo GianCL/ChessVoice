@@ -51,6 +51,7 @@ import com.chessvoice.core.data.AppPreferences
 import com.chessvoice.core.data.AppThemeMode
 import com.chessvoice.core.data.CloudProgressSyncManager
 import com.chessvoice.core.data.CloudSyncStatus
+import com.chessvoice.core.data.GoogleSignInSyncOutcome
 import com.chessvoice.core.data.LocalProgressBundle
 import com.chessvoice.core.data.BuiltInTacticsPack
 import com.chessvoice.core.data.CoachProgressState
@@ -1576,19 +1577,39 @@ class ChessVoiceController(
         }
     }
 
-    fun onGoogleIdTokenReceived(idToken: String) {
+    fun onGoogleIdTokenReceived(
+        idToken: String,
+        email: String = "",
+        fullName: String = ""
+    ) {
         val clean = idToken.trim()
         if (clean.isEmpty()) return
+        if (email.isNotBlank() || fullName.isNotBlank()) {
+            val updated = _playerProfile.value.ensurePlayerId(_dinoTacticsProgress.value.playerId).copy(
+                email = email.trim().ifBlank { _playerProfile.value.email },
+                fullName = fullName.trim().ifBlank { _playerProfile.value.fullName },
+                offlineOnly = false,
+                updatedAtEpochMs = System.currentTimeMillis()
+            )
+            _playerProfile.value = updated
+            scope.launch(persistDispatcher) { runCatching { playerProfileStore.save(updated) } }
+        }
         scope.launch(Dispatchers.IO) {
             secureTokenStore.saveToken(clean)
             cloudSyncManager.setSignedIn(true)
-            val ok = cloudSyncManager.syncNow(
+            val outcome = cloudSyncManager.pullAndDecideOnboarding(
                 idToken = clean,
                 readLocal = { buildLocalProgressBundle() },
                 onMerged = { merged -> applyMergedProgressBundle(merged) }
             )
-            if (ok) {
+            if (cloudSyncManager.status.value.lastSyncEpochMs > 0L) {
                 secureTokenStore.saveLastSyncEpochMs(cloudSyncManager.status.value.lastSyncEpochMs)
+            }
+            if (outcome == GoogleSignInSyncOutcome.SKIP_FORM_TO_HOME && !_editingExistingProfile.value) {
+                withContext(Dispatchers.Main) {
+                    _editingExistingProfile.value = false
+                    navigateTo(AppScreen.MENU)
+                }
             }
         }
     }
