@@ -72,10 +72,21 @@ Todos los conjuntos integrados en Reyes del Ajedrez permiten uso comercial y dis
 - El paquete de repertorios SQLite (`app/src/main/assets/openings/repertoires_v1.db`, generado por `scripts/build_opening_repertoires_db.py`) contiene únicamente teoría clásica abierta y preferencias propias de Chess Voice con códigos ECO estándar; no incorpora libros ni parámetros propietarios de Chessmaster.
 - El sistema visual y la interacción del tablero en Kotlin / Jetpack Compose de Chess Voice v1.1+ toman como referencia de calidad y ergonomía los proyectos abiertos **Lichess Mobile** (`https://github.com/lichess-org/mobile`, GNU GPLv3) y **flutter-chessground** (`https://github.com/lichess-org/flutter-chessground`, GNU GPLv3), implementados desde cero en código nativo Android Kotlin/Compose.
 
-## 6. Música clásica de fondo opcional (Dominio Público)
+## 6. Playlist clásica de fondo opcional (5 Mozart + 5 Beethoven — Dominio Público / CC0)
 
-- **Obra:** Wolfgang Amadeus Mozart — *Piano Sonata No. 16 in C major, K. 545 («Sonata facile»), I. Allegro* (extracto en bucle suave de `115 s` con fade-in `1.2 s` / fade-out `2.5 s`).
-- **Archivo integrado:** `app/src/main/res/raw/bg_mozart_k545.ogg` (`637,109` bytes, `48 kbps` mono Vorbis, `22050 Hz`).
-- **Fuente oficial:** Wikimedia Commons (`File:Wolfgang_Amadeus_Mozart_-_sonata_no._16_in_c_major,_k.545_'sonata_facile'_-_i._allegro.ogg`), procedente originalmente de **Musopen** (`http://www.musopen.com`).
-- **URL directa verificada:** https://commons.wikimedia.org/wiki/File:Wolfgang_Amadeus_Mozart_-_sonata_no._16_in_c_major,_k.545_%27sonata_facile%27_-_i._allegro.ogg
-- **Licencia:** **Dominio Público (`Public domain` / `pd`, `AttributionRequired: false`)** — 100 % apta para distribución comercial en Google Play.
+Todas las pistas están codificadas en `.ogg` mono `22050 Hz` `48 kbps` (extractos suaves de hasta `105–115 s` con *fade-in* `1.2 s` / *fade-out* `2.5 s`, **`5.25 MiB` totales**) y cuentan con licencia **Dominio Público (`pd`)** o **CC0** verificada en Wikimedia Commons (`AttributionRequired: false`), 100 % aptas para distribución comercial en Google Play:
+
+| # | Archivo (`res/raw/`) | Compositor y obra | Tamaño | Fuente Wikimedia Commons | Licencia |
+|---:|---|---|---:|---|---|
+| 1 | `bg_mozart_k545.ogg` | Mozart — *Sonata K. 545, I. Allegro* | `622.2 KiB` | Musopen / `File:Wolfgang Amadeus Mozart - sonata no. 16 in c major, k.545 'sonata facile' - i. allegro.ogg` | **Public domain** |
+| 2 | `bg_mozart_k525.ogg` | Mozart — *Serenata K. 525, I. Allegro* | `570.1 KiB` | `File:Mozart K525 Serenade in G Major 1 - Allegro.ogg` | **Public domain** |
+| 3 | `bg_mozart_k545_andante.ogg` | Mozart — *Sonata K. 545, II. Andante* | `683.0 KiB` | `File:K545 andante.ogg` | **Public domain** |
+| 4 | `bg_mozart_k331.ogg` | Mozart — *Sonata K. 331, III. Alla Turca* | `669.4 KiB` | `File:Rondo Alla Turka.ogg` | **Public domain** |
+| 5 | `bg_mozart_k511.ogg` | Mozart — *Rondó en La menor, K. 511* | `556.5 KiB` | Musopen / `File:Wolfgang Amadeus Mozart - rondo no. 3 in a minor, k. 511.ogg` | **Public domain** |
+| 6 | `bg_beethoven_fur_elise.ogg` | Beethoven — *Para Elisa (WoO 59)* | `588.7 KiB` | `File:FurElise.ogg` | **Public domain** |
+| 7 | `bg_beethoven_moonlight.ogg` | Beethoven — *Claro de Luna, Op. 27 N.º 2, I. Adagio* | `495.4 KiB` | Musopen / `File:Ludwig van Beethoven - sonata no. 14 ... - i. adagio sostenuto.ogg` | **Public domain** |
+| 8 | `bg_beethoven_pathetique.ogg` | Beethoven — *Patética, Op. 13, II. Adagio cantabile* | `536.4 KiB` | Musopen / `File:Beethoven, Sonata No. 8 ... Op. 13 - II. Adagio cantabile.ogg` | **CC0** |
+| 9 | `bg_beethoven_minuet.ogg` | Beethoven — *Minueto en Sol mayor (WoO 10, N.º 2)* | `452.2 KiB` | `File:Minuet in G (Beethoven), piano.ogg` | **Public domain** |
+| 10 | `bg_beethoven_ode.ogg` | Beethoven — *Oda a la Alegría (Op. 125)* | `204.5 KiB` | `File:Odetojoy.ogg` | **CC0** |
+
+*Notas de selección legal:* se reemplazaron las versiones `CC BY-SA` de K. 265 / K. 331 y el FLAC histórico de 117 MB de K. 467 por grabaciones puras `Public domain` (K. 545 II. Andante y Rondó K. 511) para mantener cero obligaciones copyleft (`SA`/`NC`) y audio ligero de alta claridad.

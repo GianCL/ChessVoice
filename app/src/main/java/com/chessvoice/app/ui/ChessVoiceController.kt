@@ -459,7 +459,12 @@ class ChessVoiceController(
     private var cloudPushJob: Job? = null
 
     private val initialLoadedPrefs = prefsStore.load()
-    val backgroundMusicManager = com.chessvoice.app.core.audio.BackgroundMusicManager(appContext)
+    val backgroundMusicManager = com.chessvoice.app.core.audio.BackgroundMusicManager(
+        context = appContext,
+        onTrackAutoAdvanced = { nextTrackId ->
+            updatePreferences { it.copy(backgroundMusicTrackId = nextTrackId) }
+        }
+    )
     private var appInForegroundForMusic: Boolean = true
     val healthMonitor = AndroidDeviceHealthMonitor(appContext)
     val resourceManager = AppResourceManager(
@@ -664,14 +669,18 @@ class ChessVoiceController(
         backgroundMusicManager.updateState(
             enabled = _preferences.value.backgroundMusicEnabled,
             appInForeground = true,
-            voicePipelineState = voiceBridge.state.value.pipelineState
+            voicePipelineState = voiceBridge.state.value.pipelineState,
+            trackId = _preferences.value.backgroundMusicTrackId,
+            order = com.chessvoice.core.data.MusicPlaybackOrder.fromKey(_preferences.value.backgroundMusicOrder)
         )
         scope.launch {
             voiceBridge.state.collect { st ->
                 backgroundMusicManager.updateState(
                     enabled = _preferences.value.backgroundMusicEnabled,
                     appInForeground = appInForegroundForMusic,
-                    voicePipelineState = st.pipelineState
+                    voicePipelineState = st.pipelineState,
+                    trackId = _preferences.value.backgroundMusicTrackId,
+                    order = com.chessvoice.core.data.MusicPlaybackOrder.fromKey(_preferences.value.backgroundMusicOrder)
                 )
             }
         }
@@ -3402,11 +3411,16 @@ class ChessVoiceController(
         val updated = transform(prev)
         _preferences.value = updated
         applyPreferencesToVoice(updated)
-        if (prev.backgroundMusicEnabled != updated.backgroundMusicEnabled) {
+        if (prev.backgroundMusicEnabled != updated.backgroundMusicEnabled ||
+            prev.backgroundMusicTrackId != updated.backgroundMusicTrackId ||
+            prev.backgroundMusicOrder != updated.backgroundMusicOrder
+        ) {
             backgroundMusicManager.updateState(
                 enabled = updated.backgroundMusicEnabled,
                 appInForeground = appInForegroundForMusic,
-                voicePipelineState = voiceBridge.state.value.pipelineState
+                voicePipelineState = voiceBridge.state.value.pipelineState,
+                trackId = updated.backgroundMusicTrackId,
+                order = com.chessvoice.core.data.MusicPlaybackOrder.fromKey(updated.backgroundMusicOrder)
             )
         }
         resourceManager.updatePerformanceSettings(

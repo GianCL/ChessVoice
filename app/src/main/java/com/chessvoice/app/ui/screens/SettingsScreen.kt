@@ -970,10 +970,41 @@ fun SettingsScreen(
                     onCheckedChange = { on -> onUpdatePreferences { it.copy(hapticFeedbackEnabled = on) } }
                 )
                 SettingSwitchRow(
-                    title = "Música clásica de fondo (Mozart K.545 · Dominio Público)",
+                    title = "Música clásica de fondo (5 Mozart + 5 Beethoven · Dominio Público / CC0)",
                     checked = preferences.backgroundMusicEnabled,
                     onCheckedChange = { on -> onUpdatePreferences { it.copy(backgroundMusicEnabled = on) } }
                 )
+                val currentTrack = com.chessvoice.core.data.ClassicalMusicCatalog.resolve(preferences.backgroundMusicTrackId)
+                val currentOrder = com.chessvoice.core.data.MusicPlaybackOrder.fromKey(preferences.backgroundMusicOrder)
+                Text(
+                    text = "Pista: ${currentTrack.composer} — ${currentTrack.title} · Modo: ${currentOrder.displayName}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChessVoiceColors.TextSecondary
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    com.chessvoice.core.data.MusicPlaybackOrder.entries.forEach { mode ->
+                        val active = currentOrder == mode
+                        Surface(
+                            color = if (active) ChessVoiceColors.AccentBlue else ChessVoiceColors.SurfaceElevated,
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { onUpdatePreferences { it.copy(backgroundMusicOrder = mode.name) } }
+                        ) {
+                            Text(
+                                text = mode.displayName,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (active) MaterialTheme.colorScheme.onPrimary else ChessVoiceColors.TextPrimary,
+                                modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                        }
+                    }
+                }
                 OutlinedButton(
                     onClick = onTestBoardSound,
                     modifier = Modifier.fillMaxWidth().height(42.dp),

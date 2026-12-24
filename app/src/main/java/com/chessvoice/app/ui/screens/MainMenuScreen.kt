@@ -19,23 +19,23 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.GridOn
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.MusicOff
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SmartToy
+import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -46,12 +46,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,27 +63,33 @@ import com.chessvoice.app.ui.TacticsUiState
 import com.chessvoice.app.ui.components.AppThemeQuickDialog
 import com.chessvoice.app.ui.components.ChessVoiceBottomNavBar
 import com.chessvoice.app.ui.components.ChessVoiceLogoMark
+import com.chessvoice.app.ui.components.ClassicalMusicPickerDialog
+import com.chessvoice.app.ui.components.DinosaurAvatar
+import com.chessvoice.app.ui.components.LichessInsetDivider
+import com.chessvoice.app.ui.components.LichessListRow
+import com.chessvoice.app.ui.components.LichessListSection
+import com.chessvoice.app.ui.components.LichessSectionHeader
+import com.chessvoice.app.ui.components.LichessStatTile
 import com.chessvoice.app.ui.components.OpponentPortrait
 import com.chessvoice.app.ui.components.ProfileAvatarImage
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.core.data.AppThemeMode
+import com.chessvoice.core.data.ClassicalMusicCatalog
 import com.chessvoice.core.data.CloudSyncStatus
+import com.chessvoice.core.data.MusicPlaybackOrder
 import com.chessvoice.core.data.PlayerProfileState
 import com.chessvoice.core.data.SavedGameRecord
 import com.chessvoice.core.data.UserTrainingStats
+import com.chessvoice.core.engine.DifficultyLevels30
 
 /**
- * Pantalla de Inicio rediseñada (AUT-CHESSVOICE-36):
- * - Fondo con sutil tablero de ajedrez translúcido adaptado a los 8 temas web + Claro.
- * - Cabecera limpia con logo Reyes del Ajedrez + botones rápidos de Música (Mozart K.545) y Tema (🎨).
- * - Saludo compacto con avatar real de Google y estado de sincronización.
- * - Cuadrícula 2×2 de botones grandes y claros para niños:
- *   1. Jugar vs Dinos (30 niveles)
- *   2. Dino Tácticas (Reloj 60 s)
- *   3. Modo Voz (Tablero físico)
- *   4. Partida a ciegas (Sin tablero)
- * - Tarjeta ancha inferior: Academia de Ajedrez (con progreso real).
- * - Fila compacta: Historial y Ajustes.
+ * Pantalla de Inicio estilo **Modelo 3** (AUT-CHESSVOICE-37):
+ * - Adaptable a los 8 temas web + radiante en tema **Claro**.
+ * - Cabecera limpia con logo, subtítulo amigable y accesos rápidos **🎵** (playlist 5 Mozart + 5 Beethoven) y **🎨** (temas).
+ * - Tarjeta de saludo compacta con foto real de Google, píldora verde de nube y enlace `Perfil ›`.
+ * - Banner motivador con dinosaurio real (`¡Listo para jugar!`) y botón llamativo `▶ Jugar`.
+ * - Fila de 5 mosaicos de estadísticas (`Partidas`, `Elo est.`, `Tácticas`, `Racha`, `Voz`).
+ * - Lista clara de `Entrenamiento` con iconos `42 dp` translúcidos/pastel y `Historial y análisis`.
  */
 @Composable
 fun MainMenuScreen(
@@ -97,6 +102,8 @@ fun MainMenuScreen(
     themeMode: AppThemeMode,
     selectedAppThemeId: String = "",
     backgroundMusicEnabled: Boolean = false,
+    backgroundMusicTrackId: String = ClassicalMusicCatalog.DEFAULT_TRACK_ID,
+    backgroundMusicOrder: MusicPlaybackOrder = MusicPlaybackOrder.PLAYLIST_LOOP,
     academyCompletedLessons: Int = 0,
     academyTotalLessons: Int = 21,
     playerProfile: PlayerProfileState = PlayerProfileState(),
@@ -105,6 +112,9 @@ fun MainMenuScreen(
     onOpenGoogleSignIn: () -> Unit = {},
     onSelectAppTheme: (String) -> Unit = {},
     onSyncBoardTheme: (String) -> Unit = {},
+    onToggleMusicEnabled: (Boolean) -> Unit = {},
+    onSelectMusicTrack: (String) -> Unit = {},
+    onSelectMusicOrder: (MusicPlaybackOrder) -> Unit = {},
     onToggleMusic: () -> Unit = {},
     onToggleTheme: () -> Unit,
     onResumeActiveGame: () -> Unit,
@@ -121,6 +131,7 @@ fun MainMenuScreen(
     onNavigateTab: (AppScreen) -> Unit
 ) {
     var showAppThemeDialog by remember { mutableStateOf(false) }
+    var showMusicPickerDialog by remember { mutableStateOf(false) }
 
     if (showAppThemeDialog) {
         AppThemeQuickDialog(
@@ -131,11 +142,23 @@ fun MainMenuScreen(
         )
     }
 
+    if (showMusicPickerDialog) {
+        ClassicalMusicPickerDialog(
+            enabled = backgroundMusicEnabled,
+            selectedTrackId = backgroundMusicTrackId,
+            playbackOrder = backgroundMusicOrder,
+            onToggleEnabled = onToggleMusicEnabled,
+            onSelectTrack = onSelectMusicTrack,
+            onSelectOrder = onSelectMusicOrder,
+            onDismiss = { showMusicPickerDialog = false }
+        )
+    }
+
     val isDark = ChessVoiceColors.current.isDark
-    val checkerColor = if (isDark) {
-        ChessVoiceColors.TextPrimary.copy(alpha = 0.04f)
-    } else {
-        ChessVoiceColors.TextPrimary.copy(alpha = 0.045f)
+    val checkerColor = ChessVoiceColors.TextPrimary.copy(alpha = if (isDark) 0.03f else 0.032f)
+    val activeTrack = remember(backgroundMusicTrackId) { ClassicalMusicCatalog.resolve(backgroundMusicTrackId) }
+    val bannerDinoTier = remember(gameState.hasActiveGame, gameState.difficultyTier) {
+        if (gameState.hasActiveGame) gameState.difficultyTier else DifficultyLevels30.all.first()
     }
 
     Column(
@@ -144,7 +167,7 @@ fun MainMenuScreen(
             .background(ChessVoiceColors.Background)
     ) {
         Box(modifier = Modifier.weight(1f)) {
-            // Fondo sutil de tablero translúcido adaptado al tema activo (sin afectar contraste WCAG AA)
+            // Fondo sutil de ajedrez translúcido que respeta contraste WCAG AA en los 9 temas
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val cols = 6
                 val sq = size.width / cols
@@ -166,43 +189,43 @@ fun MainMenuScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 15.dp, vertical = 11.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // 1. Cabecera limpia con botones rápidos en esquina: Música (🎵) y Tema (🎨)
+                // 1. Cabecera limpia + accesos rápidos 🎵 (playlist clásica) y 🎨 (temas)
                 Box(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier.align(Alignment.CenterEnd),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Surface(
-                            color = if (backgroundMusicEnabled) ChessVoiceColors.AccentEmeraldSoft else ChessVoiceColors.Surface.copy(alpha = 0.85f),
+                            color = if (backgroundMusicEnabled) ChessVoiceColors.AccentEmeraldSoft else ChessVoiceColors.Surface,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .size(40.dp)
                                 .border(
                                     width = 1.dp,
-                                    color = if (backgroundMusicEnabled) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider.copy(alpha = 0.7f),
+                                    color = if (backgroundMusicEnabled) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider,
                                     shape = RoundedCornerShape(12.dp)
                                 )
-                                .clickable(onClick = onToggleMusic)
+                                .clickable { showMusicPickerDialog = true }
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = if (backgroundMusicEnabled) Icons.Default.MusicNote else Icons.Default.MusicOff,
-                                    contentDescription = if (backgroundMusicEnabled) "Silenciar música de Mozart" else "Activar música de Mozart",
+                                    contentDescription = "Playlist clásica de Mozart y Beethoven",
                                     tint = if (backgroundMusicEnabled) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
                         }
                         Surface(
-                            color = ChessVoiceColors.Surface.copy(alpha = 0.85f),
+                            color = ChessVoiceColors.Surface,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .size(40.dp)
-                                .border(1.dp, ChessVoiceColors.Divider.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
+                                .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(12.dp))
                                 .clickable { showAppThemeDialog = true }
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -223,18 +246,22 @@ fun MainMenuScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         ChessVoiceLogoMark(size = 42.dp)
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(11.dp))
                         Column {
                             Text(
                                 text = "Reyes del Ajedrez",
-                                fontSize = 21.5.sp,
+                                fontSize = 22.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = ChessVoiceColors.TextPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = if (backgroundMusicEnabled) "♪ Mozart · K.545" else "Entrena como un maestro",
+                                text = if (backgroundMusicEnabled) {
+                                    "♪ ${activeTrack.composer} · ${activeTrack.title}"
+                                } else {
+                                    "Entrena y diviértete como un maestro"
+                                },
                                 fontSize = 12.5.sp,
                                 color = if (backgroundMusicEnabled) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary,
                                 maxLines = 1,
@@ -244,13 +271,14 @@ fun MainMenuScreen(
                     }
                 }
 
-                // 2. Saludo compacto con foto Google / Modo invitado
+                // 2. Tarjeta de saludo compacta con foto Google y píldora verde de sincronización
                 val isGoogleSignedIn = playerProfile.isGoogleSessionActive(cloudSyncStatus.isSignedIn)
                 Surface(
-                    color = ChessVoiceColors.Surface.copy(alpha = 0.94f),
+                    color = ChessVoiceColors.Surface,
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .shadow(if (isDark) 0.dp else 2.dp, RoundedCornerShape(16.dp))
                         .border(1.dp, ChessVoiceColors.Divider.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
                         .clickable {
                             if (isGoogleSignedIn) onOpenAccountSettings() else onOpenGoogleSignIn()
@@ -267,35 +295,44 @@ fun MainMenuScreen(
                             localAvatarPath = playerProfile.localAvatarPath,
                             initials = playerProfile.avatarInitials,
                             isGoogleSignedIn = isGoogleSignedIn,
-                            size = 38.dp
+                            size = 40.dp
                         )
                         if (isGoogleSignedIn) {
                             val cloudLabel = when {
                                 cloudSyncStatus.isSyncing -> "Sincronizando…"
-                                cloudSyncStatus.lastSyncSucceeded -> "☁ Sincronizado"
+                                cloudSyncStatus.lastSyncSucceeded -> "Sincronizado"
                                 else -> "Nube activa"
                             }
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
                                 Text(
                                     text = "Hola, ${playerProfile.displayName}",
-                                    fontSize = 15.5.sp,
+                                    fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = ChessVoiceColors.TextPrimary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                Text(
-                                    text = "$cloudLabel · ${playerProfile.category}",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = if (cloudSyncStatus.lastSyncSucceeded) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                Surface(
+                                    color = ChessVoiceColors.AccentEmeraldSoft,
+                                    shape = RoundedCornerShape(999.dp)
+                                ) {
+                                    Text(
+                                        text = "☁ $cloudLabel · ${playerProfile.category}",
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = ChessVoiceColors.AccentEmerald,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                             Text(
                                 text = "Perfil ›",
-                                fontSize = 12.sp,
+                                fontSize = 12.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = ChessVoiceColors.AccentBlue
                             )
@@ -303,7 +340,7 @@ fun MainMenuScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "Modo invitado",
-                                    fontSize = 15.5.sp,
+                                    fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = ChessVoiceColors.TextPrimary
                                 )
@@ -323,38 +360,167 @@ fun MainMenuScreen(
                                 Text(
                                     text = "Iniciar sesión",
                                     color = MaterialTheme.colorScheme.onPrimary,
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp)
                                 )
                             }
                         }
                     }
                 }
 
-                // 3. Tarjeta «Partida en curso» (solo si existe una partida activa real)
-                if (gameState.hasActiveGame && !gameState.isGameOver) {
-                    Surface(
-                        color = ChessVoiceColors.Surface.copy(alpha = 0.96f),
-                        shape = RoundedCornerShape(18.dp),
+                // 3. Banner motivador con dinosaurio real («¡Listo para jugar!»)
+                val bannerBrush = Brush.horizontalGradient(
+                    colors = if (isDark) {
+                        listOf(
+                            ChessVoiceColors.SurfaceElevated,
+                            ChessVoiceColors.AccentBlue.copy(alpha = 0.22f)
+                        )
+                    } else {
+                        listOf(
+                            Color(0xFFE3F2FD),
+                            Color(0xFFFFF8E1)
+                        )
+                    }
+                )
+                Surface(
+                    color = Color.Transparent,
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .shadow(if (isDark) 0.dp else 3.dp, RoundedCornerShape(20.dp))
+                        .background(bannerBrush, RoundedCornerShape(20.dp))
+                        .border(1.dp, ChessVoiceColors.AccentBlue.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
+                        .clickable(onClick = onOpenPlaySetup)
+                ) {
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .border(1.dp, ChessVoiceColors.AccentEmerald.copy(alpha = 0.5f), RoundedCornerShape(18.dp))
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        DinosaurAvatar(
+                            tier = bannerDinoTier,
+                            size = 64.dp
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text(
+                                text = "¡Listo para jugar!",
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = ChessVoiceColors.TextPrimary
+                            )
+                            Text(
+                                text = "¡Elige un dinosaurio y supera tu récord!",
+                                fontSize = 12.5.sp,
+                                lineHeight = 16.sp,
+                                color = ChessVoiceColors.TextSecondary,
+                                maxLines = 2
+                            )
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Surface(
+                                color = ChessVoiceColors.AccentBlue,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.clickable(onClick = onOpenPlaySetup)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.PlayArrow,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = "Jugar",
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 4. Fila de 5 mosaicos de estadísticas reales
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    LichessStatTile(
+                        label = "Partidas",
+                        value = stats.totalGames.toString(),
+                        icon = Icons.Default.SportsEsports,
+                        iconTint = ChessVoiceColors.AccentBlue,
+                        onClick = onOpenStats,
+                        modifier = Modifier.weight(1f)
+                    )
+                    LichessStatTile(
+                        label = "Elo est.",
+                        value = stats.currentEstimatedElo?.toString() ?: "—",
+                        icon = Icons.Default.EmojiEvents,
+                        iconTint = ChessVoiceColors.AccentGold,
+                        valueColor = if (stats.currentEstimatedElo != null) ChessVoiceColors.AccentGold else ChessVoiceColors.TextSecondary,
+                        onClick = onOpenStats,
+                        modifier = Modifier.weight(1f)
+                    )
+                    LichessStatTile(
+                        label = "Tácticas",
+                        value = "${tacticsState.progress.tacticalRating}",
+                        icon = Icons.Default.Extension,
+                        iconTint = ChessVoiceColors.AccentEmerald,
+                        onClick = onOpenTactics,
+                        modifier = Modifier.weight(1f)
+                    )
+                    LichessStatTile(
+                        label = "Racha",
+                        value = "${tacticsState.progress.bestStreak}",
+                        icon = Icons.Default.LocalFireDepartment,
+                        iconTint = ChessVoiceColors.AccentGold,
+                        onClick = onOpenTactics,
+                        modifier = Modifier.weight(1f)
+                    )
+                    LichessStatTile(
+                        label = "Voz",
+                        value = stats.voiceAccuracyPercent?.let { "$it%" } ?: "—",
+                        icon = Icons.Default.Mic,
+                        iconTint = ChessVoiceColors.AccentCyan,
+                        onClick = onOpenStats,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                // Tarjeta «Continuar partida» si existe una partida activa real
+                if (gameState.hasActiveGame && !gameState.isGameOver) {
+                    Surface(
+                        color = ChessVoiceColors.Surface,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, ChessVoiceColors.AccentEmerald.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
                             .clickable(onClick = onResumeActiveGame)
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 11.dp),
+                                .padding(horizontal = 13.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             OpponentPortrait(
                                 profile = gameState.personality,
-                                size = 42.dp,
+                                size = 40.dp,
                                 circular = true,
                                 showOnlineDot = true
                             )
-                            Spacer(modifier = Modifier.width(12.dp))
+                            Spacer(modifier = Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 val oppTier = gameState.difficultyTier
                                 Text(
@@ -374,197 +540,89 @@ fun MainMenuScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            Spacer(modifier = Modifier.width(8.dp))
                             Button(
                                 onClick = onResumeActiveGame,
                                 shape = RoundedCornerShape(10.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                             ) {
-                                Icon(Icons.Default.PlayArrow, contentDescription = null, tint = ChessVoiceColors.OnEmerald, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(2.dp))
                                 Text("Seguir", color = ChessVoiceColors.OnEmerald, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
                 }
 
-                // 4. Cuadrícula 2×2 de modos principales (grande, táctil y clara para niños)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    HomeBigTile(
-                        title = "Jugar vs Dinos",
-                        subtitle = "30 niveles",
+                // 5. Sección Entrenamiento (tarjetas amplias con icono 42 dp translúcido/pastel)
+                LichessSectionHeader(title = "Entrenamiento")
+                LichessListSection {
+                    LichessListRow(
+                        title = "Jugar contra la máquina",
+                        subtitle = "30 niveles y dinosaurios · Reloj opcional",
                         icon = Icons.Default.SmartToy,
-                        accentColor = ChessVoiceColors.AccentBlue,
-                        onClick = onOpenPlaySetup,
-                        modifier = Modifier.weight(1f)
+                        iconTint = ChessVoiceColors.AccentBlue,
+                        showChevron = true,
+                        onClick = onOpenPlaySetup
                     )
-                    HomeBigTile(
-                        title = "Dino Tácticas",
-                        subtitle = "Reloj 60 s",
-                        icon = Icons.Default.Bolt,
-                        accentColor = ChessVoiceColors.AccentGold,
-                        onClick = onOpenDinoTactics,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    HomeBigTile(
-                        title = "Modo Voz",
-                        subtitle = "Tablero físico",
+                    LichessInsetDivider()
+                    LichessListRow(
+                        title = "Modo tablero físico",
+                        subtitle = "Entrena manos libres con voz en español",
                         icon = Icons.Default.GraphicEq,
-                        accentColor = ChessVoiceColors.AccentEmerald,
-                        onClick = onOpenPhysicalBoardSetup,
-                        modifier = Modifier.weight(1f)
+                        iconTint = ChessVoiceColors.AccentEmerald,
+                        showChevron = true,
+                        onClick = onOpenPhysicalBoardSetup
                     )
-                    HomeBigTile(
+                    LichessInsetDivider()
+                    LichessListRow(
                         title = "Partida a ciegas",
-                        subtitle = "Sin tablero",
+                        subtitle = "Entrenamiento sin tablero, 100% por voz",
                         icon = Icons.Default.VisibilityOff,
-                        accentColor = ChessVoiceColors.AccentCyan,
-                        onClick = onOpenBlindfoldSetup,
-                        modifier = Modifier.weight(1f)
+                        iconTint = ChessVoiceColors.AccentGold,
+                        showChevron = true,
+                        onClick = onOpenBlindfoldSetup
+                    )
+                    LichessInsetDivider()
+                    LichessListRow(
+                        title = "Entrenamiento de tácticas",
+                        subtitle = "Resueltos ${tacticsState.progress.solvedPuzzleIds.size}/20 · Racha ${tacticsState.progress.currentStreak}",
+                        icon = Icons.Default.Extension,
+                        iconTint = ChessVoiceColors.AccentGold,
+                        showChevron = true,
+                        onClick = onOpenDinoTactics
+                    )
+                    LichessInsetDivider()
+                    LichessListRow(
+                        title = "Entrenar coordenadas",
+                        subtitle = "Domina las casillas por tacto o voz",
+                        icon = Icons.Default.GridOn,
+                        iconTint = ChessVoiceColors.AccentCyan,
+                        showChevron = true,
+                        onClick = onOpenCoordinates
                     )
                 }
 
-                // 5. Tarjeta ancha inferior: Academia de Ajedrez (con progreso real)
-                val safeTotal = academyTotalLessons.coerceAtLeast(1)
-                val safeDone = academyCompletedLessons.coerceIn(0, safeTotal)
-                val progressFraction = safeDone.toFloat() / safeTotal.toFloat()
-                Surface(
-                    color = ChessVoiceColors.Surface.copy(alpha = 0.95f),
-                    shape = RoundedCornerShape(18.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, ChessVoiceColors.Divider.copy(alpha = 0.7f), RoundedCornerShape(18.dp))
-                        .clickable(onClick = onOpenAcademy)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(ChessVoiceColors.AccentEmerald.copy(alpha = 0.16f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.School,
-                                contentDescription = null,
-                                tint = ChessVoiceColors.AccentEmerald,
-                                modifier = Modifier.size(26.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(14.dp))
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "Academia de Ajedrez",
-                                    fontSize = 15.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = ChessVoiceColors.TextPrimary
-                                )
-                                Text(
-                                    text = "$safeDone/$safeTotal",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = ChessVoiceColors.AccentEmerald
-                                )
-                            }
-                            Text(
-                                text = "$safeDone de $safeTotal lecciones completadas",
-                                fontSize = 12.sp,
-                                color = ChessVoiceColors.TextSecondary
-                            )
-                            LinearProgressIndicator(
-                                progress = { progressFraction },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(6.dp)
-                                    .clip(RoundedCornerShape(3.dp)),
-                                color = ChessVoiceColors.AccentEmerald,
-                                trackColor = ChessVoiceColors.SurfaceElevated,
-                                strokeCap = StrokeCap.Round
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = ChessVoiceColors.TextSecondary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
-
-                // 6. Fila de 2 botones compactos: Historial y Ajustes
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    HomeCompactButton(
-                        title = "Historial",
-                        subtitle = if (savedGames.isEmpty()) "Análisis" else "${savedGames.size} partidas",
-                        icon = Icons.Default.History,
-                        accentColor = ChessVoiceColors.AccentBlue,
-                        onClick = onOpenHistory,
-                        modifier = Modifier.weight(1f)
-                    )
-                    HomeCompactButton(
-                        title = "Ajustes",
-                        subtitle = "Voz y temas",
-                        icon = Icons.Default.Settings,
-                        accentColor = ChessVoiceColors.AccentGold,
-                        onClick = onOpenSettings,
-                        modifier = Modifier.weight(1f)
+                // 6. Sección Historial y análisis
+                LichessSectionHeader(
+                    title = "Historial y análisis",
+                    trailingActionLabel = if (savedGames.isNotEmpty()) "${savedGames.size} partidas ›" else "Abrir ›",
+                    onTrailingClick = onOpenHistory
+                )
+                LichessListSection {
+                    LichessListRow(
+                        title = "Revisar partidas con Stockfish",
+                        subtitle = if (savedGames.isEmpty()) {
+                            "Tus partidas guardadas aparecerán aquí para analizar jugada a jugada"
+                        } else {
+                            "Última: ${savedGames.first().title} (${savedGames.first().moveCount} jugadas)"
+                        },
+                        icon = Icons.Default.Analytics,
+                        iconTint = ChessVoiceColors.AccentBlue,
+                        showChevron = true,
+                        onClick = onOpenHistory
                     )
                 }
 
-                // Pequeño pie informativo con estadísticas clave sin saturar
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 2.dp, bottom = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    Text(
-                        text = "Partidas: ${stats.totalGames}",
-                        fontSize = 11.5.sp,
-                        color = ChessVoiceColors.TextSecondary,
-                        modifier = Modifier.clickable(onClick = onOpenStats)
-                    )
-                    Text("·", fontSize = 11.5.sp, color = ChessVoiceColors.TextSecondary)
-                    Text(
-                        text = "Tácticas: ${tacticsState.progress.tacticalRating}",
-                        fontSize = 11.5.sp,
-                        color = ChessVoiceColors.TextSecondary,
-                        modifier = Modifier.clickable(onClick = onOpenTactics)
-                    )
-                    Text("·", fontSize = 11.5.sp, color = ChessVoiceColors.TextSecondary)
-                    Text(
-                        text = "Racha: ${tacticsState.progress.bestStreak}",
-                        fontSize = 11.5.sp,
-                        color = ChessVoiceColors.TextSecondary,
-                        modifier = Modifier.clickable(onClick = onOpenTactics)
-                    )
-                }
+                Spacer(modifier = Modifier.height(6.dp))
             }
         }
 
@@ -572,120 +630,5 @@ fun MainMenuScreen(
             currentScreen = AppScreen.MENU,
             onNavigate = onNavigateTab
         )
-    }
-}
-
-@Composable
-private fun HomeBigTile(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    accentColor: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        color = ChessVoiceColors.Surface.copy(alpha = 0.95f),
-        shape = RoundedCornerShape(20.dp),
-        modifier = modifier
-            .height(134.dp)
-            .border(1.dp, accentColor.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = Alignment.Start
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(accentColor.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = accentColor,
-                    modifier = Modifier.size(26.dp)
-                )
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = title,
-                    fontSize = 15.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = ChessVoiceColors.TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = subtitle,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = ChessVoiceColors.TextSecondary,
-                    maxLines = 1
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun HomeCompactButton(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    accentColor: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        color = ChessVoiceColors.Surface.copy(alpha = 0.95f),
-        shape = RoundedCornerShape(16.dp),
-        modifier = modifier
-            .border(1.dp, ChessVoiceColors.Divider.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(accentColor.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = accentColor,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = ChessVoiceColors.TextPrimary,
-                    maxLines = 1
-                )
-                Text(
-                    text = subtitle,
-                    fontSize = 11.5.sp,
-                    color = ChessVoiceColors.TextSecondary,
-                    maxLines = 1
-                )
-            }
-        }
     }
 }

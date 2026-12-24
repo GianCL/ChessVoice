@@ -199,6 +199,8 @@ class MainActivity : ComponentActivity() {
                                     themeMode = preferences.themeMode,
                                     selectedAppThemeId = resolvedAppTheme.id,
                                     backgroundMusicEnabled = preferences.backgroundMusicEnabled,
+                                    backgroundMusicTrackId = preferences.backgroundMusicTrackId,
+                                    backgroundMusicOrder = com.chessvoice.core.data.MusicPlaybackOrder.fromKey(preferences.backgroundMusicOrder),
                                     academyCompletedLessons = homeAcademy.completedLessonIds.size,
                                     academyTotalLessons = com.chessvoice.core.data.AcademyCatalog.allLessons.size,
                                     playerProfile = homeProfile,
@@ -210,6 +212,15 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onSyncBoardTheme = { boardId ->
                                         controller.updatePreferences { it.withSelectedBoardTheme(boardId) }
+                                    },
+                                    onToggleMusicEnabled = { on ->
+                                        controller.updatePreferences { it.copy(backgroundMusicEnabled = on) }
+                                    },
+                                    onSelectMusicTrack = { trackId ->
+                                        controller.updatePreferences { it.copy(backgroundMusicTrackId = trackId) }
+                                    },
+                                    onSelectMusicOrder = { order ->
+                                        controller.updatePreferences { it.copy(backgroundMusicOrder = order.name) }
                                     },
                                     onToggleMusic = { controller.toggleBackgroundMusic() },
                                     onToggleTheme = { controller.toggleThemeMode() },
