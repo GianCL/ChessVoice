@@ -530,6 +530,7 @@ class MainActivity : ComponentActivity() {
                                     onOpenPhysicalBoard = { controller.openMatchSetup(physicalBoardMode = true, blindfoldMode = false) },
                                     onOpenBlindfold = { controller.openMatchSetup(physicalBoardMode = false, blindfoldMode = true) },
                                     onOpenOpponents = { controller.navigateTo(AppScreen.OPPONENTS) },
+                                    onOpenScreenScanner = { controller.navigateTo(AppScreen.SCREEN_SCANNER) },
                                     onOpenSettings = { controller.navigateTo(AppScreen.SETTINGS) },
                                     onNavigateTab = { controller.navigateTo(it) }
                                 )
@@ -574,6 +575,18 @@ class MainActivity : ComponentActivity() {
                                     onBack = { controller.navigateTo(AppScreen.MORE) },
                                     onOpenHistory = { controller.navigateTo(AppScreen.HISTORY) },
                                     onNavigateTab = { controller.navigateTo(it) }
+                                )
+                            }
+
+                            AppScreen.SCREEN_SCANNER -> {
+                                com.chessvoice.app.ui.screens.ScreenScannerScreen(
+                                    scannerPrefs = preferences.screenScannerPrefs,
+                                    onUpdateScannerPrefs = { transform ->
+                                        controller.updatePreferences { prefs ->
+                                            prefs.copy(screenScannerPrefs = transform(prefs.screenScannerPrefs).clamped())
+                                        }
+                                    },
+                                    onBack = { controller.navigateTo(AppScreen.MORE) }
                                 )
                             }
 

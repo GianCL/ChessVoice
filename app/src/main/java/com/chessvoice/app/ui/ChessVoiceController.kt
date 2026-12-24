@@ -161,7 +161,8 @@ enum class AppScreen {
     STATS,
     SETTINGS,
     VOICE_CALIBRATION,
-    VOICE_LAB
+    VOICE_LAB,
+    SCREEN_SCANNER
 }
 
 data class VoiceLabUiState(
