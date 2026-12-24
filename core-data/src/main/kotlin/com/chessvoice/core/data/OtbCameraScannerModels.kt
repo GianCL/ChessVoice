@@ -171,13 +171,21 @@ data class OtbTelemetrySnapshot(
     val pgnMovesCount: Int = 0,
     val broadcastMode: OtbBroadcastMode = OtbBroadcastMode.OFF,
     val broadcastPushCount: Long = 0L,
-    val lastBroadcastStatus: String = "Inactivo"
+    val lastBroadcastStatus: String = "Inactivo",
+    val calibrationState: OtbBoardCalibrationState = OtbBoardCalibrationState.SEARCHING,
+    val autoBoardLocks: Long = 0L,
+    val autoBoardResets: Long = 0L,
+    val lastAppliedMoveLabel: String = "—",
+    val voiceUiState: OtbVoiceUiState = OtbVoiceUiState.SILENCE
 ) {
     /**
      * Resumen compacto de telemetría en memoria para pegar en reportes de QA de campo.
      */
     fun toCompactQaReport(status: OtbScannerStatus): String = buildString {
         append("status=").append(status.name)
+        append(" | calib=").append(calibrationState.name)
+        append(" | locks=").append(autoBoardLocks)
+        append(" | resets=").append(autoBoardResets)
         append(" | eval=").append(framesEvaluated)
         append(" | quadReuses=").append(quadReuses)
         append(" | motionSkip=").append(framesSkippedMotionGate)
@@ -185,7 +193,9 @@ data class OtbTelemetrySnapshot(
         append(" | idleSkip=").append(framesSkippedIdle)
         append(" | lifeSkip=").append(framesSkippedLifecycle)
         append(" | intervalMs=").append(activeSamplingIntervalMs)
+        append(" | voice=").append(voiceUiState.displayLabel)
         append(" | voiceThrottled=").append(narrationThrottledCount)
+        append(" | lastMove=").append(lastAppliedMoveLabel)
         append(" | pgnMoves=").append(pgnMovesCount)
         append(" | broadcast=").append(broadcastMode.name)
         append(" | pushes=").append(broadcastPushCount)

@@ -87,3 +87,17 @@ Tras retirar el escáner de pantalla (`MediaProjection`, `AUT-12J`), el esfuerzo
   3. **Transmitir a Lichess:** `OtbLichessBroadcaster` con modo **`DRY_RUN`** por defecto (no requiere token ni realiza llamadas de red), cola corta (`maxQueueSize = 4`), throttle (`minPushIntervalMs = 2000 ms`) y reintentos acotados (`maxRetries = 2`).
 - **Seguridad de credenciales:** en modo opcional `LIVE`, el `ID de ronda` y el `Token API` viven únicamente en memoria, enmascarados con `PasswordVisualTransformation`, se limpian con `clearSecrets()` al salir (`onDispose`) y nunca se guardan en disco ni aparecen en logs o telemetría.
 - **Controles rápidos:** **Confirmar**, **Deshacer**, **Copiar PGN**, **Reiniciar** y **Simular jugada (Lab)** (exclusivo tras `ENABLE_OTB_CAMERA_LAB`) para validar de extremo a extremo `OtbMoveValidator → Voz Reina → PGN → Lichess DRY_RUN → Deshacer`.
+
+---
+
+## 6. Detección automática de tablero y sincronización tablero↔voz (`AUT-20-AUTO-BOARD-LAB`)
+
+- **`OtbAutoBoardDetector` (en memoria, plano Y reducido `64×48`):**
+  - Exige `requiredStableFrames = 4` consistentes para pasar de `SEARCHING` a **`AUTO_LOCKED`** (suavizado para evitar vibración).
+  - Si la deriva supera `lockedDriftResetThresholdNorm` (`0.065`) en 2 frames seguidos o hay oclusión prolongada (`4` frames), vuelve a `SEARCHING` (`autoBoardResets++`) **sin borrar el PGN en curso**.
+  - Arrastrar cualquier esquina cambia inmediatamente a **`MANUAL_OVERRIDE`** (respaldo manual). El botón **Esquinas** restablece y re-arma la auto-búsqueda cuando **Auto-tablero** está activo.
+- **Movimiento en tablero visible + locución sincronizada:**
+  - `OtbCameraScreen` incrusta `ChessBoardView` compacto (`compactPreview = true`, tema y piezas del usuario) actualizado **antes** de exportar el PGN y narrar con Reina.
+  - **Confirmar** revalida vía `OtbMoveValidator`, aplica la jugada en memoria, dispara Reina respetando `1200 ms` y encola Lichess Broadcast.
+  - **Deshacer** revierte tablero y PGN y ejecuta `broadcaster.cancelPendingPush()` para cancelar cualquier push aún en cola.
+  - El HUD muestra `calib`, `locks`, `resets`, **último movimiento aplicado** y **estado de voz (`LISTA` / `COOLDOWN` / `SILENCIO`)** junto con el resto de contadores (`disk=false`).

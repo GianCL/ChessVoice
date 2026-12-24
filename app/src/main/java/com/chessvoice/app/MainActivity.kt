@@ -580,6 +580,8 @@ class MainActivity : ComponentActivity() {
 
                             AppScreen.OTB_CAMERA_LAB -> {
                                 com.chessvoice.app.ui.screens.OtbCameraScreen(
+                                    boardPalette = preferences.toBoardPalette(),
+                                    pieceSet = preferences.pieceSet,
                                     onBack = { controller.navigateTo(AppScreen.MORE) },
                                     onSpeakValidatedMove = { spoken ->
                                         controller.voiceBridge.speak(spoken, forceEvenIfDisabled = true)

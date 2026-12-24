@@ -29,6 +29,8 @@ class OtbPgnRecorder(
     private val game: ChessGame = ChessGame.newGame().getOrThrow()
 
     fun currentFen(): String = game.toFen()
+    fun currentBoard(): ChessBoard = ChessBoard.fromFen(game.toFen()).getOrThrow()
+    fun lastMove(): Move? = game.history.lastOrNull()?.move
     fun moveCount(): Int = game.history.size
     fun lastSan(): String? = game.history.lastOrNull()?.san
     fun canUndo(): Boolean = game.canUndo()
@@ -378,6 +380,22 @@ class OtbLichessBroadcaster(
         logEntries.addLast(entry)
     }
 
+    /**
+     * Cancela cualquier push de Lichess que aún esté en cola sin enviarse (p. ej. tras Deshacer última).
+     */
+    fun cancelPendingPush(reason: String = "Push pendiente cancelado por Deshacer"): Int {
+        synchronized(lock) {
+            val canceled = queue.size
+            if (canceled > 0) {
+                queue.clear()
+                failedAttempts = 0
+                lastStatus = "$reason ($canceled)"
+                appendLogLocked(lastStatus)
+            }
+            return canceled
+        }
+    }
+
     fun resetState() {
         synchronized(lock) {
             queue.clear()
@@ -424,6 +442,13 @@ class OtbVoiceCooldownGate(
         }
         throttledCount++
         return false
+    }
+
+    fun uiState(voiceEnabled: Boolean): OtbVoiceUiState {
+        if (!voiceEnabled) return OtbVoiceUiState.SILENCE
+        val now = timeProviderMs()
+        val inCooldown = lastSpokenAtMs != Long.MIN_VALUE && (now - lastSpokenAtMs) < cooldownMs
+        return if (inCooldown) OtbVoiceUiState.COOLDOWN else OtbVoiceUiState.READY
     }
 
     fun reset() {
