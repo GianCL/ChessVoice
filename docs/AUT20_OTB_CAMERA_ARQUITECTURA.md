@@ -155,3 +155,16 @@ E:\Datasets\ChessOTB_13States\
 - **Salida:** vector softmax de `13` clases en el orden exacto de `OtbSquareClass` (`EMPTY, WHITE_PAWN..WHITE_KING, BLACK_PAWN..BLACK_KING`).
 - **Cuantización y tamaño:** preferir **INT8** o **FP16** (`<= 3–5 MiB`) para dispositivos de 3 GB de RAM (Galaxy A12) y baja temperatura.
 - **Compatibilidad Google Play / Android 15+:** cualquier runtime nativo (`.so` de LiteRT / ONNX Runtime) debe verificarse con `p_align >= 0x4000` (16 KiB `arm64-v8a`) y `zipalign -c -P 16 4`.
+
+---
+
+## 10. Pipeline híbrido (real vs. externo/sintético) y calibración local en memoria (`AUT-20-MULTI-USER-PIPELINE`)
+
+- **Scripts locales fuera de Git (`E:\Datasets\ChessVoice-OTB-13\`):**
+  - `import_external_dataset.py`: importa datasets externos o renders 3D a `00_empty..12_bK`, prefijando `session_id` según origen (`real_`, `ext_`, `syn_`). **Bloquea por defecto** el uso de `--source-kind synthetic|external` en el split `test` (reservado exclusivamente a fotos reales no vistas).
+  - `generate_manifest.py`: genera `manifest.csv` (`split,session_id,label,path`) compatible con `OtbDatasetManifestValidator.validateCsv` y aborta si detecta fuga de sesiones.
+  - `train_13class_pipeline.py`: *transfer learning* (`MobileNetV3-Small`), *domain randomization* suave (brillo, contraste, saturación, rotación `±8°`, recorte `0.85–1.0`, desenfoque leve — **sin** invertir colores ni espejar piezas), balanceo en dos niveles (`empty` vs. piezas ocupadas y clases escasas) y exportación `.onnx` opset 17 / `.tflite` INT8 (`16 KiB`).
+- **Garantías en `OtbPieceModelRunner` / `LocalFileOtbModelRunner`:**
+  1. **Respaldo automático:** sin archivo de modelo válido o ante error de carga/inferencia, mantiene `HEURISTIC` sin bloquear ni degradar la app.
+  2. **Umbral conservador `0.85f`:** `effectiveConf = min(meanInvolvedConf * purity, minKeyConf)` — si cualquier casilla clave baja de `0.85f`, la jugada queda en `PENDING_MANUAL` (`LOW_CONF`).
+  3. **Perfil de calibración local en memoria:** referencia de luminancia/contraste, `BoardQuad` estabilizado (`AUTO_LOCKED` / `MANUAL_OVERRIDE`) y conteo `hiConfSq` residen únicamente en RAM (`persistFramesToDisk = false`, cero fotos guardadas en disco).
