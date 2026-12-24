@@ -51,6 +51,120 @@ function json(data: unknown, status = 200): Response {
   });
 }
 
+function html(body: string, status = 200): Response {
+  return new Response(body, {
+    status,
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  });
+}
+
+const HOME_HTML = `<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Reyes del Ajedrez — Entrenamiento profesional de ajedrez</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #0f172a; color: #e2e8f0; display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 24px; }
+    main { max-width: 640px; width: 100%; background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 32px; box-shadow: 0 20px 40px rgba(0,0,0,.35); }
+    .badge { display: inline-block; font-size: 12px; font-weight: 700; color: #fbbf24; background: rgba(251,191,36,.12); border: 1px solid rgba(251,191,36,.35); padding: 4px 10px; border-radius: 999px; letter-spacing: .04em; }
+    h1 { margin: 14px 0 8px; font-size: 28px; color: #f8fafc; }
+    p { line-height: 1.6; color: #cbd5e1; }
+    a { color: #38bdf8; text-decoration: none; font-weight: 600; }
+    a:hover { text-decoration: underline; }
+    .actions { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 12px; }
+    .btn { display: inline-block; padding: 10px 16px; border-radius: 10px; background: #059669; color: #fff; font-weight: 600; }
+    .btn-sec { display: inline-block; padding: 10px 16px; border-radius: 10px; border: 1px solid #475569; color: #e2e8f0; font-weight: 600; }
+    footer { margin-top: 24px; font-size: 13px; color: #94a3b8; border-top: 1px solid #334155; padding-top: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="badge">ENTRENAMIENTO PROFESIONAL</span>
+    <h1>Reyes del Ajedrez</h1>
+    <p>
+      Aplicación Android de entrenamiento profesional de ajedrez con control por voz
+      <strong>Chess Voice</strong> 100&nbsp;% offline, 30 niveles calibrados con Stockfish&nbsp;19
+      y Rodent&nbsp;IV, Academia interactiva, Profesor con IA y retos competitivos de
+      <strong>Dino Tácticas</strong> con ranking por ciudad, país y mundial.
+    </p>
+    <p>
+      Contacto y soporte: <a href="mailto:gifer64@gmail.com">gifer64@gmail.com</a>
+    </p>
+    <div class="actions">
+      <a class="btn" href="/privacidad">Política de Privacidad</a>
+      <a class="btn-sec" href="mailto:gifer64@gmail.com">Contactar soporte</a>
+    </div>
+    <footer>
+      © 2026 Reyes del Ajedrez · Servicio oficial de rankings de Dino Tácticas.
+    </footer>
+  </main>
+</body>
+</html>`;
+
+const PRIVACY_HTML = `<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Política de Privacidad — Reyes del Ajedrez</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #0f172a; color: #e2e8f0; padding: 24px; line-height: 1.65; }
+    main { max-width: 720px; margin: 24px auto; background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 32px; box-shadow: 0 20px 40px rgba(0,0,0,.35); }
+    h1 { margin-top: 0; font-size: 26px; color: #f8fafc; }
+    h2 { margin-top: 24px; font-size: 18px; color: #fbbf24; }
+    p, li { color: #cbd5e1; }
+    ul { padding-left: 20px; }
+    a { color: #38bdf8; text-decoration: none; font-weight: 600; }
+    a:hover { text-decoration: underline; }
+    .highlight { background: rgba(16,185,129,.12); border: 1px solid rgba(16,185,129,.35); border-radius: 10px; padding: 12px 14px; color: #d1fae5; }
+    footer { margin-top: 28px; font-size: 13px; color: #94a3b8; border-top: 1px solid #334155; padding-top: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <p><a href="/">← Volver a Reyes del Ajedrez</a></p>
+    <h1>Política de Privacidad</h1>
+    <p><strong>Aplicación:</strong> Reyes del Ajedrez (<code>com.chessvoice.app</code>)<br />
+    <strong>Última actualización:</strong> 23 de diciembre de 2026</p>
+
+    <h2>1. Datos que solicitamos</h2>
+    <p>El uso de la aplicación de ajedrez, voz y entrenamiento funciona también en modo offline sin necesidad de crear una cuenta. Cuando el jugador decide crear su perfil opcional para participar en el ranking online de <strong>Dino Tácticas</strong> o inicia sesión con Google, solicitamos:</p>
+    <ul>
+      <li><strong>Correo electrónico</strong> y <strong>nombre completo</strong> (obtenidos mediante Google Sign-In o ingresados voluntariamente por el usuario).</li>
+      <li><strong>Edad</strong> (para asignar automáticamente su categoría: Sub-8, Sub-10, Sub-12, Sub-14, Sub-16, Sub-18 o Libre).</li>
+      <li><strong>País</strong> (código ISO-2), <strong>ciudad</strong> y <strong>academia o club</strong> (o <em>Independiente</em>).</li>
+    </ul>
+    <p>La aplicación <strong>no</strong> graba, almacena ni envía audio del micrófono a ningún servidor: el reconocimiento de voz <em>Chess Voice</em> se procesa íntegramente de forma local en el dispositivo.</p>
+
+    <h2>2. Uso exclusivo de los datos</h2>
+    <p>Los datos del perfil se utilizan <strong>exclusivamente</strong> para:</p>
+    <ul>
+      <li>Crear e identificar el perfil del jugador dentro de la aplicación.</li>
+      <li>Calcular y mostrar las clasificaciones de <strong>Dino Tácticas</strong> (Local, Ciudad, País y Mundial).</li>
+    </ul>
+    <p>No vendemos, alquilamos ni compartimos datos personales con terceros ni mostramos publicidad.</p>
+
+    <h2>3. Privacidad estricta en los rankings públicos</h2>
+    <p class="highlight">
+      El <strong>correo electrónico</strong> y el <strong>nombre completo</strong> nunca se muestran ni se devuelven en las respuestas públicas de los rankings. En las tablas de clasificación únicamente se muestra el <strong>nombre abreviado</strong> (por ejemplo, <em>«Mateo G.»</em>), la <strong>categoría</strong>, la <strong>academia</strong>, la ciudad/país y el resultado deportivo (ejercicios completados, vidas y tiempo).
+    </p>
+
+    <h2>4. Almacenamiento y seguridad</h2>
+    <p>El perfil se guarda localmente en el dispositivo del usuario y, al enviar una marca competitiva a Dino Tácticas, se transmite cifrado mediante HTTPS a nuestra base de datos en Cloudflare D1.</p>
+
+    <h2>5. Eliminación de datos y contacto</h2>
+    <p>Cualquier jugador, padre, madre o tutor puede solicitar la revisión o eliminación total de sus datos personales en cualquier momento escribiendo a <a href="mailto:gifer64@gmail.com">gifer64@gmail.com</a> con el asunto <em>«Eliminación de datos — Reyes del Ajedrez»</em>.</p>
+
+    <footer>
+      © 2026 Reyes del Ajedrez · Contacto: <a href="mailto:gifer64@gmail.com">gifer64@gmail.com</a>
+    </footer>
+  </main>
+</body>
+</html>`;
+
 function normalizeText(raw: string): string {
   return raw
     .normalize("NFD")
@@ -206,6 +320,14 @@ export default {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
     const url = new URL(request.url);
+
+    if (request.method === "GET" && (url.pathname === "/" || url.pathname === "")) {
+      return html(HOME_HTML, 200);
+    }
+
+    if (request.method === "GET" && (url.pathname === "/privacidad" || url.pathname === "/privacidad/")) {
+      return html(PRIVACY_HTML, 200);
+    }
 
     if (request.method === "GET" && url.pathname === "/api/tactics/leaderboard") {
       const taskId = (url.searchParams.get("taskId") ?? "").trim();
