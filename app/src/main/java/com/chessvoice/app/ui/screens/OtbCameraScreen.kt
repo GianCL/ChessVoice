@@ -100,6 +100,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.chessvoice.app.BuildConfig
+import com.chessvoice.app.otb.LiteRtOtbModelRunner
 import com.chessvoice.app.ui.components.ChessBoardView
 import com.chessvoice.app.ui.theme.BoardPalette
 import com.chessvoice.app.ui.theme.ChessVoiceColors
@@ -113,20 +114,20 @@ import com.chessvoice.core.data.OtbBoardCalibrationState
 import com.chessvoice.core.data.OtbBroadcastConfig
 import com.chessvoice.core.data.OtbBroadcastMode
 import com.chessvoice.core.data.OtbCameraPipelineController
+import com.chessvoice.core.data.OtbClassifierBackendKind
 import com.chessvoice.core.data.OtbClassifierMoveProvider
 import com.chessvoice.core.data.OtbFrameObservation
 import com.chessvoice.core.data.OtbLichessBroadcaster
 import com.chessvoice.core.data.OtbLifecycleContext
 import com.chessvoice.core.data.OtbLightingHeuristics
-import com.chessvoice.core.data.OtbModelDescriptor
 import com.chessvoice.core.data.OtbPgnRecorder
 import com.chessvoice.core.data.OtbPipelineResult
 import com.chessvoice.core.data.OtbRejectionReason
 import com.chessvoice.core.data.OtbSamplingConfig
 import com.chessvoice.core.data.OtbScannerStatus
+import com.chessvoice.core.data.OtbSquareCrop
 import com.chessvoice.core.data.OtbSquareCropper
 import com.chessvoice.core.data.OtbStabilizedFrame
-import com.chessvoice.core.data.LocalFileOtbModelRunner
 import com.chessvoice.core.data.OptionalModelOtbPieceClassifier
 import com.chessvoice.core.data.OtbThermalLevel
 import com.chessvoice.core.data.OtbValidatedMove
@@ -216,17 +217,14 @@ fun OtbCameraScreen(
     val pgnRecorder = remember { OtbPgnRecorder(persistFramesToDisk = false) }
     val broadcaster = remember { OtbLichessBroadcaster() }
     val voiceCooldownGate = remember { OtbVoiceCooldownGate(OtbSamplingConfig().narrationCooldownMs) }
-    // Cargador condicional: usa LocalFileOtbModelRunner (respaldo HEURISTIC si no hay modelo local).
-    val pieceClassifier = remember(configuredModelPath) {
+    // Cargador condicional: usa LiteRtOtbModelRunner (ELF 16 KiB) con respaldo automático HEURISTIC si falta modelo local.
+    val pieceClassifier = remember(configuredModelPath, context) {
+        val effectiveModelPath = configuredModelPath.ifBlank {
+            LiteRtOtbModelRunner.defaultLabModelPath(context)
+        }
         OptionalModelOtbPieceClassifier(
-            batchRunner = LocalFileOtbModelRunner(
-                OtbModelDescriptor(
-                    modelName = "chess_13_states_v2",
-                    modelPath = configuredModelPath,
-                    format = "onnx",
-                    inputSize = 96,
-                    expectedSha256 = "be9d0af58861b0d618b658173b46b4a28c524ab70d21e64e8bf3fdec686d22ee"
-                )
+            batchRunner = LiteRtOtbModelRunner(
+                LiteRtOtbModelRunner.defaultDescriptor(effectiveModelPath)
             )
         )
     }
@@ -1625,13 +1623,24 @@ private fun analyzeFrameSafely(
         (effCalibState == OtbBoardCalibrationState.AUTO_LOCKED || effCalibState == OtbBoardCalibrationState.MANUAL_OVERRIDE)
     ) {
         val normBoardQuad = BoardQuad(activeNorm[0], activeNorm[1], activeNorm[2], activeNorm[3])
-        classifierMoveProvider.ingestLumaFrame(
-            luma = lumaWorkBuffer,
-            width = workW,
-            height = workH,
-            normQuad = normBoardQuad,
-            flipped = false
-        )
+        if (classifierMoveProvider.backendKind == OtbClassifierBackendKind.MODEL && imageProxy.planes.size >= 3) {
+            val rgbCrops = crop64RgbSquaresFromYuv(
+                imageProxy = imageProxy,
+                rotationDeg = rotationDeg,
+                normQuad = normBoardQuad,
+                patchSize = LiteRtOtbModelRunner.DEFAULT_INPUT_SIZE,
+                flipped = false
+            )
+            classifierMoveProvider.ingestSquareCrops(rgbCrops)
+        } else {
+            classifierMoveProvider.ingestLumaFrame(
+                luma = lumaWorkBuffer,
+                width = workW,
+                height = workH,
+                normQuad = normBoardQuad,
+                flipped = false
+            )
+        }
     }
 
     val quad = BoardQuad(
@@ -1680,4 +1689,85 @@ private fun analyzeFrameSafely(
         )
     )
     return FrameAnalysisPacket(observation = obs, autoSnapshot = autoSnap)
+}
+
+/**
+ * Extrae 64 recortes RGB en memoria (`patchSize × patchSize × 3`) directamente desde `YUV_420_888`
+ * solo cuando el clasificador neuronal `LiteRT` está activo (`clf=MODEL`). Nunca escribe en disco.
+ */
+private fun crop64RgbSquaresFromYuv(
+    imageProxy: ImageProxy,
+    rotationDeg: Int,
+    normQuad: BoardQuad,
+    patchSize: Int,
+    flipped: Boolean
+): List<OtbSquareCrop> {
+    val w = imageProxy.width.coerceAtLeast(1)
+    val h = imageProxy.height.coerceAtLeast(1)
+    val uprightW = if (rotationDeg == 90 || rotationDeg == 270) h else w
+    val uprightH = if (rotationDeg == 90 || rotationDeg == 270) w else h
+
+    val yPlane = imageProxy.planes[0]
+    val uPlane = imageProxy.planes[1]
+    val vPlane = imageProxy.planes[2]
+    val yBuf = yPlane.buffer
+    val uBuf = uPlane.buffer
+    val vBuf = vPlane.buffer
+    val yLimit = yBuf.limit()
+    val uLimit = uBuf.limit()
+    val vLimit = vBuf.limit()
+
+    val out = ArrayList<OtbSquareCrop>(64)
+    val pixelCount = patchSize * patchSize
+    for (rank in 0..7) {
+        for (file in 0..7) {
+            val lumaArr = FloatArray(pixelCount)
+            val rgbArr = ByteArray(pixelCount * 3)
+            val gridX = if (flipped) 7 - file else file
+            val gridY = if (flipped) rank else 7 - rank
+            var pIdx = 0
+            var rgbIdx = 0
+            for (py in 0 until patchSize) {
+                val vCoord = (gridY + (py + 0.5f) / patchSize) / 8f
+                for (px in 0 until patchSize) {
+                    val uCoord = (gridX + (px + 0.5f) / patchSize) / 8f
+                    val topX = normQuad.topLeft.x + (normQuad.topRight.x - normQuad.topLeft.x) * uCoord
+                    val topY = normQuad.topLeft.y + (normQuad.topRight.y - normQuad.topLeft.y) * uCoord
+                    val botX = normQuad.bottomLeft.x + (normQuad.bottomRight.x - normQuad.bottomLeft.x) * uCoord
+                    val botY = normQuad.bottomLeft.y + (normQuad.bottomRight.y - normQuad.bottomLeft.y) * uCoord
+                    val nx = (topX + (botX - topX) * vCoord).coerceIn(0f, 1f)
+                    val ny = (topY + (botY - topY) * vCoord).coerceIn(0f, 1f)
+                    val ux = (nx * (uprightW - 1)).toInt().coerceIn(0, uprightW - 1)
+                    val uy = (ny * (uprightH - 1)).toInt().coerceIn(0, uprightH - 1)
+                    val rx: Int
+                    val ry: Int
+                    when (rotationDeg) {
+                        90 -> { rx = uy; ry = h - 1 - ux }
+                        180 -> { rx = w - 1 - ux; ry = h - 1 - uy }
+                        270 -> { rx = w - 1 - uy; ry = ux }
+                        else -> { rx = ux; ry = uy }
+                    }
+                    val cx = rx.coerceIn(0, w - 1)
+                    val cy = ry.coerceIn(0, h - 1)
+                    val yOff = cy * yPlane.rowStride + cx * yPlane.pixelStride
+                    val yVal = if (yOff in 0 until yLimit) (yBuf.get(yOff).toInt() and 0xFF) else 0
+                    val uvx = cx ushr 1
+                    val uvy = cy ushr 1
+                    val uOff = uvy * uPlane.rowStride + uvx * uPlane.pixelStride
+                    val vOff = uvy * vPlane.rowStride + uvx * vPlane.pixelStride
+                    val uVal = (if (uOff in 0 until uLimit) (uBuf.get(uOff).toInt() and 0xFF) else 128) - 128
+                    val vVal = (if (vOff in 0 until vLimit) (vBuf.get(vOff).toInt() and 0xFF) else 128) - 128
+                    val r = (yVal + (1.402f * vVal).toInt()).coerceIn(0, 255)
+                    val g = (yVal - (0.344136f * uVal).toInt() - (0.714136f * vVal).toInt()).coerceIn(0, 255)
+                    val b = (yVal + (1.772f * uVal).toInt()).coerceIn(0, 255)
+                    lumaArr[pIdx++] = yVal.toFloat()
+                    rgbArr[rgbIdx++] = r.toByte()
+                    rgbArr[rgbIdx++] = g.toByte()
+                    rgbArr[rgbIdx++] = b.toByte()
+                }
+            }
+            out.add(OtbSquareCrop(file = file, rank = rank, luma = lumaArr, size = patchSize, rgb = rgbArr))
+        }
+    }
+    return out
 }

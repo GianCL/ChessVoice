@@ -70,14 +70,16 @@ enum class OtbClassifierBackendKind(val displayLabel: String) {
 }
 
 /**
- * Recorte en memoria de una casilla individual (plano Y normalizado `size × size`).
+ * Recorte en memoria de una casilla individual (plano Y normalizado `size × size`
+ * y opcionalmente buffer `rgb` intercalado `size × size × 3` para el runner `LiteRT`).
  * Nunca se persiste a disco.
  */
 class OtbSquareCrop(
     val file: Int,
     val rank: Int,
     val luma: FloatArray,
-    val size: Int
+    val size: Int,
+    val rgb: ByteArray? = null
 ) {
     val meanLuma: Float
     val stdDev: Float
@@ -451,6 +453,14 @@ class OtbClassifierMoveProvider(
         flipped: Boolean = false
     ): List<SquareClassification> {
         val crops = cropper.crop64Squares(luma, width, height, normQuad, flipped)
+        return ingestSquareCrops(crops)
+    }
+
+    /**
+     * Clasifica directamente 64 recortes en memoria (p. ej. `96×96` RGB para `LiteRT`).
+     * Mantiene la misma línea base y telemetría de confianza sin tocar disco.
+     */
+    fun ingestSquareCrops(crops: List<OtbSquareCrop>): List<SquareClassification> {
         val classified = classifier.classifySquares(crops)
         if (classified.size == 64) {
             lastSquareConfidence = classified.map { it.confidence }.average().toFloat()

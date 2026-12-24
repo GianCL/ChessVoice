@@ -51,3 +51,7 @@
 -keep class com.google.android.libraries.identity.googleid.** { *; }
 -dontwarn androidx.credentials.**
 -dontwarn com.google.android.gms.**
+
+# 5. Google AI Edge LiteRT (AUT-20-LITERT-INT8-CANDIDATE)
+-keep class org.tensorflow.lite.** { *; }
+-dontwarn org.tensorflow.lite.**

@@ -180,3 +180,29 @@ E:\Datasets\ChessOTB_13States\
   1. **`com.microsoft.onnxruntime:onnxruntime-android:1.22.0`** (`>= 1.21.0` trae alineación de `16 KiB`): carga directa de `chess_13_states.onnx` (`opset 17`, `96×96`, `5.85 MiB`), impacto estimado de `+15–22 MiB` en el APK.
   2. **Alternativa ultraligera:** convertir v2 a **LiteRT / TFLite INT8** (`~1.5–2.0 MiB`) para dispositivos de 3 GB de RAM (Galaxy A12).
 - **Estado actual seguro:** `OtbModelDescriptor` y `LocalFileOtbModelRunner.verifyModelFileIntegrity()` quedaron alineados al contrato exacto del modelo v2 (`chess_13_states_v2`, `onnx`, `96×96`, SHA-256 `be9d0af58861b0d618b658173b46b4a28c524ab70d21e64e8bf3fdec686d22ee`) conservando **fallback `HEURISTIC`**, umbral `0.85f` (`minKeyConf`) y `8/8 .so` en `0x4000`.
+
+## 12. Conversión e integración LiteRT (`AUT-20-LITERT-INT8-CANDIDATE`, APK #32)
+
+- **Conversión reproducible fuera de Git** (`E:\Datasets\ChessVoice-OTB-13\convert_and_eval_litert_int8.py`, entorno aislado `.venv_tf` con `TF 2.19.1` / `tf-keras 2.19.0` / `onnx2tf` / `ai-edge-litert`):
+  - Calibración representativa balanceada **solo desde `train`** (`520` recortes `96×96` RGB ImageNet, **sin tocar `test`**).
+  - Nota de integridad: `onnx2tf` modificó `chess_13_states.onnx` en sitio durante la simplificación; fue re-exportado inmediatamente desde `chess_13_states_v2_best.pt` y verificado con su tamaño/SHA-256 originales (`6,134,344 B`, `be9d0af58861b0d618b658173b46b4a28c524ab70d21e64e8bf3fdec686d22ee`).
+- **Comparativa exacta en las `7,200` casillas de `val` (sin `test`):**
+
+| Modelo | Tamaño (B) | `global_acc` | `empty_acc` | `occupied_acc` | `reject@0.85` | `accepted` | `accepted_prec@0.85` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `ONNX_V2_FP32` | `6,134,344` | `0.7803` | `0.9913` | `0.7195` | `0.3528` | `4,660/7,200` | `0.9277` |
+| `TFLITE_FP32` (`936ed954…`) | `6,140,720` | `0.7803` | `0.9913` | `0.7195` | `0.3528` | `4,660/7,200` | `0.9277` |
+| **`TFLITE_DR_INT8` (`e56ffcbe…`)** | **`1,721,736`** (**`3.56×` menor**) | **`0.7746`** | **`0.9901`** | **`0.7125`** | **`0.3594`** | **`4,612/7,200`** | **`0.9258`** |
+| `TFLITE_FULL_INT8` (`03a68aa1…`) | `1,854,776` | `0.3215` | `0.9907` | `0.1288` | `0.6044` | `2,848/7,200` | `0.5530` |
+
+- **Decisión técnica:** la cuantización *full-integer* PTQ naive colapsa las activaciones *HardSwish/SE* de MobileNetV3-Small (`0.7803 → 0.3215`). En cambio **`chess_13_states_dr_int8.tflite`** (pesos INT8 + activaciones FP32, operadores builtin estándar XNNPACK) reduce el modelo **`3.56×`** (`1.72 MB`) conservando **`0.7746`** global (`-0.57 %`) y **`0.9258`** precisión en aceptadas (`-0.19 %`).
+- **Integración Android (`16 KiB`):**
+  - Dependencia `com.google.ai.edge.litert:litert:1.4.0` (`libtensorflowlite_jni.so` `arm64-v8a` `4,320,480 B`, **`PT_LOAD = ['0x4000', '0x4000', '0x4000']`**; solo `litert-api:1.4.0` como transitiva, `minSdkVersion=21`).
+  - `LiteRtOtbModelRunner.kt` (`app/src/main/java/com/chessvoice/app/otb/LiteRtOtbModelRunner.kt`) implementa `OtbPieceModelRunner` con validación SHA-256, verificación de formas `[1, 96, 96, 3] → [1, 13]`, normalización ImageNet, `softmax` estable y respaldo seguro a `HEURISTIC` si no existe modelo local en `filesDir/otb_models/` o `getExternalFilesDir(null)/otb_models/`.
+  - `OtbSquareCrop` añade `rgb: ByteArray? = null` retrocompatible; `OtbCameraScreen.kt` extrae recortes `96×96` RGB desde `YUV_420_888` **solo cuando `clf=MODEL`** (cero coste extra en `HEURISTIC`, cero escritura a disco).
+  - Ningún peso `.onnx` ni `.tflite` se empaqueta en el APK (`ONNX_COUNT=0`, `TFLITE_COUNT=0`) ni se sube a Git.
+- **Verificación APK #32 (`ReyesDelAjedrez-1.4-OTB-LITERT-INT8-CANDIDATO.apk`):**
+  - Tamaño: `161,022,212 B` (`153.56 MiB`, **`+3.12 MiB`** vs APK #31) · SHA-256 `db7b1d7ef58027cedfea4f61ddc8c1858a6836451680ee461cb13072b8961b68`.
+  - Firma `CN=Chess Voice` (`APKSIGNER_RC=0`), `zipalign -c -P 16 4` (`RC=0`), **`9/9 .so arm64-v8a` en `0x4000`**, `HAS_MEDIA_PROJECTION=False`, `HAS_CAMERA_PERMISSION=True`, `PGN_COUNT=167`, `OGG_COUNT=10`, `ONNX_COUNT=0`, `TFLITE_COUNT=0`, `WEB_CLIENT_ID_IN_DEX=True`.
+  - `-PenableOtbCameraLab=false`: OK · Tests JVM: **`282` (`0` fail, `0` err, `3` skip)** · `lintRelease`: **`0` errores** (`143` avisos).
+  - APK #30 (`d1301ebb…`) y APK #31 (`24a0385b…`) verificados intactos.
