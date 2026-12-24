@@ -1,6 +1,7 @@
 package com.chessvoice.app.otb
 
 import android.content.Context
+import android.util.Log
 import com.chessvoice.core.data.OtbModelDescriptor
 import com.chessvoice.core.data.OtbModelPrediction
 import com.chessvoice.core.data.OtbPieceModelRunner
@@ -40,6 +41,19 @@ class LiteRtOtbModelRunner(
     var lastLoadError: String? = null
         private set
 
+    @Volatile
+    override var lastPredictDurationMs: Long = 0L
+        private set
+
+    @Volatile
+    var maxPredictDurationMs: Long = 0L
+        private set
+
+    @Volatile
+    var predictBatchCount: Long = 0L
+        private set
+
+    private var totalPredictMs: Long = 0L
     private var interpreter: Interpreter? = null
     private var inputBuffer: ByteBuffer? = null
     private val outputArray: Array<FloatArray> = Array(1) { FloatArray(NUM_CLASSES) }
@@ -105,6 +119,7 @@ class LiteRtOtbModelRunner(
         if (!isLoaded || crops.isEmpty()) return emptyList()
         val expectedPixels = descriptor.inputSize * descriptor.inputSize
         val expectedRgbLen = expectedPixels * 3
+        val t0Ns = System.nanoTime()
 
         val results = ArrayList<OtbModelPrediction>(crops.size)
         for (crop in crops) {
@@ -133,17 +148,33 @@ class LiteRtOtbModelRunner(
             val sqClass = CLASS_ORDER.getOrElse(bestIdx) { OtbSquareClass.EMPTY }
             results.add(OtbModelPrediction(squareClass = sqClass, confidence = bestProb.coerceIn(0f, 1f)))
         }
+        val elapsedMs = ((System.nanoTime() - t0Ns) / 1_000_000L).coerceAtLeast(0L)
+        lastPredictDurationMs = elapsedMs
+        predictBatchCount++
+        totalPredictMs += elapsedMs
+        if (elapsedMs > maxPredictDurationMs) maxPredictDurationMs = elapsedMs
+        if (predictBatchCount == 1L || predictBatchCount % 10L == 0L) {
+            val avgMs = totalPredictMs / predictBatchCount.coerceAtLeast(1L)
+            runCatching {
+                Log.d(
+                    LOG_TAG,
+                    "batch=$predictBatchCount squares=${crops.size} predictMs=$elapsedMs avgMs=$avgMs maxMs=$maxPredictDurationMs"
+                )
+            }
+        }
         return results
     }
 
     override fun close() {
         isLoaded = false
+        lastPredictDurationMs = 0L
         runCatching { interpreter?.close() }
         interpreter = null
         inputBuffer = null
     }
 
     companion object {
+        const val LOG_TAG = "OtbLiteRT"
         const val DEFAULT_MODEL_NAME = "chess_13_states_dr_int8"
         const val DEFAULT_MODEL_FILENAME = "chess_13_states_dr_int8.tflite"
         const val DEFAULT_MODEL_SHA256 =

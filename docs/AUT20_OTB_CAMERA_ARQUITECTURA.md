@@ -206,3 +206,25 @@ E:\Datasets\ChessOTB_13States\
   - Firma `CN=Chess Voice` (`APKSIGNER_RC=0`), `zipalign -c -P 16 4` (`RC=0`), **`9/9 .so arm64-v8a` en `0x4000`**, `HAS_MEDIA_PROJECTION=False`, `HAS_CAMERA_PERMISSION=True`, `PGN_COUNT=167`, `OGG_COUNT=10`, `ONNX_COUNT=0`, `TFLITE_COUNT=0`, `WEB_CLIENT_ID_IN_DEX=True`.
   - `-PenableOtbCameraLab=false`: OK · Tests JVM: **`282` (`0` fail, `0` err, `3` skip)** · `lintRelease`: **`0` errores** (`143` avisos).
   - APK #30 (`d1301ebb…`) y APK #31 (`24a0385b…`) verificados intactos.
+
+## 13. Verificación física `M2101K6G` + telemetría `predictMs` (`AUT-20-TEST-TELEMETRY-V1_4`, APK #33)
+
+- **Resultado real en `M2101K6G` (`APK #32`, `Android 13` / `V14.0.8.0.TKFMIXM`, `arm64-v8a`):**
+  - Modelo desplegado en `/sdcard/Android/data/com.chessvoice.app/files/otb_models/chess_13_states_dr_int8.tflite` (`1,721,736 B`, `sha256sum = e56ffcbefd39513f5aec7470d6742e7ee2fa74fce9741692dc2b045b16c363fc`).
+  - `TfLiteXNNPackDelegate`: `100/117` nodos delegados (`35` particiones), carga inicial `61 ms`, `MODEL_FATAL_HITS=0`.
+  - `SEARCHING` (`eval=720`, `quadReuses=718`): `clf=MODEL · sqConf=0.85 · hiConfSq=52 · reject=- · disk=false`.
+  - `MANUAL_OVERRIDE` (`eval=827`, `quadReuses=822`): `clf=MODEL · sqConf=0.75 · hiConfSq=31 · reject=- · disk=false`.
+  - Temperatura batería: `35.5 °C (43 %) → 36.4 °C (42 %, +0.9 °C)`, `thermalSkip=0`.
+  - Fallback automático probado renombrando `.tflite → .tflite.bak`: `clf=HEURISTIC · sqConf=0.68 · hiConfSq=0 · reject=- · disk=false`, `FALLBACK_TFLITE_OR_FATAL_HITS=0`; archivo restaurado con `sha256sum` exacto.
+- **Telemetría `predictMs` por lote (`APK #33`, `bf97e8e` + cambios):**
+  - `OtbPieceModelRunner.lastPredictDurationMs`, `OptionalModelOtbPieceClassifier.lastPredictDurationMs`, `OtbClassifierMoveProvider.lastPredictDurationMs`, `OtbTelemetrySnapshot.lastPredictMs` (`| predictMs=...` en `toCompactQaReport`) y HUD `predictMs=${tel.lastPredictMs}ms`.
+  - `LiteRtOtbModelRunner` mide con `System.nanoTime()` y registra en `Log.d("OtbLiteRT", "batch=... squares=64 predictMs=... avgMs=... maxMs=...")` cada `10` lotes (y en el lote `1`), solo en memoria/logcat, cero frames en disco.
+- **Auditoría `versionCode` / `versionName` para cierre de `v1.4`:**
+  - `app/build.gradle.kts` conserva por defecto `versionCode = 4`, `versionName = "1.3"` (con soporte de override `-PchessvoiceVersionCode` / `-PchessvoiceVersionName`).
+  - No existen literales `"v1.3"` hardcodeados en Kotlin: `MoreScreen.kt`, `SettingsScreen.kt` y `GitHubReleaseUpdater.kt` leen directamente `BuildConfig.VERSION_NAME` / `BuildConfig.VERSION_CODE`.
+  - **Acción recomendada antes de cerrar `v1.4`:** incrementar defaults a **`versionCode = 5`** y **`versionName = "1.4"`** (imprescindible para actualización *in-place* en Play Store y en `GitHubReleaseUpdater`).
+- **Verificación APK #33 (`ReyesDelAjedrez-1.4-OTB-TELEMETRY-V1_4-CANDIDATO.apk`):**
+  - Tamaño: `161,023,040 B` (`+828 B` vs APK #32) · SHA-256 `388e14d0e3a72e6329bc19dc25166d6d75282a2debcd80da3d9446c80196f08c`.
+  - Tests JVM: **`284` (`0` fail, `0` err, `3` skip)** · `lintRelease`: **`0` errores** (`143` avisos) · `-PenableOtbCameraLab=false`: OK.
+  - Firma `CN=Chess Voice` (`APKSIGNER_RC=0`), `zipalign -c -P 16 4` (`RC=0`), **`9/9 .so arm64-v8a` en `0x4000`**, `HAS_MEDIA_PROJECTION=False`, `ONNX_COUNT=0`, `TFLITE_COUNT=0`, `PGN_COUNT=167`, `OGG_COUNT=10`, `WEB_CLIENT_ID_IN_DEX=True`.
+  - Instalado (`-r`) en `M2101K6G` con `sha256sum` DR-INT8 verificado (`e56ffcbe…`). Captura de `predictMs` en vivo **pendiente de desbloquear pantalla** (`mWakefulness=Dozing`, `isKeyguardLocked=true`).

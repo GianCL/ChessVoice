@@ -276,6 +276,7 @@ data class OtbModelPrediction(
 interface OtbPieceModelRunner : AutoCloseable {
     val descriptor: OtbModelDescriptor
     val isLoaded: Boolean
+    val lastPredictDurationMs: Long get() = 0L
     fun loadIfAvailable(): Boolean
     fun predictBatch(crops: List<OtbSquareCrop>): List<OtbModelPrediction>
     override fun close() {}
@@ -369,6 +370,10 @@ class OptionalModelOtbPieceClassifier(
     private val activeLambdaModel = modelAvailable && modelRunner != null
     private val activeBatchModel = batchRunner != null && batchRunner.isLoaded
 
+    @Volatile
+    var lastPredictDurationMs: Long = 0L
+        private set
+
     override val backendKind: OtbClassifierBackendKind
         get() = if (activeBatchModel || activeLambdaModel) OtbClassifierBackendKind.MODEL else fallback.backendKind
 
@@ -376,6 +381,7 @@ class OptionalModelOtbPieceClassifier(
         val batch = batchRunner
         if (activeBatchModel && batch != null) {
             val preds = runCatching { batch.predictBatch(crops) }.getOrNull()
+            lastPredictDurationMs = batch.lastPredictDurationMs
             if (preds != null && preds.size == crops.size) {
                 return crops.zip(preds) { crop, pred ->
                     val conf = pred.confidence.coerceIn(0f, 1f)
@@ -392,8 +398,12 @@ class OptionalModelOtbPieceClassifier(
         }
         val runner = modelRunner
         if (activeLambdaModel && runner != null) {
-            return runCatching { runner.invoke(crops) }.getOrElse { fallback.classifySquares(crops) }
+            val t0 = System.nanoTime()
+            val out = runCatching { runner.invoke(crops) }.getOrElse { fallback.classifySquares(crops) }
+            lastPredictDurationMs = ((System.nanoTime() - t0) / 1_000_000L).coerceAtLeast(0L)
+            return out
         }
+        lastPredictDurationMs = 0L
         return fallback.classifySquares(crops)
     }
 
@@ -428,6 +438,10 @@ class OtbClassifierMoveProvider(
     var lastRejectionReason: OtbRejectionReason = OtbRejectionReason.NONE
         private set
 
+    @Volatile
+    var lastPredictDurationMs: Long = 0L
+        private set
+
     private var baselineClassifications: List<SquareClassification>? = null
     private var latestClassifications: List<SquareClassification>? = null
     private var baselinePly: Int = -1
@@ -439,6 +453,7 @@ class OtbClassifierMoveProvider(
         lastSquareConfidence = 0f
         highConfidenceSquaresCount = 0
         lastRejectionReason = OtbRejectionReason.NONE
+        lastPredictDurationMs = 0L
     }
 
     /**
@@ -462,6 +477,7 @@ class OtbClassifierMoveProvider(
      */
     fun ingestSquareCrops(crops: List<OtbSquareCrop>): List<SquareClassification> {
         val classified = classifier.classifySquares(crops)
+        lastPredictDurationMs = (classifier as? OptionalModelOtbPieceClassifier)?.lastPredictDurationMs ?: 0L
         if (classified.size == 64) {
             lastSquareConfidence = classified.map { it.confidence }.average().toFloat()
             highConfidenceSquaresCount = classified.count { it.confidence >= AUTO_COMMIT_THRESHOLD }

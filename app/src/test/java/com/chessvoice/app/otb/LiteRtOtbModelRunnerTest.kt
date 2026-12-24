@@ -1,8 +1,15 @@
 package com.chessvoice.app.otb
 
 import com.chessvoice.core.data.OtbClassifierBackendKind
+import com.chessvoice.core.data.OtbClassifierMoveProvider
 import com.chessvoice.core.data.OtbModelDescriptor
+import com.chessvoice.core.data.OtbModelPrediction
+import com.chessvoice.core.data.OtbPgnRecorder
+import com.chessvoice.core.data.OtbPieceModelRunner
+import com.chessvoice.core.data.OtbScannerStatus
 import com.chessvoice.core.data.OtbSquareClass
+import com.chessvoice.core.data.OtbSquareCrop
+import com.chessvoice.core.data.OtbTelemetrySnapshot
 import com.chessvoice.core.data.OptionalModelOtbPieceClassifier
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -69,5 +76,53 @@ class LiteRtOtbModelRunnerTest {
         val sum = probs.sum()
         assertEquals(1f, sum, 0.0001f)
         assertTrue(probs[1] > probs[0] && probs[0] > probs[2])
+    }
+
+    @Test
+    fun predictMsTelemetryPropagatesFromRunnerToProviderAndCompactQaReport() {
+        val fakeRunner = object : OtbPieceModelRunner {
+            override val descriptor = LiteRtOtbModelRunner.defaultDescriptor("mem://fake")
+            override var isLoaded: Boolean = false
+            override var lastPredictDurationMs: Long = 0L
+            override fun loadIfAvailable(): Boolean {
+                isLoaded = true
+                return true
+            }
+            override fun predictBatch(crops: List<OtbSquareCrop>): List<OtbModelPrediction> {
+                lastPredictDurationMs = 42L
+                return crops.map { OtbModelPrediction(OtbSquareClass.EMPTY, 0.96f) }
+            }
+        }
+        val clf = OptionalModelOtbPieceClassifier(batchRunner = fakeRunner)
+        val provider = OtbClassifierMoveProvider(OtbPgnRecorder(), clf)
+        val crops = List(64) { i ->
+            OtbSquareCrop(file = i % 8, rank = i / 8, luma = FloatArray(4), size = 2)
+        }
+        provider.ingestSquareCrops(crops)
+        assertEquals(42L, clf.lastPredictDurationMs)
+        assertEquals(42L, provider.lastPredictDurationMs)
+
+        val qa = OtbTelemetrySnapshot(
+            classifierBackend = clf.backendKind,
+            lastPredictMs = provider.lastPredictDurationMs
+        ).toCompactQaReport(OtbScannerStatus.OBSERVING)
+        assertTrue(qa.contains("clf=MODEL"))
+        assertTrue(qa.contains("predictMs=42"))
+
+        provider.resetBaseline()
+        assertEquals(0L, provider.lastPredictDurationMs)
+        clf.close()
+    }
+
+    @Test
+    fun fallbackRunnerKeepsPredictMsAtZero() {
+        val missingRunner = LiteRtOtbModelRunner(
+            LiteRtOtbModelRunner.defaultDescriptor("E:/no_existe/missing.tflite")
+        )
+        val clf = OptionalModelOtbPieceClassifier(batchRunner = missingRunner)
+        assertEquals(0L, missingRunner.lastPredictDurationMs)
+        assertEquals(0L, clf.lastPredictDurationMs)
+        assertEquals(OtbClassifierBackendKind.HEURISTIC, clf.backendKind)
+        clf.close()
     }
 }
