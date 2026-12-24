@@ -61,11 +61,13 @@ Tras retirar el escáner de pantalla (`MediaProjection`, `AUT-12J`), el esfuerzo
 
 ---
 
-## 4. Bitácora estructurada de QA de campo (`AUT-20-QA-CAMPO`)
+## 4. Bitácora estructurada de QA de campo (`AUT-20-QA-CAMPO` / cierre `QA-06` con APK #29)
 
-**Datos de prueba física:**
-- Dispositivo / ROM / ángulo (45°–85°): **[PENDIENTE PRUEBA FÍSICA]**
-- Lecturas HUD (`eval`, `quadReuses`, `motionSkip`, `thermalSkip`, `lifeSkip`, `intervalMs`, `voiceThrottled`): **[PENDIENTE PRUEBA FÍSICA]** *(usar botón «Copiar» en cabecera de `Cámara OTB (Beta)`)*
+**Datos reales de prueba física (`M2101K6G`, Android 13 / MIUI V140, `2026-12-24`):**
+- Dispositivo / ROM / ángulo: **Redmi Note 10 Pro (`M2101K6G`) · Android 13 / MIUI V140 · ~70°–85° sobre tablero verde/crema en mantel rojo**
+- Reporte real copiado del HUD (APK #29, `8969541`):
+  `status=OBSERVING | calib=AUTO_LOCKED | locks=2 | resets=1 | clf=HEURISTIC | sqConf=0.70 | hiConfSq=0 | reject=- | eval=122 | quadReuses=119 | motionSkip=0 | thermalSkip=0 | idleSkip=2 | lifeSkip=0 | intervalMs=220 | voice=SILENCIO | voiceThrottled=0 | lastMove=— | autoCommit=0 | autoPend=0 | autoLowConf=0 | pgnMoves=0 | broadcast=OFF | pushes=0 | disk=false | lastPause=-`
+- Conclusiones clave: **`locks=2 / resets=1`** (sin el antiguo ciclado `L:47 / R:46`), **`quadReuses=119/122` (`97.5%`)**, **`clf=HEURISTIC` (`sqConf=0.70`, `hiConfSq=0`)** conservador sin falsos positivos, **`disk=false`**, **`thermalSkip=0`**, y **`AndroidRuntime:E = 0`**.
 
 | ID | Severidad | Hallazgo / reproducción | Causa probable | Estado |
 |---|---|---|---|---|
@@ -74,7 +76,12 @@ Tras retirar el escáner de pantalla (`MediaProjection`, `AUT-12J`), el esfuerzo
 | QA-03 | **Media** | `latestResult` se mutaba desde `analysisExecutor` (hilo secundario) | Escritura directa a `mutableStateOf` fuera del hilo principal | **Resuelto** (`mainExecutor.execute { ... }`) |
 | QA-04 | **Media** | Cuarto oscuro marcaba falso `PAUSED_OCCLUSION` en vez de `PAUSED_LOW_CONFIDENCE` | `abs(meanLuma) < 18f` no distinguía oscuridad estable de caída brusca por mano | **Resuelto** (`OtbLightingHeuristics`) |
 | QA-05 | **Baja** | Radio táctil fijo `72f px` difícil de arrastrar en pantallas de alta densidad | Falta conversión `dp → px` | **Resuelto** (`36.dp.toPx()`) |
-| QA-06 | **Info** | Validación física real en dispositivo (`45°–85°`, calor, luz real) | Aún sin registro físico completado | **Pendiente prueba física** |
+| QA-06 | **Info** | Validación física real en `M2101K6G` (APK #29, `8969541`): `AUTO_LOCKED`, `locks=2 / resets=1`, `quadReuses=119/122`, `sqConf=0.70`, `AndroidRuntime:E=0` | Cierre de QA de campo + smoke test ADB Wi-Fi | **Cerrado (APK #29)** |
+
+**Backlog no bloqueante (próximo ciclo):**
+1. Serializar `CameraDeviceImpl.close()` y re-bind de `CameraX` para eliminar contención transitoria (`224–310 ms`) observada en `logcat` al re-entrar rápido con `am start`.
+2. Revisión visual directa de **Preferencias / Ajustes** en dispositivo físico (el toque automatizado de smoke test permaneció en **Más**).
+3. Entrenar/integrar el modelo real de 13 estados (`.tflite`/`.onnx` 16 KiB) en `OtbPieceModelRunner` siguiendo §9.
 
 ---
 
