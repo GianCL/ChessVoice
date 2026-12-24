@@ -175,6 +175,7 @@ fun OtbCameraScreen(
         )
     }
     var cameraActive by remember { mutableStateOf(true) }
+    var idleAutoPauseMs by remember { mutableLongStateOf(OtbSamplingConfig.DEFAULT_IDLE_AUTO_PAUSE_MS) }
     var viewSize by remember { mutableStateOf(IntSize(1, 1)) }
     val viewSizeRef = remember { AtomicReference(IntSize(1, 1)) }
     var normCorners by remember { mutableStateOf(defaultNormalizedQuad()) }
@@ -452,6 +453,11 @@ fun OtbCameraScreen(
                 .build()
             analysis.setAnalyzer(analysisExecutor) { imageProxy ->
                 withTransientFrameBuffer(imageProxy) {
+                    val curStatus = pipeline.status
+                    val skipClassifierNow = curStatus == OtbScannerStatus.PAUSED_THERMAL ||
+                        curStatus == OtbScannerStatus.PAUSED_LIFECYCLE ||
+                        curStatus == OtbScannerStatus.PAUSED_IDLE ||
+                        curStatus == OtbScannerStatus.IDLE
                     val obs = analyzeFrameSafely(
                         imageProxy = imageProxy,
                         normQuad = normCornersRef.get(),
@@ -462,6 +468,7 @@ fun OtbCameraScreen(
                         viewSize = viewSizeRef.get(),
                         classifierMoveProvider = classifierMoveProvider,
                         calibrationStateHint = autoDetector.state,
+                        skipClassifier = skipClassifierNow,
                         context = context
                     )
                     val autoSnap = obs.autoSnapshot
@@ -469,9 +476,21 @@ fun OtbCameraScreen(
                     val res = pipeline.onFrame(activeObs)
                     mainExecutor.execute {
                         latestResult = res
+                        if (res.status == OtbScannerStatus.PAUSED_IDLE) {
+                            lastPredictMs = 0L
+                            cameraActive = false
+                            unbindCameraSafely()
+                            bannerMessage = "Cámara pausada por inactividad. Pulsa «Reanudar cámara»."
+                            bannerIsPositive = false
+                        } else if (res.status == OtbScannerStatus.PAUSED_THERMAL ||
+                            res.status == OtbScannerStatus.PAUSED_LIFECYCLE
+                        ) {
+                            lastPredictMs = 0L
+                        } else {
+                            lastPredictMs = classifierMoveProvider.lastPredictDurationMs
+                        }
                         lastSquareConfidence = classifierMoveProvider.lastSquareConfidence
                         highConfSquaresCount = classifierMoveProvider.highConfidenceSquaresCount
-                        lastPredictMs = classifierMoveProvider.lastPredictDurationMs
                         if (classifierMoveProvider.lastRejectionReason != OtbRejectionReason.NONE) {
                             lastRejectReason = classifierMoveProvider.lastRejectionReason
                         }
@@ -621,6 +640,7 @@ fun OtbCameraScreen(
                         )
                     )
                     latestResult = pausedRes
+                    lastPredictMs = 0L
                     unbindCameraSafely()
                 }
                 Lifecycle.Event.ON_RESUME -> {
@@ -654,7 +674,8 @@ fun OtbCameraScreen(
         OtbScannerStatus.PAUSED_OCCLUSION,
         OtbScannerStatus.PAUSED_LOW_CONFIDENCE,
         OtbScannerStatus.PAUSED_THERMAL,
-        OtbScannerStatus.PAUSED_LIFECYCLE -> ChessVoiceColors.AccentGold
+        OtbScannerStatus.PAUSED_LIFECYCLE,
+        OtbScannerStatus.PAUSED_IDLE -> ChessVoiceColors.AccentGold
         OtbScannerStatus.IDLE -> ChessVoiceColors.TextSecondary
     }
 
@@ -792,6 +813,7 @@ fun OtbCameraScreen(
                                 calibrationState = snap.state
                                 autoBoardLocks = snap.autoBoardLocks
                                 autoBoardResets = snap.autoBoardResets
+                                pipeline.noteUserActivity(System.currentTimeMillis())
                             }
                         }
                     )
@@ -846,7 +868,7 @@ fun OtbCameraScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald)
                     ) {
                         Text(
-                            text = if (!hasCameraPermission) "Conceder permiso" else "Activar cámara",
+                            text = if (!hasCameraPermission) "Conceder permiso" else "Reanudar cámara",
                             color = ChessVoiceColors.OnEmerald,
                             fontWeight = FontWeight.Bold
                         )
@@ -1376,6 +1398,46 @@ fun OtbCameraScreen(
                     }
                 }
 
+                // Controles de pausa por inactividad configurable (ahorro térmico/batería)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Auto-pausa:",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = ChessVoiceColors.TextSecondary
+                    )
+                    listOf(
+                        60_000L to "60 s",
+                        90_000L to "90 s",
+                        120_000L to "120 s",
+                        0L to "Off"
+                    ).forEach { (ms, label) ->
+                        val selected = idleAutoPauseMs == ms
+                        Surface(
+                            color = if (selected) ChessVoiceColors.AccentEmerald else ChessVoiceColors.SurfaceElevated,
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier
+                                .clickable {
+                                    idleAutoPauseMs = ms
+                                    pipeline.updateIdleAutoPauseMs(ms)
+                                    pipeline.noteUserActivity(System.currentTimeMillis())
+                                }
+                        ) {
+                            Text(
+                                text = label,
+                                fontSize = 10.5.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selected) ChessVoiceColors.OnEmerald else ChessVoiceColors.TextSecondary,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                }
+
                 // Controles de cámara y esquinas
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1416,11 +1478,13 @@ fun OtbCameraScreen(
                             bannerMessage = null
                             if (cameraActive) {
                                 cameraActive = false
+                                lastPredictMs = 0L
                                 unbindCameraSafely()
                                 latestResult = pipeline.onCloseCameraSession()
                             } else if (hasCameraPermission) {
                                 cameraActive = true
                                 prevMeanLumaRef.set(null)
+                                pipeline.noteUserActivity(System.currentTimeMillis())
                                 latestResult = pipeline.startCalibration()
                             } else {
                                 permissionLauncher.launch(Manifest.permission.CAMERA)
@@ -1440,7 +1504,7 @@ fun OtbCameraScreen(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = if (cameraActive) "Detener" else "Iniciar",
+                            text = if (cameraActive) "Detener" else "Reanudar cámara",
                             color = Color.White,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
@@ -1514,6 +1578,7 @@ private fun analyzeFrameSafely(
     viewSize: IntSize,
     classifierMoveProvider: OtbClassifierMoveProvider,
     calibrationStateHint: OtbBoardCalibrationState,
+    skipClassifier: Boolean = false,
     context: Context
 ): FrameAnalysisPacket {
     val w = imageProxy.width.coerceAtLeast(1)
@@ -1622,9 +1687,9 @@ private fun analyzeFrameSafely(
         normQuad
     }
 
-    // Alimentar el extractor de 64 casillas solo con encuadre calibrado y sin mano encima.
+    // Alimentar el extractor de 64 casillas solo con encuadre calibrado, sin mano y sin pausa térmica/inactividad.
     val effCalibState = autoSnap?.state ?: calibrationStateHint
-    if (hasWorkBuffer && !handOccluded &&
+    if (hasWorkBuffer && !handOccluded && !skipClassifier &&
         (effCalibState == OtbBoardCalibrationState.AUTO_LOCKED || effCalibState == OtbBoardCalibrationState.MANUAL_OVERRIDE)
     ) {
         val normBoardQuad = BoardQuad(activeNorm[0], activeNorm[1], activeNorm[2], activeNorm[3])

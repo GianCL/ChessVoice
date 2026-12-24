@@ -91,7 +91,8 @@ enum class OtbScannerStatus(val displayLabel: String) {
     PAUSED_OCCLUSION("Pausado · Mano detectada"),
     PAUSED_LOW_CONFIDENCE("Pausado · Baja confianza"),
     PAUSED_THERMAL("Pausado · Temperatura alta"),
-    PAUSED_LIFECYCLE("Pausado · Cámara en segundo plano")
+    PAUSED_LIFECYCLE("Pausado · Cámara en segundo plano"),
+    PAUSED_IDLE("Pausado · Inactividad")
 }
 
 enum class OtbThermalLevel {
@@ -115,8 +116,13 @@ data class OtbSamplingConfig(
     val thermalThrottledIntervalMs: Long = 1500L,
     val lumaDiffThreshold: Float = 6.0f,
     val quadReuseDriftPx: Float = 8.0f,
-    val narrationCooldownMs: Long = 1200L
+    val narrationCooldownMs: Long = 1200L,
+    val idleAutoPauseMs: Long = DEFAULT_IDLE_AUTO_PAUSE_MS
 ) {
+    companion object {
+        const val DEFAULT_IDLE_AUTO_PAUSE_MS: Long = 90_000L
+    }
+
     /**
      * Calcula una resolución reducida segura en memoria (evita procesar captura nativa máxima).
      */
@@ -294,6 +300,26 @@ class OtbCameraPipelineController(
     private var lastMeanLuma: Float? = null
     private var lastEvaluatedMs: Long = Long.MIN_VALUE
     private var lastNarrationMs: Long = Long.MIN_VALUE
+    private var lastActivityMs: Long = Long.MIN_VALUE
+
+    @Volatile
+    private var activeIdleAutoPauseMs: Long = samplingConfig.idleAutoPauseMs
+
+    /**
+     * Ajusta en caliente el tiempo de apagado automático por inactividad (`<= 0L` lo desactiva).
+     */
+    fun updateIdleAutoPauseMs(timeoutMs: Long) {
+        activeIdleAutoPauseMs = timeoutMs.coerceAtLeast(0L)
+    }
+
+    fun idleAutoPauseMs(): Long = activeIdleAutoPauseMs
+
+    /**
+     * Registra interacción manual (arrastre de esquina, confirmar/deshacer) para reiniciar el reloj de inactividad.
+     */
+    fun noteUserActivity(timestampMs: Long) {
+        lastActivityMs = timestampMs
+    }
 
     // Contadores mínimos de telemetría exclusivamente en memoria
     private var framesEvaluated: Long = 0L
@@ -314,6 +340,7 @@ class OtbCameraPipelineController(
         pendingSignature = null
         lastMeanLuma = null
         lastEvaluatedMs = Long.MIN_VALUE
+        lastActivityMs = Long.MIN_VALUE
         lastPauseReason = null
         currentIntervalMs = samplingConfig.activeIntervalMs
         return buildResult("Alinea las 4 esquinas del tablero físico en la guía de cámara.")
@@ -331,6 +358,7 @@ class OtbCameraPipelineController(
         pendingSignature = null
         lastMeanLuma = null
         lastEvaluatedMs = Long.MIN_VALUE
+        lastActivityMs = Long.MIN_VALUE
         lastPauseReason = reason
         currentIntervalMs = samplingConfig.idleIntervalMs
         return buildResult(reason)
@@ -355,6 +383,9 @@ class OtbCameraPipelineController(
         if (status == OtbScannerStatus.IDLE) {
             return buildResult("Inicia el escáner para observar.", skipped = true)
         }
+        if (status == OtbScannerStatus.PAUSED_IDLE) {
+            return buildResult("Cámara pausada por inactividad; pulsa «Reanudar cámara».", skipped = true)
+        }
 
         // 1. Control de ciclo de vida (pantalla apagada / salida de la vista de cámara)
         if (!obs.lifecycle.cameraScreenActive || !obs.lifecycle.screenInteractive) {
@@ -373,6 +404,24 @@ class OtbCameraPipelineController(
             lastPauseReason = "Presión térmica crítica"
             currentIntervalMs = samplingConfig.thermalThrottledIntervalMs
             return buildResult("Pausado temporalmente por temperatura alta del dispositivo.", skipped = true)
+        }
+
+        // 2b. Apagado automático por inactividad prolongada (configurable; <= 0L desactivado)
+        val idleLimitMs = activeIdleAutoPauseMs
+        if (idleLimitMs > 0L &&
+            status == OtbScannerStatus.OBSERVING &&
+            !obs.handOccluded &&
+            pendingSignature == null &&
+            stableSignature != null &&
+            obs.occupancySignature == stableSignature &&
+            lastActivityMs != Long.MIN_VALUE &&
+            (obs.timestampMs - lastActivityMs) >= idleLimitMs
+        ) {
+            pendingSignature = null
+            status = OtbScannerStatus.PAUSED_IDLE
+            lastPauseReason = "Inactividad prolongada"
+            currentIntervalMs = samplingConfig.idleIntervalMs
+            return buildResult("Cámara pausada por inactividad; pulsa «Reanudar cámara».", skipped = true)
         }
 
         // 3. Intervalo adaptativo de muestreo
@@ -399,6 +448,7 @@ class OtbCameraPipelineController(
         // 4. Pausa inmediata por oclusión de mano
         if (obs.handOccluded) {
             lastEvaluatedMs = obs.timestampMs
+            lastActivityMs = obs.timestampMs
             framesEvaluated++
             status = OtbScannerStatus.PAUSED_OCCLUSION
             pendingSignature = null
@@ -441,12 +491,14 @@ class OtbCameraPipelineController(
         val currentStable = stableSignature
         if (currentStable == null) {
             stableSignature = obs.occupancySignature
+            lastActivityMs = obs.timestampMs
             currentIntervalMs = samplingConfig.idleIntervalMs
             return buildResult("Posición inicial calibrada en memoria.")
         }
 
         if (obs.occupancySignature == currentStable) {
             pendingSignature = null
+            if (lastActivityMs == Long.MIN_VALUE) lastActivityMs = obs.timestampMs
             currentIntervalMs = if (thermalThrottled) samplingConfig.thermalThrottledIntervalMs else samplingConfig.idleIntervalMs
             return buildResult("Tablero estable.")
         }
@@ -454,6 +506,7 @@ class OtbCameraPipelineController(
         if (pendingSignature != obs.occupancySignature) {
             pendingSignature = obs.occupancySignature
             pendingSinceMs = obs.timestampMs
+            lastActivityMs = obs.timestampMs
             currentIntervalMs = if (thermalThrottled) samplingConfig.thermalThrottledIntervalMs else samplingConfig.activeIntervalMs
             return buildResult("Estabilizando posible jugada…")
         }
@@ -473,6 +526,7 @@ class OtbCameraPipelineController(
 
         return if (validated != null) {
             stableSignature = obs.occupancySignature
+            lastActivityMs = obs.timestampMs
             // Cola corta / throttle para narración de Reina (evitar bucles repetitivos)
             val canNarrateNow = lastNarrationMs == Long.MIN_VALUE ||
                 (obs.timestampMs - lastNarrationMs) >= samplingConfig.narrationCooldownMs
