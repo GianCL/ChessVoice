@@ -1,6 +1,7 @@
 package com.chessvoice.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -134,42 +135,49 @@ fun MainMenuScreen(
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // 1. Cabecera sobria
+                // 1. Cabecera clara y legible para niños
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    ChessVoiceLogoMark(size = 34.dp)
-                    Spacer(modifier = Modifier.width(10.dp))
+                    ChessVoiceLogoMark(size = 38.dp)
+                    Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Reyes del Ajedrez",
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = ChessVoiceColors.TextPrimary
+                            fontSize = 22.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ChessVoiceColors.TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = "Entrenamiento profesional de ajedrez · Entrena como un maestro",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = ChessVoiceColors.TextSecondary
+                            fontSize = 13.sp,
+                            lineHeight = 16.5.sp,
+                            color = ChessVoiceColors.TextSecondary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
-                    IconButton(onClick = { showAppThemeDialog = true }, modifier = Modifier.size(38.dp)) {
+                    IconButton(onClick = { showAppThemeDialog = true }, modifier = Modifier.size(40.dp)) {
                         Icon(
                             imageVector = Icons.Default.Palette,
                             contentDescription = "Cambiar tema de apariencia",
                             tint = ChessVoiceColors.AccentBlue,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                 }
 
-                // 1b. Saludo y avatar de cuenta Google / Modo invitado (AUT-CHESSVOICE-29)
+                // 1b. Saludo y avatar de cuenta Google / Modo invitado (AUT-CHESSVOICE-29 / AUT-35)
                 val isGoogleSignedIn = playerProfile.isGoogleSessionActive(cloudSyncStatus.isSignedIn)
                 Surface(
                     color = ChessVoiceColors.Surface,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .border(1.dp, ChessVoiceColors.Divider.copy(alpha = 0.65f), RoundedCornerShape(16.dp))
                         .clickable {
                             if (isGoogleSignedIn) onOpenAccountSettings() else onOpenGoogleSignIn()
                         }
@@ -177,15 +185,15 @@ fun MainMenuScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         ProfileAvatarImage(
                             localAvatarPath = playerProfile.localAvatarPath,
                             initials = playerProfile.avatarInitials,
                             isGoogleSignedIn = isGoogleSignedIn,
-                            size = 34.dp
+                            size = 40.dp
                         )
                         if (isGoogleSignedIn) {
                             val cloudLabel = when {
@@ -196,15 +204,16 @@ fun MainMenuScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "Hola, ${playerProfile.displayName}",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 16.5.sp,
+                                    fontWeight = FontWeight.Bold,
                                     color = ChessVoiceColors.TextPrimary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = "$cloudLabel · ${playerProfile.category}",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Medium,
                                     color = if (cloudSyncStatus.lastSyncSucceeded) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -212,7 +221,7 @@ fun MainMenuScreen(
                             }
                             Text(
                                 text = "Perfil ›",
-                                fontSize = 11.sp,
+                                fontSize = 12.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = ChessVoiceColors.AccentBlue
                             )
@@ -220,13 +229,13 @@ fun MainMenuScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "Modo invitado",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 16.5.sp,
+                                    fontWeight = FontWeight.Bold,
                                     color = ChessVoiceColors.TextPrimary
                                 )
                                 Text(
                                     text = "Guarda tu progreso y rankings en la nube",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.5.sp,
                                     color = ChessVoiceColors.TextSecondary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -234,15 +243,15 @@ fun MainMenuScreen(
                             }
                             Surface(
                                 color = ChessVoiceColors.AccentBlue,
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.clickable(onClick = onOpenGoogleSignIn)
                             ) {
                                 Text(
                                     text = "Iniciar sesión",
-                                    color = Color.White,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                                 )
                             }
                         }
@@ -382,7 +391,7 @@ fun MainMenuScreen(
                                 colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                             ) {
-                                Text("Reanudar", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Text("Reanudar", color = ChessVoiceColors.OnEmerald, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -459,35 +468,36 @@ fun MainMenuScreen(
                 }
 
                 // Espacio para el botón flotante «Jugar»
-                Spacer(modifier = Modifier.height(60.dp))
+                Spacer(modifier = Modifier.height(74.dp))
             }
 
-            // Botón flotante compacto «Jugar» (toque característico de Lichess Mobile)
+            // Botón flotante «Jugar» cómodo para niños y pulgar (53 dp, 16 sp Bold, contraste adaptativo)
             Surface(
                 color = ChessVoiceColors.AccentBlue,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(16.dp),
                 shadowElevation = 6.dp,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(end = 16.dp, bottom = 14.dp)
+                    .height(53.dp)
                     .clickable(onClick = onOpenPlaySetup)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
+                    modifier = Modifier.padding(horizontal = 22.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.PlayArrow,
                         contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(18.dp)
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(22.dp)
                     )
                     Text(
                         text = "Jugar",
-                        color = Color.White,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp
                     )
                 }
             }

@@ -162,8 +162,8 @@ fun LichessSectionHeader(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
+            fontSize = 15.5.sp,
+            fontWeight = FontWeight.Bold,
             color = ChessVoiceColors.TextPrimary
         )
         if (trailingActionLabel != null && onTrailingClick != null) {
@@ -181,8 +181,8 @@ fun LichessSectionHeader(
 }
 
 /**
- * Contenedor agrupado estilo `ListSection` de Lichess Mobile:
- * fondo mate oscuro `#1F2830` (o blanco en tema claro), esquinas `12.dp`, sin bordes estridentes.
+ * Contenedor agrupado amigable y moderno:
+ * fondo del tema activo, esquinas `18.dp` y borde suave `1.dp` para relieve sutil.
  */
 @Composable
 fun LichessListSection(
@@ -191,8 +191,10 @@ fun LichessListSection(
 ) {
     Surface(
         color = ChessVoiceColors.Surface,
-        shape = RoundedCornerShape(12.dp),
-        modifier = modifier.fillMaxWidth()
+        shape = RoundedCornerShape(18.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .border(1.dp, ChessVoiceColors.Divider.copy(alpha = 0.65f), RoundedCornerShape(18.dp))
     ) {
         Column(modifier = Modifier.fillMaxWidth(), content = content)
     }
@@ -201,15 +203,15 @@ fun LichessListSection(
 @Composable
 fun LichessInsetDivider() {
     HorizontalDivider(
-        modifier = Modifier.padding(start = 52.dp),
+        modifier = Modifier.padding(start = 72.dp, end = 14.dp),
         thickness = 0.75.dp,
-        color = ChessVoiceColors.Divider.copy(alpha = 0.7f)
+        color = ChessVoiceColors.Divider.copy(alpha = 0.65f)
     )
 }
 
 /**
- * Fila limpia estilo Lichess Mobile: icono discreto a la izquierda (sin cajas recargadas),
- * título claro + subtítulo sutil opcional + indicador derecho opcional.
+ * Fila moderna y legible para niños: icono envuelto en caja redondeada translúcida (`42.dp`),
+ * título `16.sp` SemiBold y descripción `13.sp` con interlineado cómodo.
  */
 @Composable
 fun LichessListRow(
@@ -226,29 +228,39 @@ fun LichessListRow(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = iconTint,
-            modifier = Modifier.size(22.dp)
-        )
-        Spacer(modifier = Modifier.width(16.dp))
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(iconTint.copy(alpha = 0.16f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
                 color = ChessVoiceColors.TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             if (!subtitle.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
+                    fontSize = 13.sp,
+                    lineHeight = 17.5.sp,
                     color = ChessVoiceColors.TextSecondary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -269,15 +281,15 @@ fun LichessListRow(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = ChessVoiceColors.TextSecondary.copy(alpha = 0.75f),
-                modifier = Modifier.size(18.dp)
+                tint = ChessVoiceColors.TextSecondary.copy(alpha = 0.85f),
+                modifier = Modifier.size(20.dp)
             )
         }
     }
 }
 
 /**
- * Mosaico cuadrado compacto de métrica real (estilo fila superior de Lichess Mobile).
+ * Mosaico de estadística protagonista y legible para niños (`16.dp` radius, borde suave `1.dp`).
  */
 @Composable
 fun LichessStatTile(
@@ -291,35 +303,38 @@ fun LichessStatTile(
 ) {
     Surface(
         color = ChessVoiceColors.Surface,
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(16.dp),
         modifier = modifier
+            .border(1.dp, ChessVoiceColors.Divider.copy(alpha = 0.65f), RoundedCornerShape(16.dp))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
                 color = ChessVoiceColors.TextSecondary,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                softWrap = false
             )
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = iconTint,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(21.dp)
             )
             Text(
                 text = value,
-                style = MaterialTheme.typography.labelMedium,
+                fontSize = 18.5.sp,
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Bold,
                 color = valueColor,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false
             )
         }
     }
@@ -469,7 +484,7 @@ fun ChessVoiceBottomNavBar(
             ) {
                 for (tab in tabs) {
                     val active = tab.isActive(currentScreen)
-                    val contentColor = if (active) ChessVoiceColors.TextPrimary else ChessVoiceColors.TextSecondary
+                    val contentColor = if (active) ChessVoiceColors.TextPrimary else ChessVoiceColors.TextSecondary.copy(alpha = 0.85f)
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -477,7 +492,7 @@ fun ChessVoiceBottomNavBar(
                             .clickable { onNavigate(tab.screen) }
                             .padding(vertical = 3.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         Box(
                             modifier = Modifier
@@ -490,15 +505,16 @@ fun ChessVoiceBottomNavBar(
                                 imageVector = if (active) tab.selectedIcon else tab.unselectedIcon,
                                 contentDescription = tab.label,
                                 tint = contentColor,
-                                modifier = Modifier.size(21.dp)
+                                modifier = Modifier.size(22.dp)
                             )
                         }
                         Text(
                             text = tab.label,
-                            fontSize = 11.sp,
-                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                            fontSize = 11.5.sp,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                             color = contentColor,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
