@@ -36,8 +36,8 @@ android {
         applicationId = "com.chessvoice.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = overrideVersionCode ?: 4
-        versionName = overrideVersionName ?: "1.3"
+        versionCode = overrideVersionCode ?: 5
+        versionName = overrideVersionName ?: "1.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$escapedGoogleWebClientId\"")
         buildConfigField("boolean", "ENABLE_OTB_CAMERA_LAB", enableOtbCameraLab.toString())

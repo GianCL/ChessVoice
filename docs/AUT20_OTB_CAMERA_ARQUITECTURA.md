@@ -228,3 +228,11 @@ E:\Datasets\ChessOTB_13States\
   - Tests JVM: **`284` (`0` fail, `0` err, `3` skip)** · `lintRelease`: **`0` errores** (`143` avisos) · `-PenableOtbCameraLab=false`: OK.
   - Firma `CN=Chess Voice` (`APKSIGNER_RC=0`), `zipalign -c -P 16 4` (`RC=0`), **`9/9 .so arm64-v8a` en `0x4000`**, `HAS_MEDIA_PROJECTION=False`, `ONNX_COUNT=0`, `TFLITE_COUNT=0`, `PGN_COUNT=167`, `OGG_COUNT=10`, `WEB_CLIENT_ID_IN_DEX=True`.
   - Instalado (`-r`) en `M2101K6G` con `sha256sum` DR-INT8 verificado (`e56ffcbe…`). Captura de `predictMs` en vivo **pendiente de desbloquear pantalla** (`mWakefulness=Dozing`, `isKeyguardLocked=true`).
+
+## 14. Cierre `v1.4` limpio (`AUT-20-FULL-CLOSE-V1_4`, APK #34)
+
+- **Versión actualizada:** `app/build.gradle.kts` actualizado por defecto a **`versionCode = 5` / `versionName = "1.4"`** (conservando overrides `-PchessvoiceVersionCode` / `-PchessvoiceVersionName`).
+- **Compilación limpia (`-PenableOtbCameraLab=false`):** `ReyesDelAjedrez-1.4-RELEASE-CANDIDATO-34.apk` (`161,022,776 B`, `153.56 MiB`, SHA-256 `1cf3d544ba419b7c17b5d86950caf445aebbe470b4f207f5a60f0b5f30baf933`).
+- **Checks obligatorios:** `JVM_TESTS`: **`284` (`0` fail, `0` err, `3` skip)** · `lintRelease`: **`0` errores** (`143` avisos) · `APKSIGNER_RC=0` (`CN=Chess Voice`) · `ZIPALIGN_16K_RC=0` · **`9/9 .so arm64-v8a` en `0x4000`** · `HAS_MEDIA_PROJECTION=False` · `persistFramesToDisk=false` · `ONNX_COUNT=0` · `TFLITE_COUNT=0` · `PGN_COUNT=167` · `OGG_COUNT=10` · `WEB_CLIENT_ID_IN_DEX=True`.
+- **Nota de prueba física `predictMs`:** el `M2101K6G` permaneció bloqueado (`mWakefulness=Dozing`, `showing=true`, `mInputRestricted=true`, `41 %`, `35.0 °C`), sin forzar desbloqueo por ADB. Para medir `OtbLiteRT` `predictMs` / `avgMs` / `maxMs` en mesa con cámara activa, reinstalar APK #33 (`ENABLE_OTB_CAMERA_LAB=true`) o compilar con `-PenableOtbCameraLab=true`.
+- **APKs previos intactos:** `#30` (`d1301ebb…`), `#31` (`24a0385b…`), `#32` (`db7b1d7e…`), `#33` (`388e14d0…`).
