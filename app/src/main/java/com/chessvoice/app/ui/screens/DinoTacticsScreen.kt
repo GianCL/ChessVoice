@@ -174,6 +174,9 @@ private fun DinoTaskBrowserView(
             resolveDinoTaskVisualStatus(progress.bestByTask[t.id], t.exerciseCount) == DinoTaskVisualStatus.IN_PROGRESS
         }
     }
+    val continueEntry = remember(state.tasks, progress.bestByTask) {
+        resolveContinueDinoTask(state.tasks, progress.bestByTask)
+    }
 
     Column(
         modifier = Modifier
@@ -187,14 +190,14 @@ private fun DinoTaskBrowserView(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = ChessVoiceColors.TextPrimary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = ChessVoiceColors.AccentCyan)
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text("Dino Tácticas", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = ChessVoiceColors.TextPrimary)
                 Text(
                     "${state.tasks.size} tareas · ${state.totalExercises} ejercicios reales",
                     style = MaterialTheme.typography.labelSmall,
-                    color = ChessVoiceColors.AccentGold
+                    color = ChessVoiceColors.AccentCyan
                 )
             }
         }
@@ -224,6 +227,17 @@ private fun DinoTaskBrowserView(
                 onSelectCategory = { selectedCategory = it }
             )
 
+            if (continueEntry != null) {
+                val (cTask, cRecord) = continueEntry
+                DinoContinueTaskCard(
+                    task = cTask,
+                    record = cRecord,
+                    formattedBestTime = formatDinoTime(cRecord.elapsedMs),
+                    onStartTask = { onStartTask(cTask) },
+                    onOpenLeaderboard = { onOpenLeaderboard(cTask) }
+                )
+            }
+
             filtered.forEachIndexed { idx, task ->
                 val best = progress.bestByTask[task.id]
                 DinoPremiumTaskCard(
@@ -231,6 +245,7 @@ private fun DinoTaskBrowserView(
                     task = task,
                     best = best,
                     formattedBestTime = best?.let { formatDinoTime(it.elapsedMs) }.orEmpty(),
+                    isHighlighted = continueEntry?.first?.id == task.id,
                     onStartTask = { onStartTask(task) },
                     onOpenLeaderboard = { onOpenLeaderboard(task) }
                 )
