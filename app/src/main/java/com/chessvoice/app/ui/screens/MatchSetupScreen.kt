@@ -45,6 +45,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.chessvoice.app.ui.components.ClassicTimeControlPicker
+import com.chessvoice.core.data.TimeControlPreset
 import com.chessvoice.app.ui.AppScreen
 import com.chessvoice.app.ui.ColorChoice
 import com.chessvoice.app.ui.NewGameConfig
@@ -334,7 +336,7 @@ fun MatchSetupScreen(
                 }
             }
 
-            // Cuadrícula limpia 3×2 de ritmos de reloj (estilo Lichess Quick Pairing, sin cortes laterales)
+            // Selector clásico unificado de control de tiempo (`AUT-62`: Tiempo real 2×5 + sliders / Ilimitado)
             Surface(
                 color = ChessVoiceColors.Surface,
                 shape = RoundedCornerShape(12.dp),
@@ -354,67 +356,39 @@ fun MatchSetupScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("Control de tiempo", style = MaterialTheme.typography.titleMedium, color = ChessVoiceColors.TextPrimary)
                         }
-                        Switch(
-                            checked = config.timeControlEnabled,
-                            onCheckedChange = { on -> onUpdateConfig { it.copy(timeControlEnabled = on) } }
+                        val activeTc = if (config.timeControlEnabled) {
+                            TimeControlPreset(config.initialMinutes, config.incrementSeconds, isUnlimited = false)
+                        } else {
+                            TimeControlPreset.UNLIMITED
+                        }
+                        Text(
+                            text = activeTc.labelEs,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            color = ChessVoiceColors.AccentBlue
                         )
                     }
-
-                    val row1 = listOf<Pair<String, Pair<Int, Int>?>>(
-                        "Sin reloj" to null,
-                        "3+2" to (3 to 2),
-                        "5+3" to (5 to 3)
-                    )
-                    val row2 = listOf<Pair<String, Pair<Int, Int>?>>(
-                        "10+5" to (10 to 5),
-                        "15+10" to (15 to 10),
-                        "30+0" to (30 to 0)
-                    )
-                    for (presetRow in listOf(row1, row2)) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            for ((label, tc) in presetRow) {
-                                val sel = if (tc == null) {
-                                    !config.timeControlEnabled
-                                } else {
-                                    config.timeControlEnabled && config.initialMinutes == tc.first && config.incrementSeconds == tc.second
-                                }
-                                Surface(
-                                    color = if (sel) ChessVoiceColors.AccentBlueSoft else ChessVoiceColors.SurfaceElevated,
-                                    shape = RoundedCornerShape(8.dp),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .border(
-                                            width = if (sel) 1.dp else 0.dp,
-                                            color = if (sel) ChessVoiceColors.AccentBlue else Color.Transparent,
-                                            shape = RoundedCornerShape(8.dp)
-                                        )
-                                        .clickable {
-                                            if (tc == null) {
-                                                onUpdateConfig { it.copy(timeControlEnabled = false) }
-                                            } else {
-                                                onUpdateConfig {
-                                                    it.copy(
-                                                        timeControlEnabled = true,
-                                                        initialMinutes = tc.first,
-                                                        incrementSeconds = tc.second
-                                                    )
-                                                }
-                                            }
-                                        }
-                                ) {
-                                    Text(
-                                        text = label,
-                                        fontFamily = FontFamily.Monospace,
-                                        fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
-                                        fontSize = 13.sp,
-                                        color = if (sel) ChessVoiceColors.AccentBlue else ChessVoiceColors.TextPrimary,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.padding(vertical = 9.dp)
+                    ClassicTimeControlPicker(
+                        selected = if (config.timeControlEnabled) {
+                            TimeControlPreset(config.initialMinutes, config.incrementSeconds, isUnlimited = false)
+                        } else {
+                            TimeControlPreset.UNLIMITED
+                        },
+                        onSelect = { tc ->
+                            if (tc.isUnlimited) {
+                                onUpdateConfig { it.copy(timeControlEnabled = false) }
+                            } else {
+                                onUpdateConfig {
+                                    it.copy(
+                                        timeControlEnabled = true,
+                                        initialMinutes = tc.safeMinutes,
+                                        incrementSeconds = tc.safeIncrementSeconds
                                     )
                                 }
                             }
                         }
-                    }
+                    )
                 }
             }
 

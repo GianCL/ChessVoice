@@ -122,6 +122,17 @@ internal object LiveMirrorSessionConfigState {
     var entryMode by mutableStateOf(com.chessvoice.core.data.TwoPlayerEntryMode.ONLINE_TWO_DEVICES)
     var sameDeviceEnabled by mutableStateOf(false)
     var sameDeviceOrientation by mutableStateOf(com.chessvoice.core.data.SameDeviceOrientationMode.FACE_TO_FACE)
+    var selectedTimeControl by mutableStateOf(com.chessvoice.core.data.TimeControlPreset.DEFAULT)
+
+    val isUnlimitedTime: Boolean
+        get() = selectedTimeControl.isUnlimited
+
+    fun selectTimeControl(tc: com.chessvoice.core.data.TimeControlPreset, isLocked: Boolean): Boolean {
+        if (isLocked) return false
+        selectedTimeControl = tc
+        challengeModeProposal = challengeModeProposal.copy(timeControl = tc)
+        return true
+    }
 
     val isOfflineSameDevice: Boolean
         get() = entryMode == com.chessvoice.core.data.TwoPlayerEntryMode.OFFLINE_SAME_DEVICE || sameDeviceEnabled
@@ -159,7 +170,8 @@ internal object LiveMirrorSessionConfigState {
     fun currentChallengeProposal(): com.chessvoice.core.data.ChallengeModeProposal =
         challengeModeProposal.copy(
             officialTournament = config.mode == com.chessvoice.core.data.BroadcastChannelMode.OFFICIAL_BROADCAST,
-            epoch = modeSyncCoordinator.sessionEpoch
+            epoch = modeSyncCoordinator.sessionEpoch,
+            timeControl = selectedTimeControl
         )
 
     fun applyAgreedChallengeMode(proposal: com.chessvoice.core.data.ChallengeModeProposal) {
@@ -169,6 +181,7 @@ internal object LiveMirrorSessionConfigState {
             com.chessvoice.core.data.BroadcastChannelMode.CASUAL_MIRROR
         }
         config = config.withMode(nextChannel)
+        selectedTimeControl = proposal.timeControl
         challengeModeProposal = proposal
         incomingChallengeMode = null
         refreshModeSyncStatus(com.chessvoice.core.data.SharedMatchModeLockStatus.SYNCED)
@@ -198,6 +211,7 @@ internal fun TwoPlayerTableOptionsDialog(
     onToggleAutoMicOnTurn: () -> Unit,
     onToggleClockSound: () -> Unit,
     onToggleVoiceEcho: () -> Unit,
+    onApplyTimeControl: (com.chessvoice.core.data.TimeControlPreset) -> Unit = {},
     onOpenHeadersDialog: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -299,6 +313,17 @@ internal fun TwoPlayerTableOptionsDialog(
                     )
                 }
                 Text("Modo de cambio de reloj:", fontSize = 11.5.sp, color = ChessVoiceColors.TextSecondary)
+                com.chessvoice.app.ui.components.ClassicTimeControlPicker(
+                    selected = LiveMirrorSessionConfigState.selectedTimeControl,
+                    enabled = !isModeLocked,
+                    compact = true,
+                    lockedNotice = "Tiempo fijado durante la partida — aplica en Nueva partida o Revancha.",
+                    onSelect = { tc ->
+                        if (LiveMirrorSessionConfigState.selectTimeControl(tc, isModeLocked)) {
+                            onApplyTimeControl(tc)
+                        }
+                    }
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                     ClockSwitchMode.entries.forEach { mode ->
                         val sel = matchState.clockSwitchMode == mode
@@ -603,6 +628,24 @@ internal fun TwoPlayerMultiLinkDialog(
                         }
                     }
                 }
+                Text(
+                    text = "Ritmo del desafío: ${chProposal.timeControl.labelEs}",
+                    fontSize = 10.5.sp,
+                    color = ChessVoiceColors.TextSecondary,
+                    fontWeight = FontWeight.SemiBold
+                )
+                com.chessvoice.app.ui.components.ClassicTimeControlPicker(
+                    selected = LiveMirrorSessionConfigState.selectedTimeControl,
+                    enabled = !LiveMirrorSessionConfigState.modeSyncCoordinator.isModeLocked(matchState),
+                    compact = true,
+                    lockedNotice = "Tiempo fijado durante la partida.",
+                    onSelect = { tc ->
+                        LiveMirrorSessionConfigState.selectTimeControl(
+                            tc,
+                            LiveMirrorSessionConfigState.modeSyncCoordinator.isModeLocked(matchState)
+                        )
+                    }
+                )
                 Text(
                     text = "Conectados en Wi-Fi / LAN (${filteredPeers.size}):",
                     fontSize = 11.sp,

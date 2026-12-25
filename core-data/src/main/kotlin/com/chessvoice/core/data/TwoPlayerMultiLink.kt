@@ -1375,23 +1375,113 @@ class SharedModeSyncCoordinator(initialEpoch: Long = 1L) {
 }
 
 /**
- * Contrato de modo propuesto en desafíos (`AUT-60-CHALLENGE-MODE-CONTRACT-AND-REMATCH-SYNC`).
+ * Modos de control de tiempo permitidos (`AUT-62-CLASSIC-TIME-CONTROLS`):
+ * únicamente **Tiempo real** e **Ilimitado** (sin Correspondencia).
+ */
+enum class TimeControlMode(val labelEs: String) {
+    REAL_TIME("Tiempo real"),
+    UNLIMITED("Ilimitado")
+}
+
+/**
+ * Modelo puro de control de tiempo clásico unificado (`AUT-62`):
+ * - 10 presets clásicos en cuadrícula 2×5 (`1+0`, `2+1`, `3+0`, `3+2`, `5+0` / `5+3`, `10+0`, `10+5`, `15+10`, `30+0`).
+ * - Sliders personalizados de minutos (`1..60`) e incremento (`0..30`).
+ * - Modo `Ilimitado` sin bandera ni reloj activo.
+ */
+data class TimeControlPreset(
+    val baseMinutes: Int = 10,
+    val incrementSeconds: Int = 0,
+    val isUnlimited: Boolean = false
+) {
+    val safeMinutes: Int
+        get() = if (isUnlimited) 0 else baseMinutes.coerceIn(MIN_MINUTES, MAX_MINUTES)
+
+    val safeIncrementSeconds: Int
+        get() = if (isUnlimited) 0 else incrementSeconds.coerceIn(MIN_INCREMENT, MAX_INCREMENT)
+
+    val mode: TimeControlMode
+        get() = if (isUnlimited) TimeControlMode.UNLIMITED else TimeControlMode.REAL_TIME
+
+    val baseMs: Long
+        get() = if (isUnlimited) 0L else safeMinutes * 60_000L
+
+    val incrementMs: Long
+        get() = if (isUnlimited) 0L else safeIncrementSeconds * 1_000L
+
+    val labelEs: String
+        get() = if (isUnlimited) "Ilimitado" else "${safeMinutes}+${safeIncrementSeconds}"
+
+    fun toClockPreset(): com.chessvoice.core.chess.ClockPreset =
+        com.chessvoice.core.chess.ClockPreset(
+            id = labelEs,
+            label = labelEs,
+            baseMs = baseMs,
+            incrementMs = incrementMs
+        )
+
+    fun applyToClock(clock: com.chessvoice.core.chess.ChessClockState): com.chessvoice.core.chess.ChessClockState =
+        clock.selectPreset(toClockPreset())
+
+    fun encode(): String =
+        "TC:${if (isUnlimited) 1 else 0}|${safeMinutes}|${safeIncrementSeconds}"
+
+    companion object {
+        const val MIN_MINUTES: Int = 1
+        const val MAX_MINUTES: Int = 60
+        const val MIN_INCREMENT: Int = 0
+        const val MAX_INCREMENT: Int = 30
+
+        val CLASSIC_ROW_1: List<TimeControlPreset> = listOf(
+            TimeControlPreset(1, 0),
+            TimeControlPreset(2, 1),
+            TimeControlPreset(3, 0),
+            TimeControlPreset(3, 2),
+            TimeControlPreset(5, 0)
+        )
+        val CLASSIC_ROW_2: List<TimeControlPreset> = listOf(
+            TimeControlPreset(5, 3),
+            TimeControlPreset(10, 0),
+            TimeControlPreset(10, 5),
+            TimeControlPreset(15, 10),
+            TimeControlPreset(30, 0)
+        )
+        val CLASSIC_ALL: List<TimeControlPreset> = CLASSIC_ROW_1 + CLASSIC_ROW_2
+        val UNLIMITED: TimeControlPreset = TimeControlPreset(0, 0, isUnlimited = true)
+        val DEFAULT: TimeControlPreset = TimeControlPreset(10, 0, isUnlimited = false)
+
+        fun decode(raw: String?): TimeControlPreset? {
+            if (raw.isNullOrBlank() || !raw.startsWith("TC:")) return null
+            val parts = raw.removePrefix("TC:").split("|")
+            if (parts.size < 3) return null
+            val unlimited = parts[0] == "1" || parts[0] == "true"
+            val mins = parts[1].toIntOrNull() ?: return null
+            val inc = parts[2].toIntOrNull() ?: return null
+            return if (unlimited) UNLIMITED else TimeControlPreset(mins.coerceIn(MIN_MINUTES, MAX_MINUTES), inc.coerceIn(MIN_INCREMENT, MAX_INCREMENT), false)
+        }
+    }
+}
+
+/**
+ * Contrato de modo propuesto en desafíos (`AUT-60` + `AUT-62` ritmo de reloj).
  * Se serializa dentro de `MatchSyncEvent.discrepancyReason` para mantener 100 % compatibilidad JSON.
  */
 data class ChallengeModeProposal(
     val inputMode: TwoPlayerInputMode = TwoPlayerInputMode.SCORE_BOARD,
     val blindfoldEnabled: Boolean = false,
     val officialTournament: Boolean = false,
-    val epoch: Long = 1L
+    val epoch: Long = 1L,
+    val timeControl: TimeControlPreset = TimeControlPreset.DEFAULT
 ) {
     fun encode(): String =
-        "MODE:${inputMode.name}|${if (blindfoldEnabled) 1 else 0}|${if (officialTournament) 1 else 0}|${epoch.coerceAtLeast(1L)}"
+        "MODE:${inputMode.name}|${if (blindfoldEnabled) 1 else 0}|${if (officialTournament) 1 else 0}|${epoch.coerceAtLeast(1L)}|${if (timeControl.isUnlimited) 1 else 0}|${timeControl.safeMinutes}|${timeControl.safeIncrementSeconds}"
 
     val labelEs: String
         get() = buildString {
             append(if (inputMode == TwoPlayerInputMode.VOICE) "Voz" else "Tablero")
             if (blindfoldEnabled) append(" + A ciegas")
             append(if (officialTournament) " · Oficial (Torneo)" else " · Amistosa")
+            if (timeControl != TimeControlPreset.DEFAULT) append(" · ${timeControl.labelEs}")
         }
 
     fun applyToState(state: TwoPlayerMatchState): TwoPlayerMatchState = state.copy(
@@ -1410,11 +1500,20 @@ data class ChallengeModeProposal(
             val blind = parts[1] == "1" || parts[1] == "true"
             val official = parts[2] == "1" || parts[2] == "true"
             val ep = parts[3].toLongOrNull()?.coerceAtLeast(1L) ?: return null
+            val tc = if (parts.size >= 7) {
+                val unl = parts[4] == "1" || parts[4] == "true"
+                val m = parts[5].toIntOrNull() ?: TimeControlPreset.DEFAULT.safeMinutes
+                val inc = parts[6].toIntOrNull() ?: 0
+                if (unl) TimeControlPreset.UNLIMITED else TimeControlPreset(m.coerceIn(TimeControlPreset.MIN_MINUTES, TimeControlPreset.MAX_MINUTES), inc.coerceIn(TimeControlPreset.MIN_INCREMENT, TimeControlPreset.MAX_INCREMENT))
+            } else {
+                TimeControlPreset.DEFAULT
+            }
             return ChallengeModeProposal(
                 inputMode = mode,
                 blindfoldEnabled = blind,
                 officialTournament = official,
-                epoch = ep
+                epoch = ep,
+                timeControl = tc
             )
         }
     }

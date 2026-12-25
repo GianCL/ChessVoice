@@ -348,6 +348,7 @@ fun TwoPlayerMatchScreen(
                             if (agreedMode != null) {
                                 LiveMirrorSessionConfigState.applyAgreedChallengeMode(agreedMode)
                                 matchState = agreedMode.applyToState(baseState)
+                                onSharedClockChange(agreedMode.timeControl.applyToClock(latestSharedClock))
                             } else {
                                 matchState = baseState
                             }
@@ -403,7 +404,7 @@ fun TwoPlayerMatchScreen(
                         incomingRematchFrom = ""
                         val nextState = TwoPlayerMatchEngine.startRematchSwapColors(latestMatchState)
                         matchState = nextState
-                        onSharedClockChange(latestSharedClock.reset())
+                        onSharedClockChange(LiveMirrorSessionConfigState.selectedTimeControl.applyToClock(latestSharedClock))
                         if (nextState.localSide == LocalPlayerSide.BLACK) boardFlipped = true
                         else if (nextState.localSide == LocalPlayerSide.WHITE) boardFlipped = false
                         selectedSquare = null
@@ -479,7 +480,13 @@ fun TwoPlayerMatchScreen(
                     LiveMirrorSessionConfigState.modeSyncCoordinator.rotateEpochForNewMatch()
                     LiveMirrorSessionConfigState.refreshModeSyncStatus(com.chessvoice.core.data.SharedMatchModeLockStatus.SYNCED)
                     matchState = TwoPlayerMatchEngine.resetMatch(latestMatchState)
-                    onSharedClockChange(latestSharedClock.reset())
+                    val tcFromReset = com.chessvoice.core.data.TimeControlPreset.decode(incoming.discrepancyReason)
+                    if (tcFromReset != null) {
+                        LiveMirrorSessionConfigState.selectTimeControl(tcFromReset, isLocked = false)
+                        onSharedClockChange(tcFromReset.applyToClock(latestSharedClock))
+                    } else {
+                        onSharedClockChange(LiveMirrorSessionConfigState.selectedTimeControl.applyToClock(latestSharedClock))
+                    }
                     selectedSquare = null
                     legalTargets = emptySet()
                     pendingPromotions = emptyList()
@@ -732,7 +739,7 @@ fun TwoPlayerMatchScreen(
             LiveMirrorSessionConfigState.modeSyncCoordinator.rotateEpochForNewMatch()
             LiveMirrorSessionConfigState.refreshModeSyncStatus(com.chessvoice.core.data.SharedMatchModeLockStatus.SYNCED)
             matchState = nextState
-            onSharedClockChange(sharedClock.reset())
+            onSharedClockChange(LiveMirrorSessionConfigState.selectedTimeControl.applyToClock(sharedClock))
             if (nextState.localSide == LocalPlayerSide.BLACK) boardFlipped = true
             else if (nextState.localSide == LocalPlayerSide.WHITE) boardFlipped = false
             selectedSquare = null
@@ -823,7 +830,7 @@ fun TwoPlayerMatchScreen(
 
     fun performResetMatch() {
         val resetSeq = eventJournal.nextLocalSeq()
-        val resetClock = sharedClock.reset()
+        val resetClock = LiveMirrorSessionConfigState.selectedTimeControl.applyToClock(sharedClock)
         eventJournal.resetSession()
         broadcastOutbox.clearSession()
         matchState = TwoPlayerMatchEngine.resetMatch(matchState)
@@ -837,7 +844,7 @@ fun TwoPlayerMatchScreen(
         lastRecognizedText = ""
         outboxPendingCount = 0
         linkConflictCount = 0
-        bannerText = "Nueva partida iniciada."
+        bannerText = "Nueva partida iniciada (${LiveMirrorSessionConfigState.selectedTimeControl.labelEs})."
 
         val resetEv = MatchSyncEvent(
             seq = resetSeq,
@@ -851,7 +858,8 @@ fun TwoPlayerMatchScreen(
             blackClockMs = resetClock.blackRemainingMs,
             clockSwitchMode = matchState.clockSwitchMode.name,
             senderRole = linkUi.deviceRole,
-            eventType = MatchSyncEvent.EVENT_TYPE_RESET
+            eventType = MatchSyncEvent.EVENT_TYPE_RESET,
+            discrepancyReason = LiveMirrorSessionConfigState.selectedTimeControl.encode()
         )
         dispatchEventAsync(resetEv, pgnSnap = "", requireSend = false)
     }
@@ -1065,7 +1073,7 @@ fun TwoPlayerMatchScreen(
                         incomingRematchFrom = ""
                         val nextState = TwoPlayerMatchEngine.startRematchSwapColors(latestMatchState)
                         matchState = nextState
-                        onSharedClockChange(latestSharedClock.reset())
+                        onSharedClockChange(LiveMirrorSessionConfigState.selectedTimeControl.applyToClock(latestSharedClock))
                         if (nextState.localSide == LocalPlayerSide.BLACK) boardFlipped = true
                         else if (nextState.localSide == LocalPlayerSide.WHITE) boardFlipped = false
                         selectedSquare = null
@@ -1156,6 +1164,7 @@ fun TwoPlayerMatchScreen(
                             if (agreedMode != null) {
                                 LiveMirrorSessionConfigState.applyAgreedChallengeMode(agreedMode)
                                 matchState = agreedMode.applyToState(baseState)
+                                onSharedClockChange(agreedMode.timeControl.applyToClock(latestSharedClock))
                             } else {
                                 matchState = baseState
                             }
@@ -1260,6 +1269,10 @@ fun TwoPlayerMatchScreen(
                 bannerText = if (nextEnabled) "Sonido de reloj activado." else "Sonido de reloj silenciado."
             },
             onToggleVoiceEcho = { voiceEchoEnabled = !voiceEchoEnabled },
+            onApplyTimeControl = { tc ->
+                onSharedClockChange(tc.applyToClock(sharedClock))
+                bannerText = "Ritmo de reloj: ${tc.labelEs}"
+            },
             onOpenHeadersDialog = {
                 showTableModal = false
                 draftWhite = matchState.whiteName
@@ -1396,17 +1409,19 @@ fun TwoPlayerMatchScreen(
     val isLichess = linkUi.relayUrlInput.contains("lichess", ignoreCase = true)
     val connectionBadge = formatTwoPhoneConnectionBadge(linkUi.linkStatus, outboxPendingCount, linkUi.lastSyncLabel, isLichess)
     val switchClockTurnManually: () -> Unit = {
-        val next = sharedClock.tapSide(matchState.activeClockSide, SystemClock.elapsedRealtime())
-        if (next != sharedClock) {
-            onSharedClockChange(next)
-            val playClock = TwoPlayerMatchEngine.shouldPlayClockClick(
-                state = matchState,
-                clock = next,
-                ttsActiveOrEchoBlocked = latestTtsSpeakingOrBlocked,
-                clockSwitched = true
-            )
-            clockSoundPlayer.playClick(enabled = playClock)
-            triggerTwoPlayerHaptic(context, illegal = false, enabled = next.settings.vibratorEnabled)
+        if (!LiveMirrorSessionConfigState.isUnlimitedTime) {
+            val next = sharedClock.tapSide(matchState.activeClockSide, SystemClock.elapsedRealtime())
+            if (next != sharedClock) {
+                onSharedClockChange(next)
+                val playClock = TwoPlayerMatchEngine.shouldPlayClockClick(
+                    state = matchState,
+                    clock = next,
+                    ttsActiveOrEchoBlocked = latestTtsSpeakingOrBlocked,
+                    clockSwitched = true
+                )
+                clockSoundPlayer.playClick(enabled = playClock)
+                triggerTwoPlayerHaptic(context, illegal = false, enabled = next.settings.vibratorEnabled)
+            }
         }
     }
 

@@ -198,7 +198,8 @@ internal fun TournamentFaceToFaceClockPanel(
     onTapSwitchTurn: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val activeGlow = isActiveClock
+    val isUnlimited = LiveMirrorSessionConfigState.isUnlimitedTime
+    val activeGlow = isActiveClock && !isUnlimited
     val borderColor = when {
         activeGlow -> ChessVoiceColors.AccentGold
         isSideToMove -> ChessVoiceColors.AccentEmerald
@@ -210,6 +211,7 @@ internal fun TournamentFaceToFaceClockPanel(
         else -> ChessVoiceColors.SurfaceElevated
     }
     val clockColor = when {
+        isUnlimited -> ChessVoiceColors.AccentCyan
         activeGlow -> ChessVoiceColors.AccentGold
         isSideToMove -> Color.White
         else -> ChessVoiceColors.TextSecondary
@@ -228,7 +230,7 @@ internal fun TournamentFaceToFaceClockPanel(
         modifier = modifier
             .fillMaxWidth()
             .border(if (activeGlow || isSideToMove) 2.dp else 1.dp, borderColor, RoundedCornerShape(14.dp))
-            .clickable(onClick = onTapSwitchTurn)
+            .clickable(enabled = !isUnlimited, onClick = onTapSwitchTurn)
     ) {
         Row(
             modifier = Modifier
@@ -266,7 +268,11 @@ internal fun TournamentFaceToFaceClockPanel(
                         shape = RoundedCornerShape(6.dp)
                     ) {
                         Text(
-                            text = if (activeGlow) "CORRIENDO · TOCA PARA CAMBIAR" else "TURNO ACTUAL",
+                            text = when {
+                                isUnlimited -> "TURNO · SIN RELOJ"
+                                activeGlow -> "CORRIENDO · TOCA PARA CAMBIAR"
+                                else -> "TURNO ACTUAL"
+                            },
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Bold,
                             color = badgeFg,
@@ -276,8 +282,8 @@ internal fun TournamentFaceToFaceClockPanel(
                 }
             }
             Text(
-                text = ChessClockState.formatRemainingMs(remainingMs),
-                fontSize = 34.sp,
+                text = if (isUnlimited) "∞ Libre" else ChessClockState.formatRemainingMs(remainingMs),
+                fontSize = if (isUnlimited) 24.sp else 34.sp,
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.ExtraBold,
                 color = clockColor,
@@ -353,7 +359,7 @@ internal fun TwoPlayerOfflineCenteredLayout(
                 )
                 val turnLabel = if (matchState.sideToMove == ChessColor.WHITE) "Blancas" else "Negras"
                 Text(
-                    text = if (matchState.isFinished) matchState.result.labelEs else "$turnLabel · Jug. ${matchState.moveNumber} · ${LiveMirrorSessionConfigState.sameDeviceOrientation.labelEs}",
+                    text = if (matchState.isFinished) matchState.result.labelEs else "$turnLabel · Jug. ${matchState.moveNumber} · ${LiveMirrorSessionConfigState.selectedTimeControl.labelEs}",
                     style = MaterialTheme.typography.labelSmall,
                     color = ChessVoiceColors.TextSecondary,
                     maxLines = 1,
@@ -705,6 +711,18 @@ internal fun TwoPlayerOfflineCenteredLayout(
                                     fontSize = 12.sp
                                 )
                             }
+                        }
+                    }
+                    if (!isModeLocked) {
+                        OutlinedButton(
+                            onClick = {
+                                OfflineCenteredUiController.dismissResultMenu()
+                                onAction(OfflineUiAction.OpenTableOptions)
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Ritmo de reloj: ${LiveMirrorSessionConfigState.selectedTimeControl.labelEs}", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                     OutlinedButton(
