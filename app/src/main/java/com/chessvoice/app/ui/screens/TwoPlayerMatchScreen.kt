@@ -380,6 +380,7 @@ fun TwoPlayerMatchScreen(
                         val peerSide = LocalPlayerSide.entries.firstOrNull { it.name == incoming.moveSan }
                             ?: latestMatchState.localSide.opposite()
                         matchState = TwoPlayerMatchEngine.resign(latestMatchState, peerSide)
+                        onSharedClockChange(latestSharedClock.pauseOnLifecycle(SystemClock.elapsedRealtime()))
                         linkUi.linkStatus = MatchActiveLinkStatus.WIFI_LAN
                         markSyncedNow()
                         bannerText = matchState.lastFeedback
@@ -704,6 +705,7 @@ fun TwoPlayerMatchScreen(
         val resigningSide = matchState.localSide
         val resigned = TwoPlayerMatchEngine.resign(matchState, resigningSide)
         matchState = resigned
+        onSharedClockChange(sharedClock.pauseOnLifecycle(SystemClock.elapsedRealtime()))
         bannerText = resigned.lastFeedback
         if (linkUi.lanPeerInput.isNotBlank()) {
             val ev = MatchSyncEvent(
@@ -877,7 +879,9 @@ fun TwoPlayerMatchScreen(
                     )
                 }.getOrDefault(outcome.san)
                 matchState = outcome.state
-                if (outcome.clockSwitched) {
+                if (outcome.state.isFinished) {
+                    onSharedClockChange(outcome.clock.pauseOnLifecycle(SystemClock.elapsedRealtime()))
+                } else if (outcome.clockSwitched) {
                     onSharedClockChange(outcome.clock)
                     val willSpeakEco = isVoiceMode && voiceEchoEnabled && spoken.isNotBlank()
                     val playClock = TwoPlayerMatchEngine.shouldPlayClockClick(
@@ -993,6 +997,7 @@ fun TwoPlayerMatchScreen(
                     if (!matchState.isFinished && LiveMirrorSessionConfigState.pendingDrawOffer) {
                         LiveMirrorSessionConfigState.clearDrawOffer()
                         matchState = TwoPlayerMatchEngine.closeWithDrawAgreement(matchState)
+                        onSharedClockChange(sharedClock.pauseOnLifecycle(SystemClock.elapsedRealtime()))
                         bannerText = matchState.lastFeedback
                         speakIfEnabled("Tablas acordadas.")
                         return@LaunchedEffect
@@ -1491,7 +1496,11 @@ fun TwoPlayerMatchScreen(
                     OfflineUiAction.NewGameClick -> if (matchState.moves.isNotEmpty()) showNewGameConfirm = true else performResetMatch()
                     OfflineUiAction.OfferDrawClick -> LiveMirrorSessionConfigState.openDrawOffer(if (matchState.sideToMove == ChessColor.WHITE) "Blancas" else "Negras")
                     OfflineUiAction.ResignClick -> { stopMicAndInvalidate(); showResignConfirm = true }
-                    is OfflineUiAction.SelectResult -> { matchState = TwoPlayerMatchEngine.closeWithResult(matchState, act.result); bannerText = matchState.lastFeedback }
+                    is OfflineUiAction.SelectResult -> {
+                        matchState = TwoPlayerMatchEngine.closeWithResult(matchState, act.result)
+                        onSharedClockChange(sharedClock.pauseOnLifecycle(SystemClock.elapsedRealtime()))
+                        bannerText = matchState.lastFeedback
+                    }
                     OfflineUiAction.RematchClick -> performRematchAction()
                     OfflineUiAction.SavePgn -> { onSaveToLibrary(TwoPlayerMatchEngine.toSavedGameRecord(matchState, sharedClock)); bannerText = "Partida guardada en Historial." }
                     OfflineUiAction.OpenAnalysis -> onSaveAndOpenAnalysis(TwoPlayerMatchEngine.toSavedGameRecord(matchState, sharedClock))
@@ -1836,6 +1845,7 @@ fun TwoPlayerMatchScreen(
             },
             onSelectResult = { r ->
                 matchState = TwoPlayerMatchEngine.closeWithResult(matchState, r)
+                onSharedClockChange(sharedClock.pauseOnLifecycle(SystemClock.elapsedRealtime()))
                 bannerText = matchState.lastFeedback
             },
             onResignClick = {

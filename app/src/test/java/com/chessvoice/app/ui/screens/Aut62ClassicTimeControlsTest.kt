@@ -115,4 +115,22 @@ class Aut62ClassicTimeControlsTest {
         assertFalse(LiveMirrorSessionConfigState.selectTimeControl(TimeControlPreset(30, 0), isLocked = true))
         assertEquals(TimeControlPreset(3, 2), LiveMirrorSessionConfigState.selectedTimeControl)
     }
+
+    @Test
+    fun `clock pauses cleanly on game finish without losing remaining time`() {
+        val ready = TimeControlPreset(10, 0).applyToClock(ChessClockState())
+        assertEquals(ClockPhase.READY, ready.pauseOnLifecycle(1_000L).phase)
+
+        val running = ready.tapSide(com.chessvoice.core.chess.ClockSide.WHITE, 1_000L)
+        assertEquals(ClockPhase.RUNNING, running.phase)
+
+        val ticked = running.tick(4_500L)
+        val pausedOnFinish = ticked.pauseOnLifecycle(4_500L)
+        assertEquals(ClockPhase.PAUSED, pausedOnFinish.phase)
+        assertEquals(ticked.blackRemainingMs, pausedOnFinish.blackRemainingMs)
+        assertEquals(ticked.whiteRemainingMs, pausedOnFinish.whiteRemainingMs)
+
+        // Idempotente si ya está pausado
+        assertEquals(pausedOnFinish, pausedOnFinish.pauseOnLifecycle(9_000L))
+    }
 }

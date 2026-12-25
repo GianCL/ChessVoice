@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -331,7 +332,7 @@ internal fun TwoPlayerOfflineCenteredLayout(
     val botCol = SameDeviceBoardOrientationPolicy.resolveBottomColor(effectiveFlipped)
     val topIsWhite = topCol == ChessColor.WHITE
     val botIsWhite = botCol == ChessColor.WHITE
-    val clockRunning = sharedClock.phase == ClockPhase.RUNNING
+    val clockRunning = sharedClock.phase == ClockPhase.RUNNING && !matchState.isFinished
 
     Column(
         modifier = Modifier
@@ -503,6 +504,8 @@ internal fun TwoPlayerOfflineCenteredLayout(
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(bottom = 6.dp)
                 .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(12.dp))
         ) {
             Row(
@@ -793,21 +796,37 @@ internal fun TwoPlayerOfflineCenteredLayout(
                 )
             },
             confirmButton = {
-                Button(
-                    onClick = {
-                        OfflineCenteredUiController.reset()
-                        onAction(OfflineUiAction.RematchClick)
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald)
-                ) { Text("Revancha", color = ChessVoiceColors.OnEmerald, fontWeight = FontWeight.Bold) }
-            },
-            dismissButton = {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { OfflineCenteredUiController.openScoresheet() }) {
-                        Text("Ver planilla", color = ChessVoiceColors.AccentCyan, fontWeight = FontWeight.Bold)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(
+                        onClick = { OfflineCenteredUiController.dismissResultDialog() },
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
+                        modifier = Modifier.weight(0.8f)
+                    ) {
+                        Text("Cerrar", fontSize = 11.5.sp, color = ChessVoiceColors.TextSecondary, maxLines = 1)
                     }
-                    TextButton(onClick = { OfflineCenteredUiController.dismissResultDialog() }) {
-                        Text("Cerrar", color = ChessVoiceColors.TextSecondary)
+                    OutlinedButton(
+                        onClick = { OfflineCenteredUiController.openScoresheet() },
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                        modifier = Modifier.weight(1.1f).height(38.dp)
+                    ) {
+                        Text("Ver planilla", fontSize = 11.sp, color = ChessVoiceColors.AccentCyan, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
+                    Button(
+                        onClick = {
+                            OfflineCenteredUiController.reset()
+                            onAction(OfflineUiAction.RematchClick)
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                        modifier = Modifier.weight(1.05f).height(38.dp)
+                    ) {
+                        Text("Revancha", fontSize = 11.5.sp, color = ChessVoiceColors.OnEmerald, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
                 }
             }
