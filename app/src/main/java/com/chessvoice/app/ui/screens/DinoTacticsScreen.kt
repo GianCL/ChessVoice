@@ -156,9 +156,23 @@ private fun DinoTaskBrowserView(
     onOpenLeaderboard: (DinoTaskIndexEntry) -> Unit
 ) {
     var selectedCategory by remember { mutableStateOf<String?>(null) }
-    val categories = remember(state.tasks) { state.tasks.map { it.category }.distinct().sorted() }
+    val categoriesWithCounts = remember(state.tasks) {
+        state.tasks.groupingBy { it.category }.eachCount().entries
+            .sortedBy { it.key }
+            .map { it.key to it.value }
+    }
     val filtered = remember(state.tasks, selectedCategory) {
         if (selectedCategory == null) state.tasks else state.tasks.filter { it.category == selectedCategory }
+    }
+    val completedTasks = remember(state.tasks, progress.bestByTask) {
+        state.tasks.count { t ->
+            resolveDinoTaskVisualStatus(progress.bestByTask[t.id], t.exerciseCount) == DinoTaskVisualStatus.COMPLETED
+        }
+    }
+    val inProgressTasks = remember(state.tasks, progress.bestByTask) {
+        state.tasks.count { t ->
+            resolveDinoTaskVisualStatus(progress.bestByTask[t.id], t.exerciseCount) == DinoTaskVisualStatus.IN_PROGRESS
+        }
     }
 
     Column(
@@ -176,7 +190,7 @@ private fun DinoTaskBrowserView(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = ChessVoiceColors.TextPrimary)
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text("Dino Tácticas", style = MaterialTheme.typography.headlineSmall, color = ChessVoiceColors.TextPrimary)
+                Text("Dino Tácticas", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = ChessVoiceColors.TextPrimary)
                 Text(
                     "${state.tasks.size} tareas · ${state.totalExercises} ejercicios reales",
                     style = MaterialTheme.typography.labelSmall,
@@ -192,127 +206,34 @@ private fun DinoTaskBrowserView(
                 .padding(horizontal = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Selector de modo + alias para ranking
-            Card(
-                colors = CardDefaults.cardColors(containerColor = ChessVoiceColors.Surface),
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
-                            selected = state.selectedMode == DinoTacticsMode.COMPETITIVE,
-                            onClick = { onSelectMode(DinoTacticsMode.COMPETITIVE) },
-                            label = { Text("Competitivo (3 vidas)", fontSize = 11.sp) }
-                        )
-                        FilterChip(
-                            selected = state.selectedMode == DinoTacticsMode.FREE_TRAINING,
-                            onClick = { onSelectMode(DinoTacticsMode.FREE_TRAINING) },
-                            label = { Text("Entrenamiento libre", fontSize = 11.sp) }
-                        )
-                    }
-                    Text(
-                        text = if (state.selectedMode == DinoTacticsMode.COMPETITIVE) {
-                            "3 vidas · Si fallas vuelves al ejercicio 1 y el cronómetro NO se reinicia · Sin pistas · Ranking mundial."
-                        } else {
-                            "Sin presión de ranking · No regresa al ejercicio 1 · Pistas y lectura con Reina habilitadas."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ChessVoiceColors.TextSecondary
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Jugador: ${progress.nickname}",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = ChessVoiceColors.TextPrimary
-                            )
-                            Text(
-                                text = "${progress.city}, ${progress.countryCode} · Perfil público abreviado",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = ChessVoiceColors.TextSecondary
-                            )
-                        }
-                        OutlinedButton(onClick = onOpenProfileEditor, shape = RoundedCornerShape(8.dp)) {
-                            Text(
-                                text = if (isGoogleSignedIn) "Editar perfil" else "Continuar con Google",
-                                fontSize = 11.sp,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
-            }
+            DinoHeaderSummaryCard(
+                selectedMode = state.selectedMode,
+                progress = progress,
+                completedTasks = completedTasks,
+                inProgressTasks = inProgressTasks,
+                totalTasks = state.tasks.size,
+                isGoogleSignedIn = isGoogleSignedIn,
+                onSelectMode = onSelectMode,
+                onOpenProfileEditor = onOpenProfileEditor
+            )
 
-            // Filtro por carpeta / categoría
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                FilterChip(
-                    selected = selectedCategory == null,
-                    onClick = { selectedCategory = null },
-                    label = { Text("Todas (${state.tasks.size})", fontSize = 11.sp) }
-                )
-                categories.forEach { cat ->
-                    FilterChip(
-                        selected = selectedCategory == cat,
-                        onClick = { selectedCategory = cat },
-                        label = { Text(cat, fontSize = 11.sp, maxLines = 1) }
-                    )
-                }
-            }
+            DinoCategoryFilterStrip(
+                categories = categoriesWithCounts,
+                totalTasks = state.tasks.size,
+                selectedCategory = selectedCategory,
+                onSelectCategory = { selectedCategory = it }
+            )
 
-            // Lista de tareas PGN con transición suave (`AUT-33`)
             filtered.forEachIndexed { idx, task ->
                 val best = progress.bestByTask[task.id]
-                AnimatedListCard(index = idx) {
-                    Surface(
-                        color = ChessVoiceColors.Surface,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(12.dp))
-                            .clickable { onStartTask(task) }
-                    ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = task.title,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = ChessVoiceColors.TextPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "${task.category} · ${task.exerciseCount} ejercicios",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = ChessVoiceColors.TextSecondary
-                            )
-                            if (best != null) {
-                                Text(
-                                    text = "Mejor: ${best.completedCount}/${best.totalCount} · ${best.livesLeft} vidas · ${formatDinoTime(best.elapsedMs)}",
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 10.sp,
-                                    color = ChessVoiceColors.AccentEmerald
-                                )
-                            }
-                        }
-                        IconButton(onClick = { onOpenLeaderboard(task) }) {
-                            Icon(Icons.Default.EmojiEvents, contentDescription = "Ranking", tint = ChessVoiceColors.AccentGold)
-                        }
-                    }
-                }
-                }
+                DinoPremiumTaskCard(
+                    index = idx,
+                    task = task,
+                    best = best,
+                    formattedBestTime = best?.let { formatDinoTime(it.elapsedMs) }.orEmpty(),
+                    onStartTask = { onStartTask(task) },
+                    onOpenLeaderboard = { onOpenLeaderboard(task) }
+                )
             }
             Spacer(modifier = Modifier.height(10.dp))
         }
