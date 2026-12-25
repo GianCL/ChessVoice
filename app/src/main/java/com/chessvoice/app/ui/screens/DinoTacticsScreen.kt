@@ -188,14 +188,14 @@ private fun DinoTaskBrowserView(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack, modifier = Modifier.size(42.dp)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = ChessVoiceColors.AccentCyan)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = ChessVoiceColors.AccentBlue)
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text("Dino Tácticas", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = ChessVoiceColors.TextPrimary)
                 Text(
                     "${state.tasks.size} misiones · $completedTasks completadas",
                     style = MaterialTheme.typography.labelMedium,
-                    color = ChessVoiceColors.AccentCyan
+                    color = ChessVoiceColors.AccentBlue
                 )
             }
         }
@@ -313,9 +313,9 @@ private fun DinoActiveTaskView(
                         showRestartDialog = false
                         onRestartTask()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald)
+                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentBlue)
                 ) {
-                    Text("Volver a empezar", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text("Volver a empezar", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
@@ -453,7 +453,7 @@ private fun DinoLeaderboardView(
                 Text(task.title, style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.AccentGold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             IconButton(onClick = onRefresh) {
-                Icon(Icons.Default.Refresh, contentDescription = "Actualizar", tint = ChessVoiceColors.AccentEmerald)
+                Icon(Icons.Default.Refresh, contentDescription = "Actualizar", tint = ChessVoiceColors.AccentBlue)
             }
         }
 

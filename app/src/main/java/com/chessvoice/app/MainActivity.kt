@@ -328,15 +328,13 @@ class MainActivity : ComponentActivity() {
                                         controller.updatePreferences { it.withSelectedAppThemeAndSync(id) }
                                     },
                                     onSelectBackground = { id ->
-                                        controller.updatePreferences {
-                                            it.copy(
-                                                selectedBackgroundId = id,
-                                                syncBackgroundWithBoardTheme = false
-                                            )
+                                        val paired = com.chessvoice.core.data.AppBackgroundCatalog.resolve(id).pairedThemeId
+                                        if (paired != null) {
+                                            controller.updatePreferences { it.withSelectedAppThemeAndSync(paired) }
                                         }
                                     },
                                     onSyncBoardTheme = { boardId ->
-                                        controller.updatePreferences { it.withSelectedBoardTheme(boardId) }
+                                        controller.updatePreferences { it.withUnifiedThemeFromBoard(boardId) }
                                     },
                                     onToggleMusicEnabled = { on ->
                                         controller.updatePreferences { it.copy(backgroundMusicEnabled = on) }
@@ -410,7 +408,7 @@ class MainActivity : ComponentActivity() {
                                     onSpeakClick = { controller.speakDinoExercise() },
                                     onRestartTask = { controller.restartActiveDinoTask() },
                                     onSelectBoardTheme = { id ->
-                                        controller.updatePreferences { it.withSelectedBoardTheme(id) }
+                                        controller.updatePreferences { it.withUnifiedThemeFromBoard(id) }
                                     },
                                     onSelectPieceSet = { setId ->
                                         controller.updatePreferences { it.copy(pieceSet = setId) }
@@ -544,7 +542,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                     },
                                     onSelectBoardTheme = { id ->
-                                        controller.updatePreferences { it.withSelectedBoardTheme(id) }
+                                        controller.updatePreferences { it.withUnifiedThemeFromBoard(id) }
                                     },
                                     onSelectPieceSet = { setId ->
                                         controller.updatePreferences { it.copy(pieceSet = setId) }

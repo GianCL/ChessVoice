@@ -255,7 +255,7 @@ fun PieceSetPreviewGrid(
                                         modifier = Modifier
                                             .size(26.dp)
                                             .clip(RoundedCornerShape(5.dp))
-                                            .background(Color(0xFF779556).copy(alpha = 0.25f)),
+                                            .background(ChessVoiceColors.AccentBlueSoft),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Image(
@@ -315,7 +315,7 @@ fun BoardThemeQuickDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "Se aplica al instante en Partida, Tácticas, A ciegas, Academia y Dino Tácticas.",
+                    text = "Se aplica al instante en toda la app: tablero, fondo, cabeceras y tarjetas.",
                     style = MaterialTheme.typography.bodySmall,
                     color = ChessVoiceColors.TextSecondary
                 )
@@ -367,7 +367,7 @@ fun BoardThemeQuickDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Listo", color = ChessVoiceColors.AccentEmerald, fontWeight = FontWeight.Bold)
+                Text("Listo", color = ChessVoiceColors.AccentBlue, fontWeight = FontWeight.Bold)
             }
         },
         containerColor = ChessVoiceColors.Surface

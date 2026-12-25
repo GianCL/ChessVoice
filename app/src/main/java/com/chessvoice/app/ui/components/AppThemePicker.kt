@@ -183,15 +183,11 @@ fun AppThemeQuickDialog(
     onSelectBackground: ((String) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
-    val active = AppThemeCatalog.resolve(selectedThemeId)
-    val hasBackgroundTab = selectedBackgroundId != null && onSelectBackground != null
-    var activeTab by remember { mutableIntStateOf(0) }
-
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Apariencia de la app",
+                text = "Tema de la app",
                 style = MaterialTheme.typography.titleLarge,
                 color = ChessVoiceColors.TextPrimary
             )
@@ -203,81 +199,21 @@ fun AppThemeQuickDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                if (hasBackgroundTab) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        listOf("Tema de color", "Fondo de Inicio").forEachIndexed { idx, label ->
-                            val isTab = activeTab == idx
-                            Surface(
-                                color = if (isTab) ChessVoiceColors.AccentBlue else ChessVoiceColors.SurfaceElevated,
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clickable { activeTab = idx }
-                            ) {
-                                Text(
-                                    text = label,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isTab) MaterialTheme.colorScheme.onPrimary else ChessVoiceColors.TextPrimary,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.padding(vertical = 8.dp, horizontal = 6.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                if (!hasBackgroundTab || activeTab == 0) {
-                    Text(
-                        text = "Los 8 temas oficiales de Reyes del Ajedrez Web más el modo Claro. Se aplican al instante en toda la aplicación.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ChessVoiceColors.TextSecondary
-                    )
-                    AppThemePreviewGrid(
-                        selectedThemeId = selectedThemeId,
-                        onSelectTheme = onSelectTheme,
-                        columns = 3
-                    )
-                    val matchingBoard = active.matchingBoardThemeId
-                    if (matchingBoard != null && onSyncBoardTheme != null) {
-                        Surface(
-                            color = ChessVoiceColors.SurfaceElevated,
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(10.dp))
-                                .clickable { onSyncBoardTheme(matchingBoard) }
-                        ) {
-                            Text(
-                                text = "Aplicar también tablero «${active.displayName}»",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = ChessVoiceColors.AccentBlue,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(vertical = 8.dp, horizontal = 10.dp)
-                            )
-                        }
-                    }
-                } else {
-                    Text(
-                        text = "Elige uno de los 9 fondos ilustrados o Liso minimalista. Al cambiar de tema se aplica automáticamente su fondo.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ChessVoiceColors.TextSecondary
-                    )
-                    AppBackgroundPreviewGrid(
-                        selectedBackgroundId = selectedBackgroundId.orEmpty(),
-                        onSelectBackground = { id -> onSelectBackground?.invoke(id) },
-                        columns = 3
-                    )
-                }
+                Text(
+                    text = "Elige un tema único para toda la app: tablero, fondo ilustrado, cabeceras, tarjetas y botones.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ChessVoiceColors.TextSecondary
+                )
+                AppThemePreviewGrid(
+                    selectedThemeId = selectedThemeId,
+                    onSelectTheme = onSelectTheme,
+                    columns = 3
+                )
             }
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Listo", color = ChessVoiceColors.AccentEmerald, fontWeight = FontWeight.Bold)
+                Text("Listo", color = ChessVoiceColors.AccentBlue, fontWeight = FontWeight.Bold)
             }
         },
         containerColor = ChessVoiceColors.Surface

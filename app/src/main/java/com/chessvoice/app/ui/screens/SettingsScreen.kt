@@ -67,7 +67,6 @@ import com.chessvoice.app.core.voice.VoiceBridgeState
 import com.chessvoice.app.core.voice.VoicePermissionStatus
 import com.chessvoice.app.ui.AppScreen
 import com.chessvoice.app.ui.UpdaterUiState
-import com.chessvoice.app.ui.components.AppBackgroundPreviewGrid
 import com.chessvoice.app.ui.components.AppThemePreviewGrid
 import com.chessvoice.app.ui.components.BoardThemePreviewGrid
 import com.chessvoice.app.ui.components.PieceSetPreviewGrid
@@ -283,12 +282,17 @@ fun SettingsScreen(
                 }
             }
 
-            // === 1. APARIENCIA (8 TEMAS WEB + CLARO), PIEZAS Y TABLEROS CON VISTA PREVIA ===
-            SettingsSectionCard(title = "Apariencia, piezas y tablero") {
+            // === 1. TEMA UNIFICADO, PIEZAS Y TABLERO CON VISTA PREVIA ===
+            SettingsSectionCard(title = "Tema, piezas y tablero") {
                 val resolvedAppTheme = preferences.resolvedAppTheme()
                 Text(
                     "Tema de la app: ${resolvedAppTheme.icon} ${resolvedAppTheme.displayName}",
                     style = MaterialTheme.typography.labelMedium
+                )
+                Text(
+                    "Se aplica al instante en toda la app: tablero, fondo, cabeceras, tarjetas y botones.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChessVoiceColors.TextSecondary
                 )
                 AppThemePreviewGrid(
                     selectedThemeId = resolvedAppTheme.id,
@@ -297,49 +301,6 @@ fun SettingsScreen(
                     },
                     columns = 3
                 )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    "Fondo de la pantalla de Inicio (9 ilustrados + Liso)",
-                    style = MaterialTheme.typography.labelMedium
-                )
-                AppBackgroundPreviewGrid(
-                    selectedBackgroundId = preferences.selectedBackgroundId,
-                    onSelectBackground = { bgId ->
-                        onUpdatePreferences {
-                            it.copy(
-                                selectedBackgroundId = bgId,
-                                syncBackgroundWithBoardTheme = false
-                            )
-                        }
-                    },
-                    columns = 3
-                )
-                SettingSwitchRow(
-                    title = "Sincronizar escena de fondo con el tablero",
-                    checked = preferences.syncBackgroundWithBoardTheme,
-                    onCheckedChange = { on -> onUpdatePreferences { it.copy(syncBackgroundWithBoardTheme = on) } }
-                )
-                val matchingBoardId = resolvedAppTheme.matchingBoardThemeId
-                if (matchingBoardId != null && preferences.resolvedBoardTheme().id != matchingBoardId) {
-                    Surface(
-                        color = ChessVoiceColors.SurfaceElevated,
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(10.dp))
-                            .clickable {
-                                onUpdatePreferences { it.withSelectedBoardTheme(matchingBoardId) }
-                            }
-                    ) {
-                        Text(
-                            text = "Sincronizar también el tablero con «${resolvedAppTheme.displayName}»",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = ChessVoiceColors.AccentBlue,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                        )
-                    }
-                }
 
                 // Vista previa REAL combinada de Tablero + Piezas seleccionados
                 val resolvedBoardTheme = preferences.resolvedBoardTheme()
@@ -378,17 +339,17 @@ fun SettingsScreen(
                     columns = 3
                 )
 
-                // Selector visual global de temas de tablero (8 Web + 5 Clásicos con miniatura 4×4)
-                Text("Temas de tablero (8 Web + 5 Clásicos)", style = MaterialTheme.typography.labelMedium)
+                // Selector visual global unificado de temas (con miniatura 4×4)
+                Text("Estilos de tablero", style = MaterialTheme.typography.labelMedium)
                 Text(
-                    "Se sincroniza en Partida, Tácticas, A ciegas, Academia y Dino Tácticas. Coordenadas con contraste adaptativo.",
+                    "Al elegir un estilo se actualiza toda la app con su paleta y fondo correspondiente.",
                     style = MaterialTheme.typography.labelSmall,
                     color = ChessVoiceColors.TextSecondary
                 )
                 BoardThemePreviewGrid(
                     selectedThemeId = resolvedBoardTheme.id,
                     onSelectTheme = { themeId ->
-                        onUpdatePreferences { it.withSelectedBoardTheme(themeId) }
+                        onUpdatePreferences { it.withUnifiedThemeFromBoard(themeId) }
                     },
                     columns = 3
                 )

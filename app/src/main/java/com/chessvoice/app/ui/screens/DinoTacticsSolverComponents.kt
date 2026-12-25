@@ -51,8 +51,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.chessvoice.app.ui.components.LocalBoardBackdropPalette
 import com.chessvoice.app.ui.components.motionSizeTransition
 import com.chessvoice.app.ui.components.rememberMotionDuration
+import com.chessvoice.app.ui.components.resolveHarmonizedChromeColors
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.core.data.DinoTacticsMode
 import com.chessvoice.core.data.DinoTacticsSessionState
@@ -130,8 +132,16 @@ internal fun DinoSolverHeaderCard(
     val isComp = session.mode == DinoTacticsMode.COMPETITIVE
     val urgency = resolveSolverTimerUrgency(session.exerciseRemainingSeconds)
     val animDur = rememberMotionDuration(MotionTokens.BASE_MS)
+    val chrome = resolveHarmonizedChromeColors(
+        baseSurface = ChessVoiceColors.Surface,
+        baseBorder = ChessVoiceColors.Divider,
+        baseNavBg = ChessVoiceColors.NavBarBackground,
+        baseNavIndicator = ChessVoiceColors.NavIndicator,
+        backdrop = LocalBoardBackdropPalette.current,
+        isDark = ChessVoiceColors.current.isDark
+    )
     val targetTimerColor = when (urgency) {
-        DinoTimerUrgency.CALM -> ChessVoiceColors.AccentEmerald
+        DinoTimerUrgency.CALM -> ChessVoiceColors.AccentBlue
         DinoTimerUrgency.WARN -> ChessVoiceColors.AccentGold
         DinoTimerUrgency.URGENT -> ChessVoiceColors.ErrorCoral
     }
@@ -141,13 +151,13 @@ internal fun DinoSolverHeaderCard(
         label = "dinoSolverTimerColor"
     )
     val headerBorder = if (isComp) {
-        ChessVoiceColors.AccentGold.copy(alpha = 0.45f)
+        ChessVoiceColors.AccentGold.copy(alpha = 0.50f)
     } else {
-        ChessVoiceColors.AccentEmerald.copy(alpha = 0.45f)
+        ChessVoiceColors.AccentBlue.copy(alpha = 0.55f)
     }
 
     Surface(
-        color = ChessVoiceColors.Surface,
+        color = chrome.surface,
         shape = RoundedCornerShape(20.dp),
         modifier = modifier
             .fillMaxWidth()
@@ -184,7 +194,7 @@ internal fun DinoSolverHeaderCard(
                         text = if (isComp) "Competitivo" else "Entrenamiento libre",
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (isComp) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentEmerald,
+                        color = if (isComp) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentBlue,
                         maxLines = 1
                     )
                 }
@@ -197,13 +207,13 @@ internal fun DinoSolverHeaderCard(
                 DinoSolverActionIcon(
                     icon = Icons.Default.Refresh,
                     contentDescription = "Reiniciar",
-                    tint = ChessVoiceColors.AccentEmerald,
+                    tint = ChessVoiceColors.AccentBlue,
                     onClick = onRestartClick
                 )
                 DinoSolverActionIcon(
                     icon = Icons.Default.EmojiEvents,
                     contentDescription = "Ranking",
-                    tint = ChessVoiceColors.AccentCyan,
+                    tint = ChessVoiceColors.AccentBlue,
                     onClick = onOpenLeaderboard
                 )
             }
@@ -230,14 +240,14 @@ internal fun DinoSolverHeaderCard(
                     }
                 } else {
                     Surface(
-                        color = ChessVoiceColors.AccentEmeraldSoft,
+                        color = ChessVoiceColors.AccentBlueSoft,
                         shape = RoundedCornerShape(999.dp)
                     ) {
                         Text(
                             text = "Libre",
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = ChessVoiceColors.AccentEmerald,
+                            color = ChessVoiceColors.AccentBlue,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
@@ -339,9 +349,17 @@ internal fun DinoSolverTurnBanner(
     shortGoal: String,
     modifier: Modifier = Modifier
 ) {
-    val accent = if (isWhiteTurn) ChessVoiceColors.AccentCyan else ChessVoiceColors.AccentGold
+    val accent = if (isWhiteTurn) ChessVoiceColors.AccentBlue else ChessVoiceColors.AccentGold
+    val chrome = resolveHarmonizedChromeColors(
+        baseSurface = ChessVoiceColors.Surface,
+        baseBorder = ChessVoiceColors.Divider,
+        baseNavBg = ChessVoiceColors.NavBarBackground,
+        baseNavIndicator = ChessVoiceColors.NavIndicator,
+        backdrop = LocalBoardBackdropPalette.current,
+        isDark = ChessVoiceColors.current.isDark
+    )
     Surface(
-        color = ChessVoiceColors.Surface,
+        color = chrome.surface,
         shape = RoundedCornerShape(16.dp),
         modifier = modifier
             .fillMaxWidth()
@@ -440,10 +458,18 @@ internal fun DinoSolverStatusCard(
     modifier: Modifier = Modifier
 ) {
     val kind = resolveSolverFeedbackKind(session)
+    val chrome = resolveHarmonizedChromeColors(
+        baseSurface = ChessVoiceColors.Surface,
+        baseBorder = ChessVoiceColors.Divider,
+        baseNavBg = ChessVoiceColors.NavBarBackground,
+        baseNavIndicator = ChessVoiceColors.NavIndicator,
+        backdrop = LocalBoardBackdropPalette.current,
+        isDark = ChessVoiceColors.current.isDark
+    )
     val accent = when (kind) {
         DinoSolverFeedbackKind.SUCCESS -> ChessVoiceColors.AccentEmerald
         DinoSolverFeedbackKind.ERROR -> ChessVoiceColors.ErrorCoral
-        DinoSolverFeedbackKind.INFO -> ChessVoiceColors.AccentCyan
+        DinoSolverFeedbackKind.INFO -> ChessVoiceColors.AccentBlue
     }
     val bannerIcon = when (kind) {
         DinoSolverFeedbackKind.SUCCESS -> Icons.Default.CheckCircle
@@ -458,11 +484,11 @@ internal fun DinoSolverStatusCard(
     val feedbackText = session.lastFeedbackEs.trim().ifBlank { defaultPrompt }
 
     Surface(
-        color = ChessVoiceColors.Surface,
+        color = chrome.surface,
         shape = RoundedCornerShape(18.dp),
         modifier = modifier
             .fillMaxWidth()
-            .border(1.2.dp, accent.copy(alpha = 0.48f), RoundedCornerShape(18.dp))
+            .border(1.2.dp, accent.copy(alpha = 0.52f), RoundedCornerShape(18.dp))
             .motionSizeTransition()
     ) {
         Column(
@@ -481,7 +507,7 @@ internal fun DinoSolverStatusCard(
                 )
                 DinoSolverMiniPill(
                     text = "Máx: ${session.completedCount}/${session.totalCount}",
-                    tint = ChessVoiceColors.AccentEmerald,
+                    tint = ChessVoiceColors.AccentBlue,
                     modifier = Modifier.weight(1f)
                 )
                 Surface(
@@ -562,7 +588,7 @@ internal fun DinoSolverStatusCard(
                         shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = ChessVoiceColors.AccentEmerald, modifier = Modifier.size(16.dp))
+                        Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = ChessVoiceColors.AccentBlue, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(5.dp))
                         Text("Reina", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
@@ -664,7 +690,7 @@ internal fun DinoSolverFinishedCard(
                 Text(
                     text = "Tu marca quedó guardada en tu ranking local.",
                     fontSize = 11.5.sp,
-                    color = ChessVoiceColors.AccentEmerald,
+                    color = ChessVoiceColors.AccentBlue,
                     fontWeight = FontWeight.SemiBold
                 )
             }
@@ -674,17 +700,17 @@ internal fun DinoSolverFinishedCard(
                     onClick = onOpenLeaderboard,
                     modifier = Modifier.weight(1f).height(42.dp),
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentBlue)
+                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.SurfaceElevated)
                 ) {
-                    Text("Ver ranking", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp)
+                    Text("Ver ranking", color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp)
                 }
                 Button(
                     onClick = onRestartTask,
                     modifier = Modifier.weight(1f).height(42.dp),
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald)
+                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentBlue)
                 ) {
-                    Text("Volver a jugar", color = ChessVoiceColors.OnEmerald, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp, maxLines = 1)
+                    Text("Volver a jugar", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp, maxLines = 1)
                 }
             }
         }

@@ -195,13 +195,27 @@ data class AppPreferences(
      * Mantiene `withSelectedAppTheme` independiente para compatibilidad con contratos previos.
      */
     fun withSelectedAppThemeAndSync(themeId: String): AppPreferences {
-        val updated = withSelectedAppTheme(themeId)
-        val matchingBoardId = if (updated.syncBackgroundWithBoardTheme) {
-            updated.resolvedAppTheme().matchingBoardThemeId
-        } else {
-            null
-        }
+        val updated = copy(syncBackgroundWithBoardTheme = true).withSelectedAppTheme(themeId)
+        val matchingBoardId = updated.resolvedAppTheme().matchingBoardThemeId
         return if (matchingBoardId != null) updated.withSelectedBoardTheme(matchingBoardId) else updated
+    }
+
+    /**
+     * AUT-48: tema único desde cualquier selector de tablero (`BoardThemePicker`, `SettingsScreen`).
+     * Actualiza simultáneamente tablero, tema de apariencia, modo claro/oscuro y escena WebP global.
+     */
+    fun withUnifiedThemeFromBoard(boardThemeId: String): AppPreferences {
+        val resolvedBoard = BoardThemeCatalog.resolve(boardThemeId, boardTheme)
+        val pairedAppId = AppBackgroundCatalog.appThemeIdForBoardTheme(resolvedBoard.id)
+        val resolvedApp = AppThemeCatalog.resolve(pairedAppId, themeMode)
+        return copy(
+            selectedBoardThemeId = resolvedBoard.id,
+            boardTheme = resolvedBoard.legacyEnum ?: boardTheme,
+            selectedAppThemeId = resolvedApp.id,
+            themeMode = if (resolvedApp.isDark) AppThemeMode.DARK else AppThemeMode.LIGHT,
+            selectedBackgroundId = AppBackgroundCatalog.backgroundIdForBoardTheme(resolvedBoard.id),
+            syncBackgroundWithBoardTheme = true
+        )
     }
 
     fun resolvedBoardTheme(): BoardThemeDefinition =
