@@ -284,6 +284,21 @@ class MainActivity : ComponentActivity() {
                                     onSaveProfile = { email, fullName, age, academy, cc, city ->
                                         controller.savePlayerProfile(email, fullName, age, academy, cc, city)
                                     },
+                                    onSaveProfileExtended = { email, fullName, pat, mat, fideId, fideTitle, fideRating, age, academy, cc, city ->
+                                        controller.savePlayerProfile(
+                                            email = email,
+                                            fullName = fullName,
+                                            age = age,
+                                            academy = academy,
+                                            countryCode = cc,
+                                            city = city,
+                                            paternalSurname = pat,
+                                            maternalSurname = mat,
+                                            fideId = fideId,
+                                            fideTitle = fideTitle,
+                                            fideRating = fideRating
+                                        )
+                                    },
                                     onContinueOffline = { controller.continueWithoutAccountOffline() }
                                 )
                             }

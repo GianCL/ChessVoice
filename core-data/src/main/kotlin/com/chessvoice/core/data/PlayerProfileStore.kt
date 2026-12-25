@@ -20,6 +20,14 @@ data class PlayerProfileState(
     val offlineOnly: Boolean = false,
     val email: String = "",
     val fullName: String = "",
+    /**
+     * AUT-50: apellidos separados (retrocompatibles) + ID FIDE opcional.
+     */
+    val paternalSurname: String = "",
+    val maternalSurname: String = "",
+    val fideId: String = "",
+    val fideTitle: String = "",
+    val fideRating: Int = 0,
     val age: Int = 0,
     val academy: String = DEFAULT_ACADEMY,
     val countryCode: String = "PE",
@@ -29,6 +37,19 @@ data class PlayerProfileState(
 ) {
     val displayName: String
         get() = formatPublicDisplayName(fullName)
+
+    /**
+     * AUT-50: etiqueta pública del ranking basada en apellidos (fallback seguro a `displayName`).
+     */
+    val rankingDisplayName: String
+        get() = formatSurnamesDisplay(
+            paternalSurname = paternalSurname,
+            maternalSurname = maternalSurname,
+            fallbackDisplayName = displayName
+        )
+
+    val hasCompleteSurnames: Boolean
+        get() = hasValidBothSurnames(paternalSurname, maternalSurname)
 
     /**
      * AUT-CHESSVOICE-29: iniciales compactas para el avatar circular en Inicio.
@@ -114,6 +135,52 @@ data class PlayerProfileState(
             val lastInitial = parts[lastNameIdx].firstOrNull { it.isLetter() }?.uppercaseChar()
                 ?: return firstName
             return "$firstName $lastInitial."
+        }
+
+        /**
+         * AUT-50: formatea el nombre público del ranking mostrando **solo apellidos**.
+         * Si un registro antiguo solo tiene `displayName`, realiza fallback seguro.
+         */
+        fun formatSurnamesDisplay(
+            paternalSurname: String,
+            maternalSurname: String,
+            fallbackDisplayName: String = ""
+        ): String {
+            val pat = cleanNameToken(paternalSurname)
+            val mat = cleanNameToken(maternalSurname)
+            return when {
+                pat.isNotEmpty() && mat.isNotEmpty() -> "$pat $mat"
+                pat.isNotEmpty() -> pat
+                mat.isNotEmpty() -> mat
+                else -> fallbackDisplayName.trim()
+            }
+        }
+
+        private fun cleanNameToken(raw: String): String =
+            raw.trim()
+                .replace(Regex("""\s+"""), " ")
+                .split(" ")
+                .filter { it.isNotBlank() }
+                .joinToString(" ") { token ->
+                    token.lowercase().replaceFirstChar { it.uppercaseChar() }
+                }
+
+        fun hasValidBothSurnames(paternalSurname: String, maternalSurname: String): Boolean =
+            DinoLeaderboardGuards.isValidRankedName(paternalSurname) &&
+                DinoLeaderboardGuards.isValidRankedName(maternalSurname)
+
+        /**
+         * Divide un nombre completo heredado o proveniente de Google en `(nombres, paterno, materno)`.
+         */
+        fun splitFullName(rawFullName: String): Triple<String, String, String> {
+            val parts = rawFullName.trim().replace(Regex("""\s+"""), " ").split(" ").filter { it.isNotBlank() }
+            return when {
+                parts.isEmpty() -> Triple("", "", "")
+                parts.size == 1 -> Triple(parts[0], "", "")
+                parts.size == 2 -> Triple(parts[0], parts[1], "")
+                parts.size == 3 -> Triple(parts[0], parts[1], parts[2])
+                else -> Triple(parts.dropLast(2).joinToString(" "), parts[parts.size - 2], parts.last())
+            }
         }
 
         fun initialsForName(rawName: String): String {

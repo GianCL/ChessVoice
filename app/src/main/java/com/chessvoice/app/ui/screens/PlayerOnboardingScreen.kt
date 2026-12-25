@@ -3,6 +3,8 @@ package com.chessvoice.app.ui.screens
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +25,7 @@ import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.AlertDialog
@@ -41,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -58,6 +62,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chessvoice.app.BuildConfig
 import com.chessvoice.app.R
+import com.chessvoice.app.core.auth.FideLookupClient
+import com.chessvoice.app.core.auth.FideLookupResult
 import com.chessvoice.app.core.auth.GoogleSignInHelper
 import com.chessvoice.app.core.auth.GoogleSignInResult
 import com.chessvoice.app.ui.components.CloudSyncStatusRow
@@ -65,6 +71,8 @@ import com.chessvoice.app.ui.components.TrophyShowcaseCard
 import kotlinx.coroutines.launch
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.core.data.CloudSyncStatus
+import com.chessvoice.core.data.CountryCityCatalog
+import com.chessvoice.core.data.DinoLeaderboardGuards
 import com.chessvoice.core.data.DinoRankingComparator
 import com.chessvoice.core.data.DinoTrophySummary
 import com.chessvoice.core.data.PlayerProfileState
@@ -85,17 +93,62 @@ fun PlayerOnboardingScreen(
     onSyncCloudNow: () -> Unit = {},
     onSignOutGoogle: () -> Unit = {},
     onBack: () -> Unit,
-    onSaveProfile: (email: String, fullName: String, age: Int, academy: String, countryCode: String, city: String) -> Unit,
-    onContinueOffline: () -> Unit
+    onSaveProfile: (
+        email: String,
+        fullName: String,
+        age: Int,
+        academy: String,
+        countryCode: String,
+        city: String
+    ) -> Unit,
+    onContinueOffline: () -> Unit,
+    onSaveProfileExtended: ((
+        email: String,
+        fullName: String,
+        paternalSurname: String,
+        maternalSurname: String,
+        fideId: String,
+        fideTitle: String,
+        fideRating: Int,
+        age: Int,
+        academy: String,
+        countryCode: String,
+        city: String
+    ) -> Unit)? = null
 ) {
+    val initialSplit = remember(initialProfile.fullName, initialProfile.paternalSurname, initialProfile.maternalSurname) {
+        if (initialProfile.paternalSurname.isNotBlank() || initialProfile.maternalSurname.isNotBlank()) {
+            val f = PlayerProfileState.splitFullName(initialProfile.fullName).first.ifBlank { initialProfile.fullName }
+            Triple(f, initialProfile.paternalSurname, initialProfile.maternalSurname)
+        } else {
+            PlayerProfileState.splitFullName(initialProfile.fullName)
+        }
+    }
     var email by remember(initialProfile.email) { mutableStateOf(initialProfile.email) }
-    var fullName by remember(initialProfile.fullName) { mutableStateOf(initialProfile.fullName) }
+    var firstName by remember(initialSplit.first) { mutableStateOf(initialSplit.first) }
+    var paternalSurname by remember(initialSplit.second) { mutableStateOf(initialSplit.second) }
+    var maternalSurname by remember(initialSplit.third) { mutableStateOf(initialSplit.third) }
+    var fideId by remember(initialProfile.fideId) { mutableStateOf(initialProfile.fideId) }
+    var fideTitle by remember(initialProfile.fideTitle) { mutableStateOf(initialProfile.fideTitle) }
+    var fideRating by remember(initialProfile.fideRating) { mutableIntStateOf(initialProfile.fideRating) }
+    var isFideBusy by remember { mutableStateOf(false) }
+    var fideStatusMsg by remember { mutableStateOf<String?>(null) }
+    var fideStatusIsError by remember { mutableStateOf(false) }
     var ageText by remember(initialProfile.age) {
         mutableStateOf(if (initialProfile.age in PlayerProfileState.MIN_AGE..PlayerProfileState.MAX_AGE) initialProfile.age.toString() else "")
     }
     var academy by remember(initialProfile.academy) { mutableStateOf(initialProfile.academy) }
     var countryCode by remember(initialProfile.countryCode) { mutableStateOf(initialProfile.countryCode) }
     var city by remember(initialProfile.city) { mutableStateOf(initialProfile.city) }
+    var customCityMode by remember(initialProfile.countryCode, initialProfile.city) {
+        mutableStateOf(
+            initialProfile.city.isNotBlank() &&
+                !CountryCityCatalog.isCuratedCity(initialProfile.countryCode, initialProfile.city)
+        )
+    }
+    val combinedFullName = listOf(firstName.trim(), paternalSurname.trim(), maternalSurname.trim())
+        .filter { it.isNotBlank() }
+        .joinToString(" ")
     var isGoogleSignInBusy by remember { mutableStateOf(false) }
     var googleStatusBanner by remember { mutableStateOf<GoogleStatusBanner?>(null) }
     var showSignOutConfirmDialog by remember { mutableStateOf(false) }
@@ -117,7 +170,9 @@ fun PlayerOnboardingScreen(
                     onClick = {
                         showSignOutConfirmDialog = false
                         email = ""
-                        fullName = ""
+                        firstName = ""
+                        paternalSurname = ""
+                        maternalSurname = ""
                         googleStatusBanner = null
                         onSignOutGoogle()
                     },
@@ -140,7 +195,13 @@ fun PlayerOnboardingScreen(
     val googleOAuthConfigured = BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotBlank()
 
     val parsedAge = ageText.toIntOrNull() ?: 0
-    val previewDisplay = remember(fullName) { PlayerProfileState.formatPublicDisplayName(fullName) }
+    val previewSurnames = remember(paternalSurname, maternalSurname, combinedFullName) {
+        PlayerProfileState.formatSurnamesDisplay(
+            paternalSurname = paternalSurname,
+            maternalSurname = maternalSurname,
+            fallbackDisplayName = PlayerProfileState.formatPublicDisplayName(combinedFullName)
+        )
+    }
     val previewCategory = remember(parsedAge) { PlayerProfileState.categoryForAge(parsedAge) }
 
     Column(
@@ -235,7 +296,10 @@ fun PlayerOnboardingScreen(
                                     email = result.email.take(120)
                                 }
                                 if (result.fullName.isNotBlank()) {
-                                    fullName = result.fullName.take(80)
+                                    val sp = PlayerProfileState.splitFullName(result.fullName.take(80))
+                                    firstName = sp.first
+                                    if (sp.second.isNotBlank()) paternalSurname = sp.second
+                                    if (sp.third.isNotBlank()) maternalSurname = sp.third
                                 }
                                 if (result.idToken.isNotBlank() || result.photoUrl.isNotBlank()) {
                                     onGoogleIdTokenReceived(result.idToken, result.email, result.fullName, result.photoUrl)
@@ -381,16 +445,121 @@ fun PlayerOnboardingScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
+                    // AUT-50: Consulta asistida opcional por ID FIDE (caché + timeout + fallback manual)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = fideId,
+                            onValueChange = { fideId = it.filter(Char::isDigit).take(10) },
+                            label = { Text("ID FIDE (opcional)") },
+                            placeholder = { Text("Ej. 3800001") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedButton(
+                            onClick = {
+                                if (isFideBusy) return@OutlinedButton
+                                isFideBusy = true
+                                fideStatusMsg = null
+                                coroutineScope.launch {
+                                    val res = FideLookupClient.lookupByFideId(fideId)
+                                    isFideBusy = false
+                                    when (res) {
+                                        is FideLookupResult.Success -> {
+                                            val info = res.info
+                                            fideId = info.fideId
+                                            if (info.firstName.isNotBlank()) firstName = info.firstName
+                                            if (info.paternalSurname.isNotBlank()) paternalSurname = info.paternalSurname
+                                            if (info.maternalSurname.isNotBlank()) maternalSurname = info.maternalSurname
+                                            if (info.countryCode.isNotBlank()) {
+                                                countryCode = info.countryCode
+                                                if (!CountryCityCatalog.isCuratedCity(countryCode, city)) {
+                                                    city = CountryCityCatalog.citiesOnlyForCountry(countryCode).firstOrNull().orEmpty()
+                                                    customCityMode = false
+                                                }
+                                            }
+                                            fideTitle = info.title
+                                            fideRating = info.rating
+                                            fideStatusIsError = false
+                                            val extra = buildList {
+                                                if (info.title.isNotBlank()) add(info.title)
+                                                if (info.rating > 0) add("Elo ${info.rating}")
+                                            }.joinToString(" · ")
+                                            fideStatusMsg = if (extra.isNotEmpty()) {
+                                                "Datos precargados ($extra). Revisa antes de guardar."
+                                            } else {
+                                                "Datos FIDE precargados. Revisa antes de guardar."
+                                            }
+                                        }
+                                        FideLookupResult.InvalidId -> {
+                                            fideStatusIsError = true
+                                            fideStatusMsg = "Ingresa un ID FIDE válido (5 a 10 dígitos)."
+                                        }
+                                        FideLookupResult.NotFound -> {
+                                            fideStatusIsError = true
+                                            fideStatusMsg = "ID FIDE no encontrado. Puedes completar tus datos manualmente."
+                                        }
+                                        is FideLookupResult.Unavailable -> {
+                                            fideStatusIsError = false
+                                            fideStatusMsg = res.reasonEs
+                                        }
+                                    }
+                                }
+                            },
+                            enabled = !isFideBusy,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.height(50.dp)
+                        ) {
+                            if (isFideBusy) {
+                                CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                            } else {
+                                Icon(Icons.Default.Search, contentDescription = "Consultar FIDE", modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Buscar", fontSize = 11.5.sp)
+                            }
+                        }
+                    }
+
+                    fideStatusMsg?.let { msg ->
+                        Text(
+                            text = msg,
+                            fontSize = 10.5.sp,
+                            color = if (fideStatusIsError) ChessVoiceColors.ErrorCoral else ChessVoiceColors.AccentBlue
+                        )
+                    }
+
                     OutlinedTextField(
-                        value = fullName,
-                        onValueChange = { fullName = it.take(80) },
-                        label = { Text("Nombre y apellido completo (obligatorio ranking)") },
-                        placeholder = { Text("Ej. Mateo García") },
+                        value = firstName,
+                        onValueChange = { firstName = it.take(40) },
+                        label = { Text("Nombres (privado)") },
+                        placeholder = { Text("Ej. Mateo") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    // Vista previa fija de privacidad (sin alias separado)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = paternalSurname,
+                            onValueChange = { paternalSurname = it.take(40) },
+                            label = { Text("Apellido paterno") },
+                            placeholder = { Text("Ej. García") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = maternalSurname,
+                            onValueChange = { maternalSurname = it.take(40) },
+                            label = { Text("Apellido materno") },
+                            placeholder = { Text("Ej. López") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    // Vista previa fija de privacidad (ranking por apellidos)
                     Surface(
                         color = ChessVoiceColors.SurfaceElevated,
                         shape = RoundedCornerShape(10.dp),
@@ -401,17 +570,17 @@ fun PlayerOnboardingScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(Icons.Default.VerifiedUser, contentDescription = null, tint = ChessVoiceColors.AccentEmerald, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.VerifiedUser, contentDescription = null, tint = ChessVoiceColors.AccentBlue, modifier = Modifier.size(16.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Público en Ranking: $previewDisplay · $previewCategory",
+                                    text = "Ranking (apellidos): $previewSurnames · $previewCategory",
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = ChessVoiceColors.AccentEmerald
+                                    color = ChessVoiceColors.AccentBlue
                                 )
                                 Text(
-                                    text = "Tu correo y apellido completo son privados (solo para el organizador).",
+                                    text = "Tu correo y nombre completo son privados. El ranking muestra solo tus apellidos.",
                                     fontSize = 10.sp,
                                     color = ChessVoiceColors.TextSecondary
                                 )
@@ -430,7 +599,17 @@ fun PlayerOnboardingScreen(
                         )
                         OutlinedTextField(
                             value = countryCode,
-                            onValueChange = { countryCode = it.uppercase().filter { c -> c in 'A'..'Z' }.take(2) },
+                            onValueChange = { raw ->
+                                val nextCc = raw.uppercase().filter { c -> c in 'A'..'Z' }.take(2)
+                                countryCode = nextCc
+                                if (nextCc.length == 2) {
+                                    val curated = CountryCityCatalog.citiesOnlyForCountry(nextCc)
+                                    if (curated.isNotEmpty() && !CountryCityCatalog.isCuratedCity(nextCc, city)) {
+                                        city = curated.first()
+                                        customCityMode = false
+                                    }
+                                }
+                            },
                             label = { Text("País (ISO-2)") },
                             placeholder = { Text("PE") },
                             singleLine = true,
@@ -438,14 +617,98 @@ fun PlayerOnboardingScreen(
                         )
                     }
 
-                    OutlinedTextField(
-                        value = city,
-                        onValueChange = { city = it.take(40) },
-                        label = { Text("Ciudad") },
-                        placeholder = { Text("Lima, Cusco, Arequipa…") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                    // Selector rápido de países con bandera
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        CountryCityCatalog.countries.forEach { c ->
+                            val selected = countryCode.equals(c.code, ignoreCase = true)
+                            Surface(
+                                color = if (selected) ChessVoiceColors.AccentBlueSoft else ChessVoiceColors.SurfaceElevated,
+                                shape = RoundedCornerShape(999.dp),
+                                modifier = Modifier
+                                    .border(
+                                        width = 1.dp,
+                                        color = if (selected) ChessVoiceColors.AccentBlue else ChessVoiceColors.Divider,
+                                        shape = RoundedCornerShape(999.dp)
+                                    )
+                                    .clickable {
+                                        countryCode = c.code
+                                        if (!CountryCityCatalog.isCuratedCity(c.code, city)) {
+                                            city = c.cities.first()
+                                            customCityMode = false
+                                        }
+                                    }
+                            ) {
+                                Text(
+                                    text = "${DinoLeaderboardGuards.countryFlagEmoji(c.code)} ${c.code}",
+                                    fontSize = 10.5.sp,
+                                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
+                                    color = if (selected) ChessVoiceColors.AccentBlue else ChessVoiceColors.TextPrimary,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    // Selector curado de ciudad por país + opción "Otra"
+                    val cityOptions = remember(countryCode) { CountryCityCatalog.citiesForCountry(countryCode) }
+                    Text(
+                        text = "Ciudad (${DinoLeaderboardGuards.formatCountryBadge(countryCode).ifBlank { countryCode }})",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ChessVoiceColors.TextSecondary
                     )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        cityOptions.forEach { opt ->
+                            val isOther = opt == CountryCityCatalog.OTHER_CITY_OPTION
+                            val selected = if (isOther) customCityMode else (!customCityMode && city.equals(opt, ignoreCase = true))
+                            Surface(
+                                color = if (selected) ChessVoiceColors.AccentBlue else ChessVoiceColors.SurfaceElevated,
+                                shape = RoundedCornerShape(999.dp),
+                                modifier = Modifier
+                                    .border(
+                                        width = 1.dp,
+                                        color = if (selected) ChessVoiceColors.AccentBlue else ChessVoiceColors.Divider,
+                                        shape = RoundedCornerShape(999.dp)
+                                    )
+                                    .clickable {
+                                        if (isOther) {
+                                            customCityMode = true
+                                        } else {
+                                            customCityMode = false
+                                            city = opt
+                                        }
+                                    }
+                            ) {
+                                Text(
+                                    text = opt,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selected) MaterialTheme.colorScheme.onPrimary else ChessVoiceColors.TextPrimary,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    if (customCityMode || cityOptions.size <= 1) {
+                        OutlinedTextField(
+                            value = city,
+                            onValueChange = { city = it.take(40) },
+                            label = { Text("Otra ciudad") },
+                            placeholder = { Text("Escribe tu ciudad…") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -472,37 +735,61 @@ fun PlayerOnboardingScreen(
 
                     Button(
                         onClick = {
-                            val cleanName = fullName.trim().replace(Regex("""\s+"""), " ")
+                            val cleanFirst = firstName.trim().replace(Regex("""\s+"""), " ")
+                            val cleanPat = paternalSurname.trim().replace(Regex("""\s+"""), " ")
+                            val cleanMat = maternalSurname.trim().replace(Regex("""\s+"""), " ")
+                            val cleanCombined = listOf(cleanFirst, cleanPat, cleanMat).filter { it.isNotBlank() }.joinToString(" ")
                             val ageVal = ageText.toIntOrNull() ?: 0
                             when {
                                 !PlayerProfileState.isValidEmail(email) ->
                                     validationError = "Revisa el formato del correo electrónico."
-                                cleanName.length < 3 || !cleanName.contains(" ") ->
-                                    validationError = "Escribe tu nombre y apellido completo (ej. Mateo García)."
+                                !DinoLeaderboardGuards.isValidRankedName(cleanFirst) ->
+                                    validationError = "Escribe tus nombres reales (sin textos genéricos)."
+                                !PlayerProfileState.hasValidBothSurnames(cleanPat, cleanMat) ->
+                                    validationError = "Ingresa ambos apellidos (paterno y materno) para el ranking competitivo."
                                 ageVal !in PlayerProfileState.MIN_AGE..PlayerProfileState.MAX_AGE ->
                                     validationError = "Ingresa una edad válida entre 4 y 99."
                                 city.trim().length < 2 ->
-                                    validationError = "Ingresa tu ciudad."
+                                    validationError = "Selecciona o escribe tu ciudad."
                                 else -> {
                                     validationError = null
-                                    onSaveProfile(
-                                        email.trim(),
-                                        cleanName,
-                                        ageVal,
-                                        PlayerProfileState.cleanAcademy(academy),
-                                        DinoRankingComparator.normalizeCountryCode(countryCode),
-                                        DinoRankingComparator.cleanCityDisplay(city)
-                                    )
+                                    val cleanAcademy = PlayerProfileState.cleanAcademy(academy)
+                                    val cleanCc = DinoRankingComparator.normalizeCountryCode(countryCode)
+                                    val cleanCity = DinoRankingComparator.cleanCityDisplay(city)
+                                    if (onSaveProfileExtended != null) {
+                                        onSaveProfileExtended(
+                                            email.trim(),
+                                            cleanCombined,
+                                            cleanPat,
+                                            cleanMat,
+                                            fideId.filter(Char::isDigit).take(10),
+                                            fideTitle,
+                                            fideRating,
+                                            ageVal,
+                                            cleanAcademy,
+                                            cleanCc,
+                                            cleanCity
+                                        )
+                                    } else {
+                                        onSaveProfile(
+                                            email.trim(),
+                                            cleanCombined,
+                                            ageVal,
+                                            cleanAcademy,
+                                            cleanCc,
+                                            cleanCity
+                                        )
+                                    }
                                 }
                             }
                         },
                         modifier = Modifier.fillMaxWidth().height(44.dp),
                         shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald)
+                        colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentBlue)
                     ) {
                         Text(
                             if (isEditingExisting) "Guardar perfil" else "Guardar y entrar",
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onPrimary,
                             fontWeight = FontWeight.Bold
                         )
                     }

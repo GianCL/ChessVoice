@@ -82,11 +82,24 @@ data class DinoLeaderboardEntry(
     val countryCode: String = "",
     val city: String = "",
     val displayName: String = "",
+    val paternalSurname: String = "",
+    val maternalSurname: String = "",
     val category: String = "",
     val academy: String = ""
 ) {
     val publicLabel: String
         get() = displayName.ifBlank { nickname }
+
+    /**
+     * AUT-50: visualización del ranking basada en apellidos cuando están disponibles,
+     * con fallback seguro a `displayName` / `nickname` para registros heredados.
+     */
+    val rankingLabel: String
+        get() = PlayerProfileState.formatSurnamesDisplay(
+            paternalSurname = paternalSurname,
+            maternalSurname = maternalSurname,
+            fallbackDisplayName = publicLabel
+        )
 }
 
 @Serializable

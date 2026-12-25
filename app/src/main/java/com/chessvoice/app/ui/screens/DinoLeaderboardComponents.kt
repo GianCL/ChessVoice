@@ -47,6 +47,7 @@ import com.chessvoice.core.data.DinoRankingScope
 import com.chessvoice.core.data.DinoScoreSubmitResult
 import com.chessvoice.core.data.DinoTacticsProgressState
 import com.chessvoice.core.data.DinoTaskRecord
+import com.chessvoice.core.data.PlayerProfileState
 
 /**
  * Componentes visuales refinados del Ranking Top 100 (`AUT-39-LEADERBOARD-PERSISTENCE-AND-POLISH`).
@@ -182,7 +183,7 @@ internal fun DinoBestMarkCard(
                     ) {
                         DinoCountryFlagBadge(countryCode = localBest.countryCode, compact = true)
                         Text(
-                            text = "${localBest.nickname} · ${localBest.city}",
+                            text = "${PlayerProfileState.formatSurnamesDisplay("", "", localBest.nickname)} · ${localBest.city}",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.ExtraBold,
                             color = ChessVoiceColors.TextPrimary,
@@ -364,7 +365,7 @@ private fun DinoPremiumPodiumStep(
             ) {
                 DinoCountryFlagBadge(countryCode = entry.countryCode, compact = true)
                 Text(
-                    text = entry.publicLabel,
+                    text = entry.rankingLabel,
                     fontSize = if (placeLabel == "1.º") 10.5.sp else 9.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = ChessVoiceColors.TextPrimary,
@@ -493,7 +494,7 @@ internal fun DinoLeaderboardRowCard(
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         Text(
-                            text = entry.publicLabel,
+                            text = entry.rankingLabel,
                             fontSize = 12.sp,
                             fontWeight = if (isCurrentPlayer) FontWeight.ExtraBold else FontWeight.SemiBold,
                             color = ChessVoiceColors.TextPrimary,

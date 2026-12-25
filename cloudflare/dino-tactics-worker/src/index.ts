@@ -507,6 +507,22 @@ export default {
       });
     }
 
+    // Consulta asistida opcional de ID FIDE (AUT-50 — solo local, sin deploy automático)
+    if (request.method === "GET" && url.pathname === "/api/fide/lookup") {
+      const rawId = (url.searchParams.get("id") ?? "").replace(/\D+/g, "");
+      if (!/^\d{5,10}$/.test(rawId)) {
+        return json({ ok: false, error: "ID FIDE inválido (5 a 10 dígitos)" }, 400);
+      }
+      return json(
+        {
+          ok: false,
+          fideId: rawId,
+          error: "Consulta FIDE externa no habilitada todavía en este Worker; completa tus datos manualmente.",
+        },
+        404
+      );
+    }
+
     if (request.method === "GET" && url.pathname === "/api/tactics/leaderboard") {
       const taskId = (url.searchParams.get("taskId") ?? "").trim();
       if (!taskId || taskId.length > 120) return json({ error: "taskId requerido" }, 400);

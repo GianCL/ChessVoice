@@ -1782,14 +1782,28 @@ class ChessVoiceController(
         age: Int,
         academy: String,
         countryCode: String,
-        city: String
+        city: String,
+        paternalSurname: String = "",
+        maternalSurname: String = "",
+        fideId: String = "",
+        fideTitle: String = "",
+        fideRating: Int = 0
     ) {
         val syncedId = _playerProfile.value.playerId.ifBlank { _dinoTacticsProgress.value.playerId }
+        val cleanFull = fullName.trim().replace(Regex("""\s+"""), " ")
+        val splitFallback = PlayerProfileState.splitFullName(cleanFull)
+        val finalPaternal = paternalSurname.trim().ifBlank { splitFallback.second }
+        val finalMaternal = maternalSurname.trim().ifBlank { splitFallback.third }
         val updatedProf = _playerProfile.value.ensurePlayerId(syncedId).copy(
             onboardingCompleted = true,
             offlineOnly = false,
             email = email.trim(),
-            fullName = fullName.trim().replace(Regex("""\s+"""), " "),
+            fullName = cleanFull,
+            paternalSurname = finalPaternal,
+            maternalSurname = finalMaternal,
+            fideId = fideId.filter(Char::isDigit).take(10),
+            fideTitle = fideTitle.trim().take(8),
+            fideRating = fideRating.coerceIn(0, 3500),
             age = age.coerceIn(PlayerProfileState.MIN_AGE, PlayerProfileState.MAX_AGE),
             academy = PlayerProfileState.cleanAcademy(academy),
             countryCode = DinoRankingComparator.normalizeCountryCode(countryCode),
@@ -1799,7 +1813,7 @@ class ChessVoiceController(
         _playerProfile.value = updatedProf
         val updatedDino = _dinoTacticsProgress.value.ensurePlayerId().copy(
             playerId = updatedProf.playerId,
-            nickname = updatedProf.displayName,
+            nickname = updatedProf.rankingDisplayName.ifBlank { updatedProf.displayName },
             countryCode = updatedProf.countryCode,
             city = updatedProf.city
         )
@@ -2157,7 +2171,7 @@ class ChessVoiceController(
         }
         val curProg = _dinoTacticsProgress.value.ensurePlayerId()
         val record = session.toTaskRecord(
-            nickname = prof.displayName,
+            nickname = prof.rankingDisplayName.ifBlank { prof.displayName },
             playerId = prof.playerId.ifBlank { curProg.playerId },
             countryCode = prof.countryCode.ifBlank { curProg.countryCode },
             city = prof.city.ifBlank { curProg.city },
