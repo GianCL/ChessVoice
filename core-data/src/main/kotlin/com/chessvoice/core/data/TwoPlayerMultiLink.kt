@@ -169,6 +169,8 @@ data class MatchSyncEvent(
         const val EVENT_TYPE_REMATCH_REQUEST = "REMATCH_REQUEST"
         const val EVENT_TYPE_REMATCH_ACCEPT = "REMATCH_ACCEPT"
         const val EVENT_TYPE_REMATCH_DECLINE = "REMATCH_DECLINE"
+        const val EVENT_TYPE_MODE_SYNC = "MODE_SYNC"
+        const val EVENT_TYPE_MODE_SYNC_ACK = "MODE_SYNC_ACK"
     }
 }
 
@@ -1180,5 +1182,240 @@ class TwoPlayerChallengeCoordinator(
 
     fun onRematchDeclinedFromPeer() {
         rematchStatus = MatchRematchStatus.DECLINED
+    }
+}
+
+/**
+ * Estado de bloqueo y sincronización de modo entre los 2 celulares (`AUT-60`).
+ */
+enum class SharedMatchModeLockStatus(val labelEs: String) {
+    SYNCED("Modo sincronizado"),
+    PENDING_PEER("Esperando confirmación del par"),
+    PEER_OFFLINE("Par desconectado · solo local"),
+    LOCKED_IN_GAME("Modo fijado durante la partida")
+}
+
+data class SharedModeSelection(
+    val inputMode: TwoPlayerInputMode,
+    val blindfoldEnabled: Boolean
+) {
+    fun encodeToken(): String = "${inputMode.name}|${if (blindfoldEnabled) 1 else 0}"
+
+    companion object {
+        fun decodeToken(raw: String): SharedModeSelection? {
+            val parts = raw.trim().split("|")
+            if (parts.size != 2) return null
+            val mode = TwoPlayerInputMode.entries.firstOrNull { it.name == parts[0] } ?: return null
+            val blind = when (parts[1]) {
+                "1", "true" -> true
+                "0", "false" -> false
+                else -> return null
+            }
+            return SharedModeSelection(inputMode = mode, blindfoldEnabled = blind)
+        }
+    }
+}
+
+data class LocalModeSelectOutcome(
+    val state: TwoPlayerMatchState,
+    val syncEvent: MatchSyncEvent?,
+    val changed: Boolean,
+    val blocked: Boolean,
+    val status: SharedMatchModeLockStatus
+)
+
+data class RemoteModeSyncOutcome(
+    val accepted: Boolean,
+    val state: TwoPlayerMatchState,
+    val ackEvent: MatchSyncEvent?,
+    val status: SharedMatchModeLockStatus
+)
+
+/**
+ * Coordinador puro de modo único por partida (`AUT-60`):
+ * - Bloquea cambios (`Voz`, `Tablero`, `A ciegas`) mientras `moves.isNotEmpty() && !isFinished`.
+ * - Permite cambiar solo antes de la 1.ª jugada o al iniciar/aceptar **Revancha / Nueva partida**.
+ * - Incluye guarda anti-rebote por `sessionEpoch` y clave de evento.
+ */
+class SharedModeSyncCoordinator(initialEpoch: Long = 1L) {
+    var sessionEpoch: Long = initialEpoch.coerceAtLeast(1L)
+        private set
+    var syncStatus: SharedMatchModeLockStatus = SharedMatchModeLockStatus.SYNCED
+        private set
+    private var lastAppliedEventKey: String = ""
+
+    fun isModeLocked(state: TwoPlayerMatchState): Boolean =
+        state.moves.isNotEmpty() && !state.isFinished
+
+    fun rotateEpochForNewMatch(): Long {
+        sessionEpoch += 1L
+        lastAppliedEventKey = ""
+        syncStatus = SharedMatchModeLockStatus.SYNCED
+        return sessionEpoch
+    }
+
+    fun trySelectLocalMode(
+        state: TwoPlayerMatchState,
+        nextInputMode: TwoPlayerInputMode,
+        nextBlindfold: Boolean,
+        isPeerConnected: Boolean,
+        sessionId: String,
+        round: Int = 1,
+        board: Int = 1,
+        senderRole: MatchDeviceRole = MatchDeviceRole.PLAYER
+    ): LocalModeSelectOutcome {
+        if (isModeLocked(state)) {
+            syncStatus = SharedMatchModeLockStatus.LOCKED_IN_GAME
+            return LocalModeSelectOutcome(
+                state = state.copy(lastFeedback = MODE_LOCKED_MESSAGE, lastIsError = false),
+                syncEvent = null,
+                changed = false,
+                blocked = true,
+                status = syncStatus
+            )
+        }
+        val selection = SharedModeSelection(nextInputMode, nextBlindfold)
+        val status = if (isPeerConnected) SharedMatchModeLockStatus.PENDING_PEER else SharedMatchModeLockStatus.PEER_OFFLINE
+        syncStatus = status
+        val token = selection.encodeToken()
+        val ev = MatchSyncEvent(
+            seq = sessionEpoch,
+            sessionId = sessionId,
+            round = round,
+            board = board,
+            moveSan = token,
+            moveUci = "epoch:$sessionEpoch",
+            ply = 0,
+            whiteClockMs = 0L,
+            blackClockMs = 0L,
+            senderRole = senderRole,
+            eventType = MatchSyncEvent.EVENT_TYPE_MODE_SYNC
+        )
+        lastAppliedEventKey = "${sessionId}#${sessionEpoch}#${token}"
+        val feedback = buildString {
+            append(if (nextInputMode == TwoPlayerInputMode.VOICE) "Modo Voz" else "Modo Tablero")
+            if (nextBlindfold) append(" + A ciegas")
+            append(" · ${status.labelEs}")
+        }
+        return LocalModeSelectOutcome(
+            state = state.copy(
+                inputMode = nextInputMode,
+                blindfoldEnabled = nextBlindfold,
+                lastFeedback = feedback,
+                lastIsError = false
+            ),
+            syncEvent = if (isPeerConnected) ev else null,
+            changed = true,
+            blocked = false,
+            status = status
+        )
+    }
+
+    fun onIncomingModeSync(state: TwoPlayerMatchState, event: MatchSyncEvent): RemoteModeSyncOutcome {
+        if (event.eventType != MatchSyncEvent.EVENT_TYPE_MODE_SYNC) {
+            return RemoteModeSyncOutcome(false, state, null, syncStatus)
+        }
+        val sel = SharedModeSelection.decodeToken(event.moveSan)
+            ?: return RemoteModeSyncOutcome(false, state, null, syncStatus)
+        if (isModeLocked(state)) {
+            syncStatus = SharedMatchModeLockStatus.LOCKED_IN_GAME
+            return RemoteModeSyncOutcome(false, state, null, syncStatus)
+        }
+        if (event.seq < sessionEpoch) {
+            return RemoteModeSyncOutcome(false, state, null, syncStatus)
+        }
+        val dedupeKey = "${event.sessionId}#${event.seq}#${sel.encodeToken()}"
+        if (dedupeKey == lastAppliedEventKey) {
+            return RemoteModeSyncOutcome(false, state, null, syncStatus)
+        }
+        sessionEpoch = event.seq.coerceAtLeast(sessionEpoch)
+        lastAppliedEventKey = dedupeKey
+        syncStatus = SharedMatchModeLockStatus.SYNCED
+        val ack = MatchSyncEvent(
+            seq = sessionEpoch,
+            sessionId = event.sessionId,
+            round = event.round,
+            board = event.board,
+            moveSan = sel.encodeToken(),
+            moveUci = "epoch:$sessionEpoch",
+            ply = 0,
+            whiteClockMs = 0L,
+            blackClockMs = 0L,
+            senderRole = MatchDeviceRole.PLAYER,
+            eventType = MatchSyncEvent.EVENT_TYPE_MODE_SYNC_ACK
+        )
+        val label = buildString {
+            append("Modo sincronizado con el par: ")
+            append(if (sel.inputMode == TwoPlayerInputMode.VOICE) "Voz" else "Tablero")
+            if (sel.blindfoldEnabled) append(" + A ciegas")
+        }
+        return RemoteModeSyncOutcome(
+            accepted = true,
+            state = state.copy(
+                inputMode = sel.inputMode,
+                blindfoldEnabled = sel.blindfoldEnabled,
+                lastFeedback = label,
+                lastIsError = false
+            ),
+            ackEvent = ack,
+            status = syncStatus
+        )
+    }
+
+    fun onIncomingModeAck(event: MatchSyncEvent): Boolean {
+        if (event.eventType != MatchSyncEvent.EVENT_TYPE_MODE_SYNC_ACK) return false
+        if (event.seq != sessionEpoch) return false
+        syncStatus = SharedMatchModeLockStatus.SYNCED
+        return true
+    }
+
+    companion object {
+        const val MODE_LOCKED_MESSAGE = "Modo fijado durante la partida"
+    }
+}
+
+/**
+ * Contrato de modo propuesto en desafíos (`AUT-60-CHALLENGE-MODE-CONTRACT-AND-REMATCH-SYNC`).
+ * Se serializa dentro de `MatchSyncEvent.discrepancyReason` para mantener 100 % compatibilidad JSON.
+ */
+data class ChallengeModeProposal(
+    val inputMode: TwoPlayerInputMode = TwoPlayerInputMode.SCORE_BOARD,
+    val blindfoldEnabled: Boolean = false,
+    val officialTournament: Boolean = false,
+    val epoch: Long = 1L
+) {
+    fun encode(): String =
+        "MODE:${inputMode.name}|${if (blindfoldEnabled) 1 else 0}|${if (officialTournament) 1 else 0}|${epoch.coerceAtLeast(1L)}"
+
+    val labelEs: String
+        get() = buildString {
+            append(if (inputMode == TwoPlayerInputMode.VOICE) "Voz" else "Tablero")
+            if (blindfoldEnabled) append(" + A ciegas")
+            append(if (officialTournament) " · Oficial (Torneo)" else " · Amistosa")
+        }
+
+    fun applyToState(state: TwoPlayerMatchState): TwoPlayerMatchState = state.copy(
+        inputMode = inputMode,
+        blindfoldEnabled = blindfoldEnabled,
+        lastFeedback = "Modo acordado: $labelEs",
+        lastIsError = false
+    )
+
+    companion object {
+        fun decode(raw: String?): ChallengeModeProposal? {
+            if (raw.isNullOrBlank() || !raw.startsWith("MODE:")) return null
+            val parts = raw.removePrefix("MODE:").split("|")
+            if (parts.size < 4) return null
+            val mode = TwoPlayerInputMode.entries.firstOrNull { it.name == parts[0] } ?: return null
+            val blind = parts[1] == "1" || parts[1] == "true"
+            val official = parts[2] == "1" || parts[2] == "true"
+            val ep = parts[3].toLongOrNull()?.coerceAtLeast(1L) ?: return null
+            return ChallengeModeProposal(
+                inputMode = mode,
+                blindfoldEnabled = blind,
+                officialTournament = official,
+                epoch = ep
+            )
+        }
     }
 }

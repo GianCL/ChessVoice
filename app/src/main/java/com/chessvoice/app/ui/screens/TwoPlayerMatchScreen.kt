@@ -319,8 +319,11 @@ fun TwoPlayerMatchScreen(
                         }
                         linkUi.challengeStatus = challengeCoordinator.status
                         linkUi.pendingChallenge = challengeCoordinator.pendingChallenge
-                        bannerText = decision.messageEs
-                        linkUi.multiLinkHint = decision.messageEs
+                        LiveMirrorSessionConfigState.incomingChallengeMode =
+                            com.chessvoice.core.data.ChallengeModeProposal.decode(incoming.discrepancyReason)
+                        val modeSuffix = LiveMirrorSessionConfigState.incomingChallengeMode?.let { " · ${it.labelEs}" }.orEmpty()
+                        bannerText = "${decision.messageEs}$modeSuffix"
+                        linkUi.multiLinkHint = "${decision.messageEs}$modeSuffix"
                         return@launch
                     }
                     MatchSyncEvent.EVENT_TYPE_CHALLENGE_ACCEPT,
@@ -340,7 +343,14 @@ fun TwoPlayerMatchScreen(
                             linkUi.lanPeerInput = decision.peerEndpoint.orEmpty()
                             linkUi.linkedPeerName = decision.peerDisplayName.orEmpty()
                             val mySide = LocalPlayerSide.entries.firstOrNull { it.name == decision.assignedLocalSideName } ?: LocalPlayerSide.WHITE
-                            matchState = latestMatchState.copy(localSide = mySide, lastFeedback = decision.messageEs, lastIsError = false)
+                            val agreedMode = com.chessvoice.core.data.ChallengeModeProposal.decode(incoming.discrepancyReason)
+                            val baseState = latestMatchState.copy(localSide = mySide, lastFeedback = decision.messageEs, lastIsError = false)
+                            if (agreedMode != null) {
+                                LiveMirrorSessionConfigState.applyAgreedChallengeMode(agreedMode)
+                                matchState = agreedMode.applyToState(baseState)
+                            } else {
+                                matchState = baseState
+                            }
                             if (mySide == LocalPlayerSide.BLACK) boardFlipped = true
                             else if (mySide == LocalPlayerSide.WHITE) boardFlipped = false
                             linkUi.linkStatus = MatchActiveLinkStatus.WIFI_LAN
@@ -387,6 +397,8 @@ fun TwoPlayerMatchScreen(
                         stopMicAndInvalidate()
                         challengeCoordinator.onRematchAcceptedFromPeer(incoming)
                         linkUi.pairingInfo = challengeCoordinator.pairingInfo
+                        LiveMirrorSessionConfigState.modeSyncCoordinator.rotateEpochForNewMatch()
+                        LiveMirrorSessionConfigState.refreshModeSyncStatus(com.chessvoice.core.data.SharedMatchModeLockStatus.SYNCED)
                         rematchStatus = MatchRematchStatus.IDLE
                         incomingRematchFrom = ""
                         val nextState = TwoPlayerMatchEngine.startRematchSwapColors(latestMatchState)
@@ -411,6 +423,32 @@ fun TwoPlayerMatchScreen(
                         challengeCoordinator.onRematchDeclinedFromPeer()
                         rematchStatus = MatchRematchStatus.DECLINED
                         bannerText = "${MatchPeerDiscoveryCodec.sanitizeName(incoming.moveSan)} rechazó la revancha."
+                        return@launch
+                    }
+                    MatchSyncEvent.EVENT_TYPE_MODE_SYNC -> {
+                        val dec = LiveMirrorSessionConfigState.modeSyncCoordinator.onIncomingModeSync(latestMatchState, incoming)
+                        LiveMirrorSessionConfigState.refreshModeSyncStatus(dec.status)
+                        if (dec.accepted) {
+                            stopMicAndInvalidate()
+                            matchState = dec.state
+                            if (dec.state.blindfoldEnabled) {
+                                selectedSquare = null
+                                legalTargets = emptySet()
+                            }
+                            bannerText = dec.state.lastFeedback
+                            val ack = dec.ackEvent
+                            val target = linkUi.lanPeerInput
+                            if (ack != null && target.isNotBlank()) {
+                                ioScope.launch(Dispatchers.IO) { LanWifiTransportAdapter.sendTcpEvent(target, ack) }
+                            }
+                        }
+                        return@launch
+                    }
+                    MatchSyncEvent.EVENT_TYPE_MODE_SYNC_ACK -> {
+                        if (LiveMirrorSessionConfigState.modeSyncCoordinator.onIncomingModeAck(incoming)) {
+                            LiveMirrorSessionConfigState.refreshModeSyncStatus(com.chessvoice.core.data.SharedMatchModeLockStatus.SYNCED)
+                            markSyncedNow()
+                        }
                         return@launch
                     }
                 }
@@ -438,6 +476,8 @@ fun TwoPlayerMatchScreen(
                     stopMicAndInvalidate()
                     journalNow.resetSession()
                     outboxNow.clearSession()
+                    LiveMirrorSessionConfigState.modeSyncCoordinator.rotateEpochForNewMatch()
+                    LiveMirrorSessionConfigState.refreshModeSyncStatus(com.chessvoice.core.data.SharedMatchModeLockStatus.SYNCED)
                     matchState = TwoPlayerMatchEngine.resetMatch(latestMatchState)
                     onSharedClockChange(latestSharedClock.reset())
                     selectedSquare = null
@@ -554,6 +594,7 @@ fun TwoPlayerMatchScreen(
     fun sendChallengeToPeer(peer: DiscoveredLanPeer) {
         val localIp = LanPeerDiscoveryService.localSiteIpv4()
         val localEp = if (localIp.isBlank()) "" else "$localIp:${LanWifiTransportAdapter.DEFAULT_PORT}"
+        val proposed = LiveMirrorSessionConfigState.currentChallengeProposal()
         val inviteEv = challengeCoordinator.startOutgoingChallenge(
             peer = peer,
             senderDisplayName = latestLocalName,
@@ -561,12 +602,12 @@ fun TwoPlayerMatchScreen(
             challengerSide = "WHITE",
             round = linkUi.pairingInfo.round,
             board = linkUi.pairingInfo.board
-        )
+        ).copy(discrepancyReason = proposed.encode())
         linkUi.pairingInfo = challengeCoordinator.pairingInfo
         linkUi.challengeStatus = challengeCoordinator.status
         linkUi.pendingChallenge = challengeCoordinator.pendingChallenge
         linkUi.linkStatus = MatchActiveLinkStatus.RECONNECTING
-        linkUi.multiLinkHint = "Desafío enviado a ${peer.safeDisplayName} (Pendiente)…"
+        linkUi.multiLinkHint = "Desafío enviado a ${peer.safeDisplayName} (${proposed.labelEs})…"
         bannerText = linkUi.multiLinkHint
         ioScope.launch(Dispatchers.IO) {
             val sent = lanAdapter.sendDirect(peer.endpoint, inviteEv)
@@ -683,6 +724,8 @@ fun TwoPlayerMatchScreen(
             val nextState = TwoPlayerMatchEngine.startRematchSwapColors(matchState)
             eventJournal.resetSession()
             broadcastOutbox.clearSession()
+            LiveMirrorSessionConfigState.modeSyncCoordinator.rotateEpochForNewMatch()
+            LiveMirrorSessionConfigState.refreshModeSyncStatus(com.chessvoice.core.data.SharedMatchModeLockStatus.SYNCED)
             matchState = nextState
             onSharedClockChange(sharedClock.reset())
             if (nextState.localSide == LocalPlayerSide.BLACK) boardFlipped = true
@@ -1077,8 +1120,9 @@ fun TwoPlayerMatchScreen(
             containerColor = ChessVoiceColors.Surface,
             title = { Text("Desafío recibido", color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.Bold) },
             text = {
+                val modeLine = LiveMirrorSessionConfigState.incomingChallengeMode?.labelEs?.let { "\nModo propuesto: $it" }.orEmpty()
                 Text(
-                    "${incomingCh.peerDisplayName} te desafía a una partida de 2 jugadores.",
+                    "${incomingCh.peerDisplayName} te desafía a una partida de 2 jugadores.$modeLine",
                     fontSize = 12.5.sp,
                     color = ChessVoiceColors.TextSecondary
                 )
@@ -1101,16 +1145,24 @@ fun TwoPlayerMatchScreen(
                             linkUi.challengeStatus = MatchChallengeStatus.ACCEPTED
                             linkUi.pendingChallenge = challengeCoordinator.pendingChallenge
                             val mySide = LocalPlayerSide.entries.firstOrNull { it.name == decision.assignedLocalSideName } ?: LocalPlayerSide.BLACK
-                            matchState = latestMatchState.copy(localSide = mySide, lastFeedback = decision.messageEs, lastIsError = false)
+                            val agreedMode = LiveMirrorSessionConfigState.incomingChallengeMode
+                            val baseState = latestMatchState.copy(localSide = mySide, lastFeedback = decision.messageEs, lastIsError = false)
+                            if (agreedMode != null) {
+                                LiveMirrorSessionConfigState.applyAgreedChallengeMode(agreedMode)
+                                matchState = agreedMode.applyToState(baseState)
+                            } else {
+                                matchState = baseState
+                            }
                             if (mySide == LocalPlayerSide.BLACK) boardFlipped = true
                             else if (mySide == LocalPlayerSide.WHITE) boardFlipped = false
                             linkUi.linkStatus = MatchActiveLinkStatus.WIFI_LAN
                             markSyncedNow()
-                            bannerText = decision.messageEs
-                            linkUi.multiLinkHint = decision.messageEs
+                            bannerText = matchState.lastFeedback
+                            linkUi.multiLinkHint = matchState.lastFeedback
                             decision.replyEvent?.let { reply ->
                                 val ep = decision.peerEndpoint.orEmpty()
-                                ioScope.launch(Dispatchers.IO) { lanAdapter.sendDirect(ep, reply) }
+                                val enriched = agreedMode?.let { reply.copy(discrepancyReason = it.encode()) } ?: reply
+                                ioScope.launch(Dispatchers.IO) { lanAdapter.sendDirect(ep, enriched) }
                             }
                         }
                     },
@@ -1123,6 +1175,7 @@ fun TwoPlayerMatchScreen(
                         val localIp = LanPeerDiscoveryService.localSiteIpv4()
                         val localEp = if (localIp.isBlank()) "" else "$localIp:${LanWifiTransportAdapter.DEFAULT_PORT}"
                         val dec = challengeCoordinator.rejectIncomingChallenge(latestLocalName, localEp, busy = true)
+                        LiveMirrorSessionConfigState.incomingChallengeMode = null
                         linkUi.challengeStatus = MatchChallengeStatus.IDLE
                         linkUi.pendingChallenge = null
                         dec?.replyEvent?.let { reply ->
@@ -1135,6 +1188,7 @@ fun TwoPlayerMatchScreen(
                         val localIp = LanPeerDiscoveryService.localSiteIpv4()
                         val localEp = if (localIp.isBlank()) "" else "$localIp:${LanWifiTransportAdapter.DEFAULT_PORT}"
                         val dec = challengeCoordinator.rejectIncomingChallenge(latestLocalName, localEp, busy = false)
+                        LiveMirrorSessionConfigState.incomingChallengeMode = null
                         linkUi.challengeStatus = MatchChallengeStatus.IDLE
                         linkUi.pendingChallenge = null
                         dec?.replyEvent?.let { reply ->
@@ -1420,23 +1474,51 @@ fun TwoPlayerMatchScreen(
             voicePipelineStateName = voiceState.pipelineState.name,
             isAppPaused = isAppPaused,
             isReviewingReplay = replayState.isReviewing,
+            isModeLocked = LiveMirrorSessionConfigState.modeSyncCoordinator.isModeLocked(matchState),
             onSelectInputMode = { mode ->
-                matchState = matchState.copy(inputMode = mode)
-                bannerText = if (mode == TwoPlayerInputMode.VOICE) {
-                    "Modo Voz activo: micrófono y eco TTS habilitados."
-                } else {
-                    "Modo Anotar / Tablero activo: voz pausada para evitar duplicados."
+                val isLinked = linkUi.linkStatus == MatchActiveLinkStatus.WIFI_LAN && linkUi.lanPeerInput.isNotBlank()
+                val res = LiveMirrorSessionConfigState.modeSyncCoordinator.trySelectLocalMode(
+                    state = matchState,
+                    nextInputMode = mode,
+                    nextBlindfold = matchState.blindfoldEnabled,
+                    isPeerConnected = isLinked,
+                    sessionId = linkUi.pairingInfo.sessionId,
+                    round = linkUi.pairingInfo.round,
+                    board = linkUi.pairingInfo.board,
+                    senderRole = linkUi.deviceRole
+                )
+                LiveMirrorSessionConfigState.refreshModeSyncStatus(res.status)
+                matchState = res.state
+                bannerText = res.state.lastFeedback
+                val syncEv = res.syncEvent
+                val target = linkUi.lanPeerInput
+                if (syncEv != null && target.isNotBlank()) {
+                    ioScope.launch(Dispatchers.IO) { lanAdapter.sendDirect(target, syncEv) }
                 }
             },
             onToggleBlindfold = {
-                val nextBlind = !matchState.blindfoldEnabled
-                matchState = matchState.copy(blindfoldEnabled = nextBlind)
-                if (nextBlind) {
+                val isLinked = linkUi.linkStatus == MatchActiveLinkStatus.WIFI_LAN && linkUi.lanPeerInput.isNotBlank()
+                val res = LiveMirrorSessionConfigState.modeSyncCoordinator.trySelectLocalMode(
+                    state = matchState,
+                    nextInputMode = matchState.inputMode,
+                    nextBlindfold = !matchState.blindfoldEnabled,
+                    isPeerConnected = isLinked,
+                    sessionId = linkUi.pairingInfo.sessionId,
+                    round = linkUi.pairingInfo.round,
+                    board = linkUi.pairingInfo.board,
+                    senderRole = linkUi.deviceRole
+                )
+                LiveMirrorSessionConfigState.refreshModeSyncStatus(res.status)
+                matchState = res.state
+                if (res.changed && res.state.blindfoldEnabled) {
                     selectedSquare = null
                     legalTargets = emptySet()
-                    bannerText = "A ciegas activo: piezas ocultas localmente (la sincronización sigue igual)."
-                } else {
-                    bannerText = "Tablero visible restaurado."
+                }
+                bannerText = res.state.lastFeedback
+                val syncEv = res.syncEvent
+                val target = linkUi.lanPeerInput
+                if (syncEv != null && target.isNotBlank()) {
+                    ioScope.launch(Dispatchers.IO) { lanAdapter.sendDirect(target, syncEv) }
                 }
             }
         )

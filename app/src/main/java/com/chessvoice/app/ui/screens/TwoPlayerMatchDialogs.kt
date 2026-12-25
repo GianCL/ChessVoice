@@ -47,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -113,9 +114,39 @@ internal object LiveMirrorSessionConfigState {
         pendingDrawOfferByLabel = ""
     }
 
+    val modeSyncCoordinator = com.chessvoice.core.data.SharedModeSyncCoordinator()
+    var modeSyncStatusText by mutableStateOf("")
+    var challengeModeProposal by mutableStateOf(com.chessvoice.core.data.ChallengeModeProposal())
+    var incomingChallengeMode by mutableStateOf<com.chessvoice.core.data.ChallengeModeProposal?>(null)
+
+    fun refreshModeSyncStatus(status: com.chessvoice.core.data.SharedMatchModeLockStatus) {
+        modeSyncStatusText = if (status == com.chessvoice.core.data.SharedMatchModeLockStatus.SYNCED) "" else status.labelEs
+    }
+
+    fun currentChallengeProposal(): com.chessvoice.core.data.ChallengeModeProposal =
+        challengeModeProposal.copy(
+            officialTournament = config.mode == com.chessvoice.core.data.BroadcastChannelMode.OFFICIAL_BROADCAST,
+            epoch = modeSyncCoordinator.sessionEpoch
+        )
+
+    fun applyAgreedChallengeMode(proposal: com.chessvoice.core.data.ChallengeModeProposal) {
+        val nextChannel = if (proposal.officialTournament) {
+            com.chessvoice.core.data.BroadcastChannelMode.OFFICIAL_BROADCAST
+        } else {
+            com.chessvoice.core.data.BroadcastChannelMode.CASUAL_MIRROR
+        }
+        config = config.withMode(nextChannel)
+        challengeModeProposal = proposal
+        incomingChallengeMode = null
+        refreshModeSyncStatus(com.chessvoice.core.data.SharedMatchModeLockStatus.SYNCED)
+    }
+
     fun reset() {
         config = LiveMirrorChannelConfig()
         clearDrawOffer()
+        modeSyncCoordinator.rotateEpochForNewMatch()
+        modeSyncStatusText = ""
+        incomingChallengeMode = null
     }
 }
 
@@ -436,6 +467,50 @@ internal fun TwoPlayerMultiLinkDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                val chProposal = LiveMirrorSessionConfigState.currentChallengeProposal()
+                Text("Modo del desafío: ${chProposal.labelEs}", fontSize = 10.5.sp, color = ChessVoiceColors.AccentCyan, fontWeight = FontWeight.SemiBold)
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    val chips = listOf(
+                        Triple("Tablero", chProposal.inputMode == com.chessvoice.core.data.TwoPlayerInputMode.SCORE_BOARD) {
+                            LiveMirrorSessionConfigState.challengeModeProposal = chProposal.copy(inputMode = com.chessvoice.core.data.TwoPlayerInputMode.SCORE_BOARD)
+                        },
+                        Triple("Voz", chProposal.inputMode == com.chessvoice.core.data.TwoPlayerInputMode.VOICE) {
+                            LiveMirrorSessionConfigState.challengeModeProposal = chProposal.copy(inputMode = com.chessvoice.core.data.TwoPlayerInputMode.VOICE)
+                        },
+                        Triple("A ciegas", chProposal.blindfoldEnabled) {
+                            LiveMirrorSessionConfigState.challengeModeProposal = chProposal.copy(blindfoldEnabled = !chProposal.blindfoldEnabled)
+                        },
+                        Triple("Oficial", chProposal.officialTournament) {
+                            val nextOff = !chProposal.officialTournament
+                            LiveMirrorSessionConfigState.selectMode(
+                                if (nextOff) com.chessvoice.core.data.BroadcastChannelMode.OFFICIAL_BROADCAST
+                                else com.chessvoice.core.data.BroadcastChannelMode.CASUAL_MIRROR
+                            )
+                            LiveMirrorSessionConfigState.challengeModeProposal = chProposal.copy(officialTournament = nextOff)
+                        }
+                    )
+                    chips.forEach { (label, sel, onClickChip) ->
+                        Surface(
+                            color = if (sel) ChessVoiceColors.AccentBlue else ChessVoiceColors.SurfaceElevated,
+                            shape = RoundedCornerShape(6.dp),
+                            modifier = Modifier
+                                .border(1.dp, if (sel) ChessVoiceColors.AccentBlue else ChessVoiceColors.Divider, RoundedCornerShape(6.dp))
+                                .clickable { onClickChip() }
+                        ) {
+                            Text(
+                                text = label,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (sel) Color.White else ChessVoiceColors.TextSecondary,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                }
                 Text(
                     text = "Conectados en Wi-Fi / LAN (${filteredPeers.size}):",
                     fontSize = 11.sp,
@@ -1007,11 +1082,13 @@ internal fun TwoPlayerModeToggleRow(
     voicePipelineStateName: String = "IDLE",
     isAppPaused: Boolean = false,
     isReviewingReplay: Boolean = false,
+    isModeLocked: Boolean = false,
     onSelectInputMode: (com.chessvoice.core.data.TwoPlayerInputMode) -> Unit,
     onToggleBlindfold: () -> Unit
 ) {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.fillMaxWidth()) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().alpha(if (isModeLocked) 0.62f else 1f),
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         com.chessvoice.core.data.TwoPlayerInputMode.entries.forEach { mode ->
@@ -1084,6 +1161,21 @@ internal fun TwoPlayerModeToggleRow(
                 )
             }
         }
+    }
+    val statusNote = when {
+        isModeLocked -> com.chessvoice.core.data.SharedModeSyncCoordinator.MODE_LOCKED_MESSAGE
+        LiveMirrorSessionConfigState.modeSyncStatusText.isNotBlank() -> LiveMirrorSessionConfigState.modeSyncStatusText
+        else -> ""
+    }
+    if (statusNote.isNotBlank()) {
+        Text(
+            text = statusNote,
+            fontSize = 10.sp,
+            color = if (isModeLocked) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentCyan,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
     }
 }
 
