@@ -1392,6 +1392,9 @@ fun TwoPlayerMatchScreen(
         TwoPlayerModeToggleRow(
             inputMode = matchState.inputMode,
             blindfoldEnabled = matchState.blindfoldEnabled,
+            voicePipelineStateName = voiceState.pipelineState.name,
+            isAppPaused = isAppPaused,
+            isReviewingReplay = replayState.isReviewing,
             onSelectInputMode = { mode ->
                 matchState = matchState.copy(inputMode = mode)
                 bannerText = if (mode == TwoPlayerInputMode.VOICE) {

@@ -170,6 +170,7 @@ class MainActivity : ComponentActivity() {
 
                         // AUT-CHESSVOICE-12C: recoger cada StateFlow únicamente en la pantalla que lo consume,
                         // evitando recomposiciones cruzadas en todo el árbol raíz de Compose.
+                        com.chessvoice.app.ui.components.AppScreenEnterContainer(screenKey = screen) {
                         when (screen) {
                             AppScreen.PLAYER_ONBOARDING -> {
                                 val prof by controller.playerProfile.collectAsState()
@@ -863,6 +864,7 @@ class MainActivity : ComponentActivity() {
                                     onResetGuidedCalibration = { controller.resetGuidedCalibrationProfile() }
                                 )
                             }
+                        }
                         }
                         }
                     }

@@ -2,7 +2,10 @@ package com.chessvoice.app.ui.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.alpha
+import com.chessvoice.core.data.MotionTokens
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -270,9 +273,20 @@ fun ChessBoardView(
     // Animación de deslizamiento del último movimiento (omitida si acaba de soltarse por arrastre)
     val slideProgress = remember { Animatable(1f) }
     var animatedMove by remember { mutableStateOf<Move?>(null) }
+    val slideDurationMs = rememberMotionDuration(MotionTokens.BASE_MS)
+    val hidePiecesAlpha by animateFloatAsState(
+        targetValue = if (hidePieces) 0f else 1f,
+        animationSpec = tween(durationMillis = slideDurationMs, easing = FastOutSlowInEasing),
+        label = "hidePiecesAlpha"
+    )
+    val checkGlowAlpha by animateFloatAsState(
+        targetValue = if (checkedKingSquare != null) 1f else 0f,
+        animationSpec = tween(durationMillis = slideDurationMs, easing = FastOutSlowInEasing),
+        label = "checkGlowAlpha"
+    )
 
-    LaunchedEffect(lastMove, compactPreview) {
-        if (compactPreview || lastMove == null) {
+    LaunchedEffect(lastMove, compactPreview, slideDurationMs) {
+        if (compactPreview || lastMove == null || slideDurationMs == 0) {
             animatedMove = null
             slideProgress.snapTo(1f)
             return@LaunchedEffect
@@ -287,7 +301,7 @@ fun ChessBoardView(
         slideProgress.snapTo(0f)
         slideProgress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 165, easing = FastOutSlowInEasing)
+            animationSpec = tween(durationMillis = slideDurationMs, easing = FastOutSlowInEasing)
         )
         animatedMove = null
     }
@@ -440,8 +454,8 @@ fun ChessBoardView(
                             drawRect(
                                 brush = Brush.radialGradient(
                                     colorStops = arrayOf(
-                                        0.0f to palette.checkCenter.copy(alpha = 0.92f),
-                                        0.55f to palette.checkCenter.copy(alpha = 0.58f),
+                                        0.0f to palette.checkCenter.copy(alpha = 0.92f * checkGlowAlpha),
+                                        0.55f to palette.checkCenter.copy(alpha = 0.58f * checkGlowAlpha),
                                         1.0f to palette.checkEdge
                                     ),
                                     center = center,
@@ -579,7 +593,7 @@ fun ChessBoardView(
             val t = slideProgress.value
 
             for (idx in 0..63) {
-                if (hidePieces) break
+                if (hidePiecesAlpha <= 0.01f) break
                 val sq = Square(idx)
                 val piece = board.pieceAt(sq) ?: continue
                 if (sq == draggingFrom) continue
@@ -601,6 +615,7 @@ fun ChessBoardView(
                         .offset { IntOffset(drawX.roundToInt(), drawY.roundToInt()) }
                         .size(squareSizeDp)
                         .padding(piecePadding)
+                        .alpha(hidePiecesAlpha)
                 )
             }
 

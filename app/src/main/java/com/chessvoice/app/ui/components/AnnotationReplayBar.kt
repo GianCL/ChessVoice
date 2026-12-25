@@ -46,6 +46,7 @@ fun AnnotationReplayBar(
         shape = RoundedCornerShape(10.dp),
         modifier = modifier
             .fillMaxWidth()
+            .motionSizeTransition()
             .border(
                 1.dp,
                 if (replayState.isReviewing) ChessVoiceColors.AccentBlue else ChessVoiceColors.Divider,

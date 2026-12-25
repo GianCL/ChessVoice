@@ -61,6 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chessvoice.app.ui.DinoTacticsUiState
+import com.chessvoice.app.ui.components.AnimatedListCard
 import com.chessvoice.app.ui.components.BoardThemeQuickDialog
 import com.chessvoice.app.ui.components.ChessBoardView
 import com.chessvoice.app.ui.theme.ChessVoiceColors
@@ -267,17 +268,18 @@ private fun DinoTaskBrowserView(
                 }
             }
 
-            // Lista de tareas PGN
-            filtered.forEach { task ->
+            // Lista de tareas PGN con transición suave (`AUT-33`)
+            filtered.forEachIndexed { idx, task ->
                 val best = progress.bestByTask[task.id]
-                Surface(
-                    color = ChessVoiceColors.Surface,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(12.dp))
-                        .clickable { onStartTask(task) }
-                ) {
+                AnimatedListCard(index = idx) {
+                    Surface(
+                        color = ChessVoiceColors.Surface,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(12.dp))
+                            .clickable { onStartTask(task) }
+                    ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -309,6 +311,7 @@ private fun DinoTaskBrowserView(
                             Icon(Icons.Default.EmojiEvents, contentDescription = "Ranking", tint = ChessVoiceColors.AccentGold)
                         }
                     }
+                }
                 }
             }
             Spacer(modifier = Modifier.height(10.dp))

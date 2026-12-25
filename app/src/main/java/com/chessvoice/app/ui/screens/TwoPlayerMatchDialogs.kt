@@ -50,6 +50,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.chessvoice.app.ui.components.AnimatedVoiceStatusDot
+import com.chessvoice.app.ui.components.motionSizeTransition
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.core.data.ClockSwitchMode
 import com.chessvoice.core.data.DiscoveredLanPeer
@@ -391,7 +393,7 @@ internal fun TwoPlayerMultiLinkDialog(
 
                 Text("Canal de transporte (sin Bluetooth):", fontSize = 11.sp, color = ChessVoiceColors.TextSecondary)
                 FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().motionSizeTransition(),
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
@@ -719,6 +721,9 @@ internal fun TwoPlayerScoresheetCard(
 internal fun TwoPlayerModeToggleRow(
     inputMode: com.chessvoice.core.data.TwoPlayerInputMode,
     blindfoldEnabled: Boolean,
+    voicePipelineStateName: String = "IDLE",
+    isAppPaused: Boolean = false,
+    isReviewingReplay: Boolean = false,
     onSelectInputMode: (com.chessvoice.core.data.TwoPlayerInputMode) -> Unit,
     onToggleBlindfold: () -> Unit
 ) {
@@ -736,14 +741,35 @@ internal fun TwoPlayerModeToggleRow(
                     .border(1.dp, if (sel) ChessVoiceColors.AccentBlue else ChessVoiceColors.Divider, RoundedCornerShape(10.dp))
                     .clickable { onSelectInputMode(mode) }
             ) {
-                Text(
-                    text = if (mode == com.chessvoice.core.data.TwoPlayerInputMode.VOICE) "Voz" else "Tablero",
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    color = if (sel) Color.White else ChessVoiceColors.TextSecondary,
-                    modifier = Modifier.padding(vertical = 6.dp)
-                )
+                if (mode == com.chessvoice.core.data.TwoPlayerInputMode.VOICE) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp)
+                    ) {
+                        AnimatedVoiceStatusDot(
+                            pipelineStateName = voicePipelineStateName,
+                            isAppPaused = isAppPaused,
+                            isReviewingReplay = isReviewingReplay
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = "Voz",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (sel) Color.White else ChessVoiceColors.TextSecondary
+                        )
+                    }
+                } else {
+                    Text(
+                        text = "Tablero",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        color = if (sel) Color.White else ChessVoiceColors.TextSecondary,
+                        modifier = Modifier.padding(vertical = 6.dp)
+                    )
+                }
             }
         }
         Surface(
