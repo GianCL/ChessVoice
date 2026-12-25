@@ -43,6 +43,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -812,7 +813,19 @@ fun PlayerOnboardingScreen(
                         }
                     }
 
-                    // AUT-52: Vinculación pública de solo lectura Lichess / Chess.com
+                    // AUT-52 + AUT-63: Vinculación Lichess (OAuth 2.0 PKCE + solo lectura) y Chess.com (solo lectura)
+                    val lichessContext = androidx.compose.ui.platform.LocalContext.current
+                    val lichessVerified = com.chessvoice.app.core.auth.LichessOAuthUiState.verifiedUsername
+                    val lichessConnecting = com.chessvoice.app.core.auth.LichessOAuthUiState.isConnecting
+                    val lichessOAuthMsg = com.chessvoice.app.core.auth.LichessOAuthUiState.statusMessage
+                    LaunchedEffect(Unit) {
+                        com.chessvoice.app.core.auth.LichessOAuthUiState.hydrate(lichessContext)
+                    }
+                    LaunchedEffect(lichessVerified) {
+                        if (lichessVerified.isNotBlank()) {
+                            lichessUsername = ExternalChessStatsParser.sanitizeUsername(lichessVerified)
+                        }
+                    }
                     Text(
                         text = "Cuentas externas (solo lectura · opcional)",
                         style = MaterialTheme.typography.labelSmall,
@@ -856,6 +869,59 @@ fun PlayerOnboardingScreen(
                     }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        if (lichessVerified.isNotBlank()) {
+                            Surface(
+                                color = ChessVoiceColors.AccentEmeraldSoft,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .border(1.dp, ChessVoiceColors.AccentEmerald, RoundedCornerShape(8.dp))
+                            ) {
+                                Text(
+                                    text = "✓ Lichess verificada: $lichessVerified",
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ChessVoiceColors.AccentEmerald,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp)
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    com.chessvoice.app.core.auth.LichessOAuthUiState.disconnect(lichessContext)
+                                },
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("Desconectar", fontSize = 10.5.sp, color = ChessVoiceColors.ErrorCoral)
+                            }
+                        } else {
+                            Button(
+                                onClick = {
+                                    if (!lichessConnecting) {
+                                        com.chessvoice.app.core.auth.LichessOAuthUiState.startOAuthFlow(lichessContext)
+                                    }
+                                },
+                                enabled = !lichessConnecting,
+                                shape = RoundedCornerShape(8.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = if (lichessConnecting) "Conectando con Lichess…" else "Conectar con Lichess",
+                                    color = ChessVoiceColors.OnEmerald,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp
+                                )
+                            }
+                        }
+                    }
+                    lichessOAuthMsg?.let { oauthMsg ->
+                        Text(oauthMsg, fontSize = 10.sp, color = ChessVoiceColors.AccentCyan)
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         OutlinedTextField(
@@ -890,6 +956,17 @@ fun PlayerOnboardingScreen(
                             Text(if (isChessComBusy) "…" else "Importar", fontSize = 11.sp)
                         }
                     }
+                    Text(
+                        text = "¿No recuerdas tu usuario de Chess.com? Abrir Chess.com",
+                        fontSize = 10.sp,
+                        color = ChessVoiceColors.TextSecondary,
+                        modifier = Modifier.clickable {
+                            com.chessvoice.app.core.auth.LichessOAuthUiState.launchCustomTabOrBrowser(
+                                lichessContext,
+                                com.chessvoice.app.core.auth.LichessOAuthPkce.CHESS_COM_HELP_URL
+                            )
+                        }
+                    )
                     extStatusMsg?.let { msg ->
                         Text(msg, fontSize = 10.sp, color = ChessVoiceColors.AccentBlue)
                     }

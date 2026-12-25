@@ -122,7 +122,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         controller = (application as ChessVoiceApplication).controller
+        com.chessvoice.app.core.auth.LichessOAuthUiState.hydrate(this)
         handleReturnFromNotificationIntent(intent)
+        handleLichessOAuthIntent(intent)
 
         setContent {
             val preferences by controller.preferences.collectAsState()
@@ -1050,6 +1052,40 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleReturnFromNotificationIntent(intent)
+        handleLichessOAuthIntent(intent)
+    }
+
+    private fun handleLichessOAuthIntent(intent: Intent?) {
+        val rawUri = intent?.data?.toString() ?: return
+        if (!com.chessvoice.app.core.auth.LichessOAuthPkce.isLichessRedirectUri(rawUri)) return
+        com.chessvoice.app.core.auth.LichessOAuthUiState.handleRedirectUri(
+            context = this,
+            rawUri = rawUri,
+            onVerified = { verifiedUser ->
+                if (::controller.isInitialized) {
+                    val p = controller.playerProfile.value
+                    controller.savePlayerProfile(
+                        email = p.email,
+                        fullName = p.fullName,
+                        age = p.effectiveAge(),
+                        academy = p.academy,
+                        countryCode = p.countryCode,
+                        city = p.city,
+                        paternalSurname = p.paternalSurname,
+                        maternalSurname = p.maternalSurname,
+                        fideId = p.fideId,
+                        fideTitle = p.fideTitle,
+                        fideRating = p.fideRating,
+                        birthYear = p.birthYear,
+                        fideRapidRating = p.fideRapidRating,
+                        fideBlitzRating = p.fideBlitzRating,
+                        ratingMonth = p.ratingMonth,
+                        lichessUsername = verifiedUser,
+                        chessComUsername = p.chessComUsername
+                    )
+                }
+            }
+        )
     }
 
     private fun handleReturnFromNotificationIntent(intent: Intent?) {

@@ -67,6 +67,7 @@
 -keep class com.chessvoice.app.ui.screens.OfflineUiAction$* { *; }
 -keep class com.chessvoice.app.ui.components.MotionComponentsKt { *; }
 -keep class com.chessvoice.app.ui.components.ClassicTimeControlPickerKt { *; }
+-keep class com.chessvoice.app.core.auth.** { *; }
 -keep class com.chessvoice.app.ui.components.BoardCoordinateComponentsKt { *; }
 -keep class com.chessvoice.app.ui.components.BoardThemeHarmonyKt { *; }
 -keep class com.chessvoice.app.ui.components.BoardBorderStyleComponentsKt { *; }
