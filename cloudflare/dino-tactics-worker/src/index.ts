@@ -1,6 +1,17 @@
+import {
+  evaluateRelayEligibility,
+  executeLichessRoundPush,
+  isValidLichessRoundId,
+  timingSafeEqualStrings,
+  type LichessBroadcastMappingRow,
+  type LichessRelayStatus,
+} from "./lichess_relay.ts";
+
 export interface Env {
   DB: D1Database;
   GOOGLE_WEB_CLIENT_ID?: string;
+  LICHESS_BROADCAST_TOKEN?: string;
+  BROADCAST_ADMIN_SECRET?: string;
 }
 
 interface UserProgressRow {
@@ -400,7 +411,7 @@ async function pruneOutsideAllTop100(
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
@@ -886,9 +897,59 @@ export default {
           )
           .run();
       }
+      // AUT-57: Evaluación y relé no bloqueante hacia Lichess Broadcast (solo torneo mapeado)
+      let relayStatus: LichessRelayStatus = "not_applicable";
+      if (mode === "tournament" && tournamentRef && boardUid) {
+        const mapping = await env.DB.prepare(
+          `SELECT tournament_ref, board_uid, lichess_round_id, board_number, enabled,
+                  lichess_relay_status, lichess_relay_error, lichess_relay_retry_after_ms,
+                  lichess_relay_updated_at, updated_at
+           FROM lichess_broadcast_mappings
+           WHERE tournament_ref = ? AND board_uid = ?`
+        )
+          .bind(tournamentRef, boardUid)
+          .first<LichessBroadcastMappingRow>();
+        relayStatus = evaluateRelayEligibility({
+          mode,
+          tournamentRef,
+          boardUid,
+          isFinalResult: result !== "*",
+          mapping,
+          token: env.LICHESS_BROADCAST_TOKEN,
+          nowMs: now,
+        });
+        if (relayStatus === "queued" && mapping && env.LICHESS_BROADCAST_TOKEN) {
+          const pushPromise = executeLichessRoundPush({
+            db: env.DB,
+            mapping,
+            token: env.LICHESS_BROADCAST_TOKEN,
+            rawPgn: pgn,
+            nowMs: now,
+          });
+          if (ctx) {
+            ctx.waitUntil(pushPromise);
+          } else {
+            await pushPromise;
+          }
+        }
+      }
+
       const viewerUrl = `${url.origin}/api/live/${roomId}`;
       const pgnUrl = `${url.origin}/api/live/${roomId}.pgn`;
-      return json({ ok: true, roomId, mode, seq, result, ttlHours, evalCp, mateIn, expiresAt, viewerUrl, pgnUrl });
+      return json({
+        ok: true,
+        roomId,
+        mode,
+        seq,
+        result,
+        ttlHours,
+        evalCp,
+        mateIn,
+        expiresAt,
+        viewerUrl,
+        pgnUrl,
+        relayStatus,
+      });
     }
 
     if (request.method === "GET" && url.pathname.startsWith("/api/live/")) {
@@ -955,6 +1016,21 @@ export default {
       const wantsJson = url.searchParams.get("format") === "json" ||
         (request.headers.get("Accept") ?? "").includes("application/json");
       if (wantsJson) {
+        let lichessRelayStatus: string | null = null;
+        let lichessRelayUpdatedAt: number | null = null;
+        if (row.mode === "tournament" && row.tournament_ref && row.board_uid) {
+          const m = await env.DB.prepare(
+            `SELECT lichess_relay_status, lichess_relay_updated_at
+             FROM lichess_broadcast_mappings
+             WHERE tournament_ref = ? AND board_uid = ?`
+          )
+            .bind(row.tournament_ref, row.board_uid)
+            .first<{ lichess_relay_status: string; lichess_relay_updated_at: number | null }>();
+          if (m) {
+            lichessRelayStatus = m.lichess_relay_status;
+            lichessRelayUpdatedAt = m.lichess_relay_updated_at;
+          }
+        }
         return json({
           ok: true,
           roomId: row.room_id,
@@ -973,6 +1049,8 @@ export default {
           bestMovesUrl: `/api/live/${row.room_id}/best-moves`,
           tournamentRef: row.tournament_ref ?? "",
           boardUid: row.board_uid ?? "",
+          lichessRelayStatus,
+          lichessRelayUpdatedAt,
           seq: row.seq,
           updatedAt: row.updated_at,
           expiresAt: row.expires_at,
@@ -1102,6 +1180,91 @@ ${fairPlayLocked ? `<p>🔒 Fair play: mejores jugadas disponibles al finalizar 
       return new Response(lines.join("\n"), {
         status: 200,
         headers: { "Content-Type": "application/xml; charset=utf-8", ...CORS_HEADERS },
+      });
+    }
+
+    // === AUT-57: Administración/diagnóstico protegido de mapeos Lichess Broadcast ===
+    if (url.pathname === "/api/lichess/mappings" && (request.method === "POST" || request.method === "GET")) {
+      const adminSecret = (env.BROADCAST_ADMIN_SECRET ?? "").trim();
+      if (!adminSecret) {
+        return json({ ok: false, error: "BROADCAST_ADMIN_SECRET no configurado" }, 503);
+      }
+      const auth = request.headers.get("Authorization") ?? "";
+      const provided = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+      if (!provided || !timingSafeEqualStrings(provided, adminSecret)) {
+        return json({ ok: false, error: "No autorizado" }, 403);
+      }
+
+      if (request.method === "POST") {
+        let body: Record<string, unknown>;
+        try { body = (await request.json()) as Record<string, unknown>; } catch { return json({ ok: false, error: "JSON inválido" }, 400); }
+        const stripPii = (s: string) =>
+          s.replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "").replace(/[\r\n"[\]<>]+/g, " ").replace(/\s+/g, " ").trim();
+        const tournamentRef = stripPii(typeof body.tournamentRef === "string" ? body.tournamentRef : "").slice(0, 60);
+        const boardUid = stripPii(typeof body.boardUid === "string" ? body.boardUid : "").slice(0, 40);
+        const lichessRoundId = typeof body.lichessRoundId === "string" ? body.lichessRoundId.trim() : "";
+        const boardNumber = Number(body.boardNumber ?? 1);
+        const enabled = body.enabled === false || body.enabled === 0 ? 0 : 1;
+
+        if (!tournamentRef || !boardUid) {
+          return json({ ok: false, error: "tournamentRef y boardUid requeridos" }, 400);
+        }
+        if (!isValidLichessRoundId(lichessRoundId)) {
+          return json({ ok: false, error: "lichessRoundId inválido" }, 400);
+        }
+        if (!Number.isInteger(boardNumber) || boardNumber < 1 || boardNumber > 999) {
+          return json({ ok: false, error: "boardNumber inválido (1..999)" }, 400);
+        }
+        const now = Date.now();
+        await env.DB.prepare(
+          `INSERT INTO lichess_broadcast_mappings (tournament_ref, board_uid, lichess_round_id, board_number, enabled, lichess_relay_status, lichess_relay_error, lichess_relay_retry_after_ms, lichess_relay_updated_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, 'idle', '', 0, NULL, ?)
+           ON CONFLICT(tournament_ref, board_uid) DO UPDATE SET
+             lichess_round_id = excluded.lichess_round_id,
+             board_number = excluded.board_number,
+             enabled = excluded.enabled,
+             updated_at = excluded.updated_at`
+        )
+          .bind(tournamentRef, boardUid, lichessRoundId, boardNumber, enabled, now)
+          .run();
+        return json({
+          ok: true,
+          tournamentRef,
+          boardUid,
+          lichessRoundId,
+          boardNumber,
+          enabled: enabled === 1,
+          tokenConfigured: Boolean((env.LICHESS_BROADCAST_TOKEN ?? "").trim()),
+        });
+      }
+
+      const tournamentRef = (url.searchParams.get("tournamentRef") ?? "").trim();
+      if (!tournamentRef) return json({ ok: false, error: "tournamentRef requerido" }, 400);
+      const res = await env.DB.prepare(
+        `SELECT tournament_ref, board_uid, lichess_round_id, board_number, enabled,
+                lichess_relay_status, lichess_relay_error, lichess_relay_retry_after_ms,
+                lichess_relay_updated_at, updated_at
+         FROM lichess_broadcast_mappings
+         WHERE tournament_ref = ?
+         ORDER BY board_number ASC, board_uid ASC`
+      )
+        .bind(tournamentRef)
+        .all<LichessBroadcastMappingRow>();
+      return json({
+        ok: true,
+        tournamentRef,
+        tokenConfigured: Boolean((env.LICHESS_BROADCAST_TOKEN ?? "").trim()),
+        mappings: (res.results ?? []).map((r) => ({
+          tournamentRef: r.tournament_ref,
+          boardUid: r.board_uid,
+          lichessRoundId: r.lichess_round_id,
+          boardNumber: r.board_number,
+          enabled: r.enabled === 1,
+          lichessRelayStatus: r.lichess_relay_status,
+          lichessRelayError: r.lichess_relay_error,
+          lichessRelayUpdatedAt: r.lichess_relay_updated_at,
+          updatedAt: r.updated_at,
+        })),
       });
     }
 
