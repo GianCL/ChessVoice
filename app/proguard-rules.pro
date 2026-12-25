@@ -65,6 +65,9 @@
 -keep class com.chessvoice.app.ui.components.BoardThemeHarmonyKt { *; }
 -keep class com.chessvoice.app.ui.components.BoardBorderStyleComponentsKt { *; }
 -keep class com.chessvoice.app.ui.components.AppBackgroundCanvasKt { *; }
+-keep class com.chessvoice.app.ui.components.ImmersiveSystemBarsHelperKt { *; }
+-keep class com.chessvoice.app.ui.components.ImmersiveBarsPolicy { *; }
+-keep class com.chessvoice.app.ui.components.ImmersiveSystemBarsHelper { *; }
 -keep class com.chessvoice.app.ui.screens.DinoTacticsCardsKt { *; }
 -keep class com.chessvoice.app.ui.screens.DinoTacticsSolverComponentsKt { *; }
 -keep class com.chessvoice.app.ui.screens.DinoLeaderboardComponentsKt { *; }

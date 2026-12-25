@@ -105,6 +105,19 @@ class MainActivity : ComponentActivity() {
         requestNotifOrEnableBackgroundContinuity()
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && ::controller.isInitialized) {
+            val isLight = !controller.preferences.value.resolvedAppTheme().isDark
+            com.chessvoice.app.ui.components.ImmersiveSystemBarsHelper.applyImmersiveNavigation(
+                window = window,
+                view = window.decorView,
+                isLightTheme = isLight,
+                immersiveEnabled = true
+            )
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -117,9 +130,12 @@ class MainActivity : ComponentActivity() {
             val view = LocalView.current
             val isLightTheme = !resolvedAppTheme.isDark
             SideEffect {
-                val insetsController = WindowCompat.getInsetsController(window, view)
-                insetsController.isAppearanceLightStatusBars = isLightTheme
-                insetsController.isAppearanceLightNavigationBars = isLightTheme
+                com.chessvoice.app.ui.components.ImmersiveSystemBarsHelper.applyImmersiveNavigation(
+                    window = window,
+                    view = view,
+                    isLightTheme = isLightTheme,
+                    immersiveEnabled = true
+                )
             }
 
             val coordinateActions = remember(preferences.showCoordinates, preferences.coordinateStyleName) {

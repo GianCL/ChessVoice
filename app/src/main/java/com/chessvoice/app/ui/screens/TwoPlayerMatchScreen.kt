@@ -1493,60 +1493,47 @@ fun TwoPlayerMatchScreen(
             )
         }
 
-        // Barra de entrada compacta (muestra Mic solo cuando está activo modo Voz)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            OutlinedTextField(
-                value = moveInput,
-                onValueChange = { moveInput = it },
-                placeholder = {
-                    Text(if (isVoiceMode) "Dicta o escribe jugada…" else "Anotar jugada (e4, Ce2, O-O)…", fontSize = 12.sp)
-                },
-                singleLine = true,
-                modifier = Modifier.weight(1f)
-            )
-            if (isVoiceMode) {
-                IconButton(
+        // Control compacto de voz (solo en modo Voz; en Tablero cada toque aplica directo sin paso de anotar)
+        if (isVoiceMode) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
                     onClick = onMicClick,
-                    enabled = !micBlockedByTts,
-                    modifier = Modifier
-                        .size(44.dp)
-                        .background(
-                            if (micBlockedByTts) ChessVoiceColors.SurfaceElevated else ChessVoiceColors.AccentEmerald,
-                            RoundedCornerShape(10.dp)
-                        )
+                    enabled = !micBlockedByTts && !matchState.isFinished && !replayState.isReviewing,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (micBlockedByTts) ChessVoiceColors.SurfaceElevated else ChessVoiceColors.AccentEmerald
+                    ),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.height(40.dp)
                 ) {
                     Icon(
                         imageVector = if (micBlockedByTts) Icons.Default.MicOff else Icons.Default.Mic,
                         contentDescription = "Dictar jugada",
-                        tint = if (micBlockedByTts) ChessVoiceColors.TextSecondary else ChessVoiceColors.OnEmerald
+                        tint = if (micBlockedByTts) ChessVoiceColors.TextSecondary else ChessVoiceColors.OnEmerald,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (micBlockedByTts) "Mic pausado" else "Dictar",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (micBlockedByTts) ChessVoiceColors.TextSecondary else ChessVoiceColors.OnEmerald
+                    )
+                }
+                if (lastRecognizedText.isNotBlank()) {
+                    Text(
+                        text = "«$lastRecognizedText»",
+                        fontSize = 11.sp,
+                        color = ChessVoiceColors.AccentCyan,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
-            IconButton(
-                onClick = {
-                    if (matchState.isFinished || replayState.isReviewing) return@IconButton
-                    val boardBefore = matchState.currentBoard
-                    handleApplyOutcome(TwoPlayerMatchEngine.applyMoveInput(matchState, sharedClock, moveInput, SystemClock.elapsedRealtime()), boardBefore)
-                },
-                enabled = !matchState.isFinished && !replayState.isReviewing,
-                modifier = Modifier
-                    .size(44.dp)
-                    .background(if (matchState.isFinished || replayState.isReviewing) ChessVoiceColors.SurfaceElevated else ChessVoiceColors.AccentBlue, RoundedCornerShape(10.dp))
-            ) {
-                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Confirmar jugada", tint = Color.White)
-            }
-        }
-
-        if (isVoiceMode && lastRecognizedText.isNotBlank()) {
-            Text(
-                text = "Reconocido: «$lastRecognizedText»${if (micBlockedByTts) " · Mic pausado (TTS)" else ""}",
-                fontSize = 11.sp,
-                color = ChessVoiceColors.AccentCyan
-            )
         }
 
         bannerText?.let { msg ->
@@ -1596,19 +1583,6 @@ fun TwoPlayerMatchScreen(
             }
         }
 
-        // Planilla numerada + controles post-partida (`AUT-32`)
-        TwoPlayerScoresheetCard(
-            context = context,
-            matchState = matchState,
-            sharedClockLabel = sharedClock.preset.label,
-            replayState = replayState,
-            onJumpToPly = { ply ->
-                stopMicAndInvalidate()
-                replayState = replayState.jumpTo(ply)
-            },
-            onPgnCopied = { bannerText = "PGN copiado al portapapeles." }
-        )
-
         TwoPlayerActionFooter(
             matchState = matchState,
             rematchStatus = rematchStatus,
@@ -1638,6 +1612,19 @@ fun TwoPlayerMatchScreen(
             onOpenAnalysis = {
                 onSaveAndOpenAnalysis(TwoPlayerMatchEngine.toSavedGameRecord(matchState, sharedClock))
             }
+        )
+
+        // Planilla numerada al fondo (`AUT-59`): chips estables sin re-layout previo del banner
+        TwoPlayerScoresheetCard(
+            context = context,
+            matchState = matchState,
+            sharedClockLabel = sharedClock.preset.label,
+            replayState = replayState,
+            onJumpToPly = { ply ->
+                stopMicAndInvalidate()
+                replayState = replayState.jumpTo(ply)
+            },
+            onPgnCopied = { }
         )
         Spacer(modifier = Modifier.height(6.dp))
     }

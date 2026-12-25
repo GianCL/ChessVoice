@@ -809,12 +809,19 @@ internal fun TwoPlayerScoresheetCard(
     onPgnCopied: () -> Unit
 ) {
     val mirrorConfig = LiveMirrorSessionConfigState.config
+    var copiedNotice by remember { mutableStateOf("") }
     LaunchedEffect(matchState.moves.size, matchState.result, mirrorConfig) {
         LiveMirrorClient.autoSyncMatchSnapshotAsync(
             matchState = matchState,
             clockLabel = sharedClockLabel,
             config = mirrorConfig
         )
+    }
+    LaunchedEffect(copiedNotice) {
+        if (copiedNotice.isNotEmpty()) {
+            kotlinx.coroutines.delay(2_200L)
+            copiedNotice = ""
+        }
     }
     Surface(
         color = ChessVoiceColors.Surface.copy(alpha = 0.94f),
@@ -908,6 +915,7 @@ internal fun TwoPlayerScoresheetCard(
                                     TwoPlayerMatchEngine.exportPgn(matchState, sharedClockLabel)
                                 )
                                 LiveMirrorClient.copyToClipboard(context, "PGN 2 jugadores", pgn)
+                                copiedNotice = "PGN copiado al portapapeles."
                                 onPgnCopied()
                             }
                     ) {
@@ -920,6 +928,14 @@ internal fun TwoPlayerScoresheetCard(
                         )
                     }
                 }
+            }
+            if (copiedNotice.isNotEmpty()) {
+                Text(
+                    text = copiedNotice,
+                    fontSize = 10.sp,
+                    color = ChessVoiceColors.AccentEmerald,
+                    maxLines = 1
+                )
             }
             if (matchState.moves.isEmpty()) {
                 Text("Sin jugadas todavía.", fontSize = 12.sp, color = ChessVoiceColors.TextSecondary)
