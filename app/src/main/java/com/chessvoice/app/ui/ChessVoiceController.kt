@@ -717,6 +717,9 @@ class ChessVoiceController(
             _coachProgress.value = loaded.coachProg
             _academyProgress.value = loaded.academyProg
             _dinoTacticsProgress.value = loaded.dinoProg
+            _dinoTacticsState.value = _dinoTacticsState.value.copy(
+                leaderboardScope = loaded.dinoProg.resolvedLeaderboardScope()
+            )
             _playerProfile.value = loaded.playerProf
             val loadedHasToken = withContext(Dispatchers.IO) { secureTokenStore.hasToken() }
             cloudSyncManager.setSignedIn(loadedHasToken)
@@ -2197,25 +2200,31 @@ class ChessVoiceController(
     fun openDinoLeaderboard(task: DinoTaskIndexEntry) {
         dinoTimerJob?.cancel()
         dinoTimerJob = null
-        val scopeSel = _dinoTacticsState.value.leaderboardScope
+        val scopeSel = _dinoTacticsProgress.value.resolvedLeaderboardScope()
         _dinoTacticsState.value = _dinoTacticsState.value.copy(
             leaderboardTask = task,
+            leaderboardScope = scopeSel,
             leaderboardStatusText = if (scopeSel == DinoRankingScope.LOCAL) "" else if (dinoLeaderboardClient.isConfigured) {
                 "Cargando Top 100 (${scopeSel.labelEs})…"
             } else {
-                "Ranking online pendiente de desplegar Worker gratuito de Cloudflare (tu mejor marca se conserva en Local)."
+                "Ranking en línea no disponible por el momento (tu mejor marca se conserva en este dispositivo)."
             }
         )
         refreshDinoLeaderboard()
     }
 
     fun selectDinoLeaderboardScope(scopeSel: DinoRankingScope) {
+        val updatedProg = _dinoTacticsProgress.value.withLeaderboardScope(scopeSel)
+        _dinoTacticsProgress.value = updatedProg
+        scope.launch {
+            withContext(persistDispatcher) { runCatching { dinoTacticsStore.save(updatedProg) } }
+        }
         _dinoTacticsState.value = _dinoTacticsState.value.copy(
             leaderboardScope = scopeSel,
             leaderboardStatusText = if (scopeSel == DinoRankingScope.LOCAL) "" else if (dinoLeaderboardClient.isConfigured) {
                 "Cargando Top 100 (${scopeSel.labelEs})…"
             } else {
-                "Ranking online pendiente de desplegar Worker gratuito de Cloudflare (tu mejor marca se conserva en Local)."
+                "Ranking en línea no disponible por el momento (tu mejor marca se conserva en este dispositivo)."
             }
         )
         if (scopeSel != DinoRankingScope.LOCAL) refreshDinoLeaderboard()

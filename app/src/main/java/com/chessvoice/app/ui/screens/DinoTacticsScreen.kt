@@ -459,238 +459,51 @@ private fun DinoLeaderboardView(
 
         Column(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // 4 ámbitos oficiales: Local · Ciudad · País · Mundial
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                DinoRankingScope.entries.forEach { s ->
-                    FilterChip(
-                        selected = scope == s,
-                        onClick = { onSelectScope(s) },
-                        label = {
-                            Text(
-                                text = when (s) {
-                                    DinoRankingScope.LOCAL -> "Local"
-                                    DinoRankingScope.CITY -> "Ciudad (${progress.city})"
-                                    DinoRankingScope.COUNTRY -> "País (${progress.countryCode})"
-                                    DinoRankingScope.GLOBAL -> "Mundial"
-                                },
-                                fontSize = 11.sp,
-                                maxLines = 1
-                            )
-                        }
-                    )
-                }
-            }
+            DinoLeaderboardScopeTabs(
+                selectedScope = scope,
+                cityLabel = progress.city,
+                countryCode = progress.countryCode,
+                onSelectScope = onSelectScope
+            )
 
             if (localBest != null) {
-                Surface(
-                    color = ChessVoiceColors.AccentBlueSoft,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = "Tu mejor marca: ${localBest.nickname} (${localBest.city}, ${localBest.countryCode}) · ${localBest.completedCount}/${localBest.totalCount} · ${localBest.livesLeft} vidas · ${formatDinoTime(localBest.elapsedMs)}",
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 10.sp,
-                            color = ChessVoiceColors.TextPrimary
-                        )
-                        if (lastSubmit != null && !lastSubmit.inAnyTop100) {
-                            Text(
-                                text = "Fuera del Top 100 online — tu marca sigue guardada en Local.",
-                                fontSize = 10.sp,
-                                color = ChessVoiceColors.AccentGold
-                            )
-                        }
-                    }
-                }
+                DinoBestMarkCard(
+                    localBest = localBest,
+                    formattedTime = formatDinoTime(localBest.elapsedMs),
+                    lastSubmit = lastSubmit
+                )
             }
 
             if (entries.isEmpty()) {
-                Surface(color = ChessVoiceColors.Surface, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = if (scope == DinoRankingScope.LOCAL) {
-                            "Aún no tienes una marca competitiva local en esta tarea. ¡Juega un intento en modo Competitivo!"
-                        } else {
-                            state.leaderboardStatusText.ifBlank {
-                                "Ranking en línea (${scope.labelEs}) no disponible por el momento. Tus marcas se guardan en este dispositivo."
-                            }
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ChessVoiceColors.TextSecondary,
-                        modifier = Modifier.padding(14.dp)
-                    )
-                }
-            } else {
-                // Mini-podio visual: 2.º 🥈 | 1.º 🏆 (elevado) | 3.º 🥉
-                DinoPodiumCard(topEntries = entries.take(3))
-
-                // Cabecera oficial: Pos. | Jugador | Progreso | Vidas | Tiempo
-                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                    Text("Pos.", fontSize = 10.sp, color = ChessVoiceColors.TextSecondary, modifier = Modifier.width(36.dp))
-                    Text("Jugador", fontSize = 10.sp, color = ChessVoiceColors.TextSecondary, modifier = Modifier.weight(1f))
-                    Text("Progreso", fontSize = 10.sp, color = ChessVoiceColors.TextSecondary, modifier = Modifier.width(56.dp))
-                    Text("Vidas", fontSize = 10.sp, color = ChessVoiceColors.TextSecondary, modifier = Modifier.width(40.dp))
-                    Text("Tiempo", fontSize = 10.sp, color = ChessVoiceColors.TextSecondary, modifier = Modifier.width(52.dp))
-                }
-                entries.forEach { e ->
-                    val medal = when (e.rank) {
-                        1 -> "🏆"
-                        2 -> "🥈"
-                        3 -> "🥉"
-                        else -> "#${e.rank}"
-                    }
-                    val isMe = (e.playerId.isNotBlank() && e.playerId == progress.playerId) ||
-                        (e.playerId.isBlank() && e.nickname.equals(progress.nickname, ignoreCase = true))
-                    Surface(
-                        color = if (isMe) ChessVoiceColors.AccentGoldSoft else ChessVoiceColors.Surface,
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(medal, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ChessVoiceColors.TextPrimary, modifier = Modifier.width(36.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                val titleText = if (e.category.isNotBlank()) "${e.publicLabel} · ${e.category}" else e.publicLabel
-                                Text(titleText, fontSize = 12.sp, color = ChessVoiceColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                val subParts = buildList {
-                                    if (e.academy.isNotBlank() && !e.academy.equals("Independiente", ignoreCase = true)) {
-                                        add(e.academy)
-                                    }
-                                    if (e.city.isNotBlank() || e.countryCode.isNotBlank()) {
-                                        add("${e.city} · ${e.countryCode}")
-                                    }
-                                }
-                                if (subParts.isNotEmpty()) {
-                                    Text(subParts.joinToString(" · "), fontSize = 9.sp, color = ChessVoiceColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                            }
-                            Text("${e.completedCount}/${e.totalCount}", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = ChessVoiceColors.AccentEmerald, modifier = Modifier.width(56.dp))
-                            Text("${e.livesLeft}", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = ChessVoiceColors.ErrorCoral, modifier = Modifier.width(40.dp))
-                            Text(formatDinoTime(e.elapsedMs), fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = ChessVoiceColors.AccentGold, modifier = Modifier.width(52.dp))
+                DinoLeaderboardEmptyCard(
+                    message = if (scope == DinoRankingScope.LOCAL) {
+                        "Aún no tienes una marca competitiva local en esta tarea. ¡Juega un intento en modo Competitivo!"
+                    } else {
+                        state.leaderboardStatusText.ifBlank {
+                            "Ranking en línea (${scope.labelEs}) no disponible por el momento. Tus marcas se guardan en este dispositivo."
                         }
                     }
+                )
+            } else {
+                DinoPremiumPodiumCard(
+                    topEntries = entries.take(3),
+                    formattedTime = { formatDinoTime(it) }
+                )
+
+                DinoLeaderboardColumnsHeader()
+
+                entries.forEachIndexed { idx, e ->
+                    DinoLeaderboardRowCard(
+                        index = idx,
+                        entry = e,
+                        isCurrentPlayer = isCurrentLeaderboardPlayer(e, progress),
+                        formattedTime = formatDinoTime(e.elapsedMs)
+                    )
                 }
             }
             Spacer(modifier = Modifier.height(10.dp))
-        }
-    }
-}
-
-@Composable
-private fun DinoPodiumCard(topEntries: List<DinoLeaderboardEntry>) {
-    val first = topEntries.firstOrNull { it.rank == 1 } ?: topEntries.getOrNull(0) ?: return
-    val second = topEntries.firstOrNull { it.rank == 2 } ?: topEntries.getOrNull(1)
-    val third = topEntries.firstOrNull { it.rank == 3 } ?: topEntries.getOrNull(2)
-
-    Card(
-        colors = CardDefaults.cardColors(containerColor = ChessVoiceColors.Surface),
-        shape = RoundedCornerShape(14.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, ChessVoiceColors.AccentGold.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
-    ) {
-        Column(
-            modifier = Modifier.padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = "Podio",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = ChessVoiceColors.AccentGold
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.Bottom
-            ) {
-                DinoPodiumStep(
-                    entry = second,
-                    badge = "🥈",
-                    placeLabel = "2.º",
-                    accent = Color(0xFFB0BEC5),
-                    stepHeight = 76.dp,
-                    modifier = Modifier.weight(1f)
-                )
-                DinoPodiumStep(
-                    entry = first,
-                    badge = "🏆",
-                    placeLabel = "1.º",
-                    accent = ChessVoiceColors.AccentGold,
-                    stepHeight = 96.dp,
-                    modifier = Modifier.weight(1.1f)
-                )
-                DinoPodiumStep(
-                    entry = third,
-                    badge = "🥉",
-                    placeLabel = "3.º",
-                    accent = Color(0xFFCD7F32),
-                    stepHeight = 68.dp,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun DinoPodiumStep(
-    entry: DinoLeaderboardEntry?,
-    badge: String,
-    placeLabel: String,
-    accent: Color,
-    stepHeight: androidx.compose.ui.unit.Dp,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .height(stepHeight)
-            .background(
-                color = if (entry != null) accent.copy(alpha = 0.14f) else ChessVoiceColors.SurfaceElevated,
-                shape = RoundedCornerShape(10.dp)
-            )
-            .border(
-                width = 1.dp,
-                color = if (entry != null) accent.copy(alpha = 0.55f) else ChessVoiceColors.Divider,
-                shape = RoundedCornerShape(10.dp)
-            )
-            .padding(horizontal = 4.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(text = badge, fontSize = if (placeLabel == "1.º") 20.sp else 16.sp)
-        Text(
-            text = entry?.publicLabel ?: "—",
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (entry != null) ChessVoiceColors.TextPrimary else ChessVoiceColors.TextSecondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        if (entry != null) {
-            Text(
-                text = "${entry.completedCount}/${entry.totalCount} · ${entry.livesLeft}❤",
-                fontFamily = FontFamily.Monospace,
-                fontSize = 9.sp,
-                color = ChessVoiceColors.AccentEmerald,
-                maxLines = 1
-            )
-            Text(
-                text = formatDinoTime(entry.elapsedMs),
-                fontFamily = FontFamily.Monospace,
-                fontSize = 9.sp,
-                color = accent,
-                maxLines = 1
-            )
-        } else {
-            Text(text = placeLabel, fontSize = 9.sp, color = ChessVoiceColors.TextSecondary)
         }
     }
 }

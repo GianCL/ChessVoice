@@ -60,8 +60,15 @@ data class DinoTacticsProgressState(
     val bestByTask: Map<String, DinoTaskRecord> = emptyMap(),
     val pendingUploads: List<DinoTaskRecord> = emptyList(),
     val leaderboardCache: Map<String, List<DinoLeaderboardEntry>> = emptyMap(),
-    val lastSubmitResultByTask: Map<String, DinoScoreSubmitResult> = emptyMap()
+    val lastSubmitResultByTask: Map<String, DinoScoreSubmitResult> = emptyMap(),
+    val lastLeaderboardScopeName: String = DinoRankingScope.GLOBAL.name
 ) {
+    fun resolvedLeaderboardScope(): DinoRankingScope =
+        DinoRankingScope.entries.firstOrNull { it.name.equals(lastLeaderboardScopeName, ignoreCase = true) }
+            ?: DinoRankingScope.GLOBAL
+
+    fun withLeaderboardScope(scope: DinoRankingScope): DinoTacticsProgressState =
+        copy(lastLeaderboardScopeName = scope.name)
     fun ensurePlayerId(): DinoTacticsProgressState =
         if (playerId.length >= 8) this else copy(playerId = UUID.randomUUID().toString())
 
