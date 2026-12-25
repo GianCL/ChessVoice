@@ -4,9 +4,11 @@ import com.chessvoice.app.BuildConfig
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -40,17 +43,23 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -58,12 +67,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chessvoice.app.core.tactics.LiveMirrorClient
+import com.chessvoice.app.core.tactics.LivePresenceClient
 import com.chessvoice.app.ui.components.AnimatedVoiceStatusDot
+import com.chessvoice.app.ui.components.BlindfoldTwoPlayerLastMoveBridge
 import com.chessvoice.app.ui.components.motionSizeTransition
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.core.data.ClockSwitchMode
 import com.chessvoice.core.data.DiscoveredLanPeer
 import com.chessvoice.core.data.LiveMirrorChannelConfig
+import com.chessvoice.core.data.LivePresencePolicy
 import com.chessvoice.core.data.LocalPlayerSide
 import com.chessvoice.core.data.MatchActiveLinkStatus
 import com.chessvoice.core.data.MatchChallengeStatus
@@ -73,9 +85,12 @@ import com.chessvoice.core.data.MatchPairingInfo
 import com.chessvoice.core.data.MatchPeerDiscoveryCodec
 import com.chessvoice.core.data.MatchTransportMode
 import com.chessvoice.core.data.PendingChallenge
+import com.chessvoice.core.data.PresenceListFilter
+import com.chessvoice.core.data.PresenceUser
 import com.chessvoice.core.data.TableVoiceSensitivity
 import com.chessvoice.core.data.TwoPlayerMatchEngine
 import com.chessvoice.core.data.TwoPlayerMatchState
+import com.chessvoice.core.data.UserPresenceStatus
 import com.chessvoice.core.data.formatTwoPhoneConnectionBadge
 
 /**
@@ -532,7 +547,49 @@ internal fun TwoPlayerMultiLinkDialog(
     val onToggleAdvancedDiagnostics: () -> Unit = { linkUi.showAdvancedDiagnostics = !linkUi.showAdvancedDiagnostics }
     val qrPayload = pairingInfo.copy(transportMode = transportMode, hostHint = lanPeerInput.trim()).toQrPayload()
     val isLichess = relayUrlInput.contains("lichess", ignoreCase = true)
-    val filteredPeers = MatchPeerDiscoveryCodec.findMatchingPeers(discoveredPeers, peerSearchQuery)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val localIdentity = remember(context) { LivePresenceClient.loadLocalIdentity(context) }
+    var presenceFilter by remember { mutableStateOf(PresenceListFilter.ALL) }
+    var remotePresenceUsers by remember { mutableStateOf<List<PresenceUser>>(emptyList()) }
+    var remotePresenceAvailable by remember { mutableStateOf(false) }
+    var presenceNowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(lifecycleOwner, localIdentity) {
+        while (true) {
+            if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                localIdentity?.let { LivePresenceClient.shared.sendPing(it) }
+                val fetched = LivePresenceClient.shared.fetchPresenceList(localIdentity?.playerId.orEmpty())
+                presenceNowMs = System.currentTimeMillis()
+                if (fetched != null) {
+                    remotePresenceUsers = fetched
+                    remotePresenceAvailable = true
+                } else {
+                    remotePresenceAvailable = false
+                }
+            }
+            kotlinx.coroutines.delay(LivePresencePolicy.PING_INTERVAL_MS)
+        }
+    }
+
+    val combinedEntries = remember(discoveredPeers, remotePresenceUsers, peerSearchQuery, presenceFilter, presenceNowMs, localIdentity) {
+        LivePresencePolicy.mergeLanAndRemote(
+            lanPeers = discoveredPeers,
+            remoteUsers = remotePresenceUsers,
+            nowMs = presenceNowMs,
+            query = peerSearchQuery,
+            filter = presenceFilter,
+            excludePlayerId = localIdentity?.playerId.orEmpty()
+        )
+    }
+    val onlineCount = remember(discoveredPeers, remotePresenceUsers, presenceNowMs, localIdentity) {
+        LivePresencePolicy.mergeLanAndRemote(
+            lanPeers = discoveredPeers,
+            remoteUsers = remotePresenceUsers,
+            nowMs = presenceNowMs,
+            filter = PresenceListFilter.ONLINE,
+            excludePlayerId = localIdentity?.playerId.orEmpty()
+        ).size
+    }
     val canUnlink = linkStatus != MatchActiveLinkStatus.LOCAL || lanPeerInput.isNotBlank() || pendingChallenge != null
 
     AlertDialog(
@@ -657,23 +714,67 @@ internal fun TwoPlayerMultiLinkDialog(
                         )
                     }
                 )
-                Text(
-                    text = "Conectados en Wi-Fi / LAN (${filteredPeers.size}):",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = ChessVoiceColors.TextPrimary
-                )
-                if (filteredPeers.isEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (remotePresenceAvailable) "Jugadores (${combinedEntries.size} · $onlineCount en línea):" else "Conectados en Wi-Fi / LAN (${combinedEntries.size}):",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ChessVoiceColors.TextPrimary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        PresenceListFilter.entries.forEach { f ->
+                            val sel = presenceFilter == f
+                            Surface(
+                                color = if (sel) ChessVoiceColors.AccentEmerald else ChessVoiceColors.SurfaceElevated,
+                                shape = RoundedCornerShape(6.dp),
+                                modifier = Modifier
+                                    .border(1.dp, if (sel) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider, RoundedCornerShape(6.dp))
+                                    .clickable { presenceFilter = f }
+                            ) {
+                                Text(
+                                    text = f.labelEs,
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (sel) ChessVoiceColors.OnEmerald else ChessVoiceColors.TextSecondary,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+                if (combinedEntries.isEmpty()) {
                     Surface(color = ChessVoiceColors.SurfaceElevated, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            text = "Buscando jugadores en tu red Wi-Fi… Abre «2 jugadores» en el otro celular.",
+                            text = if (presenceFilter == PresenceListFilter.ONLINE) {
+                                "No hay jugadores conectados ahora. Abre «2 jugadores» en el otro celular."
+                            } else {
+                                "Buscando jugadores en tu red Wi-Fi… Abre «2 jugadores» en el otro celular."
+                            },
                             fontSize = 10.5.sp,
                             color = ChessVoiceColors.TextSecondary,
                             modifier = Modifier.padding(8.dp)
                         )
                     }
                 } else {
-                    filteredPeers.take(6).forEach { peer ->
+                    combinedEntries.take(20).forEach { entry ->
+                        val isOnline = entry.status == UserPresenceStatus.ONLINE
+                        val lanPeer = entry.lanPeer
+                        val dotColor = if (isOnline) ChessVoiceColors.AccentEmerald else Color(0xFF7B8794)
+                        val relLabel = LivePresencePolicy.formatRelativeLastSeen(entry.lastSeenMs, presenceNowMs)
+                        val statusLine = buildString {
+                            append(if (isOnline) "En línea" else relLabel)
+                            if (entry.isLanLocal) {
+                                append(if (BuildConfig.DEBUG && lanPeer != null) " · ${lanPeer.hostOnly}" else " · Wi-Fi")
+                            } else if (entry.countryCode.isNotBlank()) {
+                                append(" · ${entry.countryCode}")
+                            }
+                            if (entry.busy) append(" · Ocupado")
+                        }
                         Surface(
                             color = ChessVoiceColors.SurfaceElevated,
                             shape = RoundedCornerShape(8.dp),
@@ -686,27 +787,50 @@ internal fun TwoPlayerMultiLinkDialog(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(peer.safeDisplayName, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = ChessVoiceColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(
-                                        text = if (BuildConfig.DEBUG) {
-                                            "${peer.hostOnly}${if (peer.busy) " · Ocupado" else " · Disponible"}"
-                                        } else {
-                                            if (peer.busy) "En esta red Wi-Fi · Ocupado" else "En esta red Wi-Fi · Disponible"
-                                        },
-                                        fontSize = 9.5.sp,
-                                        color = if (peer.busy) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentEmerald
-                                    )
-                                }
-                                Button(
-                                    onClick = { onChallengePeer(peer) },
-                                    enabled = !peer.busy,
-                                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
-                                    shape = RoundedCornerShape(8.dp),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                                    modifier = Modifier.height(30.dp)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                                    modifier = Modifier.weight(1f)
                                 ) {
-                                    Text("Desafiar", fontSize = 10.5.sp, color = ChessVoiceColors.OnEmerald, fontWeight = FontWeight.Bold)
+                                    Box(
+                                        modifier = Modifier
+                                            .size(9.dp)
+                                            .clip(CircleShape)
+                                            .background(dotColor)
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = entry.displayName,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = ChessVoiceColors.TextPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = statusLine,
+                                            fontSize = 9.5.sp,
+                                            color = when {
+                                                entry.busy -> ChessVoiceColors.AccentGold
+                                                isOnline -> ChessVoiceColors.AccentEmerald
+                                                else -> ChessVoiceColors.TextSecondary
+                                            },
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                if (isOnline && lanPeer != null) {
+                                    Button(
+                                        onClick = { onChallengePeer(lanPeer) },
+                                        enabled = !entry.busy,
+                                        colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
+                                        shape = RoundedCornerShape(8.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                                        modifier = Modifier.height(30.dp)
+                                    ) {
+                                        Text("Desafiar", fontSize = 10.5.sp, color = ChessVoiceColors.OnEmerald, fontWeight = FontWeight.Bold)
+                                    }
                                 }
                             }
                         }
@@ -1031,6 +1155,13 @@ internal fun TwoPlayerScoresheetCard(
 ) {
     val mirrorConfig = LiveMirrorSessionConfigState.config
     var copiedNotice by remember { mutableStateOf("") }
+    val bridgeLastMove = matchState.lastMoveAtPly(replayState.currentPly.coerceIn(0, matchState.moves.size))
+    SideEffect {
+        BlindfoldTwoPlayerLastMoveBridge.current = bridgeLastMove
+    }
+    DisposableEffect(Unit) {
+        onDispose { BlindfoldTwoPlayerLastMoveBridge.clear() }
+    }
     LaunchedEffect(matchState.moves.size, matchState.result, mirrorConfig) {
         LiveMirrorClient.autoSyncMatchSnapshotAsync(
             matchState = matchState,
@@ -1464,6 +1595,18 @@ internal fun TwoPlayerConnectionBadgeBar(
     onOpenMultiLink: () -> Unit,
     onRequestUnlink: () -> Unit
 ) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val localIdentity = remember(context) { LivePresenceClient.loadLocalIdentity(context) }
+    LaunchedEffect(lifecycleOwner, localIdentity) {
+        val id = localIdentity ?: return@LaunchedEffect
+        while (true) {
+            if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                LivePresenceClient.shared.sendPing(id)
+            }
+            kotlinx.coroutines.delay(LivePresencePolicy.PING_INTERVAL_MS)
+        }
+    }
     Surface(
         color = if (linkStatus == MatchActiveLinkStatus.WIFI_LAN || linkStatus == MatchActiveLinkStatus.RELAY_LIVE) {
             ChessVoiceColors.AccentEmeraldSoft

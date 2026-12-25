@@ -1268,6 +1268,108 @@ ${fairPlayLocked ? `<p>🔒 Fair play: mejores jugadas disponibles al finalizar 
       });
     }
 
+    // === AUT-70: Presencia en vivo (ONLINE <= 60 s / OFFLINE, sin PII ni invitados) ===
+    const PRESENCE_ONLINE_WINDOW_MS = 60_000;
+    const PRESENCE_LIST_LIMIT = 50;
+
+    if (request.method === "POST" && url.pathname === "/api/presence/ping") {
+      let body: Record<string, unknown>;
+      try {
+        body = (await request.json()) as Record<string, unknown>;
+      } catch {
+        return json({ ok: false, error: "JSON inválido" }, 400);
+      }
+      const playerId = cleanPlayerId(body.playerId);
+      if (!playerId) {
+        return json({ ok: false, error: "playerId inválido" }, 400);
+      }
+      const rawName = typeof body.displayName === "string" ? body.displayName : "";
+      const displayName = rawName
+        .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "")
+        .replace(/[\r\n"[\]<>]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 40);
+      if (!isValidRankedName(displayName)) {
+        return json({ ok: false, error: "Identidad válida requerida (sin invitados ni genéricos)" }, 400);
+      }
+      const countryCode = cleanCountryCode(body.countryCode) ?? "";
+      const now = Date.now();
+      await env.DB.prepare(
+        `INSERT INTO user_presence (player_id, display_name, country_code, last_seen_ms)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT(player_id) DO UPDATE SET
+           display_name = excluded.display_name,
+           country_code = excluded.country_code,
+           last_seen_ms = excluded.last_seen_ms`
+      )
+        .bind(playerId, displayName, countryCode, now)
+        .run();
+      return json({
+        ok: true,
+        status: "ONLINE",
+        lastSeenMs: now,
+      });
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/presence/list") {
+      const excludeId = (url.searchParams.get("excludePlayerId") ?? "").trim();
+      const now = Date.now();
+      const res = await env.DB.prepare(
+        `SELECT player_id, display_name, country_code, last_seen_ms
+         FROM user_presence
+         ORDER BY last_seen_ms DESC
+         LIMIT 100`
+      ).all<{
+        player_id: string;
+        display_name: string;
+        country_code: string;
+        last_seen_ms: number;
+      }>();
+
+      const sanitized = (res.results ?? [])
+        .map((r) => {
+          const cleanName = (r.display_name ?? "")
+            .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "")
+            .replace(/[\r\n"[\]<>]+/g, " ")
+            .replace(/\s+/g, " ")
+            .trim()
+            .slice(0, 40);
+          return {
+            playerId: r.player_id,
+            displayName: cleanName,
+            countryCode: cleanCountryCode(r.country_code) ?? "",
+            lastSeenMs: Number(r.last_seen_ms ?? 0),
+          };
+        })
+        .filter((u) => {
+          if (!u.playerId || u.playerId === excludeId) return false;
+          if (!isValidRankedName(u.displayName)) return false;
+          return true;
+        })
+        .map((u) => ({
+          ...u,
+          status: (now - u.lastSeenMs) >= 0 && (now - u.lastSeenMs) <= PRESENCE_ONLINE_WINDOW_MS
+            ? "ONLINE"
+            : "OFFLINE",
+        }));
+
+      sanitized.sort((a, b) => {
+        if (a.status !== b.status) return a.status === "ONLINE" ? -1 : 1;
+        if (a.status === "ONLINE") {
+          return normalizeText(a.displayName).localeCompare(normalizeText(b.displayName));
+        }
+        return b.lastSeenMs - a.lastSeenMs;
+      });
+
+      return json({
+        ok: true,
+        nowMs: now,
+        onlineWindowMs: PRESENCE_ONLINE_WINDOW_MS,
+        users: sanitized.slice(0, PRESENCE_LIST_LIMIT),
+      });
+    }
+
     return json({ error: "Ruta no encontrada" }, 404);
   },
 };

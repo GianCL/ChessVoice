@@ -56,3 +56,47 @@ object BlindfoldTapPolicy {
         }
     }
 }
+
+/**
+ * Máscara visual estricta para tableros a ciegas (`AUT-70-BLINDFOLD-LASTMOVE-AND-LIVE-PRESENCE`):
+ * - Cuando `hidePieces == true`, **únicamente** se permite el resaltado de `lastMove` (`from` y `to`).
+ * - Permanecen 100 % ocultos: piezas, destinos legales, glow radial de jaque, arrastre y animaciones.
+ */
+data class BlindfoldRenderMask(
+    val showPieces: Boolean,
+    val showLastMove: Boolean,
+    val showLegalMoves: Boolean,
+    val showCheckGlow: Boolean,
+    val allowDrag: Boolean,
+    val allowAnimations: Boolean
+)
+
+object BlindfoldLastMovePolicy {
+
+    fun resolveMask(hidePieces: Boolean, hasLastMove: Boolean): BlindfoldRenderMask =
+        if (hidePieces) {
+            BlindfoldRenderMask(
+                showPieces = false,
+                showLastMove = hasLastMove,
+                showLegalMoves = false,
+                showCheckGlow = false,
+                allowDrag = false,
+                allowAnimations = false
+            )
+        } else {
+            BlindfoldRenderMask(
+                showPieces = true,
+                showLastMove = hasLastMove,
+                showLegalMoves = true,
+                showCheckGlow = true,
+                allowDrag = true,
+                allowAnimations = true
+            )
+        }
+
+    /** Verifica que la última jugada corresponda realmente al tablero actual (evita marcas obsoletas). */
+    fun matchesBoardPosition(board: ChessBoard, move: Move?): Boolean {
+        if (move == null) return false
+        return board.pieceAt(move.from) == null && board.pieceAt(move.to) != null
+    }
+}

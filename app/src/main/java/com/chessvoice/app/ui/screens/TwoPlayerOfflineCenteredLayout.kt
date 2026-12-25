@@ -404,7 +404,7 @@ internal fun TwoPlayerOfflineCenteredLayout(
                 flipped = effectiveFlipped,
                 selectedSquare = if (replayState.isReviewing) null else selectedSquare,
                 legalTargets = if (replayState.isReviewing) emptySet() else legalTargets,
-                lastMove = if (hidePiecesNow) null else curLastMove,
+                lastMove = curLastMove,
                 showCoordinates = preferences.showCoordinates,
                 showLegalHints = !hidePiecesNow && !replayState.isReviewing,
                 hidePieces = hidePiecesNow,

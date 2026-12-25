@@ -1,0 +1,235 @@
+package com.chessvoice.core.data
+
+import kotlinx.serialization.Serializable
+import java.text.Normalizer
+
+@Serializable
+enum class UserPresenceStatus(val labelEs: String) {
+    ONLINE("Conectado"),
+    OFFLINE("Desconectado")
+}
+
+@Serializable
+data class PresenceUser(
+    val playerId: String,
+    val displayName: String,
+    val countryCode: String = "",
+    val status: UserPresenceStatus = UserPresenceStatus.OFFLINE,
+    val lastSeenMs: Long = 0L
+)
+
+enum class PresenceListFilter(val labelEs: String) {
+    ALL("Todos"),
+    ONLINE("Conectados")
+}
+
+data class CombinedPresenceEntry(
+    val id: String,
+    val displayName: String,
+    val countryCode: String = "",
+    val status: UserPresenceStatus,
+    val lastSeenMs: Long,
+    val isLanLocal: Boolean = false,
+    val lanPeer: DiscoveredLanPeer? = null,
+    val busy: Boolean = false
+)
+
+/**
+ * Política pura de presencia en vivo (`AUT-70-BLINDFOLD-LASTMOVE-AND-LIVE-PRESENCE`):
+ * - Umbral `ONLINE`: `<= 60_000 ms` desde el último latido (`ping` cada ~30 s en primer plano).
+ * - Excluye estrictamente invitados/genéricos y elimina cualquier correo o PII.
+ * - Orden: `ONLINE` primero (alfabético) y luego `OFFLINE` por `lastSeenMs DESC` (máx. 50).
+ */
+object LivePresencePolicy {
+
+    const val ONLINE_WINDOW_MS: Long = 60_000L
+    const val PING_INTERVAL_MS: Long = 30_000L
+    const val MAX_LIST_LIMIT: Int = 50
+
+    private val EMAIL_REGEX = Regex("""[^\s@]+@[^\s@]+\.[^\s@]+""")
+    private val UNSAFE_CHARS_REGEX = Regex("""[\r\n"\[\]<>]+""")
+    private val MULTI_SPACE_REGEX = Regex("""\s+""")
+
+    private val GENERIC_NAMES: Set<String> = setOf(
+        "jugador",
+        "invitado",
+        "guest",
+        "anonimo",
+        "anonymous",
+        "player",
+        "usuario",
+        "user",
+        "sin nombre",
+        "n/a",
+        "-",
+        "—"
+    )
+
+    private fun normalize(raw: String): String {
+        val decomposed = Normalizer.normalize(raw, Normalizer.Form.NFD)
+        return decomposed
+            .replace(Regex("""\p{InCombiningDiacriticalMarks}+"""), "")
+            .lowercase()
+            .replace(MULTI_SPACE_REGEX, " ")
+            .trim()
+    }
+
+    fun sanitizeDisplayName(raw: String): String =
+        raw
+            .replace(EMAIL_REGEX, "")
+            .replace(UNSAFE_CHARS_REGEX, " ")
+            .replace(MULTI_SPACE_REGEX, " ")
+            .trim()
+            .take(40)
+
+    fun isValidPresenceName(raw: String): Boolean {
+        val cleaned = sanitizeDisplayName(raw)
+        val norm = normalize(cleaned)
+        if (norm.length < 2) return false
+        return norm !in GENERIC_NAMES
+    }
+
+    fun resolveStatus(lastSeenMs: Long, nowMs: Long): UserPresenceStatus {
+        if (lastSeenMs <= 0L) return UserPresenceStatus.OFFLINE
+        val diff = nowMs - lastSeenMs
+        return if (diff in 0L..ONLINE_WINDOW_MS) {
+            UserPresenceStatus.ONLINE
+        } else {
+            UserPresenceStatus.OFFLINE
+        }
+    }
+
+    /**
+     * Formatea el tiempo relativo de última conexión en español:
+     * - `<= 60 s` → `"En línea"`
+     * - `< 60 min` → `"Visto hace X min"`
+     * - `< 24 h` → `"Visto hace X h"`
+     * - `1 d` → `"Visto ayer"`
+     * - `>= 2 d` → `"Visto hace X d"`
+     */
+    fun formatRelativeLastSeen(lastSeenMs: Long, nowMs: Long): String {
+        if (lastSeenMs <= 0L) return "Desconectado"
+        val diff = (nowMs - lastSeenMs).coerceAtLeast(0L)
+        if (diff <= ONLINE_WINDOW_MS) return "En línea"
+        val minutes = diff / 60_000L
+        if (minutes < 60L) return "Visto hace ${minutes.coerceAtLeast(1L)} min"
+        val hours = diff / 3_600_000L
+        if (hours < 24L) return "Visto hace $hours h"
+        val days = diff / 86_400_000L
+        if (days == 1L) return "Visto ayer"
+        return "Visto hace $days d"
+    }
+
+    fun sanitizeAndSortUsers(
+        rawUsers: List<PresenceUser>,
+        nowMs: Long,
+        excludePlayerId: String = "",
+        limit: Int = MAX_LIST_LIMIT
+    ): List<PresenceUser> {
+        val seenIds = mutableSetOf<String>()
+        val cleaned = mutableListOf<PresenceUser>()
+        for (u in rawUsers) {
+            val id = u.playerId.trim()
+            if (id.isEmpty() || id == excludePlayerId || !seenIds.add(id)) continue
+            val name = sanitizeDisplayName(u.displayName)
+            if (!isValidPresenceName(name)) continue
+            val cc = u.countryCode.trim().uppercase().take(2).takeIf { it.matches(Regex("^[A-Z]{2}$")) }.orEmpty()
+            cleaned += PresenceUser(
+                playerId = id,
+                displayName = name,
+                countryCode = cc,
+                status = resolveStatus(u.lastSeenMs, nowMs),
+                lastSeenMs = u.lastSeenMs
+            )
+        }
+        return cleaned
+            .sortedWith(
+                Comparator { a, b ->
+                    if (a.status != b.status) {
+                        if (a.status == UserPresenceStatus.ONLINE) -1 else 1
+                    } else if (a.status == UserPresenceStatus.ONLINE) {
+                        normalize(a.displayName).compareTo(normalize(b.displayName))
+                    } else {
+                        b.lastSeenMs.compareTo(a.lastSeenMs)
+                    }
+                }
+            )
+            .take(limit.coerceIn(0, MAX_LIST_LIMIT))
+    }
+
+    /**
+     * Combina pares descubiertos por **LAN/Wi-Fi** con usuarios remotos de **presencia en vivo**.
+     * Si el Worker no está disponible (`remoteUsers = emptyList()`), degrada limpiamente a solo LAN.
+     */
+    fun mergeLanAndRemote(
+        lanPeers: List<DiscoveredLanPeer>,
+        remoteUsers: List<PresenceUser>,
+        nowMs: Long,
+        query: String = "",
+        filter: PresenceListFilter = PresenceListFilter.ALL,
+        excludePlayerId: String = ""
+    ): List<CombinedPresenceEntry> {
+        val entries = mutableListOf<CombinedPresenceEntry>()
+        val coveredNormNames = mutableSetOf<String>()
+        val coveredIds = mutableSetOf<String>()
+
+        for (peer in lanPeers) {
+            val safeName = sanitizeDisplayName(peer.safeDisplayName).ifBlank { peer.safeDisplayName }
+            val normName = normalize(safeName)
+            if (normName.isNotEmpty()) coveredNormNames += normName
+            coveredIds += peer.peerId
+            val peerStatus = if (peer.lastSeenMs <= 0L) UserPresenceStatus.ONLINE else resolveStatus(peer.lastSeenMs, nowMs)
+            entries += CombinedPresenceEntry(
+                id = "lan:${peer.peerId}",
+                displayName = safeName,
+                countryCode = "",
+                status = peerStatus,
+                lastSeenMs = if (peer.lastSeenMs <= 0L) nowMs else peer.lastSeenMs,
+                isLanLocal = true,
+                lanPeer = peer,
+                busy = peer.busy
+            )
+        }
+
+        val sortedRemote = sanitizeAndSortUsers(remoteUsers, nowMs, excludePlayerId, MAX_LIST_LIMIT)
+        for (u in sortedRemote) {
+            val normName = normalize(u.displayName)
+            if (u.playerId in coveredIds || (normName.isNotEmpty() && normName in coveredNormNames)) continue
+            entries += CombinedPresenceEntry(
+                id = "rem:${u.playerId}",
+                displayName = u.displayName,
+                countryCode = u.countryCode,
+                status = u.status,
+                lastSeenMs = u.lastSeenMs,
+                isLanLocal = false,
+                lanPeer = null,
+                busy = false
+            )
+        }
+
+        val qNorm = normalize(query)
+        return entries
+            .asSequence()
+            .filter { entry ->
+                if (filter == PresenceListFilter.ONLINE && entry.status != UserPresenceStatus.ONLINE) return@filter false
+                if (qNorm.isEmpty()) return@filter true
+                val nameMatch = normalize(entry.displayName).contains(qNorm)
+                val ccMatch = entry.countryCode.isNotBlank() && entry.countryCode.lowercase().contains(qNorm)
+                val hashMatch = entry.lanPeer?.accountHash?.lowercase()?.contains(qNorm) == true
+                nameMatch || ccMatch || hashMatch
+            }
+            .sortedWith(
+                Comparator { a, b ->
+                    if (a.status != b.status) {
+                        if (a.status == UserPresenceStatus.ONLINE) -1 else 1
+                    } else if (a.status == UserPresenceStatus.ONLINE) {
+                        normalize(a.displayName).compareTo(normalize(b.displayName))
+                    } else {
+                        b.lastSeenMs.compareTo(a.lastSeenMs)
+                    }
+                }
+            )
+            .take(MAX_LIST_LIMIT)
+            .toList()
+    }
+}

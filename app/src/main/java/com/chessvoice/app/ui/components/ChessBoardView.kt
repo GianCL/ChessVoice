@@ -68,9 +68,28 @@ import com.chessvoice.core.chess.Move
 import com.chessvoice.core.chess.Piece
 import com.chessvoice.core.chess.PieceType
 import com.chessvoice.core.chess.Square
+import com.chessvoice.core.data.BlindfoldLastMovePolicy
 import com.chessvoice.core.data.PieceSetId
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+
+/**
+ * Puente ligero de `lastMove` para **A ciegas pactado** en 2 jugadores Online (`AUT-70`),
+ * permitiendo mostrar `from→to` cuando `hidePieces == true` sin modificar `TwoPlayerMatchScreen.kt`
+ * (mantiene `MAX_DEX_REGISTERS_2P < 256`). Se valida siempre contra el tablero actual.
+ */
+object BlindfoldTwoPlayerLastMoveBridge {
+    var current by mutableStateOf<Move?>(null)
+
+    fun resolveFor(board: ChessBoard): Move? {
+        val candidate = current ?: return null
+        return if (BlindfoldLastMovePolicy.matchesBoardPosition(board, candidate)) candidate else null
+    }
+
+    fun clear() {
+        current = null
+    }
+}
 
 fun Piece.toDrawableRes(pieceSet: PieceSetId = PieceSetId.CBURNETT): Int = when (pieceSet) {
     PieceSetId.CBURNETT -> when (this) {
@@ -260,6 +279,15 @@ fun ChessBoardView(
 ) {
     val animStyle = LocalBoardAnimationStyle.current
     val animFlags = BoardAnimationPolicy.resolveFlags(animStyle, hidePieces = hidePieces || compactPreview)
+    val effectiveLastMove = lastMove ?: if (hidePieces && !compactPreview) {
+        BlindfoldTwoPlayerLastMoveBridge.resolveFor(board)
+    } else {
+        null
+    }
+    val blindfoldMask = BlindfoldLastMovePolicy.resolveMask(
+        hidePieces = hidePieces,
+        hasLastMove = effectiveLastMove != null
+    )
     val isCheckmateNow = remember(board, hidePieces, compactPreview) {
         !hidePieces && !compactPreview && board.gameStatus() is com.chessvoice.core.chess.GameStatus.Checkmate
     }
@@ -525,8 +553,8 @@ fun ChessBoardView(
                         val file = if (flipped) 7 - col else col
                         val sq = Square.of(file, rank)
                         val isLight = sq.isLightSquare
-                        val isLastMove = !hidePieces && lastMove != null && (sq == lastMove.from || sq == lastMove.to)
-                        val isSelected = selectedSquare == sq || (!hidePieces && draggingFrom == sq)
+                        val isLastMove = blindfoldMask.showLastMove && effectiveLastMove != null && (sq == effectiveLastMove.from || sq == effectiveLastMove.to)
+                        val isSelected = selectedSquare == sq || (blindfoldMask.allowDrag && draggingFrom == sq)
                         val topLeft = Offset(col * sqSize, row * sqSize)
 
                         val baseColor = when {

@@ -790,7 +790,7 @@ fun BlindfoldGameScreen(
                         flipped = gameState.flipped,
                         selectedSquare = if (revealPiecesNow || replayState.isReviewing) null else blindSelectedSquare,
                         legalTargets = emptySet(),
-                        lastMove = if (revealPiecesNow) displayLastMove else null,
+                        lastMove = displayLastMove,
                         showCoordinates = preferences.showCoordinates,
                         showLegalHints = false,
                         hidePieces = !revealPiecesNow,

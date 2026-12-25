@@ -107,3 +107,13 @@
 -keep class com.chessvoice.app.ui.components.BoardMoveAnimationsKt { *; }
 -keep class com.chessvoice.app.ui.components.BoardAnimationPolicy { *; }
 -keep class com.chessvoice.app.ui.components.BoardAnimationFlags { *; }
+-keep class com.chessvoice.app.ui.components.BlindfoldTwoPlayerLastMoveBridge { *; }
+-keep class com.chessvoice.core.data.BlindfoldLastMovePolicy { *; }
+-keep class com.chessvoice.core.data.BlindfoldRenderMask { *; }
+-keep class com.chessvoice.core.data.LivePresencePolicy { *; }
+-keep class com.chessvoice.core.data.PresenceUser { *; }
+-keep class com.chessvoice.core.data.UserPresenceStatus { *; }
+-keep class com.chessvoice.core.data.PresenceListFilter { *; }
+-keep class com.chessvoice.core.data.CombinedPresenceEntry { *; }
+-keep class com.chessvoice.app.core.tactics.LivePresenceClient { *; }
+-keep class com.chessvoice.app.core.tactics.LocalPresenceIdentity { *; }

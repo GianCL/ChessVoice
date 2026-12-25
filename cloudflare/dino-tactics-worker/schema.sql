@@ -138,3 +138,14 @@ CREATE TABLE IF NOT EXISTS lichess_broadcast_mappings (
 
 CREATE INDEX IF NOT EXISTS idx_lichess_mappings_round
   ON lichess_broadcast_mappings (lichess_round_id, enabled, board_number);
+
+-- Tabla aditiva AUT-70: presencia en vivo (sin correos, tokens ni sid; excluye invitados)
+CREATE TABLE IF NOT EXISTS user_presence (
+  player_id TEXT PRIMARY KEY,
+  display_name TEXT NOT NULL,
+  country_code TEXT NOT NULL DEFAULT 'PE',
+  last_seen_ms INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_presence_last_seen
+  ON user_presence (last_seen_ms DESC);
