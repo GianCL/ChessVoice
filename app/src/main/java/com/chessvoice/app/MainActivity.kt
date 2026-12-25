@@ -644,11 +644,16 @@ class MainActivity : ComponentActivity() {
 
                             AppScreen.TWO_PLAYER_MATCH -> {
                                 val voiceState by controller.voiceState.collectAsState()
+                                val twoPlayerProfile by controller.playerProfile.collectAsState()
+                                val twoPlayerDisplayName = twoPlayerProfile.displayName.ifBlank { "Jugador" }
+                                val twoPlayerAccountHash = com.chessvoice.core.data.MatchPeerDiscoveryCodec.hashAccountKey(twoPlayerProfile.email)
                                 com.chessvoice.app.ui.screens.TwoPlayerMatchScreen(
                                     sharedClock = sharedOtbClock,
                                     onSharedClockChange = { sharedOtbClock = it },
                                     voiceState = voiceState,
                                     preferences = preferences,
+                                    localDisplayName = twoPlayerDisplayName,
+                                    localAccountHash = twoPlayerAccountHash,
                                     onMicClick = handleMicClick,
                                     onSpeakMoveEcho = { spoken ->
                                         controller.voiceBridge.speak(spoken, forceEvenIfDisabled = true)

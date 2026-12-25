@@ -15,6 +15,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -80,6 +82,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chessvoice.app.core.sync.HttpRelayTransportAdapter
+import com.chessvoice.app.core.sync.LanPeerDiscoveryService
 import com.chessvoice.app.core.sync.LanWifiTransportAdapter
 import com.chessvoice.app.core.voice.VoiceBridgeState
 import com.chessvoice.app.ui.components.ChessBoardView
@@ -95,20 +98,25 @@ import com.chessvoice.core.data.AppPreferences
 import com.chessvoice.core.data.BroadcastOutbox
 import com.chessvoice.core.data.BroadcastSendOutcome
 import com.chessvoice.core.data.ClockSwitchMode
+import com.chessvoice.core.data.DiscoveredLanPeer
 import com.chessvoice.core.data.LichessRelayContract
 import com.chessvoice.core.data.LichessRelayPublishPayload
 import com.chessvoice.core.data.LocalPlayerSide
 import com.chessvoice.core.data.MatchActiveLinkStatus
+import com.chessvoice.core.data.MatchChallengeStatus
 import com.chessvoice.core.data.MatchDeviceRole
 import com.chessvoice.core.data.MatchEventJournal
 import com.chessvoice.core.data.MatchPairingInfo
+import com.chessvoice.core.data.MatchPeerDiscoveryCodec
 import com.chessvoice.core.data.MatchSyncEvent
 import com.chessvoice.core.data.MatchTransportAdapter
 import com.chessvoice.core.data.MatchTransportMode
 import com.chessvoice.core.data.MatchTransportRouter
+import com.chessvoice.core.data.PendingChallenge
 import com.chessvoice.core.data.SavedGameRecord
 import com.chessvoice.core.data.TableVoiceSensitivity
 import com.chessvoice.core.data.TwoPlayerApplyOutcome
+import com.chessvoice.core.data.TwoPlayerChallengeCoordinator
 import com.chessvoice.core.data.TwoPlayerInputMode
 import com.chessvoice.core.data.TwoPlayerMatchEngine
 import com.chessvoice.core.data.TwoPlayerMatchResult
@@ -134,12 +142,15 @@ import java.util.Locale
  * - Enlace de 2 celulares exclusivamente por **Red local (LAN/Wi-Fi)** e **Internet / Lichess**
  *   (sin Bluetooth), con estado explícito `2/2 conectados` / `Esperando par` / `Desconectado`.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TwoPlayerMatchScreen(
     sharedClock: ChessClockState,
     onSharedClockChange: (ChessClockState) -> Unit,
     voiceState: VoiceBridgeState,
     preferences: AppPreferences = AppPreferences(),
+    localDisplayName: String = "Jugador",
+    localAccountHash: String = "",
     onMicClick: () -> Unit,
     onSpeakMoveEcho: (String) -> Unit = {},
     onOpenFullClock: () -> Unit,
@@ -165,7 +176,9 @@ fun TwoPlayerMatchScreen(
     var showTableModal by remember { mutableStateOf(false) }
     var showHeadersDialog by remember { mutableStateOf(false) }
     var showNewGameConfirm by remember { mutableStateOf(false) }
+    var showUnlinkConfirm by remember { mutableStateOf(false) }
     var showMultiLinkDialog by remember { mutableStateOf(false) }
+    var showAdvancedDiagnostics by remember { mutableStateOf(false) }
     var draftWhite by remember { mutableStateOf(matchState.whiteName) }
     var draftBlack by remember { mutableStateOf(matchState.blackName) }
     var draftEvent by remember { mutableStateOf(matchState.eventName) }
@@ -181,8 +194,14 @@ fun TwoPlayerMatchScreen(
     var localEchoBlocking by remember { mutableStateOf(false) }
     var bannerText by remember { mutableStateOf<String?>(null) }
 
-    // Estado multi-enlace LAN / Internet / Lichess (cero Bluetooth, cero tokens en APK)
-    var pairingInfo by remember { mutableStateOf(MatchPairingInfo.generate()) }
+    // Estado multi-enlace LAN / Internet / Lichess (cero Bluetooth, cero tokens en APK, sin código obligatorio)
+    val challengeCoordinator = remember { TwoPlayerChallengeCoordinator() }
+    var pairingInfo by remember { mutableStateOf(challengeCoordinator.pairingInfo) }
+    var challengeStatus by remember { mutableStateOf(MatchChallengeStatus.IDLE) }
+    var pendingChallenge by remember { mutableStateOf<PendingChallenge?>(null) }
+    var linkedPeerName by remember { mutableStateOf("") }
+    var discoveredPeers by remember { mutableStateOf<List<DiscoveredLanPeer>>(emptyList()) }
+    var peerSearchQuery by remember { mutableStateOf("") }
     var transportMode by remember { mutableStateOf(MatchTransportMode.AUTO) }
     var deviceRole by remember { mutableStateOf(MatchDeviceRole.PLAYER) }
     var linkStatus by remember { mutableStateOf(MatchActiveLinkStatus.LOCAL) }
@@ -203,9 +222,34 @@ fun TwoPlayerMatchScreen(
     val latestSharedClock by rememberUpdatedState(sharedClock)
     val latestEventJournal by rememberUpdatedState(eventJournal)
     val latestOutbox by rememberUpdatedState(broadcastOutbox)
+    val latestLocalName by rememberUpdatedState(localDisplayName.ifBlank { "Jugador" })
+    val latestTransportMode by rememberUpdatedState(transportMode)
 
     fun markSyncedNow() {
         lastSyncLabel = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())
+    }
+
+    fun applyUnlinkLocal(notifyPeer: Boolean, sendFn: (String, MatchSyncEvent) -> Unit, reasonMsg: String? = null) {
+        val result = challengeCoordinator.unlink(localDisplayName = latestLocalName, notifyPeer = notifyPeer)
+        if (notifyPeer && result.unlinkEvent != null && result.previousPeerEndpoint.isNotBlank()) {
+            val ev = result.unlinkEvent!!
+            val target = result.previousPeerEndpoint
+            ioScope.launch(Dispatchers.IO) { sendFn(target, ev) }
+        }
+        pairingInfo = result.newPairingInfo
+        challengeStatus = MatchChallengeStatus.IDLE
+        pendingChallenge = null
+        linkedPeerName = ""
+        lanPeerInput = ""
+        linkStatus = MatchActiveLinkStatus.LOCAL
+        outboxPendingCount = 0
+        linkConflictCount = 0
+        lastSyncLabel = ""
+        matchState = latestMatchState.copy(localSide = LocalPlayerSide.BOTH)
+        selectedSquare = null
+        legalTargets = emptySet()
+        bannerText = reasonMsg ?: "Desvinculado. Sincronización detenida."
+        multiLinkHint = "Listo para desafiar a otro jugador sin código."
     }
 
     val lanAdapter = remember(context) {
@@ -213,6 +257,74 @@ fun TwoPlayerMatchScreen(
             ioScope.launch(Dispatchers.Main) {
                 val journalNow = latestEventJournal
                 val outboxNow = latestOutbox
+                val myLocalEp = LanPeerDiscoveryService.localSiteIpv4().let { ip ->
+                    if (ip.isBlank()) "" else "$ip:${LanWifiTransportAdapter.DEFAULT_PORT}"
+                }
+                when (incoming.eventType) {
+                    MatchSyncEvent.EVENT_TYPE_CHALLENGE_INVITE -> {
+                        val decision = challengeCoordinator.onIncomingChallenge(
+                            event = incoming,
+                            localDisplayName = latestLocalName,
+                            localEndpoint = myLocalEp
+                        )
+                        val reply = decision.replyEvent
+                        if (reply != null && incoming.moveUci.isNotBlank()) {
+                            ioScope.launch(Dispatchers.IO) {
+                                // Respuesta automática OCUPADO si ya está en partida o con otro desafío
+                                LanWifiTransportAdapter.sendTcpEvent(incoming.moveUci, reply)
+                            }
+                            return@launch
+                        }
+                        challengeStatus = challengeCoordinator.status
+                        pendingChallenge = challengeCoordinator.pendingChallenge
+                        bannerText = decision.messageEs
+                        multiLinkHint = decision.messageEs
+                        return@launch
+                    }
+                    MatchSyncEvent.EVENT_TYPE_CHALLENGE_ACCEPT,
+                    MatchSyncEvent.EVENT_TYPE_CHALLENGE_REJECT,
+                    MatchSyncEvent.EVENT_TYPE_CHALLENGE_BUSY -> {
+                        val decision = challengeCoordinator.onChallengeResponse(incoming)
+                        challengeStatus = challengeCoordinator.status
+                        pendingChallenge = challengeCoordinator.pendingChallenge
+                        if (decision.status == MatchChallengeStatus.ACCEPTED && decision.acceptedSessionId != null) {
+                            val sid = decision.acceptedSessionId!!
+                            pairingInfo = challengeCoordinator.pairingInfo.copy(
+                                sessionId = sid,
+                                shortCode = sid.substringAfterLast('_', pairingInfo.shortCode).take(8),
+                                transportMode = latestTransportMode,
+                                hostHint = decision.peerEndpoint.orEmpty()
+                            )
+                            lanPeerInput = decision.peerEndpoint.orEmpty()
+                            linkedPeerName = decision.peerDisplayName.orEmpty()
+                            val mySide = LocalPlayerSide.entries.firstOrNull { it.name == decision.assignedLocalSideName } ?: LocalPlayerSide.WHITE
+                            matchState = latestMatchState.copy(localSide = mySide, lastFeedback = decision.messageEs, lastIsError = false)
+                            if (mySide == LocalPlayerSide.BLACK) boardFlipped = true
+                            else if (mySide == LocalPlayerSide.WHITE) boardFlipped = false
+                            linkStatus = MatchActiveLinkStatus.WIFI_LAN
+                            markSyncedNow()
+                        } else if (decision.status == MatchChallengeStatus.REJECTED || decision.status == MatchChallengeStatus.BUSY) {
+                            lanPeerInput = ""
+                            linkStatus = MatchActiveLinkStatus.LOCAL
+                        }
+                        bannerText = decision.messageEs
+                        multiLinkHint = decision.messageEs
+                        return@launch
+                    }
+                    MatchSyncEvent.EVENT_TYPE_UNLINK -> {
+                        if (incoming.sessionId == challengeCoordinator.pairingInfo.sessionId) {
+                            applyUnlinkLocal(
+                                notifyPeer = false,
+                                sendFn = { _, _ -> },
+                                reasonMsg = "${MatchPeerDiscoveryCodec.sanitizeName(incoming.moveSan)} se desvinculó."
+                            )
+                        }
+                        return@launch
+                    }
+                }
+                if (challengeCoordinator.isSessionRevoked(incoming.sessionId)) {
+                    return@launch
+                }
                 if (incoming.eventType == MatchSyncEvent.EVENT_TYPE_SIDE_ASSIGNMENT) {
                     val senderSide = LocalPlayerSide.entries.firstOrNull { it.name == incoming.moveSan } ?: LocalPlayerSide.BOTH
                     val myNewSide = senderSide.opposite()
@@ -286,6 +398,18 @@ fun TwoPlayerMatchScreen(
             }
         }
     }
+    val discoveryService = remember {
+        LanPeerDiscoveryService(tcpPort = LanWifiTransportAdapter.DEFAULT_PORT) { peers ->
+            ioScope.launch(Dispatchers.Main) {
+                discoveredPeers = peers
+            }
+        }
+    }
+    LaunchedEffect(localDisplayName, localAccountHash, linkStatus, challengeStatus) {
+        discoveryService.localDisplayName = localDisplayName.ifBlank { "Jugador" }
+        discoveryService.localAccountHash = localAccountHash
+        discoveryService.localBusy = linkStatus == MatchActiveLinkStatus.WIFI_LAN || challengeStatus == MatchChallengeStatus.PENDING
+    }
     val relayAdapter = remember { HttpRelayTransportAdapter() }
     val transportRouter = remember(lanAdapter, relayAdapter) {
         val relayAsPeer = object : MatchTransportAdapter {
@@ -318,9 +442,53 @@ fun TwoPlayerMatchScreen(
         MatchTransportRouter(listOf(lanAdapter, relayAsPeer))
     }
 
-    DisposableEffect(lanAdapter) {
+    DisposableEffect(lanAdapter, discoveryService) {
         lanAdapter.startListener()
-        onDispose { lanAdapter.close() }
+        discoveryService.start()
+        onDispose {
+            discoveryService.close()
+            lanAdapter.close()
+        }
+    }
+
+    fun sendChallengeToPeer(peer: DiscoveredLanPeer) {
+        val localIp = LanPeerDiscoveryService.localSiteIpv4()
+        val localEp = if (localIp.isBlank()) "" else "$localIp:${LanWifiTransportAdapter.DEFAULT_PORT}"
+        val inviteEv = challengeCoordinator.startOutgoingChallenge(
+            peer = peer,
+            senderDisplayName = latestLocalName,
+            senderEndpoint = localEp,
+            challengerSide = "WHITE",
+            round = pairingInfo.round,
+            board = pairingInfo.board
+        )
+        pairingInfo = challengeCoordinator.pairingInfo
+        challengeStatus = challengeCoordinator.status
+        pendingChallenge = challengeCoordinator.pendingChallenge
+        linkStatus = MatchActiveLinkStatus.RECONNECTING
+        multiLinkHint = "Desafío enviado a ${peer.safeDisplayName} (Pendiente)…"
+        bannerText = multiLinkHint
+        ioScope.launch(Dispatchers.IO) {
+            val sent = lanAdapter.sendDirect(peer.endpoint, inviteEv)
+            if (!sent) {
+                withContext(Dispatchers.Main) {
+                    if (challengeCoordinator.status == MatchChallengeStatus.PENDING) {
+                        challengeStatus = MatchChallengeStatus.IDLE
+                        linkStatus = MatchActiveLinkStatus.LOCAL
+                        multiLinkHint = "No se pudo contactar a ${peer.safeDisplayName} en LAN."
+                        bannerText = multiLinkHint
+                    }
+                }
+            }
+        }
+    }
+
+    fun requestUnlinkWithConfirm() {
+        if (matchState.moves.isNotEmpty()) {
+            showUnlinkConfirm = true
+        } else {
+            applyUnlinkLocal(notifyPeer = true, sendFn = { ep, ev -> lanAdapter.sendDirect(ep, ev) })
+        }
     }
 
     // Guarda half-duplex local solo en modo Voz
@@ -544,6 +712,107 @@ fun TwoPlayerMatchScreen(
     }
 
     // === DIÁLOGOS ===
+    if (showUnlinkConfirm) {
+        AlertDialog(
+            onDismissRequest = { showUnlinkConfirm = false },
+            containerColor = ChessVoiceColors.Surface,
+            title = { Text("¿Desvincular celular par?", color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    "Hay ${matchState.moves.size} semijugadas en la planilla. Al desvincular se detendrá la sincronización saliente y se invalidará la sesión actual (tu tablero local se conserva).",
+                    fontSize = 12.5.sp,
+                    color = ChessVoiceColors.TextSecondary
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showUnlinkConfirm = false
+                    applyUnlinkLocal(notifyPeer = true, sendFn = { ep, ev -> lanAdapter.sendDirect(ep, ev) })
+                }) { Text("Desvincular", color = ChessVoiceColors.ErrorCoral, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showUnlinkConfirm = false }) { Text("Cancelar") }
+            }
+        )
+    }
+
+    pendingChallenge?.takeIf { it.incoming && it.status == MatchChallengeStatus.PENDING }?.let { incomingCh ->
+        AlertDialog(
+            onDismissRequest = { },
+            containerColor = ChessVoiceColors.Surface,
+            title = { Text("Desafío recibido", color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    "${incomingCh.peerDisplayName} te desafía a una partida de 2 jugadores por Wi-Fi/LAN. No necesitas escribir ningún código.",
+                    fontSize = 12.5.sp,
+                    color = ChessVoiceColors.TextSecondary
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val localIp = LanPeerDiscoveryService.localSiteIpv4()
+                        val localEp = if (localIp.isBlank()) "" else "$localIp:${LanWifiTransportAdapter.DEFAULT_PORT}"
+                        val decision = challengeCoordinator.acceptIncomingChallenge(latestLocalName, localEp)
+                        if (decision != null) {
+                            val sid = decision.acceptedSessionId.orEmpty()
+                            pairingInfo = challengeCoordinator.pairingInfo.copy(
+                                sessionId = sid,
+                                transportMode = transportMode,
+                                hostHint = decision.peerEndpoint.orEmpty()
+                            )
+                            lanPeerInput = decision.peerEndpoint.orEmpty()
+                            linkedPeerName = decision.peerDisplayName.orEmpty()
+                            challengeStatus = MatchChallengeStatus.ACCEPTED
+                            pendingChallenge = challengeCoordinator.pendingChallenge
+                            val mySide = LocalPlayerSide.entries.firstOrNull { it.name == decision.assignedLocalSideName } ?: LocalPlayerSide.BLACK
+                            matchState = latestMatchState.copy(localSide = mySide, lastFeedback = decision.messageEs, lastIsError = false)
+                            if (mySide == LocalPlayerSide.BLACK) boardFlipped = true
+                            else if (mySide == LocalPlayerSide.WHITE) boardFlipped = false
+                            linkStatus = MatchActiveLinkStatus.WIFI_LAN
+                            markSyncedNow()
+                            bannerText = decision.messageEs
+                            multiLinkHint = decision.messageEs
+                            decision.replyEvent?.let { reply ->
+                                val ep = decision.peerEndpoint.orEmpty()
+                                ioScope.launch(Dispatchers.IO) { lanAdapter.sendDirect(ep, reply) }
+                            }
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald)
+                ) { Text("Aceptar", color = ChessVoiceColors.OnEmerald, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = {
+                        val localIp = LanPeerDiscoveryService.localSiteIpv4()
+                        val localEp = if (localIp.isBlank()) "" else "$localIp:${LanWifiTransportAdapter.DEFAULT_PORT}"
+                        val dec = challengeCoordinator.rejectIncomingChallenge(latestLocalName, localEp, busy = true)
+                        challengeStatus = MatchChallengeStatus.IDLE
+                        pendingChallenge = null
+                        dec?.replyEvent?.let { reply ->
+                            val ep = dec.peerEndpoint.orEmpty()
+                            ioScope.launch(Dispatchers.IO) { lanAdapter.sendDirect(ep, reply) }
+                        }
+                        bannerText = dec?.messageEs
+                    }) { Text("Ocupado", color = ChessVoiceColors.AccentGold) }
+                    TextButton(onClick = {
+                        val localIp = LanPeerDiscoveryService.localSiteIpv4()
+                        val localEp = if (localIp.isBlank()) "" else "$localIp:${LanWifiTransportAdapter.DEFAULT_PORT}"
+                        val dec = challengeCoordinator.rejectIncomingChallenge(latestLocalName, localEp, busy = false)
+                        challengeStatus = MatchChallengeStatus.IDLE
+                        pendingChallenge = null
+                        dec?.replyEvent?.let { reply ->
+                            val ep = dec.peerEndpoint.orEmpty()
+                            ioScope.launch(Dispatchers.IO) { lanAdapter.sendDirect(ep, reply) }
+                        }
+                        bannerText = dec?.messageEs
+                    }) { Text("Rechazar", color = ChessVoiceColors.ErrorCoral) }
+                }
+            }
+        )
+    }
+
     if (showNewGameConfirm) {
         AlertDialog(
             onDismissRequest = { showNewGameConfirm = false },
@@ -696,21 +965,118 @@ fun TwoPlayerMatchScreen(
     if (showMultiLinkDialog) {
         val qrPayload = pairingInfo.copy(transportMode = transportMode, hostHint = lanPeerInput.trim()).toQrPayload()
         val isLichess = relayUrlInput.contains("lichess", ignoreCase = true)
+        val filteredPeers = MatchPeerDiscoveryCodec.findMatchingPeers(discoveredPeers, peerSearchQuery)
+        val canUnlink = linkStatus != MatchActiveLinkStatus.LOCAL || lanPeerInput.isNotBlank() || pendingChallenge != null
         AlertDialog(
             onDismissRequest = { showMultiLinkDialog = false },
             containerColor = ChessVoiceColors.Surface,
-            title = { Text("Enlace 2 celulares · LAN / Internet", color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.Bold) },
+            title = { Text("Desafiar y enlazar (LAN / Internet)", color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.Bold) },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "Código: ${pairingInfo.shortCode} · Ronda ${pairingInfo.round} · Mesa ${pairingInfo.board}",
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = ChessVoiceColors.AccentGold
+                    // Estado principal + botón Desvincular
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = formatTwoPhoneConnectionBadge(linkStatus, outboxPendingCount, lastSyncLabel, isLichess),
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (linkStatus == MatchActiveLinkStatus.WIFI_LAN || linkStatus == MatchActiveLinkStatus.RELAY_LIVE) {
+                                    ChessVoiceColors.AccentEmerald
+                                } else {
+                                    ChessVoiceColors.AccentGold
+                                }
+                            )
+                            if (challengeStatus != MatchChallengeStatus.IDLE || linkedPeerName.isNotBlank()) {
+                                Text(
+                                    text = if (linkedPeerName.isNotBlank()) "Par: $linkedPeerName · ${challengeStatus.labelEs}" else "Estado desafío: ${challengeStatus.labelEs}",
+                                    fontSize = 10.sp,
+                                    color = ChessVoiceColors.TextSecondary
+                                )
+                            }
+                        }
+                        if (canUnlink) {
+                            OutlinedButton(
+                                onClick = { requestUnlinkWithConfirm() },
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                modifier = Modifier.height(30.dp)
+                            ) {
+                                Text("Desvincular", fontSize = 10.5.sp, color = ChessVoiceColors.ErrorCoral, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+
+                    // Flujo primario SIN código obligatorio: buscar por cuenta/correo y desafiar
+                    OutlinedTextField(
+                        value = peerSearchQuery,
+                        onValueChange = { peerSearchQuery = it },
+                        label = { Text("Buscar por cuenta o correo", fontSize = 11.sp) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
                     )
+                    Text(
+                        text = "Conectados en Wi-Fi / LAN (${filteredPeers.size}):",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ChessVoiceColors.TextPrimary
+                    )
+                    if (filteredPeers.isEmpty()) {
+                        Surface(color = ChessVoiceColors.SurfaceElevated, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = "Buscando celulares en tu red Wi-Fi… Abre «2 jugadores» en el otro equipo para verlo aquí (sin escribir código).",
+                                fontSize = 10.5.sp,
+                                color = ChessVoiceColors.TextSecondary,
+                                modifier = Modifier.padding(8.dp)
+                            )
+                        }
+                    } else {
+                        filteredPeers.take(6).forEach { peer ->
+                            Surface(
+                                color = ChessVoiceColors.SurfaceElevated,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(8.dp))
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(peer.safeDisplayName, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = ChessVoiceColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(
+                                            text = "${peer.hostOnly}${if (peer.busy) " · Ocupado" else " · Disponible"}",
+                                            fontSize = 9.5.sp,
+                                            color = if (peer.busy) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentEmerald
+                                        )
+                                    }
+                                    Button(
+                                        onClick = { sendChallengeToPeer(peer) },
+                                        enabled = !peer.busy,
+                                        colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
+                                        shape = RoundedCornerShape(8.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                                        modifier = Modifier.height(30.dp)
+                                    ) {
+                                        Text("Desafiar", fontSize = 10.5.sp, color = ChessVoiceColors.OnEmerald, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Fix 720 px: FlowRow evita recorte del 3.er chip (Internet / Lichess)
                     Text("Canal de transporte (sin Bluetooth):", fontSize = 11.sp, color = ChessVoiceColors.TextSecondary)
-                    Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
                         MatchTransportMode.entries.forEach { mode ->
                             val sel = transportMode == mode
                             Surface(
@@ -734,6 +1100,7 @@ fun TwoPlayerMatchScreen(
                             }
                         }
                     }
+
                     Text("Tu bando en mesa (se sincroniza con el par):", fontSize = 11.sp, color = ChessVoiceColors.TextSecondary)
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
                         LocalPlayerSide.entries.forEach { side ->
@@ -762,6 +1129,7 @@ fun TwoPlayerMatchScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(8.dp)
                     ) { Text("Cambiar colores (Blancas ↔ Negras)", fontSize = 11.sp) }
+
                     Text("Rol de este celular:", fontSize = 11.sp, color = ChessVoiceColors.TextSecondary)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                         MatchDeviceRole.entries.forEach { role ->
@@ -785,13 +1153,6 @@ fun TwoPlayerMatchScreen(
                             }
                         }
                     }
-                    OutlinedTextField(
-                        value = lanPeerInput,
-                        onValueChange = { lanPeerInput = it },
-                        label = { Text("IP:puerto par LAN (ej. 192.168.1.25:48787)", fontSize = 11.sp) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
                     if (deviceRole == MatchDeviceRole.ARBITER_BROADCASTER) {
                         OutlinedTextField(
                             value = relayUrlInput,
@@ -801,23 +1162,7 @@ fun TwoPlayerMatchScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
-                    OutlinedTextField(
-                        value = joinCodeInput,
-                        onValueChange = { joinCodeInput = it },
-                        label = { Text("Unirse con código o URI QR", fontSize = 11.sp) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Text(
-                        text = formatTwoPhoneConnectionBadge(linkStatus, outboxPendingCount, lastSyncLabel, isLichess),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (linkStatus == MatchActiveLinkStatus.WIFI_LAN || linkStatus == MatchActiveLinkStatus.RELAY_LIVE) {
-                            ChessVoiceColors.AccentEmerald
-                        } else {
-                            ChessVoiceColors.AccentGold
-                        }
-                    )
+
                     multiLinkHint?.let { Text(it, fontSize = 10.5.sp, color = ChessVoiceColors.TextSecondary) }
                     val conflicts = eventJournal.allConflicts()
                     if (conflicts.isNotEmpty()) {
@@ -851,33 +1196,72 @@ fun TwoPlayerMatchScreen(
                             }
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                        OutlinedButton(
-                            onClick = {
-                                val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                cb?.setPrimaryClip(ClipData.newPlainText("QR Mesa Reyes", qrPayload))
-                                bannerText = "URI QR copiado (${pairingInfo.shortCode})."
-                            },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(8.dp)
-                        ) { Text("Copiar QR", fontSize = 11.sp) }
-                        OutlinedButton(
-                            onClick = {
-                                val parsed = MatchPairingInfo.parseQrPayload(joinCodeInput)
-                                if (parsed != null) {
-                                    pairingInfo = parsed
-                                    transportMode = parsed.transportMode
-                                    if (parsed.hostHint.isNotBlank()) lanPeerInput = parsed.hostHint
-                                    joinCodeInput = ""
-                                    linkStatus = MatchActiveLinkStatus.RECONNECTING
-                                    bannerText = "Sesión vinculada: ${parsed.shortCode} (R${parsed.round}/M${parsed.board})."
-                                } else {
-                                    bannerText = "Código o URI QR no válido."
-                                }
-                            },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(8.dp)
-                        ) { Text("Vincular", fontSize = 11.sp) }
+
+                    // Sección secundaria/diagnóstico (el código ya NO es obligatorio para unirse)
+                    Surface(
+                        color = ChessVoiceColors.SurfaceElevated,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showAdvancedDiagnostics = !showAdvancedDiagnostics }
+                    ) {
+                        Text(
+                            text = if (showAdvancedDiagnostics) "Avanzado / Diagnóstico ▾" else "Avanzado / Diagnóstico ▸",
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = ChessVoiceColors.TextSecondary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                        )
+                    }
+                    if (showAdvancedDiagnostics) {
+                        Text(
+                            text = "ID sesión (diagnóstico): ${pairingInfo.shortCode} · R${pairingInfo.round} · M${pairingInfo.board}",
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.sp,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                        OutlinedTextField(
+                            value = lanPeerInput,
+                            onValueChange = { lanPeerInput = it },
+                            label = { Text("IP:puerto manual (opcional)", fontSize = 11.sp) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = joinCodeInput,
+                            onValueChange = { joinCodeInput = it },
+                            label = { Text("Código o URI QR (opcional)", fontSize = 11.sp) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(
+                                onClick = {
+                                    val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                    cb?.setPrimaryClip(ClipData.newPlainText("QR Mesa Reyes", qrPayload))
+                                    bannerText = "URI QR copiado (${pairingInfo.shortCode})."
+                                },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(8.dp)
+                            ) { Text("Copiar QR", fontSize = 11.sp) }
+                            OutlinedButton(
+                                onClick = {
+                                    val parsed = MatchPairingInfo.parseQrPayload(joinCodeInput)
+                                    if (parsed != null) {
+                                        pairingInfo = parsed
+                                        transportMode = parsed.transportMode
+                                        if (parsed.hostHint.isNotBlank()) lanPeerInput = parsed.hostHint
+                                        joinCodeInput = ""
+                                        linkStatus = MatchActiveLinkStatus.RECONNECTING
+                                        bannerText = "Sesión vinculada manualmente (R${parsed.round}/M${parsed.board})."
+                                    } else {
+                                        bannerText = "Código o URI QR no válido."
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(8.dp)
+                            ) { Text("Vincular", fontSize = 11.sp) }
+                        }
                     }
                 }
             },
@@ -1047,7 +1431,23 @@ fun TwoPlayerMatchScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Text("Enlace / QR", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = ChessVoiceColors.AccentCyan)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (linkStatus == MatchActiveLinkStatus.WIFI_LAN || linkStatus == MatchActiveLinkStatus.RELAY_LIVE || lanPeerInput.isNotBlank()) {
+                        Text(
+                            text = "Desvincular",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ChessVoiceColors.ErrorCoral,
+                            modifier = Modifier.clickable { requestUnlinkWithConfirm() }
+                        )
+                    }
+                    Text(
+                        text = if (discoveredPeers.isNotEmpty() && linkStatus == MatchActiveLinkStatus.LOCAL) "Desafiar (${discoveredPeers.size})" else "Enlace / QR",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ChessVoiceColors.AccentCyan
+                    )
+                }
             }
         }
 

@@ -4,9 +4,11 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import com.chessvoice.core.data.BroadcastSendOutcome
+import com.chessvoice.core.data.DiscoveredLanPeer
 import com.chessvoice.core.data.LichessRelayContract
 import com.chessvoice.core.data.LichessRelayPublishPayload
 import com.chessvoice.core.data.MatchDeviceRole
+import com.chessvoice.core.data.MatchPeerDiscoveryCodec
 import com.chessvoice.core.data.MatchSyncEvent
 import com.chessvoice.core.data.MatchSyncEventCodec
 import com.chessvoice.core.data.MatchTransportAdapter
@@ -16,12 +18,19 @@ import kotlinx.serialization.json.Json
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
+import java.net.DatagramPacket
+import java.net.DatagramSocket
 import java.net.HttpURLConnection
+import java.net.Inet4Address
+import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URL
 import java.nio.charset.StandardCharsets
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -82,20 +91,10 @@ class LanWifiTransportAdapter(
             caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
     }
 
-    override fun send(event: MatchSyncEvent): Boolean {
-        val (host, port) = parseHostPort(peerEndpoint, defaultPort) ?: return false
-        return runCatching {
-            Socket().use { sock ->
-                sock.connect(InetSocketAddress(host, port), CONNECT_TIMEOUT_MS)
-                sock.soTimeout = READ_TIMEOUT_MS
-                val writer = OutputStreamWriter(sock.getOutputStream(), StandardCharsets.UTF_8)
-                writer.write(MatchSyncEventCodec.encode(event))
-                writer.write("\n")
-                writer.flush()
-            }
-            true
-        }.getOrDefault(false)
-    }
+    override fun send(event: MatchSyncEvent): Boolean = sendDirect(peerEndpoint, event)
+
+    fun sendDirect(endpoint: String, event: MatchSyncEvent): Boolean =
+        sendTcpEvent(endpoint, event, defaultPort)
 
     override fun close() {
         running.set(false)
@@ -108,6 +107,21 @@ class LanWifiTransportAdapter(
         const val DEFAULT_PORT = 48787
         private const val CONNECT_TIMEOUT_MS = 1_500
         private const val READ_TIMEOUT_MS = 1_500
+
+        fun sendTcpEvent(endpoint: String, event: MatchSyncEvent, fallbackPort: Int = DEFAULT_PORT): Boolean {
+            val (host, port) = parseHostPort(endpoint, fallbackPort) ?: return false
+            return runCatching {
+                Socket().use { sock ->
+                    sock.connect(InetSocketAddress(host, port), CONNECT_TIMEOUT_MS)
+                    sock.soTimeout = READ_TIMEOUT_MS
+                    val writer = OutputStreamWriter(sock.getOutputStream(), StandardCharsets.UTF_8)
+                    writer.write(MatchSyncEventCodec.encode(event))
+                    writer.write("\n")
+                    writer.flush()
+                }
+                true
+            }.getOrDefault(false)
+        }
 
         fun parseHostPort(raw: String, fallbackPort: Int): Pair<String, Int>? {
             val cleaned = raw.trim()
@@ -163,6 +177,145 @@ class HttpRelayTransportAdapter(
             }
         }.getOrElse { err ->
             BroadcastSendOutcome.RetryableError(err.message ?: "Error de red")
+        }
+    }
+}
+
+/**
+ * Servicio ligero de descubrimiento de pares por UDP broadcast en red local (`AUT-29`).
+ * No transmite correos en claro ni tokens, solo nombre abreviado y hash SHA-256 corto.
+ */
+class LanPeerDiscoveryService(
+    private val tcpPort: Int = LanWifiTransportAdapter.DEFAULT_PORT,
+    private val discoveryPort: Int = MatchPeerDiscoveryCodec.DEFAULT_DISCOVERY_PORT,
+    private val onPeersChanged: (List<DiscoveredLanPeer>) -> Unit = {}
+) {
+    val localPeerId: String = UUID.randomUUID().toString().replace("-", "").take(12)
+
+    @Volatile
+    var localDisplayName: String = "Jugador"
+
+    @Volatile
+    var localAccountHash: String = ""
+
+    @Volatile
+    var localBusy: Boolean = false
+
+    private val peersById = ConcurrentHashMap<String, DiscoveredLanPeer>()
+    private val running = AtomicBoolean(false)
+
+    @Volatile
+    private var socket: DatagramSocket? = null
+
+    private val listenerExecutor = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "chessvoice-lan-discovery-rx").apply { isDaemon = true }
+    }
+    private val beaconExecutor = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "chessvoice-lan-discovery-tx").apply { isDaemon = true }
+    }
+
+    fun start() {
+        if (!running.compareAndSet(false, true)) return
+        runCatching {
+            val sock = DatagramSocket(null).apply {
+                reuseAddress = true
+                broadcast = true
+                soTimeout = 1_500
+                bind(InetSocketAddress(discoveryPort))
+            }
+            socket = sock
+            listenerExecutor.execute { listenLoop(sock) }
+            beaconExecutor.execute { beaconLoop(sock) }
+        }
+    }
+
+    private fun listenLoop(sock: DatagramSocket) {
+        val buf = ByteArray(512)
+        while (running.get()) {
+            val pkt = DatagramPacket(buf, buf.size)
+            val got = runCatching { sock.receive(pkt); true }.getOrDefault(false)
+            val now = System.currentTimeMillis()
+            if (got) {
+                val raw = String(pkt.data, pkt.offset, pkt.length, StandardCharsets.UTF_8)
+                val ip = pkt.address?.hostAddress.orEmpty()
+                val peer = MatchPeerDiscoveryCodec.decodeBeacon(raw, ip, now)
+                if (peer != null && peer.peerId != localPeerId) {
+                    peersById[peer.peerId] = peer
+                    notifySnapshot(now)
+                }
+            } else {
+                notifySnapshot(now)
+            }
+        }
+    }
+
+    private fun beaconLoop(sock: DatagramSocket) {
+        while (running.get()) {
+            runCatching {
+                val payload = MatchPeerDiscoveryCodec.encodeBeacon(
+                    peerId = localPeerId,
+                    displayName = localDisplayName,
+                    tcpPort = tcpPort,
+                    accountHash = localAccountHash,
+                    busy = localBusy
+                ).toByteArray(StandardCharsets.UTF_8)
+                val targets = collectBroadcastAddresses()
+                for (addr in targets) {
+                    runCatching {
+                        sock.send(DatagramPacket(payload, payload.size, addr, discoveryPort))
+                    }
+                }
+            }
+            runCatching { Thread.sleep(BEACON_INTERVAL_MS) }
+        }
+    }
+
+    private fun notifySnapshot(nowMs: Long) {
+        val active = MatchPeerDiscoveryCodec.pruneStale(peersById.values.toList(), nowMs)
+            .sortedBy { it.safeDisplayName.lowercase() }
+        val activeIds = active.map { it.peerId }.toSet()
+        peersById.keys.retainAll(activeIds)
+        onPeersChanged(active)
+    }
+
+    fun close() {
+        running.set(false)
+        runCatching { socket?.close() }
+        socket = null
+        runCatching { listenerExecutor.shutdownNow() }
+        runCatching { beaconExecutor.shutdownNow() }
+    }
+
+    companion object {
+        private const val BEACON_INTERVAL_MS = 2_500L
+
+        fun localSiteIpv4(fallback: String = ""): String = runCatching {
+            val ifaces = NetworkInterface.getNetworkInterfaces() ?: return fallback
+            for (ni in ifaces) {
+                if (!ni.isUp || ni.isLoopback) continue
+                for (addr in ni.inetAddresses) {
+                    if (addr is Inet4Address && !addr.isLoopbackAddress && addr.isSiteLocalAddress) {
+                        return addr.hostAddress ?: continue
+                    }
+                }
+            }
+            fallback
+        }.getOrDefault(fallback)
+
+        private fun collectBroadcastAddresses(): List<InetAddress> {
+            val out = linkedSetOf<InetAddress>()
+            runCatching { out.add(InetAddress.getByName("255.255.255.255")) }
+            runCatching {
+                val ifaces = NetworkInterface.getNetworkInterfaces() ?: return out.toList()
+                for (ni in ifaces) {
+                    if (!ni.isUp || ni.isLoopback) continue
+                    for (ia in ni.interfaceAddresses) {
+                        val bcast = ia.broadcast
+                        if (bcast is Inet4Address) out.add(bcast)
+                    }
+                }
+            }
+            return out.toList()
         }
     }
 }

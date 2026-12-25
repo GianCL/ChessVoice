@@ -160,6 +160,11 @@ data class MatchSyncEvent(
         const val EVENT_TYPE_MOVE = "MOVE"
         const val EVENT_TYPE_RESET = "RESET"
         const val EVENT_TYPE_SIDE_ASSIGNMENT = "SIDE_ASSIGNMENT"
+        const val EVENT_TYPE_CHALLENGE_INVITE = "CHALLENGE_INVITE"
+        const val EVENT_TYPE_CHALLENGE_ACCEPT = "CHALLENGE_ACCEPT"
+        const val EVENT_TYPE_CHALLENGE_REJECT = "CHALLENGE_REJECT"
+        const val EVENT_TYPE_CHALLENGE_BUSY = "CHALLENGE_BUSY"
+        const val EVENT_TYPE_UNLINK = "UNLINK"
     }
 }
 
@@ -582,4 +587,455 @@ object LichessRelayContract {
             host.startsWith("192.168.") ||
             host.startsWith("10.") ||
             Regex("""^172\.(1[6-9]|2\d|3[0-1])\.""").containsMatchIn(host)
+}
+
+/**
+ * Estado del ciclo de desafío sin código obligatorio (`AUT-29`).
+ */
+enum class MatchChallengeStatus(val labelEs: String) {
+    IDLE("Sin desafío"),
+    PENDING("Pendiente"),
+    ACCEPTED("Aceptado"),
+    REJECTED("Rechazado"),
+    BUSY("Ocupado")
+}
+
+/**
+ * Par descubierto en red local (LAN/Wi-Fi). Nunca transporta correo en claro ni tokens:
+ * solo `displayName` público (ej. `Mateo G.`) y un hash corto SHA-256 opcional para búsqueda.
+ */
+data class DiscoveredLanPeer(
+    val peerId: String,
+    val displayName: String,
+    val endpoint: String,
+    val accountHash: String = "",
+    val lastSeenMs: Long = 0L,
+    val busy: Boolean = false
+) {
+    val hostOnly: String
+        get() = endpoint.substringBefore(':').trim()
+
+    val safeDisplayName: String
+        get() = displayName.trim().ifBlank { "Jugador" }
+}
+
+data class PendingChallenge(
+    val sessionId: String,
+    val peerDisplayName: String,
+    val peerEndpoint: String,
+    val incoming: Boolean,
+    val status: MatchChallengeStatus,
+    val challengerSide: String = "WHITE",
+    val round: Int = 1,
+    val board: Int = 1,
+    val updatedAtMs: Long = 0L
+)
+
+data class ChallengeEventDecision(
+    val status: MatchChallengeStatus,
+    val replyEvent: MatchSyncEvent? = null,
+    val acceptedSessionId: String? = null,
+    val assignedLocalSideName: String? = null,
+    val peerEndpoint: String? = null,
+    val peerDisplayName: String? = null,
+    val messageEs: String = ""
+)
+
+data class UnlinkResult(
+    val previousSessionId: String,
+    val previousPeerEndpoint: String,
+    val newPairingInfo: MatchPairingInfo,
+    val unlinkEvent: MatchSyncEvent?
+)
+
+/**
+ * Codec compacto de descubrimiento LAN UDP (`AUT-29`), sin PII ni correos en texto plano.
+ */
+object MatchPeerDiscoveryCodec {
+    const val DEFAULT_DISCOVERY_PORT = 48788
+    const val MAX_PEER_AGE_MS = 12_000L
+    private const val PREFIX = "REYES_PEER|v1|"
+
+    fun sanitizeName(raw: String): String =
+        raw.replace('|', ' ')
+            .replace('\n', ' ')
+            .replace('\r', ' ')
+            .trim()
+            .take(28)
+            .ifBlank { "Jugador" }
+
+    fun hashAccountKey(rawEmailOrHandle: String): String {
+        val norm = rawEmailOrHandle.trim().lowercase(Locale.ROOT)
+        if (norm.isEmpty()) return ""
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(norm.toByteArray(StandardCharsets.UTF_8))
+        return buildString(16) {
+            for (i in 0 until 8) {
+                val b = digest[i].toInt() and 0xFF
+                append(b.toString(16).padStart(2, '0'))
+            }
+        }
+    }
+
+    fun encodeBeacon(
+        peerId: String,
+        displayName: String,
+        tcpPort: Int,
+        accountHash: String = "",
+        busy: Boolean = false
+    ): String {
+        val safeId = peerId.replace('|', '_').trim().take(24)
+        val safeName = sanitizeName(displayName)
+        val safeHash = accountHash.lowercase(Locale.ROOT).filter { it in '0'..'9' || it in 'a'..'f' }.take(16)
+        val busyFlag = if (busy) "1" else "0"
+        return "$PREFIX$safeId|$safeName|${tcpPort.coerceIn(1, 65535)}|$safeHash|$busyFlag"
+    }
+
+    fun decodeBeacon(raw: String, sourceIp: String, nowMs: Long): DiscoveredLanPeer? {
+        val trimmed = raw.trim()
+        if (!trimmed.startsWith(PREFIX)) return null
+        val parts = trimmed.removePrefix(PREFIX).split('|')
+        if (parts.size < 5) return null
+        val peerId = parts[0].trim()
+        val displayName = sanitizeName(parts[1])
+        val tcpPort = parts[2].toIntOrNull()?.takeIf { it in 1..65535 } ?: return null
+        val accountHash = parts[3].lowercase(Locale.ROOT).filter { it in '0'..'9' || it in 'a'..'f' }.take(16)
+        val busy = parts[4] == "1"
+        val cleanIp = sourceIp.trim().removePrefix("/")
+        if (peerId.isEmpty() || cleanIp.isEmpty()) return null
+        return DiscoveredLanPeer(
+            peerId = peerId,
+            displayName = displayName,
+            endpoint = "$cleanIp:$tcpPort",
+            accountHash = accountHash,
+            lastSeenMs = nowMs,
+            busy = busy
+        )
+    }
+
+    fun pruneStale(
+        peers: List<DiscoveredLanPeer>,
+        nowMs: Long,
+        maxAgeMs: Long = MAX_PEER_AGE_MS
+    ): List<DiscoveredLanPeer> = peers.filter { nowMs - it.lastSeenMs <= maxAgeMs }
+
+    /**
+     * Busca pares por nombre público, IP o correo (comparando hash SHA-256 sin exponer el correo).
+     */
+    fun findMatchingPeers(peers: List<DiscoveredLanPeer>, rawQuery: String): List<DiscoveredLanPeer> {
+        val q = rawQuery.trim()
+        if (q.isEmpty()) return peers
+        val lower = q.lowercase(Locale.ROOT)
+        val emailHash = if (lower.contains('@')) hashAccountKey(lower) else ""
+        return peers.filter { peer ->
+            peer.safeDisplayName.lowercase(Locale.ROOT).contains(lower) ||
+                peer.hostOnly.contains(lower) ||
+                (emailHash.isNotEmpty() && peer.accountHash == emailHash) ||
+                (peer.accountHash.isNotEmpty() && lower.length >= 6 && peer.accountHash.startsWith(lower))
+        }
+    }
+}
+
+/**
+ * Coordinador puro JVM de desafío, rechazo/ocupado, desvinculación e invalidación de `seq`/`sessionId`.
+ */
+class TwoPlayerChallengeCoordinator(
+    initialPairing: MatchPairingInfo = MatchPairingInfo.generate()
+) {
+    var pairingInfo: MatchPairingInfo = initialPairing
+        private set
+
+    var status: MatchChallengeStatus = MatchChallengeStatus.IDLE
+        private set
+
+    var pendingChallenge: PendingChallenge? = null
+        private set
+
+    var linkedPeerEndpoint: String = ""
+        private set
+
+    var linkedPeerName: String = ""
+        private set
+
+    var sessionGeneration: Long = 1L
+        private set
+
+    private val revokedSessionIds = linkedSetOf<String>()
+
+    val isLinked: Boolean
+        get() = status == MatchChallengeStatus.ACCEPTED && linkedPeerEndpoint.isNotBlank()
+
+    fun isSessionRevoked(sessionId: String): Boolean = sessionId in revokedSessionIds
+
+    /**
+     * Crea un desafío saliente auto-negociando una sala nueva sin pedir código manual al usuario.
+     */
+    fun startOutgoingChallenge(
+        peer: DiscoveredLanPeer,
+        senderDisplayName: String,
+        senderEndpoint: String,
+        challengerSide: String = "WHITE",
+        round: Int = 1,
+        board: Int = 1,
+        nowMs: Long = System.currentTimeMillis()
+    ): MatchSyncEvent {
+        val nextPairing = MatchPairingInfo.generate(round = round, board = board, seedMs = nowMs + sessionGeneration)
+        pairingInfo = nextPairing
+        status = MatchChallengeStatus.PENDING
+        pendingChallenge = PendingChallenge(
+            sessionId = nextPairing.sessionId,
+            peerDisplayName = peer.safeDisplayName,
+            peerEndpoint = peer.endpoint,
+            incoming = false,
+            status = MatchChallengeStatus.PENDING,
+            challengerSide = challengerSide,
+            round = nextPairing.round,
+            board = nextPairing.board,
+            updatedAtMs = nowMs
+        )
+        return MatchSyncEvent(
+            seq = 0L,
+            sessionId = nextPairing.sessionId,
+            round = nextPairing.round,
+            board = nextPairing.board,
+            moveSan = MatchPeerDiscoveryCodec.sanitizeName(senderDisplayName),
+            moveUci = senderEndpoint.trim(),
+            ply = 0,
+            whiteClockMs = 600_000L,
+            blackClockMs = 600_000L,
+            clockSwitchMode = challengerSide,
+            eventType = MatchSyncEvent.EVENT_TYPE_CHALLENGE_INVITE,
+            createdAtMs = nowMs
+        )
+    }
+
+    /**
+     * Procesa un desafío entrante; si ya está vinculado o con desafío activo, responde `BUSY`.
+     */
+    fun onIncomingChallenge(
+        event: MatchSyncEvent,
+        localDisplayName: String,
+        localEndpoint: String,
+        isBusyOverride: Boolean = false,
+        nowMs: Long = System.currentTimeMillis()
+    ): ChallengeEventDecision {
+        val busy = isBusyOverride || isLinked || (status == MatchChallengeStatus.PENDING && pendingChallenge != null)
+        if (busy) {
+            return ChallengeEventDecision(
+                status = MatchChallengeStatus.BUSY,
+                replyEvent = MatchSyncEvent(
+                    seq = 0L,
+                    sessionId = event.sessionId,
+                    round = event.round,
+                    board = event.board,
+                    moveSan = MatchPeerDiscoveryCodec.sanitizeName(localDisplayName),
+                    moveUci = localEndpoint.trim(),
+                    ply = 0,
+                    whiteClockMs = event.whiteClockMs,
+                    blackClockMs = event.blackClockMs,
+                    eventType = MatchSyncEvent.EVENT_TYPE_CHALLENGE_BUSY,
+                    createdAtMs = nowMs
+                ),
+                messageEs = "Desafío rechazado automáticamente (ocupado)."
+            )
+        }
+        val incomingName = MatchPeerDiscoveryCodec.sanitizeName(event.moveSan)
+        val incomingEp = event.moveUci.trim()
+        pendingChallenge = PendingChallenge(
+            sessionId = event.sessionId,
+            peerDisplayName = incomingName,
+            peerEndpoint = incomingEp,
+            incoming = true,
+            status = MatchChallengeStatus.PENDING,
+            challengerSide = event.clockSwitchMode.ifBlank { "WHITE" },
+            round = event.round,
+            board = event.board,
+            updatedAtMs = nowMs
+        )
+        status = MatchChallengeStatus.PENDING
+        return ChallengeEventDecision(
+            status = MatchChallengeStatus.PENDING,
+            peerEndpoint = incomingEp,
+            peerDisplayName = incomingName,
+            messageEs = "Desafío recibido de $incomingName."
+        )
+    }
+
+    fun acceptIncomingChallenge(
+        localDisplayName: String,
+        localEndpoint: String,
+        nowMs: Long = System.currentTimeMillis()
+    ): ChallengeEventDecision? {
+        val ch = pendingChallenge ?: return null
+        if (!ch.incoming || ch.status != MatchChallengeStatus.PENDING) return null
+        val shortCode = ch.sessionId.substringAfterLast('_', "AUTO").take(8)
+        pairingInfo = MatchPairingInfo(
+            sessionId = ch.sessionId,
+            shortCode = shortCode,
+            round = ch.round,
+            board = ch.board,
+            hostHint = ch.peerEndpoint
+        )
+        revokedSessionIds.remove(ch.sessionId)
+        linkedPeerEndpoint = ch.peerEndpoint
+        linkedPeerName = ch.peerDisplayName
+        status = MatchChallengeStatus.ACCEPTED
+        pendingChallenge = ch.copy(status = MatchChallengeStatus.ACCEPTED, updatedAtMs = nowMs)
+        val mySide = when (ch.challengerSide) {
+            "WHITE" -> "BLACK"
+            "BLACK" -> "WHITE"
+            else -> "BOTH"
+        }
+        val reply = MatchSyncEvent(
+            seq = 0L,
+            sessionId = ch.sessionId,
+            round = ch.round,
+            board = ch.board,
+            moveSan = MatchPeerDiscoveryCodec.sanitizeName(localDisplayName),
+            moveUci = localEndpoint.trim(),
+            ply = 0,
+            whiteClockMs = 600_000L,
+            blackClockMs = 600_000L,
+            clockSwitchMode = mySide,
+            eventType = MatchSyncEvent.EVENT_TYPE_CHALLENGE_ACCEPT,
+            createdAtMs = nowMs
+        )
+        return ChallengeEventDecision(
+            status = MatchChallengeStatus.ACCEPTED,
+            replyEvent = reply,
+            acceptedSessionId = ch.sessionId,
+            assignedLocalSideName = mySide,
+            peerEndpoint = ch.peerEndpoint,
+            peerDisplayName = ch.peerDisplayName,
+            messageEs = "Conectado con ${ch.peerDisplayName} (juegas con ${if (mySide == "WHITE") "Blancas" else if (mySide == "BLACK") "Negras" else "Ambos"})."
+        )
+    }
+
+    fun rejectIncomingChallenge(
+        localDisplayName: String,
+        localEndpoint: String,
+        busy: Boolean = false,
+        nowMs: Long = System.currentTimeMillis()
+    ): ChallengeEventDecision? {
+        val ch = pendingChallenge ?: return null
+        val targetStatus = if (busy) MatchChallengeStatus.BUSY else MatchChallengeStatus.REJECTED
+        val evType = if (busy) MatchSyncEvent.EVENT_TYPE_CHALLENGE_BUSY else MatchSyncEvent.EVENT_TYPE_CHALLENGE_REJECT
+        pendingChallenge = null
+        status = MatchChallengeStatus.IDLE
+        val reply = MatchSyncEvent(
+            seq = 0L,
+            sessionId = ch.sessionId,
+            round = ch.round,
+            board = ch.board,
+            moveSan = MatchPeerDiscoveryCodec.sanitizeName(localDisplayName),
+            moveUci = localEndpoint.trim(),
+            ply = 0,
+            whiteClockMs = 600_000L,
+            blackClockMs = 600_000L,
+            eventType = evType,
+            createdAtMs = nowMs
+        )
+        return ChallengeEventDecision(
+            status = targetStatus,
+            replyEvent = reply,
+            peerEndpoint = ch.peerEndpoint,
+            peerDisplayName = ch.peerDisplayName,
+            messageEs = if (busy) "Marcado como ocupado ante ${ch.peerDisplayName}." else "Desafío rechazado."
+        )
+    }
+
+    fun onChallengeResponse(event: MatchSyncEvent, nowMs: Long = System.currentTimeMillis()): ChallengeEventDecision {
+        val peerName = MatchPeerDiscoveryCodec.sanitizeName(event.moveSan)
+        val peerEp = event.moveUci.trim().ifBlank { pendingChallenge?.peerEndpoint.orEmpty() }
+        return when (event.eventType) {
+            MatchSyncEvent.EVENT_TYPE_CHALLENGE_ACCEPT -> {
+                val ch = pendingChallenge
+                if (ch != null && ch.sessionId != event.sessionId) {
+                    return ChallengeEventDecision(status = status, messageEs = "Respuesta de sesión distinta ignorada.")
+                }
+                linkedPeerEndpoint = peerEp
+                linkedPeerName = peerName
+                status = MatchChallengeStatus.ACCEPTED
+                revokedSessionIds.remove(event.sessionId)
+                pendingChallenge = ch?.copy(status = MatchChallengeStatus.ACCEPTED, peerEndpoint = peerEp, peerDisplayName = peerName, updatedAtMs = nowMs)
+                val mySide = ch?.challengerSide ?: "WHITE"
+                ChallengeEventDecision(
+                    status = MatchChallengeStatus.ACCEPTED,
+                    acceptedSessionId = event.sessionId,
+                    assignedLocalSideName = mySide,
+                    peerEndpoint = peerEp,
+                    peerDisplayName = peerName,
+                    messageEs = "$peerName aceptó el desafío (juegas con ${if (mySide == "WHITE") "Blancas" else if (mySide == "BLACK") "Negras" else "Ambos"})."
+                )
+            }
+            MatchSyncEvent.EVENT_TYPE_CHALLENGE_REJECT -> {
+                status = MatchChallengeStatus.REJECTED
+                pendingChallenge = pendingChallenge?.copy(status = MatchChallengeStatus.REJECTED, updatedAtMs = nowMs)
+                ChallengeEventDecision(
+                    status = MatchChallengeStatus.REJECTED,
+                    peerEndpoint = peerEp,
+                    peerDisplayName = peerName,
+                    messageEs = "$peerName rechazó el desafío."
+                )
+            }
+            MatchSyncEvent.EVENT_TYPE_CHALLENGE_BUSY -> {
+                status = MatchChallengeStatus.BUSY
+                pendingChallenge = pendingChallenge?.copy(status = MatchChallengeStatus.BUSY, updatedAtMs = nowMs)
+                ChallengeEventDecision(
+                    status = MatchChallengeStatus.BUSY,
+                    peerEndpoint = peerEp,
+                    peerDisplayName = peerName,
+                    messageEs = "$peerName está ocupado en otra partida."
+                )
+            }
+            else -> ChallengeEventDecision(status = status)
+        }
+    }
+
+    /**
+     * Desvincula la sesión actual, invalida su `sessionId` y sus `seq` previos,
+     * limpia el par y genera una sesión nueva para que paquetes tardíos no afecten la mesa.
+     */
+    fun unlink(
+        localDisplayName: String = "Jugador",
+        notifyPeer: Boolean = true,
+        nowMs: Long = System.currentTimeMillis()
+    ): UnlinkResult {
+        val prevSession = pairingInfo.sessionId
+        val prevEp = linkedPeerEndpoint.ifBlank { pendingChallenge?.peerEndpoint.orEmpty() }
+        val unlinkEv = if (notifyPeer && prevEp.isNotBlank()) {
+            MatchSyncEvent(
+                seq = 0L,
+                sessionId = prevSession,
+                round = pairingInfo.round,
+                board = pairingInfo.board,
+                moveSan = MatchPeerDiscoveryCodec.sanitizeName(localDisplayName),
+                moveUci = "",
+                ply = 0,
+                whiteClockMs = 600_000L,
+                blackClockMs = 600_000L,
+                eventType = MatchSyncEvent.EVENT_TYPE_UNLINK,
+                createdAtMs = nowMs
+            )
+        } else null
+        revokedSessionIds.add(prevSession)
+        sessionGeneration++
+        linkedPeerEndpoint = ""
+        linkedPeerName = ""
+        pendingChallenge = null
+        status = MatchChallengeStatus.IDLE
+        pairingInfo = MatchPairingInfo.generate(round = pairingInfo.round, board = pairingInfo.board, seedMs = nowMs + sessionGeneration * 97L)
+        return UnlinkResult(
+            previousSessionId = prevSession,
+            previousPeerEndpoint = prevEp,
+            newPairingInfo = pairingInfo,
+            unlinkEvent = unlinkEv
+        )
+    }
+
+    /**
+     * Acepta eventos de partida únicamente si pertenecen a la sesión activa no revocada.
+     */
+    fun shouldAcceptMatchEvent(event: MatchSyncEvent): Boolean =
+        event.sessionId == pairingInfo.sessionId && !isSessionRevoked(event.sessionId)
 }
