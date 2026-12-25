@@ -169,24 +169,55 @@ class MainActivity : ComponentActivity() {
                     AppScreen.COORDINATES,
                     AppScreen.TWO_PLAYER_MATCH
                 )
+                val isUnifiedThemeScreen = screen in setOf(
+                    AppScreen.MENU,
+                    AppScreen.TACTICS_HUB,
+                    AppScreen.LEARN,
+                    AppScreen.MATCH_SETUP,
+                    AppScreen.MORE,
+                    AppScreen.SETTINGS,
+                    AppScreen.OPPONENTS,
+                    AppScreen.STATS,
+                    AppScreen.GAME,
+                    AppScreen.DINO_TACTICS,
+                    AppScreen.TACTICS,
+                    AppScreen.BLINDFOLD,
+                    AppScreen.ACADEMY_LESSON,
+                    AppScreen.HISTORY,
+                    AppScreen.PHYSICAL_BOARD,
+                    AppScreen.COORDINATES,
+                    AppScreen.TWO_PLAYER_MATCH
+                )
                 val activeBgId = remember(
                     preferences.selectedBackgroundId,
+                    preferences.selectedAppThemeId,
+                    preferences.themeMode,
                     preferences.selectedBoardThemeId,
                     preferences.boardTheme,
                     preferences.syncBackgroundWithBoardTheme,
-                    showBoardBackdrop
+                    isUnifiedThemeScreen
                 ) {
-                    preferences.resolvedBackgroundForScreen(isBoardScreen = showBoardBackdrop)
+                    preferences.resolvedGlobalBackgroundId(isUnifiedScreen = isUnifiedThemeScreen)
+                }
+                val activeVeilTint = if (
+                    isUnifiedThemeScreen &&
+                    preferences.syncBackgroundWithBoardTheme &&
+                    resolvedAppTheme.matchingBoardThemeId != null
+                ) {
+                    boardBackdrop.topColor
+                } else {
+                    null
                 }
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = ChessVoiceColors.Background
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        // AUT-21-UX-POLISH-EXERCISES / AUT-46: fondo visual sincronizado con transición suave
+                        // AUT-21 / AUT-46 / AUT-47: fondo visual global sincronizado con el tema activo
                         com.chessvoice.app.ui.components.AppBackgroundLayer(
                             backgroundId = activeBgId,
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier.fillMaxSize(),
+                            veilTint = activeVeilTint
                         )
                         // AUT-44: tinte ambiental reactivo sincronizado con el tema de tablero activo
                         if (showBoardBackdrop) {
@@ -294,7 +325,7 @@ class MainActivity : ComponentActivity() {
                                     onOpenAccountSettings = { controller.navigateTo(AppScreen.SETTINGS) },
                                     onOpenGoogleSignIn = { controller.openPlayerProfileEditor() },
                                     onSelectAppTheme = { id ->
-                                        controller.updatePreferences { it.withSelectedAppTheme(id) }
+                                        controller.updatePreferences { it.withSelectedAppThemeAndSync(id) }
                                     },
                                     onSelectBackground = { id ->
                                         controller.updatePreferences {

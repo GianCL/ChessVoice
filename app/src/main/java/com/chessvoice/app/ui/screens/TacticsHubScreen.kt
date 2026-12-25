@@ -1,6 +1,7 @@
 package com.chessvoice.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,14 +45,20 @@ import com.chessvoice.app.ui.components.LichessInsetDivider
 import com.chessvoice.app.ui.components.LichessListRow
 import com.chessvoice.app.ui.components.LichessListSection
 import com.chessvoice.app.ui.components.LichessSectionHeader
+import com.chessvoice.app.ui.components.LocalBoardBackdropPalette
+import com.chessvoice.app.ui.components.resolveBoardThemeHarmony
+import com.chessvoice.app.ui.components.resolveHarmonizedChromeColors
+import com.chessvoice.app.ui.components.resolveOuterCoordTextColor
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.app.ui.theme.toBoardPalette
 import com.chessvoice.core.chess.ChessBoard
 import com.chessvoice.core.chess.Color as ChessColor
 import com.chessvoice.core.data.AppPreferences
+import com.chessvoice.core.data.BoardBorderStyle
 import com.chessvoice.core.data.BuiltInTacticsPack
 import com.chessvoice.core.data.TacticsDifficulty
 import com.chessvoice.core.data.TacticsPuzzle
+import androidx.compose.ui.unit.sp
 
 /**
  * Pestaña «Ejercicios» inspirada directamente en Lichess Mobile:
@@ -69,6 +76,14 @@ fun TacticsHubScreen(
     onOpenDinoTactics: () -> Unit = {}
 ) {
     val palette = preferences.toBoardPalette()
+    val hubChrome = resolveHarmonizedChromeColors(
+        baseSurface = ChessVoiceColors.Surface,
+        baseBorder = ChessVoiceColors.Divider,
+        baseNavBg = ChessVoiceColors.NavBarBackground,
+        baseNavIndicator = ChessVoiceColors.NavIndicator,
+        backdrop = LocalBoardBackdropPalette.current,
+        isDark = ChessVoiceColors.current.isDark
+    )
     val progress = tacticsState.progress
     val totalCount = BuiltInTacticsPack.puzzles.size
     val solvedCount = progress.solvedPuzzleIds.size
@@ -102,8 +117,9 @@ fun TacticsHubScreen(
                 color = ChessVoiceColors.TextPrimary
             )
             Surface(
-                color = ChessVoiceColors.Surface,
-                shape = RoundedCornerShape(8.dp)
+                color = hubChrome.surface,
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier.border(1.dp, hubChrome.border.copy(alpha = 0.72f), RoundedCornerShape(8.dp))
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -239,12 +255,34 @@ private fun TacticPreviewCard(
     }
     val flipped = previewBoard.sideToMove == ChessColor.BLACK
     val sideLabel = if (previewBoard.sideToMove == ChessColor.WHITE) "Juegan las blancas" else "Juegan las negras"
+    val harmony = remember(palette) { resolveBoardThemeHarmony(palette) }
+    val borderStyle = preferences.resolvedBorderStyle()
+    val cardChrome = resolveHarmonizedChromeColors(
+        baseSurface = ChessVoiceColors.Surface,
+        baseBorder = ChessVoiceColors.Divider,
+        baseNavBg = ChessVoiceColors.NavBarBackground,
+        baseNavIndicator = ChessVoiceColors.NavIndicator,
+        backdrop = LocalBoardBackdropPalette.current,
+        isDark = ChessVoiceColors.current.isDark
+    )
+    val frameOuterRadius = when (borderStyle) {
+        BoardBorderStyle.SOLID -> 8.dp
+        BoardBorderStyle.DOUBLE_BEVEL -> 10.dp
+        BoardBorderStyle.SOFT_TACTILE -> 14.dp
+    }
+    val frameBorderWidth = when (borderStyle) {
+        BoardBorderStyle.SOLID -> 1.5.dp
+        BoardBorderStyle.DOUBLE_BEVEL -> 2.dp
+        BoardBorderStyle.SOFT_TACTILE -> 2.5.dp
+    }
+    val miniCoordColor = remember(harmony.frameBackground) { resolveOuterCoordTextColor(harmony.frameBackground) }
 
     Surface(
-        color = ChessVoiceColors.Surface,
-        shape = RoundedCornerShape(12.dp),
+        color = cardChrome.surface,
+        shape = RoundedCornerShape(14.dp),
         modifier = Modifier
             .fillMaxWidth()
+            .border(1.dp, cardChrome.border.copy(alpha = 0.72f), RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
     ) {
         Row(
@@ -255,24 +293,75 @@ private fun TacticPreviewCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(112.dp)
-                    .clip(RoundedCornerShape(6.dp))
+                    .size(116.dp)
+                    .clip(RoundedCornerShape(frameOuterRadius))
+                    .background(harmony.frameBackground)
+                    .border(frameBorderWidth, harmony.frameBorder, RoundedCornerShape(frameOuterRadius))
+                    .padding(4.dp)
             ) {
-                ChessBoardView(
-                    board = previewBoard,
-                    palette = palette,
-                    pieceSet = preferences.pieceSet,
-                    flipped = flipped,
-                    selectedSquare = null,
-                    legalTargets = emptySet(),
-                    lastMove = null,
-                    showCoordinates = false,
-                    showLegalHints = false,
-                    enabled = false,
-                    edgeToEdge = false,
-                    compactPreview = true,
-                    onSquareClick = {}
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(
+                            start = if (preferences.showCoordinates) 9.dp else 0.dp,
+                            bottom = if (preferences.showCoordinates) 9.dp else 0.dp
+                        )
+                        .clip(RoundedCornerShape(4.dp))
+                ) {
+                    ChessBoardView(
+                        board = previewBoard,
+                        palette = palette,
+                        pieceSet = preferences.pieceSet,
+                        flipped = flipped,
+                        selectedSquare = null,
+                        legalTargets = emptySet(),
+                        lastMove = null,
+                        showCoordinates = false,
+                        showLegalHints = false,
+                        enabled = false,
+                        edgeToEdge = false,
+                        compactPreview = true,
+                        onSquareClick = {}
+                    )
+                }
+                if (preferences.showCoordinates) {
+                    Text(
+                        text = if (flipped) "1" else "8",
+                        fontSize = 7.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = miniCoordColor,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(start = 1.dp, top = 2.dp)
+                    )
+                    Text(
+                        text = if (flipped) "8" else "1",
+                        fontSize = 7.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = miniCoordColor,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(start = 1.dp, bottom = 10.dp)
+                    )
+                    Text(
+                        text = if (flipped) "h" else "a",
+                        fontSize = 7.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = miniCoordColor,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(start = 11.dp, bottom = 0.dp)
+                    )
+                    Text(
+                        text = if (flipped) "a" else "h",
+                        fontSize = 7.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = miniCoordColor,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 2.dp, bottom = 0.dp)
+                    )
+                }
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(

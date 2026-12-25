@@ -160,6 +160,44 @@ fun BoardThemeBackdropLayer(
     }
 }
 
+/**
+ * Colores armonizados para barras de navegación y contenedores agrupados (`AUT-47`).
+ */
+data class HarmonizedChromeColors(
+    val surface: Color,
+    val border: Color,
+    val navBarBackground: Color,
+    val navIndicator: Color
+)
+
+fun resolveHarmonizedChromeColors(
+    baseSurface: Color,
+    baseBorder: Color,
+    baseNavBg: Color,
+    baseNavIndicator: Color,
+    backdrop: BoardBackdropPalette?,
+    isDark: Boolean
+): HarmonizedChromeColors {
+    if (backdrop == null) {
+        return HarmonizedChromeColors(
+            surface = baseSurface,
+            border = baseBorder,
+            navBarBackground = baseNavBg,
+            navIndicator = baseNavIndicator
+        )
+    }
+    return HarmonizedChromeColors(
+        surface = lerp(baseSurface, backdrop.frameBackground, if (isDark) 0.28f else 0.05f),
+        border = lerp(baseBorder, backdrop.frameBorder, if (isDark) 0.42f else 0.28f),
+        navBarBackground = lerp(
+            baseNavBg,
+            lerp(backdrop.frameBackground, if (isDark) Color.Black else Color.White, if (isDark) 0.35f else 0.78f),
+            if (isDark) 0.62f else 0.25f
+        ),
+        navIndicator = lerp(baseNavIndicator, backdrop.accent, if (isDark) 0.26f else 0.16f)
+    )
+}
+
 fun isClientSafeThemeLabel(text: String): Boolean {
     val lower = text.lowercase()
     return !lower.contains("web") &&

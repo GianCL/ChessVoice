@@ -293,7 +293,7 @@ fun SettingsScreen(
                 AppThemePreviewGrid(
                     selectedThemeId = resolvedAppTheme.id,
                     onSelectTheme = { themeId ->
-                        onUpdatePreferences { it.withSelectedAppTheme(themeId) }
+                        onUpdatePreferences { it.withSelectedAppThemeAndSync(themeId) }
                     },
                     columns = 3
                 )

@@ -50,6 +50,14 @@ object AppBackgroundCatalog {
         "dark_walnut" to "theme_dorado"
     )
 
+    private val boardToAppTheme: Map<String, String> = mapOf(
+        "tournament_green" to "bosque",
+        "soft_olive" to "bosque",
+        "slate_blue" to "oceano",
+        "classic_wood" to "dorado",
+        "dark_walnut" to "dorado"
+    )
+
     fun findById(id: String?): AppBackgroundDefinition? {
         val clean = id?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
         return byId[clean] ?: legacyAliases[clean]?.let { byId[it] }
@@ -68,4 +76,21 @@ object AppBackgroundCatalog {
 
     fun backgroundIdForBoardTheme(boardThemeId: String?): String =
         backgroundIdForTheme(boardThemeId)
+
+    /**
+     * AUT-47: resuelve el ID de `AppThemeCatalog` emparejado con un tema de tablero.
+     */
+    fun appThemeIdForBoardTheme(boardThemeId: String?): String {
+        val clean = boardThemeId?.trim()?.lowercase().orEmpty()
+        val normalized = clean.removePrefix("web_")
+        return byPairedTheme[normalized]?.pairedThemeId
+            ?: boardToAppTheme[clean]
+            ?: AppThemeCatalog.DEFAULT_DARK_THEME_ID
+    }
+
+    /**
+     * AUT-47: resuelve el ID de `BoardThemeCatalog` emparejado con un tema de apariencia.
+     */
+    fun boardThemeIdForAppTheme(appThemeId: String?): String? =
+        AppThemeCatalog.findById(appThemeId)?.matchingBoardThemeId
 }

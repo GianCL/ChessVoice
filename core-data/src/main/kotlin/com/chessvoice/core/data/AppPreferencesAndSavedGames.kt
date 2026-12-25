@@ -181,8 +181,27 @@ data class AppPreferences(
         return copy(
             selectedAppThemeId = resolved.id,
             themeMode = if (resolved.isDark) AppThemeMode.DARK else AppThemeMode.LIGHT,
-            selectedBackgroundId = AppBackgroundCatalog.backgroundIdForTheme(resolved.id)
+            selectedBackgroundId = if (syncBackgroundWithBoardTheme) {
+                AppBackgroundCatalog.backgroundIdForTheme(resolved.id)
+            } else {
+                selectedBackgroundId
+            }
         )
+    }
+
+    /**
+     * AUT-47: selecciona tema de apariencia y, cuando `syncBackgroundWithBoardTheme = true`,
+     * alinea también el tema de tablero homólogo y la escena ilustrada global.
+     * Mantiene `withSelectedAppTheme` independiente para compatibilidad con contratos previos.
+     */
+    fun withSelectedAppThemeAndSync(themeId: String): AppPreferences {
+        val updated = withSelectedAppTheme(themeId)
+        val matchingBoardId = if (updated.syncBackgroundWithBoardTheme) {
+            updated.resolvedAppTheme().matchingBoardThemeId
+        } else {
+            null
+        }
+        return if (matchingBoardId != null) updated.withSelectedBoardTheme(matchingBoardId) else updated
     }
 
     fun resolvedBoardTheme(): BoardThemeDefinition =
@@ -192,7 +211,12 @@ data class AppPreferences(
         val resolved = BoardThemeCatalog.resolve(themeId, boardTheme)
         return copy(
             selectedBoardThemeId = resolved.id,
-            boardTheme = resolved.legacyEnum ?: boardTheme
+            boardTheme = resolved.legacyEnum ?: boardTheme,
+            selectedBackgroundId = if (syncBackgroundWithBoardTheme) {
+                AppBackgroundCatalog.backgroundIdForBoardTheme(resolved.id)
+            } else {
+                selectedBackgroundId
+            }
         )
     }
 
@@ -211,11 +235,24 @@ data class AppPreferences(
         copy(borderStyleName = style.name)
 
     fun resolvedBackgroundForScreen(isBoardScreen: Boolean): String =
-        if (isBoardScreen && syncBackgroundWithBoardTheme) {
-            AppBackgroundCatalog.backgroundIdForBoardTheme(resolvedBoardTheme().id)
-        } else {
-            AppBackgroundCatalog.resolve(selectedBackgroundId).id
+        resolvedGlobalBackgroundId(isUnifiedScreen = true)
+
+    /**
+     * AUT-47: unifica la escena ilustrada (`bg_theme_*.webp`) en hubs (`Inicio`, `Ejercicios`,
+     * `Aprender`, `Jugar`, `Más`) y pantallas de tablero cuando `syncBackgroundWithBoardTheme = true`.
+     * Respeta `claro` cuando el tema activo no tiene tablero homólogo y siempre respeta la
+     * elección manual cuando `syncBackgroundWithBoardTheme = false`.
+     */
+    fun resolvedGlobalBackgroundId(isUnifiedScreen: Boolean = true): String {
+        if (!syncBackgroundWithBoardTheme || !isUnifiedScreen) {
+            return AppBackgroundCatalog.resolve(selectedBackgroundId).id
         }
+        val appTheme = resolvedAppTheme()
+        if (appTheme.matchingBoardThemeId == null) {
+            return AppBackgroundCatalog.backgroundIdForTheme(appTheme.id)
+        }
+        return AppBackgroundCatalog.backgroundIdForBoardTheme(resolvedBoardTheme().id)
+    }
 }
 
 class FileAppPreferencesStore(

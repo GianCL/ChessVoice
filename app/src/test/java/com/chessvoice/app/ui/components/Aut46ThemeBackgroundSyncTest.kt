@@ -51,11 +51,14 @@ class Aut46ThemeBackgroundSyncTest {
             """{"schemaVersion":5,"themeMode":"DARK","selectedBackgroundId":"theme_noche"}"""
         )
         assertTrue(legacy.syncBackgroundWithBoardTheme)
-        assertEquals("theme_noche", legacy.resolvedBackgroundForScreen(isBoardScreen = false))
+        // AUT-47: con syncBackgroundWithBoardTheme = true (default), hubs siguen al tema activo (tournament_green -> theme_bosque)
+        assertEquals("theme_bosque", legacy.resolvedBackgroundForScreen(isBoardScreen = false))
+        assertEquals("theme_noche", legacy.copy(syncBackgroundWithBoardTheme = false).resolvedBackgroundForScreen(isBoardScreen = false))
 
         val withVolcanBoard = legacy.withSelectedBoardTheme("web_volcan")
         assertEquals("theme_volcan", withVolcanBoard.resolvedBackgroundForScreen(isBoardScreen = true))
-        assertEquals("theme_noche", withVolcanBoard.resolvedBackgroundForScreen(isBoardScreen = false))
+        // AUT-47: con syncBackgroundWithBoardTheme = true, también los hubs reflejan la escena activa
+        assertEquals("theme_volcan", withVolcanBoard.resolvedBackgroundForScreen(isBoardScreen = false))
 
         val manualOverride = withVolcanBoard.copy(
             selectedBackgroundId = "theme_hielo",

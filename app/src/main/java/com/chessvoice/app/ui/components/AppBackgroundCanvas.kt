@@ -67,16 +67,18 @@ fun AppBackgroundLayer(
     backgroundId: String,
     modifier: Modifier = Modifier,
     palette: ChessVoiceUiPalette = ChessVoiceColors.current,
-    previewMode: Boolean = false
+    previewMode: Boolean = false,
+    veilTint: Color? = null
 ) {
     val def = AppBackgroundCatalog.resolve(backgroundId)
     val resId = backgroundDrawableRes(def.drawableKey)
     val crossfadeDuration = if (previewMode) 0 else rememberMotionDuration(MotionTokens.SLOW_MS)
+    val effectiveVeilBase = veilTint ?: palette.background
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(palette.background)
+            .background(effectiveVeilBase)
     ) {
         Crossfade(
             targetState = resId,
@@ -101,9 +103,9 @@ fun AppBackgroundLayer(
                             .background(
                                 Brush.verticalGradient(
                                     colors = listOf(
-                                        palette.background.copy(alpha = veilAlpha),
-                                        palette.background.copy(alpha = veilAlpha * 0.92f),
-                                        palette.background.copy(alpha = veilAlpha * 0.72f)
+                                        effectiveVeilBase.copy(alpha = veilAlpha),
+                                        effectiveVeilBase.copy(alpha = veilAlpha * 0.92f),
+                                        effectiveVeilBase.copy(alpha = veilAlpha * 0.72f)
                                     )
                                 )
                             )

@@ -189,12 +189,20 @@ fun LichessListSection(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val chrome = resolveHarmonizedChromeColors(
+        baseSurface = ChessVoiceColors.Surface,
+        baseBorder = ChessVoiceColors.Divider,
+        baseNavBg = ChessVoiceColors.NavBarBackground,
+        baseNavIndicator = ChessVoiceColors.NavIndicator,
+        backdrop = LocalBoardBackdropPalette.current,
+        isDark = ChessVoiceColors.current.isDark
+    )
     Surface(
-        color = ChessVoiceColors.Surface,
+        color = chrome.surface,
         shape = RoundedCornerShape(18.dp),
         modifier = modifier
             .fillMaxWidth()
-            .border(1.dp, ChessVoiceColors.Divider.copy(alpha = 0.65f), RoundedCornerShape(18.dp))
+            .border(1.dp, chrome.border.copy(alpha = 0.72f), RoundedCornerShape(18.dp))
     ) {
         Column(modifier = Modifier.fillMaxWidth(), content = content)
     }
@@ -468,13 +476,22 @@ fun ChessVoiceBottomNavBar(
         }
     )
 
+    val chrome = resolveHarmonizedChromeColors(
+        baseSurface = ChessVoiceColors.Surface,
+        baseBorder = ChessVoiceColors.Divider,
+        baseNavBg = ChessVoiceColors.NavBarBackground,
+        baseNavIndicator = ChessVoiceColors.NavIndicator,
+        backdrop = LocalBoardBackdropPalette.current,
+        isDark = ChessVoiceColors.current.isDark
+    )
+
     Surface(
-        color = ChessVoiceColors.NavBarBackground,
+        color = chrome.navBarBackground,
         tonalElevation = 0.dp,
         modifier = modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            HorizontalDivider(thickness = 0.75.dp, color = ChessVoiceColors.Divider.copy(alpha = 0.75f))
+            HorizontalDivider(thickness = 0.75.dp, color = chrome.border.copy(alpha = 0.78f))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -497,7 +514,7 @@ fun ChessVoiceBottomNavBar(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(if (active) ChessVoiceColors.NavIndicator else Color.Transparent)
+                                .background(if (active) chrome.navIndicator else Color.Transparent)
                                 .padding(horizontal = 14.dp, vertical = 3.dp),
                             contentAlignment = Alignment.Center
                         ) {
