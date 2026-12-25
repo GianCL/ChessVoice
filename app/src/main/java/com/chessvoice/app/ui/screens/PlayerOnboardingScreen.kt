@@ -62,6 +62,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chessvoice.app.BuildConfig
 import com.chessvoice.app.R
+import com.chessvoice.app.core.auth.ExternalChessClient
+import com.chessvoice.app.core.auth.ExternalImportResult
 import com.chessvoice.app.core.auth.FideLookupClient
 import com.chessvoice.app.core.auth.FideLookupResult
 import com.chessvoice.app.core.auth.GoogleSignInHelper
@@ -74,6 +76,9 @@ import com.chessvoice.core.data.CloudSyncStatus
 import com.chessvoice.core.data.CountryCityCatalog
 import com.chessvoice.core.data.DinoLeaderboardGuards
 import com.chessvoice.core.data.DinoRankingComparator
+import com.chessvoice.core.data.ExternalChessStatsParser
+import com.chessvoice.core.data.ExternalPlatform
+import com.chessvoice.core.data.RatingSource
 import com.chessvoice.core.data.DinoTrophySummary
 import com.chessvoice.core.data.PlayerProfileState
 
@@ -115,6 +120,13 @@ fun PlayerOnboardingScreen(
         academy: String,
         countryCode: String,
         city: String
+    ) -> Unit)? = null,
+    onSaveExternalAccounts: ((
+        fideRapidRating: Int,
+        fideBlitzRating: Int,
+        ratingMonth: String,
+        lichessUsername: String,
+        chessComUsername: String
     ) -> Unit)? = null
 ) {
     val initialSplit = remember(initialProfile.givenNames, initialProfile.fullName, initialProfile.paternalSurname, initialProfile.maternalSurname) {
@@ -132,6 +144,14 @@ fun PlayerOnboardingScreen(
     var fideId by remember(initialProfile.fideId) { mutableStateOf(initialProfile.fideId) }
     var fideTitle by remember(initialProfile.fideTitle) { mutableStateOf(initialProfile.fideTitle) }
     var fideRating by remember(initialProfile.fideRating) { mutableIntStateOf(initialProfile.fideRating) }
+    var fideRapidRating by remember(initialProfile.fideRapidRating) { mutableIntStateOf(initialProfile.fideRapidRating) }
+    var fideBlitzRating by remember(initialProfile.fideBlitzRating) { mutableIntStateOf(initialProfile.fideBlitzRating) }
+    var ratingMonth by remember(initialProfile.ratingMonth) { mutableStateOf(initialProfile.ratingMonth) }
+    var lichessUsername by remember(initialProfile.lichessUsername) { mutableStateOf(initialProfile.lichessUsername) }
+    var chessComUsername by remember(initialProfile.chessComUsername) { mutableStateOf(initialProfile.chessComUsername) }
+    var isLichessBusy by remember { mutableStateOf(false) }
+    var isChessComBusy by remember { mutableStateOf(false) }
+    var extStatusMsg by remember { mutableStateOf<String?>(null) }
     var isFideBusy by remember { mutableStateOf(false) }
     var fideStatusMsg by remember { mutableStateOf<String?>(null) }
     var fideStatusIsError by remember { mutableStateOf(false) }
@@ -468,10 +488,13 @@ fun PlayerOnboardingScreen(
                             onValueChange = { raw ->
                                 val nextDigits = raw.filter(Char::isDigit).take(10)
                                 fideId = nextDigits
-                                // AUT-50: si se borra el ID FIDE se limpia automáticamente el título y Elo
+                                // AUT-50/52: si se borra el ID FIDE se limpian título, Elos y mes
                                 if (nextDigits.isBlank()) {
                                     fideTitle = ""
                                     fideRating = 0
+                                    fideRapidRating = 0
+                                    fideBlitzRating = 0
+                                    ratingMonth = ""
                                     fideStatusMsg = null
                                 }
                             },
@@ -505,10 +528,20 @@ fun PlayerOnboardingScreen(
                                             }
                                             fideTitle = PlayerProfileState.sanitizeFideTitle(info.title, info.fideId)
                                             fideRating = info.rating
+                                            fideRapidRating = info.rapidRating
+                                            fideBlitzRating = info.blitzRating
+                                            ratingMonth = info.ratingMonth
                                             fideStatusIsError = false
+                                            val resolvedNow = PlayerProfileState.resolveUnifiedRating(
+                                                classic = info.rating,
+                                                rapid = info.rapidRating,
+                                                blitz = info.blitzRating,
+                                                ratingMonth = info.ratingMonth
+                                            )
                                             val extra = buildList {
-                                                if (info.title.isNotBlank()) add(info.title)
-                                                if (info.rating > 0) add("Elo ${info.rating}")
+                                                if (fideTitle.isNotBlank()) add(fideTitle)
+                                                if (resolvedNow.value > 0) add("Elo ${resolvedNow.value} (${resolvedNow.source.labelEs})")
+                                                if (resolvedNow.month.isNotBlank()) add(resolvedNow.month)
                                             }.joinToString(" · ")
                                             fideStatusMsg = if (extra.isNotEmpty()) {
                                                 "Datos precargados ($extra). Revisa antes de guardar."
@@ -550,6 +583,23 @@ fun PlayerOnboardingScreen(
                             text = msg,
                             fontSize = 10.5.sp,
                             color = if (fideStatusIsError) ChessVoiceColors.ErrorCoral else ChessVoiceColors.AccentBlue
+                        )
+                    }
+
+                    // AUT-52: resumen único de Elo por cascada FIDE Clásico → Rápidas → Blitz
+                    val liveUnifiedRating = PlayerProfileState.resolveUnifiedRating(
+                        classic = fideRating,
+                        rapid = fideRapidRating,
+                        blitz = fideBlitzRating,
+                        ratingMonth = ratingMonth
+                    )
+                    if (liveUnifiedRating.source != RatingSource.NONE) {
+                        val monthTag = if (liveUnifiedRating.month.isNotBlank()) " · ${liveUnifiedRating.month}" else ""
+                        Text(
+                            text = "Elo unificado: ${liveUnifiedRating.value} · ${liveUnifiedRating.source.labelEs}$monthTag",
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = ChessVoiceColors.AccentBlue
                         )
                     }
 
@@ -762,6 +812,88 @@ fun PlayerOnboardingScreen(
                         }
                     }
 
+                    // AUT-52: Vinculación pública de solo lectura Lichess / Chess.com
+                    Text(
+                        text = "Cuentas externas (solo lectura · opcional)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ChessVoiceColors.TextSecondary
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = lichessUsername,
+                            onValueChange = { lichessUsername = ExternalChessStatsParser.sanitizeUsername(it) },
+                            label = { Text("Usuario Lichess") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedButton(
+                            onClick = {
+                                if (isLichessBusy) return@OutlinedButton
+                                isLichessBusy = true
+                                extStatusMsg = null
+                                coroutineScope.launch {
+                                    val res = ExternalChessClient.fetchPublicSummary(ExternalPlatform.LICHESS, lichessUsername)
+                                    isLichessBusy = false
+                                    extStatusMsg = when (res) {
+                                        is ExternalImportResult.Success -> {
+                                            val s = res.summary
+                                            "Lichess ${s.username}: ${s.wins}V/${s.draws}E/${s.losses}D · Ráp ${s.rapidRating} · Blitz ${s.blitzRating}"
+                                        }
+                                        ExternalImportResult.InvalidUsername -> "Usuario Lichess inválido."
+                                        ExternalImportResult.NotFound -> "Usuario Lichess no encontrado."
+                                        is ExternalImportResult.Unavailable -> res.reasonEs
+                                    }
+                                }
+                            },
+                            enabled = !isLichessBusy,
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(if (isLichessBusy) "…" else "Importar", fontSize = 11.sp)
+                        }
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = chessComUsername,
+                            onValueChange = { chessComUsername = ExternalChessStatsParser.sanitizeUsername(it) },
+                            label = { Text("Usuario Chess.com") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedButton(
+                            onClick = {
+                                if (isChessComBusy) return@OutlinedButton
+                                isChessComBusy = true
+                                extStatusMsg = null
+                                coroutineScope.launch {
+                                    val res = ExternalChessClient.fetchPublicSummary(ExternalPlatform.CHESS_COM, chessComUsername)
+                                    isChessComBusy = false
+                                    extStatusMsg = when (res) {
+                                        is ExternalImportResult.Success -> {
+                                            val s = res.summary
+                                            "Chess.com ${s.username}: ${s.wins}V/${s.draws}E/${s.losses}D · Ráp ${s.rapidRating} · Blitz ${s.blitzRating}"
+                                        }
+                                        ExternalImportResult.InvalidUsername -> "Usuario Chess.com inválido."
+                                        ExternalImportResult.NotFound -> "Usuario Chess.com no encontrado."
+                                        is ExternalImportResult.Unavailable -> res.reasonEs
+                                    }
+                                }
+                            },
+                            enabled = !isChessComBusy,
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(if (isChessComBusy) "…" else "Importar", fontSize = 11.sp)
+                        }
+                    }
+                    extStatusMsg?.let { msg ->
+                        Text(msg, fontSize = 10.sp, color = ChessVoiceColors.AccentBlue)
+                    }
+
                     validationError?.let { err ->
                         Text(err, style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.ErrorCoral)
                     }
@@ -805,6 +937,13 @@ fun PlayerOnboardingScreen(
                                             cleanAcademy,
                                             cleanCc,
                                             cleanCity
+                                        )
+                                        onSaveExternalAccounts?.invoke(
+                                            fideRapidRating,
+                                            fideBlitzRating,
+                                            ratingMonth,
+                                            lichessUsername,
+                                            chessComUsername
                                         )
                                     } else {
                                         onSaveProfile(

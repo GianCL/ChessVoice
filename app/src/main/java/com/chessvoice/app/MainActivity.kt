@@ -300,6 +300,28 @@ class MainActivity : ComponentActivity() {
                                             birthYear = birthYear
                                         )
                                     },
+                                    onSaveExternalAccounts = { fideRapid, fideBlitz, ratingMonth, lichess, chessCom ->
+                                        val p = controller.playerProfile.value
+                                        controller.savePlayerProfile(
+                                            email = p.email,
+                                            fullName = p.fullName,
+                                            age = p.effectiveAge(),
+                                            academy = p.academy,
+                                            countryCode = p.countryCode,
+                                            city = p.city,
+                                            paternalSurname = p.paternalSurname,
+                                            maternalSurname = p.maternalSurname,
+                                            fideId = p.fideId,
+                                            fideTitle = p.fideTitle,
+                                            fideRating = p.fideRating,
+                                            birthYear = p.birthYear,
+                                            fideRapidRating = fideRapid,
+                                            fideBlitzRating = fideBlitz,
+                                            ratingMonth = ratingMonth,
+                                            lichessUsername = lichess,
+                                            chessComUsername = chessCom
+                                        )
+                                    },
                                     onContinueOffline = { controller.continueWithoutAccountOffline() }
                                 )
                             }

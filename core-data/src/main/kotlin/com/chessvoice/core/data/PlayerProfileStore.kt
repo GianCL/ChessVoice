@@ -7,6 +7,21 @@ import java.io.File
 import java.text.Normalizer
 import java.util.UUID
 
+@Serializable
+enum class RatingSource(val labelEs: String) {
+    CLASSIC("FIDE Clásico"),
+    RAPID("FIDE Rápidas"),
+    BLITZ("FIDE Blitz"),
+    NONE("Sin Elo")
+}
+
+@Serializable
+data class ResolvedRating(
+    val value: Int,
+    val source: RatingSource,
+    val month: String = ""
+)
+
 /**
  * Perfil completo del jugador (AUT-CHESSVOICE-23).
  * - `email` y `fullName` se guardan **privados** (nunca se devuelven en rankings públicos).
@@ -29,6 +44,11 @@ data class PlayerProfileState(
     val fideId: String = "",
     val fideTitle: String = "",
     val fideRating: Int = 0,
+    val fideRapidRating: Int = 0,
+    val fideBlitzRating: Int = 0,
+    val ratingMonth: String = "",
+    val lichessUsername: String = "",
+    val chessComUsername: String = "",
     val birthYear: Int = 0,
     val age: Int = 0,
     val academy: String = DEFAULT_ACADEMY,
@@ -64,6 +84,20 @@ data class PlayerProfileState(
 
     val validFideTitle: String
         get() = sanitizeFideTitle(fideTitle, fideId)
+
+    /**
+     * AUT-52: Elo único resuelto por cascada FIDE Clásicas → Rápidas → Blitz.
+     */
+    val resolvedRating: ResolvedRating
+        get() = resolveUnifiedRating(
+            classic = fideRating,
+            rapid = fideRapidRating,
+            blitz = fideBlitzRating,
+            ratingMonth = ratingMonth
+        )
+
+    fun needsMonthlyRatingRefresh(nowMonth: String = currentRatingMonth()): Boolean =
+        fideId.isNotBlank() && needsMonthlyRefresh(ratingMonth, nowMonth)
 
     val hasCompleteSurnames: Boolean
         get() = hasValidBothSurnames(paternalSurname, maternalSurname)
@@ -148,6 +182,29 @@ data class PlayerProfileState(
         const val MAX_AGE = 99
 
         fun currentYear(): Int = java.time.Year.now().value
+
+        fun currentRatingMonth(
+            year: Int = currentYear(),
+            month: Int = java.time.LocalDate.now().monthValue
+        ): String = "%04d-%02d".format(year, month.coerceIn(1, 12))
+
+        fun needsMonthlyRefresh(storedMonth: String?, nowMonth: String = currentRatingMonth()): Boolean =
+            storedMonth?.trim().orEmpty() != nowMonth.trim()
+
+        fun resolveUnifiedRating(
+            classic: Int,
+            rapid: Int,
+            blitz: Int,
+            ratingMonth: String = ""
+        ): ResolvedRating {
+            val cleanMonth = ratingMonth.trim()
+            return when {
+                classic > 0 -> ResolvedRating(classic, RatingSource.CLASSIC, cleanMonth)
+                rapid > 0 -> ResolvedRating(rapid, RatingSource.RAPID, cleanMonth)
+                blitz > 0 -> ResolvedRating(blitz, RatingSource.BLITZ, cleanMonth)
+                else -> ResolvedRating(0, RatingSource.NONE, cleanMonth)
+            }
+        }
 
         fun isValidBirthYear(year: Int, referenceYear: Int = currentYear()): Boolean =
             year in (referenceYear - MAX_AGE)..(referenceYear - MIN_AGE)

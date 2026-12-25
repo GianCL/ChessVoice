@@ -23,7 +23,10 @@ data class FidePlayerInfo(
     val maternalSurname: String = "",
     val countryCode: String = "",
     val title: String = "",
-    val rating: Int = 0
+    val rating: Int = 0,
+    val rapidRating: Int = 0,
+    val blitzRating: Int = 0,
+    val ratingMonth: String = ""
 )
 
 sealed interface FideLookupResult {
@@ -81,7 +84,10 @@ object FideLookupClient {
             maternalSurname = mat,
             countryCode = cc.ifBlank { DinoRankingComparator.normalizeCountryCode("PE") },
             title = PlayerProfileState.sanitizeFideTitle(raw.title, cleanId),
-            rating = raw.rating.coerceIn(0, 3500)
+            rating = raw.rating.coerceIn(0, 3500),
+            rapidRating = raw.rapidRating.coerceIn(0, 3500),
+            blitzRating = raw.blitzRating.coerceIn(0, 3500),
+            ratingMonth = raw.ratingMonth.trim().ifBlank { PlayerProfileState.currentRatingMonth() }
         )
     }.getOrNull()
 
@@ -90,8 +96,10 @@ object FideLookupClient {
         baseUrl: String = DinoLeaderboardClient.LEADERBOARD_BASE_URL
     ): FideLookupResult {
         val fideId = parseFideId(rawId) ?: return FideLookupResult.InvalidId
+        val nowMonth = PlayerProfileState.currentRatingMonth()
         synchronized(cache) {
-            cache[fideId]?.let { return FideLookupResult.Success(it) }
+            cache[fideId]?.takeIf { !PlayerProfileState.needsMonthlyRefresh(it.ratingMonth, nowMonth) }
+                ?.let { return FideLookupResult.Success(it) }
         }
         if (baseUrl.isBlank()) {
             return FideLookupResult.Unavailable("Servicio FIDE no disponible offline. Completa tus datos manualmente.")

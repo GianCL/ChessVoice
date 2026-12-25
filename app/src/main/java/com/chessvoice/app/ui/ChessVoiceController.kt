@@ -1788,7 +1788,12 @@ class ChessVoiceController(
         fideId: String = "",
         fideTitle: String = "",
         fideRating: Int = 0,
-        birthYear: Int = 0
+        birthYear: Int = 0,
+        fideRapidRating: Int = 0,
+        fideBlitzRating: Int = 0,
+        ratingMonth: String = "",
+        lichessUsername: String = "",
+        chessComUsername: String = ""
     ) {
         val syncedId = _playerProfile.value.playerId.ifBlank { _dinoTacticsProgress.value.playerId }
         val cleanFull = fullName.trim().replace(Regex("""\s+"""), " ")
@@ -1799,6 +1804,11 @@ class ChessVoiceController(
         val cleanFideId = fideId.filter(Char::isDigit).take(10)
         val cleanFideTitle = PlayerProfileState.sanitizeFideTitle(fideTitle, cleanFideId)
         val cleanFideRating = if (cleanFideId.isBlank()) 0 else fideRating.coerceIn(0, 3500)
+        val cleanRapid = if (cleanFideId.isBlank()) 0 else fideRapidRating.coerceIn(0, 3500)
+        val cleanBlitz = if (cleanFideId.isBlank()) 0 else fideBlitzRating.coerceIn(0, 3500)
+        val cleanMonth = if (cleanFideId.isBlank()) "" else ratingMonth.trim().ifBlank { PlayerProfileState.currentRatingMonth() }
+        val cleanLichess = com.chessvoice.core.data.ExternalChessStatsParser.sanitizeUsername(lichessUsername)
+        val cleanChessCom = com.chessvoice.core.data.ExternalChessStatsParser.sanitizeUsername(chessComUsername)
         val safeBirthYear = if (PlayerProfileState.isValidBirthYear(birthYear)) {
             birthYear
         } else if (age in PlayerProfileState.MIN_AGE..PlayerProfileState.MAX_AGE) {
@@ -1818,6 +1828,11 @@ class ChessVoiceController(
             fideId = cleanFideId,
             fideTitle = cleanFideTitle,
             fideRating = cleanFideRating,
+            fideRapidRating = cleanRapid,
+            fideBlitzRating = cleanBlitz,
+            ratingMonth = cleanMonth,
+            lichessUsername = cleanLichess,
+            chessComUsername = cleanChessCom,
             birthYear = safeBirthYear,
             age = computedAge.coerceIn(PlayerProfileState.MIN_AGE, PlayerProfileState.MAX_AGE),
             academy = PlayerProfileState.cleanAcademy(academy),
