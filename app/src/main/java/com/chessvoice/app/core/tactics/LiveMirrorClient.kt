@@ -8,6 +8,7 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
+import com.chessvoice.core.data.ArbiterProposalStatus
 import com.chessvoice.core.data.BroadcastChannelMode
 import com.chessvoice.core.data.LichessPgnExporter
 import com.chessvoice.core.data.LiveEvalPolicy
@@ -19,7 +20,12 @@ import com.chessvoice.core.data.LiveMirrorSharePayload
 import com.chessvoice.core.data.LiveMirrorSnapshot
 import com.chessvoice.core.data.RateLimitBackoffPolicy
 import com.chessvoice.core.data.TournamentResultProposal
+import com.chessvoice.core.data.TwoPlayerMatchEngine
+import com.chessvoice.core.data.TwoPlayerMatchState
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -76,14 +82,28 @@ data class LiveMirrorPushResult(
     val queuedOffline: Boolean = false
 )
 
+data class LiveMirrorHttpReply(
+    val code: Int,
+    val body: String = "",
+    val retryAfterHeader: String? = null
+)
+
+data class LiveMirrorPublishOutcome(
+    val pushResult: LiveMirrorPushResult,
+    val proposalSubmitted: Boolean = false,
+    val debouncedOrBlocked: Boolean = false
+)
+
 /**
- * Cliente ligero sin token para salas espejo en vivo (`AUT-53`), con debounce, cola offline
- * y utilidades de copia/compartición para **Lichess Análisis**.
+ * Cliente ligero sin token para salas espejo en vivo (`AUT-53`..`AUT-56`), con debounce,
+ * cola offline, backoff `HTTP 429` y utilidades de copia/compartición para **Lichess Análisis**.
  */
 class LiveMirrorClient(
     private val baseUrl: String = DinoLeaderboardClient.LEADERBOARD_BASE_URL,
     private val outbox: LiveMirrorOutboxQueue = LiveMirrorOutboxQueue(),
-    private val backoff: RateLimitBackoffPolicy = RateLimitBackoffPolicy()
+    private val backoff: RateLimitBackoffPolicy = RateLimitBackoffPolicy(),
+    private val clockMs: () -> Long = System::currentTimeMillis,
+    private val httpPost: (url: String, jsonBody: String) -> LiveMirrorHttpReply = ::defaultHttpPost
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -97,16 +117,56 @@ class LiveMirrorClient(
         snapshot: LiveMirrorSnapshot,
         forceImmediate: Boolean = false
     ): LiveMirrorPushResult {
-        val accepted = outbox.enqueue(snapshot, forceImmediate = forceImmediate)
+        val now = clockMs()
+        val accepted = outbox.enqueue(snapshot, nowMs = now, forceImmediate = forceImmediate)
         if (!accepted) {
             return LiveMirrorPushResult(ok = false, roomId = snapshot.roomId)
         }
         return flushNext()
     }
 
+    /**
+     * Encola y publica un snapshot de partida (`AUT-56`). Si el modo es `OFFICIAL_BROADCAST`
+     * y la partida ya terminó (`result != "*"`), también envía la propuesta a `pending_arbiter`
+     * (bloqueando invitados y sin lanzar excepciones).
+     */
+    suspend fun publishMatchSnapshot(
+        snapshot: LiveMirrorSnapshot,
+        config: LiveMirrorChannelConfig,
+        forceImmediate: Boolean = false
+    ): LiveMirrorPublishOutcome {
+        val now = clockMs()
+        val bypassDebounce = forceImmediate || snapshot.isFinalResult
+        val accepted = outbox.enqueue(snapshot, nowMs = now, forceImmediate = bypassDebounce)
+        if (!accepted) {
+            return LiveMirrorPublishOutcome(
+                pushResult = LiveMirrorPushResult(ok = false, roomId = snapshot.roomId),
+                proposalSubmitted = false,
+                debouncedOrBlocked = true
+            )
+        }
+        val pushRes = flushNext()
+        var propSent = false
+        if (config.mode == BroadcastChannelMode.OFFICIAL_BROADCAST && snapshot.isFinalResult) {
+            val proposal = TournamentResultProposal(
+                tournamentRef = config.tournamentRef.ifBlank { snapshot.eventName }.take(60),
+                boardUid = config.boardUid.ifBlank { snapshot.roomId }.take(40),
+                round = snapshot.round.coerceAtLeast(1),
+                whiteName = snapshot.whiteName,
+                blackName = snapshot.blackName,
+                proposedResult = snapshot.result,
+                pgn = snapshot.pgn,
+                status = ArbiterProposalStatus.PENDING_ARBITER
+            )
+            propSent = submitResultProposal(proposal)
+        }
+        return LiveMirrorPublishOutcome(pushResult = pushRes, proposalSubmitted = propSent)
+    }
+
     suspend fun flushNext(): LiveMirrorPushResult = withContext(Dispatchers.IO) {
         val snap = outbox.peekNext() ?: return@withContext LiveMirrorPushResult(ok = true)
-        if (!backoff.canSendNow()) {
+        val now = clockMs()
+        if (!backoff.canSendNow(now)) {
             return@withContext LiveMirrorPushResult(ok = false, roomId = snap.roomId, queuedOffline = true)
         }
         if (baseUrl.isBlank()) {
@@ -139,37 +199,25 @@ class LiveMirrorClient(
                     boardUid = snap.boardUid.trim().take(40)
                 )
             )
-            val conn = (URL("${baseUrl.trimEnd('/')}/api/live/push").openConnection() as HttpURLConnection).apply {
-                requestMethod = "POST"
-                doOutput = true
-                connectTimeout = 5_000
-                readTimeout = 5_000
-                setRequestProperty("Content-Type", "application/json; charset=utf-8")
-            }
-            try {
-                conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
-                when {
-                    conn.responseCode in 200..299 -> {
-                        backoff.reset()
-                        outbox.markSent(snap.roomId, snap.seq)
-                        val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                        runCatching { json.decodeFromString<LiveMirrorPushResult>(body) }.getOrElse {
-                            LiveMirrorPushResult(
-                                ok = true,
-                                roomId = snap.roomId,
-                                viewerUrl = viewerUrlFor(snap.roomId),
-                                pgnUrl = pgnUrlFor(snap.roomId)
-                            )
-                        }
+            val reply = httpPost("${baseUrl.trimEnd('/')}/api/live/push", payload)
+            when {
+                reply.code in 200..299 -> {
+                    backoff.reset()
+                    outbox.markSent(snap.roomId, snap.seq)
+                    runCatching { json.decodeFromString<LiveMirrorPushResult>(reply.body) }.getOrElse {
+                        LiveMirrorPushResult(
+                            ok = true,
+                            roomId = snap.roomId,
+                            viewerUrl = viewerUrlFor(snap.roomId),
+                            pgnUrl = pgnUrlFor(snap.roomId)
+                        )
                     }
-                    conn.responseCode == 429 -> {
-                        backoff.recordRateLimit(conn.getHeaderField("Retry-After"))
-                        LiveMirrorPushResult(ok = false, roomId = snap.roomId, queuedOffline = true)
-                    }
-                    else -> LiveMirrorPushResult(ok = false, roomId = snap.roomId, queuedOffline = true)
                 }
-            } finally {
-                conn.disconnect()
+                reply.code == 429 -> {
+                    backoff.recordRateLimit(reply.retryAfterHeader, nowMs = clockMs())
+                    LiveMirrorPushResult(ok = false, roomId = snap.roomId, queuedOffline = true)
+                }
+                else -> LiveMirrorPushResult(ok = false, roomId = snap.roomId, queuedOffline = true)
             }
         }.getOrElse {
             LiveMirrorPushResult(ok = false, roomId = snap.roomId, queuedOffline = true)
@@ -204,6 +252,7 @@ class LiveMirrorClient(
     suspend fun submitResultProposal(proposal: TournamentResultProposal): Boolean = withContext(Dispatchers.IO) {
         if (baseUrl.isBlank()) return@withContext false
         if (!outbox.canPublishNames(proposal.whiteName, proposal.blackName)) return@withContext false
+        if (!backoff.canSendNow(clockMs())) return@withContext false
         runCatching {
             val payload = json.encodeToString(
                 ResultProposalPayload(
@@ -216,24 +265,118 @@ class LiveMirrorClient(
                     pgn = LichessPgnExporter.sanitizeRawPgnForExport(proposal.pgn)
                 )
             )
-            val conn = (URL("${baseUrl.trimEnd('/')}/api/tournament/result-proposals").openConnection() as HttpURLConnection).apply {
+            val reply = httpPost("${baseUrl.trimEnd('/')}/api/tournament/result-proposals", payload)
+            when {
+                reply.code in 200..299 -> true
+                reply.code == 429 -> {
+                    backoff.recordRateLimit(reply.retryAfterHeader, nowMs = clockMs())
+                    false
+                }
+                else -> false
+            }
+        }.getOrDefault(false)
+    }
+
+    companion object {
+        val shared: LiveMirrorClient by lazy { LiveMirrorClient() }
+        private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+
+        private fun defaultHttpPost(url: String, jsonBody: String): LiveMirrorHttpReply {
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 doOutput = true
                 connectTimeout = 5_000
                 readTimeout = 5_000
                 setRequestProperty("Content-Type", "application/json; charset=utf-8")
             }
-            try {
-                conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
-                conn.responseCode in 200..299
+            return try {
+                conn.outputStream.use { it.write(jsonBody.toByteArray(Charsets.UTF_8)) }
+                val code = conn.responseCode
+                val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+                val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                LiveMirrorHttpReply(
+                    code = code,
+                    body = body,
+                    retryAfterHeader = conn.getHeaderField("Retry-After")
+                )
             } finally {
                 conn.disconnect()
             }
-        }.getOrDefault(false)
-    }
+        }
 
-    companion object {
-        private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+        fun buildSnapshotFromMatch(
+            matchState: TwoPlayerMatchState,
+            clockLabel: String,
+            config: LiveMirrorChannelConfig,
+            evalCp: Int? = null,
+            mateIn: Int? = null,
+            bestLines: List<String> = emptyList()
+        ): LiveMirrorSnapshot {
+            val roomId = config.buildLiveRoomId(matchState.whiteName, matchState.blackName)
+            val rawPgn = TwoPlayerMatchEngine.exportPgn(matchState, clockLabel)
+            val seq = (matchState.moves.size + if (matchState.isFinished) 1 else 0).coerceAtLeast(1)
+            return LiveMirrorSnapshot(
+                roomId = roomId,
+                mode = config.mirrorMode,
+                whiteName = LichessPgnExporter.sanitizePgnHeaderValue(matchState.whiteName),
+                blackName = LichessPgnExporter.sanitizePgnHeaderValue(matchState.blackName),
+                eventName = LichessPgnExporter.sanitizePgnHeaderValue(matchState.eventName, "Partida Reyes del Ajedrez"),
+                fen = matchState.currentBoard.toFen(),
+                pgn = LichessPgnExporter.sanitizeRawPgnForExport(rawPgn),
+                result = matchState.result.pgnValue,
+                seq = seq,
+                evalCp = LiveEvalPolicy.clampEvalCp(evalCp),
+                mateIn = mateIn?.coerceIn(-99, 99),
+                bestLines = LiveEvalPolicy.sanitizeBestLinesForMode(
+                    mode = config.mirrorMode,
+                    result = matchState.result.pgnValue,
+                    lines = bestLines
+                ),
+                tournamentRef = config.tournamentRef,
+                boardUid = config.boardUid
+            )
+        }
+
+        fun autoSyncMatchSnapshotAsync(
+            matchState: TwoPlayerMatchState,
+            clockLabel: String,
+            config: LiveMirrorChannelConfig,
+            evalCp: Int? = null,
+            mateIn: Int? = null,
+            bestLines: List<String> = emptyList()
+        ) {
+            if (matchState.moves.isEmpty() && !matchState.isFinished) return
+            val snapshot = buildSnapshotFromMatch(matchState, clockLabel, config, evalCp, mateIn, bestLines)
+            ioScope.launch {
+                shared.publishMatchSnapshot(snapshot, config, forceImmediate = matchState.isFinished)
+            }
+        }
+
+        fun shareAndPushMatchMirror(
+            context: Context,
+            matchState: TwoPlayerMatchState,
+            clockLabel: String,
+            config: LiveMirrorChannelConfig,
+            baseUrl: String = DinoLeaderboardClient.LEADERBOARD_BASE_URL,
+            evalCp: Int? = null,
+            mateIn: Int? = null,
+            bestLines: List<String> = emptyList(),
+            afterOverlayDismiss: Boolean = false
+        ): Boolean {
+            val snapshot = buildSnapshotFromMatch(matchState, clockLabel, config, evalCp, mateIn, bestLines)
+            val launched = shareLiveMirrorLink(
+                context = context,
+                roomId = snapshot.roomId,
+                baseUrl = baseUrl,
+                config = config,
+                afterOverlayDismiss = afterOverlayDismiss
+            )
+            ioScope.launch {
+                shared.publishMatchSnapshot(snapshot, config, forceImmediate = true)
+            }
+            return launched
+        }
 
         private tailrec fun findActivity(context: Context): Activity? = when (context) {
             is Activity -> context

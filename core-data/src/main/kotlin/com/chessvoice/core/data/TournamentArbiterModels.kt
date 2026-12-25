@@ -132,6 +132,13 @@ data class LiveMirrorChannelConfig(
             moveCount = moveCount,
             config = this
         )
+
+    fun buildLiveRoomId(whiteName: String, blackName: String): String =
+        LiveMirrorShareHelper.buildLiveRoomId(
+            whiteName = whiteName,
+            blackName = blackName,
+            config = this
+        )
 }
 
 /**
@@ -209,6 +216,34 @@ object LiveMirrorShareHelper {
             .replace(roomBadChars, "")
             .trim('_')
             .ifBlank { "mesa_$moves" }
+            .padEnd(4, '0')
+            .take(48)
+    }
+
+    /**
+     * Genera un `roomId` estable durante toda la partida (`AUT-56`) para que `POST /api/live/push`
+     * actualice siempre la misma URL espejo en vivo sin fragmentar por número de jugada.
+     */
+    fun buildLiveRoomId(
+        whiteName: String,
+        blackName: String,
+        config: LiveMirrorChannelConfig = LiveMirrorChannelConfig()
+    ): String {
+        val rawCandidate = if (config.mode == BroadcastChannelMode.OFFICIAL_BROADCAST &&
+            (config.boardUid.isNotBlank() || config.tournamentRef.isNotBlank())
+        ) {
+            val tSlug = config.tournamentRef.replace(roomBadChars, "").take(20)
+            val bSlug = config.boardUid.replace(roomBadChars, "").take(20)
+            listOf(tSlug, bSlug).filter { it.isNotBlank() }.joinToString("_")
+        } else {
+            val w = safeNameSlug(whiteName, "b")
+            val b = safeNameSlug(blackName, "n")
+            "${w}_${b}_live"
+        }
+        return rawCandidate
+            .replace(roomBadChars, "")
+            .trim('_')
+            .ifBlank { "mesa_live" }
             .padEnd(4, '0')
             .take(48)
     }

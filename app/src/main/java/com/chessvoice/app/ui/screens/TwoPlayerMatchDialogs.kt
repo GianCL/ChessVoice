@@ -40,6 +40,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -139,11 +140,10 @@ internal fun TwoPlayerTableOptionsDialog(
                 val activeConfig = LiveMirrorSessionConfigState.config
                 showLiveMirrorDialog = false
                 onDismiss()
-                LiveMirrorClient.shareConfiguredMirrorForMatch(
+                LiveMirrorClient.shareAndPushMatchMirror(
                     context = context,
-                    whiteName = matchState.whiteName,
-                    blackName = matchState.blackName,
-                    moveCount = matchState.moves.size,
+                    matchState = matchState,
+                    clockLabel = "",
                     config = activeConfig,
                     afterOverlayDismiss = true
                 )
@@ -781,6 +781,14 @@ internal fun TwoPlayerScoresheetCard(
     onJumpToPly: (Int) -> Unit,
     onPgnCopied: () -> Unit
 ) {
+    val mirrorConfig = LiveMirrorSessionConfigState.config
+    LaunchedEffect(matchState.moves.size, matchState.result, mirrorConfig) {
+        LiveMirrorClient.autoSyncMatchSnapshotAsync(
+            matchState = matchState,
+            clockLabel = sharedClockLabel,
+            config = mirrorConfig
+        )
+    }
     Surface(
         color = ChessVoiceColors.Surface.copy(alpha = 0.94f),
         shape = RoundedCornerShape(12.dp),
@@ -824,12 +832,11 @@ internal fun TwoPlayerScoresheetCard(
                         modifier = Modifier
                             .border(1.dp, ChessVoiceColors.AccentBlue.copy(alpha = 0.55f), RoundedCornerShape(6.dp))
                             .clickable {
-                                LiveMirrorClient.shareConfiguredMirrorForMatch(
+                                LiveMirrorClient.shareAndPushMatchMirror(
                                     context = context,
-                                    whiteName = matchState.whiteName,
-                                    blackName = matchState.blackName,
-                                    moveCount = matchState.moves.size,
-                                    config = LiveMirrorSessionConfigState.config,
+                                    matchState = matchState,
+                                    clockLabel = sharedClockLabel,
+                                    config = mirrorConfig,
                                     afterOverlayDismiss = false
                                 )
                             }
