@@ -78,3 +78,13 @@
 -keep class com.chessvoice.app.ui.screens.DinoTacticsCardsKt { *; }
 -keep class com.chessvoice.app.ui.screens.DinoTacticsSolverComponentsKt { *; }
 -keep class com.chessvoice.app.ui.screens.DinoLeaderboardComponentsKt { *; }
+-keep class com.chessvoice.app.ui.screens.PuzzleStormScreenKt { *; }
+-keep class com.chessvoice.core.engine.PuzzleStormEngine { *; }
+-keep class com.chessvoice.core.engine.StormPuzzle { *; }
+-keep class com.chessvoice.core.engine.StormRatingTier { *; }
+-keep class com.chessvoice.core.engine.StormPhase { *; }
+-keep class com.chessvoice.core.engine.StormStats { *; }
+-keep class com.chessvoice.core.engine.PuzzleStormState { *; }
+-keep class com.chessvoice.core.engine.StormMoveOutcome { *; }
+-keep class com.chessvoice.core.engine.StormMoveOutcome$* { *; }
+-keep class com.chessvoice.core.engine.FilePuzzleStormStatsStore { *; }

@@ -73,7 +73,8 @@ fun TacticsHubScreen(
     onOpenPuzzleById: (String) -> Unit,
     onOpenStats: () -> Unit,
     onNavigateTab: (AppScreen) -> Unit,
-    onOpenDinoTactics: () -> Unit = {}
+    onOpenDinoTactics: () -> Unit = {},
+    onOpenPuzzleStorm: () -> Unit = {}
 ) {
     val palette = preferences.toBoardPalette()
     val hubChrome = resolveHarmonizedChromeColors(
@@ -160,6 +161,15 @@ fun TacticsHubScreen(
                     iconTint = ChessVoiceColors.AccentGold,
                     trailingText = "Nuevo",
                     onClick = onOpenDinoTactics
+                )
+                LichessInsetDivider()
+                LichessListRow(
+                    title = "Puzzle Storm · 3 minutos",
+                    subtitle = "Contrarreloj con combos (+3/+5/+7/+10 s) y error -10 s",
+                    icon = Icons.Default.LocalFireDepartment,
+                    iconTint = ChessVoiceColors.ErrorCoral,
+                    trailingText = "03:00",
+                    onClick = onOpenPuzzleStorm
                 )
                 LichessInsetDivider()
                 LichessListRow(

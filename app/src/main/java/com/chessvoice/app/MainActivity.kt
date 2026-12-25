@@ -39,6 +39,7 @@ import com.chessvoice.app.ui.screens.MoreScreen
 import com.chessvoice.app.ui.screens.OpponentsScreen
 import com.chessvoice.app.ui.screens.PhysicalBoardScreen
 import com.chessvoice.app.ui.screens.PlayerOnboardingScreen
+import com.chessvoice.app.ui.screens.PuzzleStormScreen
 import com.chessvoice.app.ui.screens.SettingsScreen
 import com.chessvoice.app.ui.screens.StatsScreen
 import com.chessvoice.app.ui.screens.TacticsHubScreen
@@ -178,6 +179,7 @@ class MainActivity : ComponentActivity() {
                 val showBoardBackdrop = screen in setOf(
                     AppScreen.GAME,
                     AppScreen.DINO_TACTICS,
+                    AppScreen.PUZZLE_STORM,
                     AppScreen.TACTICS,
                     AppScreen.TACTICS_HUB,
                     AppScreen.BLINDFOLD,
@@ -198,6 +200,7 @@ class MainActivity : ComponentActivity() {
                     AppScreen.STATS,
                     AppScreen.GAME,
                     AppScreen.DINO_TACTICS,
+                    AppScreen.PUZZLE_STORM,
                     AppScreen.TACTICS,
                     AppScreen.BLINDFOLD,
                     AppScreen.ACADEMY_LESSON,
@@ -450,7 +453,15 @@ class MainActivity : ComponentActivity() {
                                     onOpenPuzzleById = { controller.openTacticsPuzzleById(it) },
                                     onOpenStats = { controller.navigateTo(AppScreen.STATS) },
                                     onNavigateTab = { controller.navigateTo(it) },
-                                    onOpenDinoTactics = { controller.openDinoTacticsHub() }
+                                    onOpenDinoTactics = { controller.openDinoTacticsHub() },
+                                    onOpenPuzzleStorm = { controller.navigateTo(AppScreen.PUZZLE_STORM) }
+                                )
+                            }
+
+                            AppScreen.PUZZLE_STORM -> {
+                                PuzzleStormScreen(
+                                    preferences = preferences,
+                                    onBack = { controller.navigateTo(AppScreen.TACTICS_HUB) }
                                 )
                             }
 

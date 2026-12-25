@@ -148,6 +148,7 @@ enum class AppScreen {
     MENU,
     TACTICS_HUB,
     DINO_TACTICS,
+    PUZZLE_STORM,
     LEARN,
     ACADEMY_LESSON,
     COORDINATES,
