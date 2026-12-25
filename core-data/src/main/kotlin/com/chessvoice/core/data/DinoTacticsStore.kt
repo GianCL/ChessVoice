@@ -4,7 +4,70 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.text.Normalizer
 import java.util.UUID
+
+/**
+ * Validaciones de ranking, exclusión de nombres genéricos/invitados y banderas ISO-2 (`AUT-49`).
+ */
+object DinoLeaderboardGuards {
+    private val genericNames: Set<String> = setOf(
+        "jugador",
+        "invitado",
+        "guest",
+        "anonimo",
+        "anonymous",
+        "player",
+        "usuario",
+        "user",
+        "sin nombre",
+        "n/a",
+        "-",
+        "—"
+    )
+
+    private fun normalizeForCheck(raw: String): String {
+        val decomposed = Normalizer.normalize(raw.trim(), Normalizer.Form.NFD)
+        return decomposed
+            .replace(Regex("\\p{M}+"), "")
+            .lowercase()
+            .replace(Regex("\\s+"), " ")
+            .trim()
+    }
+
+    fun isValidRankedName(raw: String?): Boolean {
+        if (raw == null) return false
+        val normalized = normalizeForCheck(raw)
+        if (normalized.length < 2) return false
+        return normalized !in genericNames
+    }
+
+    fun canPersistAndRank(fullName: String?, offlineOnly: Boolean): Boolean =
+        !offlineOnly && isValidRankedName(fullName)
+
+    fun isRankedEntryVisible(entry: DinoLeaderboardEntry): Boolean =
+        isValidRankedName(entry.publicLabel)
+
+    fun filterAndReindexEntries(entries: List<DinoLeaderboardEntry>): List<DinoLeaderboardEntry> =
+        entries
+            .filter(::isRankedEntryVisible)
+            .mapIndexed { idx, entry -> entry.copy(rank = idx + 1) }
+
+    fun countryFlagEmoji(countryCode: String?): String {
+        val cc = countryCode?.trim()?.uppercase().orEmpty()
+        if (cc.length != 2 || cc.any { it !in 'A'..'Z' }) return ""
+        val first = Character.toChars(0x1F1E6 + (cc[0] - 'A'))
+        val second = Character.toChars(0x1F1E6 + (cc[1] - 'A'))
+        return String(first) + String(second)
+    }
+
+    fun formatCountryBadge(countryCode: String?): String {
+        val cc = countryCode?.trim()?.uppercase().orEmpty()
+        if (cc.length != 2 || cc.any { it !in 'A'..'Z' }) return ""
+        val flag = countryFlagEmoji(cc)
+        return if (flag.isNotEmpty()) "$flag $cc" else cc
+    }
+}
 
 @Serializable
 data class DinoLeaderboardEntry(
@@ -125,9 +188,11 @@ data class DinoTacticsProgressState(
 
     fun cacheKey(taskId: String, scope: DinoRankingScope): String = "${taskId}:${scope.apiKey}"
 
-    fun cachedEntriesFor(taskId: String, scope: DinoRankingScope): List<DinoLeaderboardEntry> =
-        leaderboardCache[cacheKey(taskId, scope)]
+    fun cachedEntriesFor(taskId: String, scope: DinoRankingScope): List<DinoLeaderboardEntry> {
+        val raw = leaderboardCache[cacheKey(taskId, scope)]
             ?: if (scope == DinoRankingScope.GLOBAL) leaderboardCache[taskId].orEmpty() else emptyList()
+        return DinoLeaderboardGuards.filterAndReindexEntries(raw)
+    }
 
     fun updateLeaderboardCache(
         taskId: String,
@@ -135,7 +200,11 @@ data class DinoTacticsProgressState(
         entries: List<DinoLeaderboardEntry>
     ): DinoTacticsProgressState =
         copy(
-            leaderboardCache = leaderboardCache + (cacheKey(taskId, scope) to entries.take(DinoRankingComparator.MAX_TOP_RANK))
+            leaderboardCache = leaderboardCache + (
+                cacheKey(taskId, scope) to DinoLeaderboardGuards
+                    .filterAndReindexEntries(entries)
+                    .take(DinoRankingComparator.MAX_TOP_RANK)
+                )
         )
 }
 

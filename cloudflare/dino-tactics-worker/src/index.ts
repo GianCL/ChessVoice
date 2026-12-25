@@ -281,6 +281,27 @@ function categoryForAge(age: number): string {
   return "Libre";
 }
 
+const GENERIC_RANK_NAMES = new Set([
+  "jugador",
+  "invitado",
+  "guest",
+  "anonimo",
+  "anonymous",
+  "player",
+  "usuario",
+  "user",
+  "sin nombre",
+  "n/a",
+  "-",
+  "—",
+]);
+
+function isValidRankedName(raw: string): boolean {
+  const norm = normalizeText(raw);
+  if (norm.length < 2) return false;
+  return !GENERIC_RANK_NAMES.has(norm);
+}
+
 function formatPublicDisplayName(fullName: string, fallbackNick?: string): string {
   const cleaned = fullName.trim().replace(/\s+/g, " ");
   if (cleaned) {
@@ -292,7 +313,7 @@ function formatPublicDisplayName(fullName: string, fallbackNick?: string): strin
     return initial ? `${first} ${initial}.` : first;
   }
   const fb = (fallbackNick ?? "").trim().slice(0, 20);
-  return fb.length >= 2 ? fb : "Jugador";
+  return fb.length >= 2 ? fb : "";
 }
 
 function isStrictlyBetter(
@@ -527,9 +548,10 @@ export default {
       }
 
       const res = await env.DB.prepare(query).bind(...binds).all<ScoreRow>();
-      const entries = (res.results ?? []).map((row, idx) => {
-        const pubName = (row.display_name || row.nickname || "Jugador").trim();
-        return {
+      const entries = (res.results ?? [])
+        .map((row) => ({ row, pubName: (row.display_name || row.nickname || "").trim() }))
+        .filter(({ pubName }) => isValidRankedName(pubName))
+        .map(({ row, pubName }, idx) => ({
           rank: idx + 1,
           playerId: row.player_id,
           nickname: pubName,
@@ -543,8 +565,7 @@ export default {
           livesLeft: row.lives_left,
           elapsedMs: row.elapsed_ms,
           updatedAtEpochMs: row.updated_at,
-        };
-      });
+        }));
       return json({ taskId, scope, limit, entries });
     }
 
@@ -614,6 +635,9 @@ export default {
 
       if (!taskId || taskId.length > 120) return json({ error: "taskId inválido" }, 400);
       if (!playerId) return json({ error: "playerId inválido (8-64 chars)" }, 400);
+      if (!isValidRankedName(displayName)) {
+        return json({ error: "Nombre real requerido para entrar al ranking (sin genéricos)" }, 400);
+      }
       if (!countryCode) return json({ error: "countryCode debe ser ISO-2" }, 400);
       if (!city) return json({ error: "city inválido (2-40 chars)" }, 400);
       if (!Number.isInteger(totalCount) || totalCount <= 0 || totalCount > 500) return json({ error: "totalCount inválido" }, 400);

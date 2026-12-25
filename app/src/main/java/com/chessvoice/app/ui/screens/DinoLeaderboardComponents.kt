@@ -42,6 +42,7 @@ import com.chessvoice.app.ui.components.AnimatedListCard
 import com.chessvoice.app.ui.components.motionSizeTransition
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.core.data.DinoLeaderboardEntry
+import com.chessvoice.core.data.DinoLeaderboardGuards
 import com.chessvoice.core.data.DinoRankingScope
 import com.chessvoice.core.data.DinoScoreSubmitResult
 import com.chessvoice.core.data.DinoTacticsProgressState
@@ -175,14 +176,21 @@ internal fun DinoBestMarkCard(
                         fontWeight = FontWeight.Bold,
                         color = ChessVoiceColors.AccentCyan
                     )
-                    Text(
-                        text = "${localBest.nickname} · ${localBest.city}, ${localBest.countryCode}",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = ChessVoiceColors.TextPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        DinoCountryFlagBadge(countryCode = localBest.countryCode, compact = true)
+                        Text(
+                            text = "${localBest.nickname} · ${localBest.city}",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = ChessVoiceColors.TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                    }
                 }
             }
 
@@ -349,16 +357,22 @@ private fun DinoPremiumPodiumStep(
     ) {
         Text(text = medal, fontSize = if (placeLabel == "1.º") 22.sp else 17.sp)
         Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = entry?.publicLabel ?: "—",
-            fontSize = if (placeLabel == "1.º") 11.sp else 10.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = if (entry != null) ChessVoiceColors.TextPrimary else ChessVoiceColors.TextSecondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center
-        )
         if (entry != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                DinoCountryFlagBadge(countryCode = entry.countryCode, compact = true)
+                Text(
+                    text = entry.publicLabel,
+                    fontSize = if (placeLabel == "1.º") 10.5.sp else 9.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = ChessVoiceColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
+                )
+            }
             Text(
                 text = "${entry.completedCount}/${entry.totalCount} · ${entry.livesLeft}❤",
                 fontFamily = FontFamily.Monospace,
@@ -376,6 +390,14 @@ private fun DinoPremiumPodiumStep(
                 maxLines = 1
             )
         } else {
+            Text(
+                text = "—",
+                fontSize = 10.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = ChessVoiceColors.TextSecondary,
+                maxLines = 1,
+                textAlign = TextAlign.Center
+            )
             Text(
                 text = placeLabel,
                 fontSize = 10.sp,
@@ -422,12 +444,18 @@ internal fun DinoLeaderboardRowCard(
     }
     val categoryBadge = extractCategoryBadgeLabel(entry.category)
     val badgeColor = resolveCategoryBadgeColor(categoryBadge)
+    val flagEmoji = DinoLeaderboardGuards.countryFlagEmoji(entry.countryCode)
     val subParts = buildList {
         if (entry.academy.isNotBlank() && !entry.academy.equals("Independiente", ignoreCase = true)) {
             add(entry.academy)
         }
-        if (entry.city.isNotBlank() || entry.countryCode.isNotBlank()) {
-            add("${entry.city} · ${entry.countryCode}".trim(' ', '·'))
+        val location = buildList {
+            if (entry.city.isNotBlank()) add(entry.city)
+            val cc = entry.countryCode.trim().uppercase()
+            if (cc.isNotBlank()) add(cc)
+        }.joinToString(" · ")
+        if (location.isNotEmpty()) {
+            add(if (flagEmoji.isNotEmpty()) "$flagEmoji $location" else location)
         }
     }
 
@@ -542,6 +570,93 @@ internal fun DinoLeaderboardRowCard(
                     color = ChessVoiceColors.AccentGold,
                     textAlign = TextAlign.End,
                     modifier = Modifier.width(50.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun DinoCountryFlagBadge(
+    countryCode: String,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
+) {
+    val cc = countryCode.trim().uppercase()
+    val flag = DinoLeaderboardGuards.countryFlagEmoji(cc)
+    if (flag.isEmpty() && cc.isEmpty()) return
+    val text = if (compact) {
+        flag.ifEmpty { cc }
+    } else {
+        DinoLeaderboardGuards.formatCountryBadge(cc)
+    }
+    if (compact && flag.isNotEmpty()) {
+        Text(
+            text = text,
+            fontSize = 12.sp,
+            modifier = modifier
+        )
+    } else {
+        Surface(
+            color = ChessVoiceColors.SurfaceElevated,
+            shape = RoundedCornerShape(6.dp),
+            modifier = modifier.border(0.8.dp, ChessVoiceColors.Divider, RoundedCornerShape(6.dp))
+        ) {
+            Text(
+                text = text,
+                fontSize = 9.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = ChessVoiceColors.TextPrimary,
+                maxLines = 1,
+                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+            )
+        }
+    }
+}
+
+@Composable
+internal fun DinoGuestAccountNoticeCard(
+    onOpenProfileEditor: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = ChessVoiceColors.AccentGoldSoft,
+        shape = RoundedCornerShape(14.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .border(1.dp, ChessVoiceColors.AccentGold.copy(alpha = 0.65f), RoundedCornerShape(14.dp))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "Modo invitado",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = ChessVoiceColors.AccentGold
+                )
+                Text(
+                    text = "Configura el nombre de tu cuenta para guardar progreso y entrar al ranking.",
+                    fontSize = 10.5.sp,
+                    color = ChessVoiceColors.TextPrimary
+                )
+            }
+            Surface(
+                color = ChessVoiceColors.AccentBlue,
+                shape = RoundedCornerShape(999.dp),
+                modifier = Modifier.clickable(onClick = onOpenProfileEditor)
+            ) {
+                Text(
+                    text = "Configurar",
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                 )
             }
         }

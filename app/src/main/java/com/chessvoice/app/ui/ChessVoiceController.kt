@@ -58,6 +58,7 @@ import com.chessvoice.core.data.BuiltInTacticsPack
 import com.chessvoice.core.data.CoachProgressState
 import com.chessvoice.core.data.CompletedMatchRecord
 import com.chessvoice.core.data.DinoExercise
+import com.chessvoice.core.data.DinoLeaderboardGuards
 import com.chessvoice.core.data.DinoRankingComparator
 import com.chessvoice.core.data.DinoRankingScope
 import com.chessvoice.core.data.DinoTacticsMode
@@ -2142,10 +2143,21 @@ class ChessVoiceController(
     private fun finalizeCompetitiveDinoRun(session: DinoTacticsSessionState) {
         dinoTimerJob?.cancel()
         dinoTimerJob = null
-        val curProg = _dinoTacticsProgress.value.ensurePlayerId()
         val prof = _playerProfile.value
+        // AUT-49: invitados o perfiles sin nombre real no persisten progreso ni entran al ranking
+        if (!DinoLeaderboardGuards.canPersistAndRank(prof.fullName, prof.offlineOnly)) {
+            val st = _dinoTacticsState.value
+            val curSess = st.session ?: session
+            _dinoTacticsState.value = st.copy(
+                session = curSess.copy(
+                    lastFeedbackEs = "Configura el nombre de tu cuenta para guardar tu progreso y entrar al ranking."
+                )
+            )
+            return
+        }
+        val curProg = _dinoTacticsProgress.value.ensurePlayerId()
         val record = session.toTaskRecord(
-            nickname = if (prof.fullName.isNotBlank()) prof.displayName else curProg.nickname,
+            nickname = prof.displayName,
             playerId = prof.playerId.ifBlank { curProg.playerId },
             countryCode = prof.countryCode.ifBlank { curProg.countryCode },
             city = prof.city.ifBlank { curProg.city },
@@ -2216,8 +2228,11 @@ class ChessVoiceController(
     fun selectDinoLeaderboardScope(scopeSel: DinoRankingScope) {
         val updatedProg = _dinoTacticsProgress.value.withLeaderboardScope(scopeSel)
         _dinoTacticsProgress.value = updatedProg
-        scope.launch {
-            withContext(persistDispatcher) { runCatching { dinoTacticsStore.save(updatedProg) } }
+        val prof = _playerProfile.value
+        if (DinoLeaderboardGuards.canPersistAndRank(prof.fullName, prof.offlineOnly)) {
+            scope.launch {
+                withContext(persistDispatcher) { runCatching { dinoTacticsStore.save(updatedProg) } }
+            }
         }
         _dinoTacticsState.value = _dinoTacticsState.value.copy(
             leaderboardScope = scopeSel,
@@ -2243,8 +2258,9 @@ class ChessVoiceController(
         if (scopeSel == DinoRankingScope.LOCAL || !dinoLeaderboardClient.isConfigured) return
         scope.launch {
             val curProg = _dinoTacticsProgress.value.ensurePlayerId()
-            // Reintentar subidas pendientes primero
+            // Reintentar solo envíos con nombre real válido (AUT-49: excluye invitados/genéricos)
             for (rec in curProg.pendingUploads) {
+                if (!DinoLeaderboardGuards.isValidRankedName(rec.fullName.ifBlank { rec.publicName })) continue
                 val res = dinoLeaderboardClient.submitScore(rec)
                 if (res != null && res.ok) {
                     val synced = _dinoTacticsProgress.value.markUploaded(rec.taskId, rec.recordedAtEpochMs, res)

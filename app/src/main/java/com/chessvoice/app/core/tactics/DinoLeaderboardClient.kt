@@ -1,6 +1,7 @@
 package com.chessvoice.app.core.tactics
 
 import com.chessvoice.core.data.DinoLeaderboardEntry
+import com.chessvoice.core.data.DinoLeaderboardGuards
 import com.chessvoice.core.data.DinoRankingComparator
 import com.chessvoice.core.data.DinoRankingScope
 import com.chessvoice.core.data.DinoScoreSubmitResult
@@ -91,6 +92,7 @@ class DinoLeaderboardClient(
                     if (conn.responseCode !in 200..299) return@runCatching null
                     val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                     json.decodeFromString<LeaderboardResponseDto>(body).entries
+                        .let(DinoLeaderboardGuards::filterAndReindexEntries)
                         .take(DinoRankingComparator.MAX_TOP_RANK)
                 } finally {
                     conn.disconnect()
@@ -101,6 +103,8 @@ class DinoLeaderboardClient(
     suspend fun submitScore(record: DinoTaskRecord): DinoScoreSubmitResult? =
         withContext(Dispatchers.IO) {
             if (!isConfigured) return@withContext null
+            val effectiveName = record.fullName.ifBlank { record.publicName }
+            if (!DinoLeaderboardGuards.isValidRankedName(effectiveName)) return@withContext null
             runCatching {
                 val endpoint = "${baseUrl.trimEnd('/')}/api/tactics/score"
                 val payload = json.encodeToString(

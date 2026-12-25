@@ -630,7 +630,8 @@ internal fun DinoSolverFinishedCard(
     formattedElapsed: String,
     onOpenLeaderboard: () -> Unit,
     onRestartTask: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isGuestMode: Boolean = false
 ) {
     val isComp = session.mode == DinoTacticsMode.COMPETITIVE
     val outOfLives = session.livesLeft == 0
@@ -688,9 +689,13 @@ internal fun DinoSolverFinishedCard(
 
             if (isComp) {
                 Text(
-                    text = "Tu marca quedó guardada en tu ranking local.",
+                    text = if (isGuestMode) {
+                        "Configura el nombre de tu cuenta para guardar tu progreso y entrar al ranking."
+                    } else {
+                        "Tu marca quedó guardada en tu ranking local."
+                    },
                     fontSize = 11.5.sp,
-                    color = ChessVoiceColors.AccentBlue,
+                    color = if (isGuestMode) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentBlue,
                     fontWeight = FontWeight.SemiBold
                 )
             }

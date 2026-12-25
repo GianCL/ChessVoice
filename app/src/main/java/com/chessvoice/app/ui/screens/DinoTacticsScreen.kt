@@ -70,6 +70,7 @@ import com.chessvoice.core.chess.PieceType
 import com.chessvoice.core.chess.Square
 import com.chessvoice.core.data.AppPreferences
 import com.chessvoice.core.data.DinoLeaderboardEntry
+import com.chessvoice.core.data.DinoLeaderboardGuards
 import com.chessvoice.core.data.DinoRankingScope
 import com.chessvoice.core.data.DinoTacticsMode
 import com.chessvoice.core.data.DinoTacticsProgressState
@@ -110,6 +111,8 @@ fun DinoTacticsScreen(
             task = leaderboardTask,
             state = state,
             progress = progress,
+            isGoogleSignedIn = isGoogleSignedIn,
+            onOpenProfileEditor = onOpenProfileEditor,
             onSelectScope = onSelectLeaderboardScope,
             onBack = onCloseLeaderboard,
             onRefresh = onRefreshLeaderboard
@@ -118,6 +121,7 @@ fun DinoTacticsScreen(
             task = activeTask,
             state = state,
             preferences = preferences,
+            isGoogleSignedIn = isGoogleSignedIn,
             onBack = onExitTaskToList,
             onSquareClick = onSquareClick,
             onMoveDrag = onMoveDrag,
@@ -256,6 +260,7 @@ private fun DinoActiveTaskView(
     task: DinoTaskIndexEntry,
     state: DinoTacticsUiState,
     preferences: AppPreferences,
+    isGoogleSignedIn: Boolean = true,
     onBack: () -> Unit,
     onSquareClick: (Square) -> Unit,
     onMoveDrag: (Square, Square) -> Unit,
@@ -386,7 +391,8 @@ private fun DinoActiveTaskView(
                     session = session,
                     formattedElapsed = formatDinoTime(session.elapsedMs),
                     onOpenLeaderboard = onOpenLeaderboard,
-                    onRestartTask = onRestartTask
+                    onRestartTask = onRestartTask,
+                    isGuestMode = !isGoogleSignedIn
                 )
             } else {
                 DinoSolverStatusCard(
@@ -405,27 +411,35 @@ private fun DinoLeaderboardView(
     task: DinoTaskIndexEntry,
     state: DinoTacticsUiState,
     progress: DinoTacticsProgressState,
+    isGoogleSignedIn: Boolean = true,
+    onOpenProfileEditor: () -> Unit = {},
     onSelectScope: (DinoRankingScope) -> Unit,
     onBack: () -> Unit,
     onRefresh: () -> Unit
 ) {
     val scope = state.leaderboardScope
-    val localBest = progress.bestByTask[task.id]
+    val canRank = DinoLeaderboardGuards.canPersistAndRank(progress.nickname, !isGoogleSignedIn)
+    val rawLocalBest = progress.bestByTask[task.id]
+    val localBest = rawLocalBest?.takeIf {
+        canRank && DinoLeaderboardGuards.isValidRankedName(it.fullName.ifBlank { it.nickname })
+    }
     val lastSubmit = progress.lastSubmitResultByTask[task.id]
     val entries = if (scope == DinoRankingScope.LOCAL) {
         if (localBest != null) {
-            listOf(
-                com.chessvoice.core.data.DinoLeaderboardEntry(
-                    rank = 1,
-                    nickname = localBest.nickname,
-                    completedCount = localBest.completedCount,
-                    totalCount = localBest.totalCount,
-                    livesLeft = localBest.livesLeft,
-                    elapsedMs = localBest.elapsedMs,
-                    updatedAtEpochMs = localBest.recordedAtEpochMs,
-                    playerId = localBest.playerId,
-                    countryCode = localBest.countryCode,
-                    city = localBest.city
+            DinoLeaderboardGuards.filterAndReindexEntries(
+                listOf(
+                    com.chessvoice.core.data.DinoLeaderboardEntry(
+                        rank = 1,
+                        nickname = localBest.nickname,
+                        completedCount = localBest.completedCount,
+                        totalCount = localBest.totalCount,
+                        livesLeft = localBest.livesLeft,
+                        elapsedMs = localBest.elapsedMs,
+                        updatedAtEpochMs = localBest.recordedAtEpochMs,
+                        playerId = localBest.playerId,
+                        countryCode = localBest.countryCode,
+                        city = localBest.city
+                    )
                 )
             )
         } else emptyList()
@@ -467,6 +481,10 @@ private fun DinoLeaderboardView(
                 countryCode = progress.countryCode,
                 onSelectScope = onSelectScope
             )
+
+            if (!canRank) {
+                DinoGuestAccountNoticeCard(onOpenProfileEditor = onOpenProfileEditor)
+            }
 
             if (localBest != null) {
                 DinoBestMarkCard(
