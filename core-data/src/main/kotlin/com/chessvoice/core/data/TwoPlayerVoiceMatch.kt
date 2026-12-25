@@ -124,6 +124,7 @@ data class TwoPlayerMatchState(
     val eventName: String = "Partida 2 jugadores",
     val siteName: String = "Reyes del Ajedrez",
     val voiceSensitivity: TableVoiceSensitivity = TableVoiceSensitivity.BALANCED,
+    val clockSoundEnabled: Boolean = true,
     val lastFeedback: String = "",
     val lastIsError: Boolean = false
 ) {
@@ -239,6 +240,21 @@ object TwoPlayerMatchEngine {
             else -> MoveResolution.Invalid
         }
     }
+
+    /**
+     * Determina si debe reproducirse `chess_clock_click.wav` (`AUT-30`) al cambiar el reloj
+     * en jugada local o remota (`applyRemoteMoveEvent`), evitando colisión con eco TTS.
+     */
+    fun shouldPlayClockClick(
+        state: TwoPlayerMatchState,
+        clock: ChessClockState,
+        ttsActiveOrEchoBlocked: Boolean,
+        clockSwitched: Boolean = true
+    ): Boolean =
+        clockSwitched &&
+            state.clockSoundEnabled &&
+            !clock.muted &&
+            !ttsActiveOrEchoBlocked
 
     private fun mapCompactSpanishSanToEnglish(input: String): String? {
         if (input.length < 2) return null

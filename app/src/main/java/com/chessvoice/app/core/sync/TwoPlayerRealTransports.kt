@@ -85,10 +85,16 @@ class LanWifiTransportAdapter(
 
     override fun isAvailable(): Boolean {
         if (peerEndpoint.isBlank()) return false
-        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
-        val caps = runCatching { cm.getNetworkCapabilities(cm.activeNetwork) }.getOrNull() ?: return false
-        return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        val caps = cm?.let { runCatching { it.getNetworkCapabilities(it.activeNetwork) }.getOrNull() }
+        val onWifiOrEth = caps != null && (
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+            )
+        if (onWifiOrEth) return true
+        // Hotspot / AP sin salida a internet: `activeNetwork` puede ser nulo o celular.
+        return MatchPeerDiscoveryCodec.isPrivateLanEndpoint(peerEndpoint) &&
+            LanPeerDiscoveryService.localSiteIpv4().isNotBlank()
     }
 
     override fun send(event: MatchSyncEvent): Boolean = sendDirect(peerEndpoint, event)
@@ -291,15 +297,25 @@ class LanPeerDiscoveryService(
 
         fun localSiteIpv4(fallback: String = ""): String = runCatching {
             val ifaces = NetworkInterface.getNetworkInterfaces() ?: return fallback
+            var secondary = ""
             for (ni in ifaces) {
                 if (!ni.isUp || ni.isLoopback) continue
+                val ifName = ni.name.orEmpty().lowercase()
+                val isLanOrAp = ifName.startsWith("wlan") ||
+                    ifName.startsWith("swlan") ||
+                    ifName.startsWith("ap") ||
+                    ifName.startsWith("softap") ||
+                    ifName.startsWith("eth") ||
+                    ifName.startsWith("rndis")
                 for (addr in ni.inetAddresses) {
                     if (addr is Inet4Address && !addr.isLoopbackAddress && addr.isSiteLocalAddress) {
-                        return addr.hostAddress ?: continue
+                        val ip = addr.hostAddress ?: continue
+                        if (isLanOrAp) return ip
+                        if (secondary.isEmpty()) secondary = ip
                     }
                 }
             }
-            fallback
+            if (secondary.isNotEmpty()) secondary else fallback
         }.getOrDefault(fallback)
 
         private fun collectBroadcastAddresses(): List<InetAddress> {
@@ -311,11 +327,33 @@ class LanPeerDiscoveryService(
                     if (!ni.isUp || ni.isLoopback) continue
                     for (ia in ni.interfaceAddresses) {
                         val bcast = ia.broadcast
-                        if (bcast is Inet4Address) out.add(bcast)
+                        if (bcast is Inet4Address) {
+                            out.add(bcast)
+                        } else if (ia.address is Inet4Address && !ia.address.isLoopbackAddress && ia.networkPrefixLength in 8..30) {
+                            computeIpv4Broadcast(ia.address.address, ia.networkPrefixLength.toInt())?.let { out.add(it) }
+                        }
                     }
                 }
             }
             return out.toList()
         }
+
+        private fun computeIpv4Broadcast(ipBytes: ByteArray, prefixLen: Int): InetAddress? = runCatching {
+            if (ipBytes.size != 4) return null
+            val mask = (-1) shl (32 - prefixLen)
+            val ipInt = ((ipBytes[0].toInt() and 0xFF) shl 24) or
+                ((ipBytes[1].toInt() and 0xFF) shl 16) or
+                ((ipBytes[2].toInt() and 0xFF) shl 8) or
+                (ipBytes[3].toInt() and 0xFF)
+            val bcastInt = ipInt or mask.inv()
+            InetAddress.getByAddress(
+                byteArrayOf(
+                    ((bcastInt ushr 24) and 0xFF).toByte(),
+                    ((bcastInt ushr 16) and 0xFF).toByte(),
+                    ((bcastInt ushr 8) and 0xFF).toByte(),
+                    (bcastInt and 0xFF).toByte()
+                )
+            )
+        }.getOrNull()
     }
 }

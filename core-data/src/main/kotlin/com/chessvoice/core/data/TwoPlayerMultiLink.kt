@@ -720,6 +720,20 @@ object MatchPeerDiscoveryCodec {
     ): List<DiscoveredLanPeer> = peers.filter { nowMs - it.lastSeenMs <= maxAgeMs }
 
     /**
+     * Indica si el endpoint (`ip` o `ip:puerto`) pertenece a una red LAN privada o Hotspot AP
+     * sin salida a internet (`192.168.*`, `10.*`, `172.16-31.*`, `127.0.0.1`, `localhost`).
+     */
+    fun isPrivateLanEndpoint(endpoint: String): Boolean {
+        val host = endpoint.trim().substringBefore(':').trim().lowercase(Locale.ROOT)
+        if (host.isEmpty()) return false
+        return host == "localhost" ||
+            host == "127.0.0.1" ||
+            host.startsWith("192.168.") ||
+            host.startsWith("10.") ||
+            Regex("""^172\.(1[6-9]|2\d|3[0-1])\.""").containsMatchIn(host)
+    }
+
+    /**
      * Busca pares por nombre público, IP o correo (comparando hash SHA-256 sin exponer el correo).
      */
     fun findMatchingPeers(peers: List<DiscoveredLanPeer>, rawQuery: String): List<DiscoveredLanPeer> {

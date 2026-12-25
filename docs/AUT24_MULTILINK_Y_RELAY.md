@@ -39,3 +39,14 @@ Estado: **Bluetooth retirado en `AUT-28`**. Solo **Red local (LAN/Wi-Fi)** e **I
 - **Rol requerido:** solo `ARBITER_BROADCASTER` (`403` en cualquier otro rol).
 - **Idempotencia:** `200 { idempotent: false }` primera inserción, `200 { idempotent: true, duplicate: true }` duplicado idéntico, `409` mismo `seq` con PGN distinto, `400` PGN inválido, `429`/`503` reintentables por `BroadcastOutbox`.
 - **Seguridad:** el token de Lichess Broadcast vive **únicamente** en el servidor relay externo, nunca en el APK ni en Git.
+
+## 5. Uso sin internet por Hotspot LAN (AP local — `AUT-30`)
+
+Cuando no hay router ni datos móviles (torneos, aulas, parques), dos celulares pueden jugar usando **Zona Wi-Fi / Hotspot** sin salida a internet y **sin Bluetooth**:
+
+1. En el **celular A** activa **Zona Wi-Fi / Punto de acceso portátil** (aunque no tenga datos móviles).
+2. Conecta el **celular B** a esa red Wi-Fi (puede mostrar *"Sin conexión a internet — mantener conexión"*).
+3. Abre **2 jugadores** en ambos equipos:
+   - **`LanPeerDiscoveryService`** (UDP **`48788`**) anuncia `displayName` y un hash SHA-256 corto en `255.255.255.255` y en la dirección de broadcast de la subred AP (`192.168.43.255`, `192.168.137.255`, etc., calculada desde `networkPrefixLength` si el SO omite `ia.broadcast`).
+   - **`LanWifiTransportAdapter`** (TCP **`48787`**) reconoce que el anfitrión del Hotspot puede tener `ConnectivityManager.activeNetwork` nulo o celular y permite el enlace directo si el destino es una IP LAN privada (`MatchPeerDiscoveryCodec.isPrivateLanEndpoint(...)`) y existe una IPv4 local activa (`wlan*`, `swlan*`, `ap*`, `softap*`, `eth*`).
+4. Pulsa **Desafiar → Aceptar** (sin escribir código manual). Si el fabricante bloquea broadcast UDP en modo AP, abre **Avanzado / Diagnóstico ▸** e indica la IP del anfitrión (habitualmente `192.168.43.1:48787`).

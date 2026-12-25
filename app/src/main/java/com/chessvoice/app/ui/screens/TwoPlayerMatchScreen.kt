@@ -224,6 +224,9 @@ fun TwoPlayerMatchScreen(
     val latestOutbox by rememberUpdatedState(broadcastOutbox)
     val latestLocalName by rememberUpdatedState(localDisplayName.ifBlank { "Jugador" })
     val latestTransportMode by rememberUpdatedState(transportMode)
+    val latestTtsSpeakingOrBlocked by rememberUpdatedState(
+        voiceState.pipelineState == VoicePipelineState.SPEAKING_TTS || localEchoBlocking
+    )
 
     fun markSyncedNow() {
         lastSyncLabel = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())
@@ -385,7 +388,13 @@ fun TwoPlayerMatchScreen(
                     if (remoteOut is TwoPlayerApplyOutcome.Applied) {
                         matchState = remoteOut.state
                         onSharedClockChange(remoteOut.clock)
-                        clockSoundPlayer.playClick(enabled = remoteOut.clock.settings.soundsEnabled && !remoteOut.clock.muted)
+                        val playClock = TwoPlayerMatchEngine.shouldPlayClockClick(
+                            state = remoteOut.state,
+                            clock = remoteOut.clock,
+                            ttsActiveOrEchoBlocked = latestTtsSpeakingOrBlocked,
+                            clockSwitched = true
+                        )
+                        clockSoundPlayer.playClick(enabled = playClock)
                         triggerTwoPlayerHaptic(context, illegal = false, enabled = remoteOut.clock.settings.vibratorEnabled)
                         selectedSquare = null
                         legalTargets = emptySet()
@@ -628,7 +637,14 @@ fun TwoPlayerMatchScreen(
                 matchState = outcome.state
                 if (outcome.clockSwitched) {
                     onSharedClockChange(outcome.clock)
-                    clockSoundPlayer.playClick(enabled = outcome.clock.settings.soundsEnabled && !outcome.clock.muted)
+                    val willSpeakEco = isVoiceMode && voiceEchoEnabled && spoken.isNotBlank()
+                    val playClock = TwoPlayerMatchEngine.shouldPlayClockClick(
+                        state = outcome.state,
+                        clock = outcome.clock,
+                        ttsActiveOrEchoBlocked = latestTtsSpeakingOrBlocked || willSpeakEco,
+                        clockSwitched = outcome.clockSwitched
+                    )
+                    clockSoundPlayer.playClick(enabled = playClock)
                 }
                 val lastMove = outcome.state.moves.lastOrNull()
                 if (lastMove != null) {
@@ -898,6 +914,24 @@ fun TwoPlayerMatchScreen(
                     }
 
                     OutlinedButton(
+                        onClick = {
+                            val nextEnabled = !matchState.clockSoundEnabled
+                            matchState = matchState.copy(clockSoundEnabled = nextEnabled)
+                            bannerText = if (nextEnabled) "Sonido de reloj activado." else "Sonido de reloj silenciado."
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Icon(
+                            if (matchState.clockSoundEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(if (matchState.clockSoundEnabled) "Sonido de reloj: Activado" else "Sonido de reloj: Silenciado", fontSize = 12.sp)
+                    }
+
+                    OutlinedButton(
                         onClick = { voiceEchoEnabled = !voiceEchoEnabled },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(8.dp)
@@ -1027,7 +1061,7 @@ fun TwoPlayerMatchScreen(
                     if (filteredPeers.isEmpty()) {
                         Surface(color = ChessVoiceColors.SurfaceElevated, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
                             Text(
-                                text = "Buscando celulares en tu red Wi-Fi… Abre «2 jugadores» en el otro equipo para verlo aquí (sin escribir código).",
+                                text = "Buscando celulares en tu Wi-Fi o Hotspot local… Abre «2 jugadores» en el otro equipo (sin internet ni código).",
                                 fontSize = 10.5.sp,
                                 color = ChessVoiceColors.TextSecondary,
                                 modifier = Modifier.padding(8.dp)
@@ -1197,6 +1231,20 @@ fun TwoPlayerMatchScreen(
                         }
                     }
 
+                    // Nota breve de uso sin internet (Hotspot LAN, sin Bluetooth)
+                    Surface(
+                        color = ChessVoiceColors.SurfaceElevated,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "Hotspot sin internet: activa Zona Wi-Fi en un celular y conecta el otro a esa red. UDP 48788 y TCP 48787 funcionan offline (sin Bluetooth).",
+                            fontSize = 10.sp,
+                            color = ChessVoiceColors.TextSecondary,
+                            modifier = Modifier.padding(8.dp)
+                        )
+                    }
+
                     // Sección secundaria/diagnóstico (el código ya NO es obligatorio para unirse)
                     Surface(
                         color = ChessVoiceColors.SurfaceElevated,
@@ -1349,7 +1397,13 @@ fun TwoPlayerMatchScreen(
         val next = sharedClock.tapSide(matchState.activeClockSide, SystemClock.elapsedRealtime())
         if (next != sharedClock) {
             onSharedClockChange(next)
-            clockSoundPlayer.playClick(enabled = next.settings.soundsEnabled && !next.muted)
+            val playClock = TwoPlayerMatchEngine.shouldPlayClockClick(
+                state = matchState,
+                clock = next,
+                ttsActiveOrEchoBlocked = latestTtsSpeakingOrBlocked,
+                clockSwitched = true
+            )
+            clockSoundPlayer.playClick(enabled = playClock)
             triggerTwoPlayerHaptic(context, illegal = false, enabled = next.settings.vibratorEnabled)
         }
     }
