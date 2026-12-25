@@ -1,16 +1,8 @@
 package com.chessvoice.app.core.sync
 
-import android.Manifest
-import android.annotation.SuppressLint
-import android.bluetooth.BluetoothAdapter
-import android.bluetooth.BluetoothManager
-import android.bluetooth.BluetoothSocket
 import android.content.Context
-import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import android.os.Build
-import androidx.core.content.ContextCompat
 import com.chessvoice.core.data.BroadcastSendOutcome
 import com.chessvoice.core.data.LichessRelayContract
 import com.chessvoice.core.data.LichessRelayPublishPayload
@@ -30,67 +22,13 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.net.URL
 import java.nio.charset.StandardCharsets
-import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
-data class BluetoothAccessStatus(
-    val ready: Boolean,
-    val missingPermissions: List<String>,
-    val reasonEs: String
-)
-
-/**
- * Verificación segura de permisos Bluetooth en runtime (Android 12+ vs. legacy API 26–30).
- */
-object BluetoothPermissionHelper {
-    val REQUIRED_PERMISSIONS_API_31: List<String> = listOf(
-        Manifest.permission.BLUETOOTH_CONNECT,
-        Manifest.permission.BLUETOOTH_SCAN
-    )
-
-    fun requiredPermissionsForSdk(sdkInt: Int = Build.VERSION.SDK_INT): List<String> =
-        if (sdkInt >= Build.VERSION_CODES.S) REQUIRED_PERMISSIONS_API_31 else emptyList()
-
-    fun check(context: Context): BluetoothAccessStatus {
-        val needed = requiredPermissionsForSdk()
-        val missing = needed.filter {
-            ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
-        }
-        if (missing.isNotEmpty()) {
-            return BluetoothAccessStatus(
-                ready = false,
-                missingPermissions = missing,
-                reasonEs = "Faltan permisos Bluetooth de Android 12+ (Dispositivos cercanos)."
-            )
-        }
-        val adapter = (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
-            ?: return BluetoothAccessStatus(
-                ready = false,
-                missingPermissions = emptyList(),
-                reasonEs = "Este dispositivo no dispone de adaptador Bluetooth."
-            )
-        val enabled = runCatching { adapter.isEnabled }.getOrDefault(false)
-        if (!enabled) {
-            return BluetoothAccessStatus(
-                ready = false,
-                missingPermissions = emptyList(),
-                reasonEs = "Bluetooth está desactivado."
-            )
-        }
-        return BluetoothAccessStatus(ready = true, missingPermissions = emptyList(), reasonEs = "Bluetooth listo.")
-    }
-
-    fun hasConnectPermission(context: Context): Boolean =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
-        } else {
-            true
-        }
-}
-
 /**
  * Adaptador real TCP/LAN (`WIFI_LAN`) ejecutado en hilos separados con timeouts acotados.
+ * Bluetooth fue retirado en `AUT-28` para simplificar el enlace a **Red local (LAN/Wi-Fi)**
+ * e **Internet / Relay (Lichess Broadcast)**.
  * Nunca bloquea `sharedOtbClock`, `SoundPool` ni el eco TTS half-duplex.
  */
 class LanWifiTransportAdapter(
@@ -183,95 +121,6 @@ class LanWifiTransportAdapter(
                 cleaned to fallbackPort
             }
         }
-    }
-}
-
-/**
- * Adaptador real Bluetooth RFCOMM (`BLUETOOTH`) con verificación segura de permisos Android 12+
- * y cierre limpio. Nunca lanza `SecurityException` ni bloquea el reloj.
- */
-class BluetoothRfcommTransportAdapter(
-    private val context: Context,
-    private val onEventReceived: (MatchSyncEvent) -> Unit = {}
-) : MatchTransportAdapter {
-
-    override val mode: MatchTransportMode = MatchTransportMode.BLUETOOTH
-
-    @Volatile
-    var targetDeviceAddress: String = ""
-
-    @Volatile
-    private var activeSocket: BluetoothSocket? = null
-    private val executor = Executors.newSingleThreadExecutor { r ->
-        Thread(r, "chessvoice-bt-sync").apply { isDaemon = true }
-    }
-
-    override fun isAvailable(): Boolean {
-        if (targetDeviceAddress.isBlank()) return false
-        return BluetoothPermissionHelper.check(context).ready
-    }
-
-    @SuppressLint("MissingPermission")
-    override fun send(event: MatchSyncEvent): Boolean {
-        if (!BluetoothPermissionHelper.hasConnectPermission(context)) return false
-        val addr = targetDeviceAddress.trim()
-        if (addr.isEmpty()) return false
-        val adapter: BluetoothAdapter = (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
-            ?: return false
-        return runCatching {
-            val device = adapter.getRemoteDevice(addr)
-            val sock = device.createRfcommSocketToServiceRecord(SERVICE_UUID)
-            activeSocket = sock
-            sock.connect()
-            OutputStreamWriter(sock.outputStream, StandardCharsets.UTF_8).use { writer ->
-                writer.write(MatchSyncEventCodec.encode(event))
-                writer.write("\n")
-                writer.flush()
-            }
-            sock.close()
-            activeSocket = null
-            true
-        }.getOrElse {
-            runCatching { activeSocket?.close() }
-            activeSocket = null
-            false
-        }
-    }
-
-    fun startServerAcceptOnce() {
-        if (!BluetoothPermissionHelper.check(context).ready) return
-        executor.execute {
-            listenAcceptInternal()
-        }
-    }
-
-    @SuppressLint("MissingPermission")
-    private fun listenAcceptInternal() {
-        if (!BluetoothPermissionHelper.hasConnectPermission(context)) return
-        val adapter = (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter ?: return
-        runCatching {
-            val server = adapter.listenUsingRfcommWithServiceRecord("ReyesAjedrezMesa", SERVICE_UUID)
-            server.use { ss ->
-                val client = ss.accept(5_000) ?: return
-                client.use { sock ->
-                    BufferedReader(InputStreamReader(sock.inputStream, StandardCharsets.UTF_8)).use { r ->
-                        val line = r.readLine()
-                        val ev = line?.let { MatchSyncEventCodec.decode(it) }
-                        if (ev != null) onEventReceived(ev)
-                    }
-                }
-            }
-        }
-    }
-
-    override fun close() {
-        runCatching { activeSocket?.close() }
-        activeSocket = null
-        runCatching { executor.shutdownNow() }
-    }
-
-    companion object {
-        val SERVICE_UUID: UUID = UUID.fromString("7e9c3a20-41d5-4b11-9a14-63f4a1c80b25")
     }
 }
 

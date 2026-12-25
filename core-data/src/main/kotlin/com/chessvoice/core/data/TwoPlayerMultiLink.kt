@@ -18,10 +18,9 @@ import kotlin.math.min
  */
 @Serializable
 enum class MatchTransportMode(val labelEs: String) {
-    AUTO("Auto"),
-    WIFI_LAN("Wi-Fi / LAN"),
-    BLUETOOTH("Bluetooth"),
-    RELAY_ONLY("Solo Relay")
+    AUTO("Auto (LAN → Internet)"),
+    WIFI_LAN("Red local (LAN/Wi-Fi)"),
+    RELAY_ONLY("Internet / Lichess")
 }
 
 @Serializable
@@ -31,11 +30,30 @@ enum class MatchDeviceRole(val labelEs: String) {
 }
 
 enum class MatchActiveLinkStatus(val badgeEs: String) {
-    LOCAL("Local"),
-    WIFI_LAN("Wi-Fi"),
-    BLUETOOTH("BT"),
-    RELAY_LIVE("En vivo"),
-    RECONNECTING("Reconectando")
+    LOCAL("Desconectado"),
+    WIFI_LAN("LAN"),
+    RELAY_LIVE("Internet"),
+    RECONNECTING("Esperando par")
+}
+
+/**
+ * Texto explícito de estado de conexión de los 2 celulares para la UI de mesa (`AUT-28`).
+ */
+fun formatTwoPhoneConnectionBadge(
+    status: MatchActiveLinkStatus,
+    pendingQueue: Int,
+    lastSyncLabel: String = "",
+    isLichessRelay: Boolean = false
+): String {
+    val peerPart = when (status) {
+        MatchActiveLinkStatus.WIFI_LAN -> "2/2 conectados · LAN"
+        MatchActiveLinkStatus.RELAY_LIVE -> if (isLichessRelay) "2/2 conectados · Lichess" else "2/2 conectados · Internet"
+        MatchActiveLinkStatus.RECONNECTING -> "Esperando par"
+        MatchActiveLinkStatus.LOCAL -> "Desconectado · Local"
+    }
+    val queuePart = if (pendingQueue > 0) " · Cola $pendingQueue" else ""
+    val syncPart = if (lastSyncLabel.isNotBlank()) " · $lastSyncLabel" else ""
+    return "$peerPart$queuePart$syncPart"
 }
 
 /**
@@ -135,8 +153,14 @@ data class MatchSyncEvent(
     val discrepancyFlag: Boolean = false,
     val discrepancyReason: String = "",
     val senderRole: MatchDeviceRole = MatchDeviceRole.PLAYER,
-    val createdAtMs: Long = System.currentTimeMillis()
-)
+    val createdAtMs: Long = System.currentTimeMillis(),
+    val eventType: String = EVENT_TYPE_MOVE
+) {
+    companion object {
+        const val EVENT_TYPE_MOVE = "MOVE"
+        const val EVENT_TYPE_RESET = "RESET"
+    }
+}
 
 object MatchSyncEventCodec {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -175,6 +199,11 @@ class MatchEventJournal(
 
     fun discrepancyCount(): Int =
         eventsBySeq.values.count { it.discrepancyFlag } + conflictEvents.size
+
+    fun resetSession() {
+        eventsBySeq.clear()
+        conflictEvents.clear()
+    }
 
     /**
      * Resuelve un conflicto `⚑` en `seq` conservando la jugada elegida como canónica
@@ -336,7 +365,7 @@ data class MatchRouteResult(
 )
 
 /**
- * Enrutador con fallback automático (`AUTO`: `WIFI_LAN → BLUETOOTH → RELAY_ONLY`).
+ * Enrutador con fallback automático (`AUTO`: `WIFI_LAN → RELAY_ONLY`).
  * Nunca lanza excepciones ni detiene el reloj de la partida.
  */
 class MatchTransportRouter(
@@ -345,11 +374,9 @@ class MatchTransportRouter(
     fun candidateOrder(requestedMode: MatchTransportMode): List<MatchTransportMode> = when (requestedMode) {
         MatchTransportMode.AUTO -> listOf(
             MatchTransportMode.WIFI_LAN,
-            MatchTransportMode.BLUETOOTH,
             MatchTransportMode.RELAY_ONLY
         )
         MatchTransportMode.WIFI_LAN -> listOf(MatchTransportMode.WIFI_LAN)
-        MatchTransportMode.BLUETOOTH -> listOf(MatchTransportMode.BLUETOOTH)
         MatchTransportMode.RELAY_ONLY -> listOf(MatchTransportMode.RELAY_ONLY)
     }
 
@@ -364,7 +391,6 @@ class MatchTransportRouter(
             if (ok) {
                 val status = when (candidate) {
                     MatchTransportMode.WIFI_LAN -> MatchActiveLinkStatus.WIFI_LAN
-                    MatchTransportMode.BLUETOOTH -> MatchActiveLinkStatus.BLUETOOTH
                     MatchTransportMode.RELAY_ONLY -> MatchActiveLinkStatus.RELAY_LIVE
                     MatchTransportMode.AUTO -> MatchActiveLinkStatus.LOCAL
                 }
@@ -382,7 +408,7 @@ class MatchTransportRouter(
             status = MatchActiveLinkStatus.RECONNECTING,
             usedFallback = order.size > 1,
             queuedForOutbox = true,
-            detailEs = "Sin enlace activo; guardado en cola local (el reloj sigue activo)."
+            detailEs = "Esperando par; guardado en cola local (el reloj sigue activo)."
         )
     }
 }
@@ -425,6 +451,11 @@ class BroadcastOutbox(
     fun pendingCount(): Int = queue.size
 
     fun pendingEntries(): List<OutboxEntry> = queue.values.sortedBy { it.event.seq }
+
+    fun clearSession() {
+        queue.clear()
+        acknowledgedKeys.clear()
+    }
 
     fun enqueue(event: MatchSyncEvent, nowMs: Long = 0L): Boolean {
         val key = keyOf(event)

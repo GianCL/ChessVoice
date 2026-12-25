@@ -23,6 +23,14 @@ enum class ClockSwitchMode(val labelEs: String) {
     MANUAL_TAP("Toque manual")
 }
 
+/**
+ * Selector explícito de modo de entrada en Partida 2 jugadores (`AUT-28`).
+ */
+enum class TwoPlayerInputMode(val labelEs: String) {
+    VOICE("Voz"),
+    SCORE_BOARD("Anotar / Tablero")
+}
+
 enum class TwoPlayerMatchResult(val pgnValue: String, val labelEs: String) {
     ONGOING("*", "En curso"),
     WHITE_WIN("1-0", "1-0 Blancas"),
@@ -91,6 +99,7 @@ data class TwoPlayerMatchState(
     val initialFen: String = ChessBoard.INITIAL_FEN,
     val moves: List<TwoPlayerMoveEntry> = emptyList(),
     val clockSwitchMode: ClockSwitchMode = ClockSwitchMode.AUTO_ON_VOICE_MOVE,
+    val inputMode: TwoPlayerInputMode = TwoPlayerInputMode.SCORE_BOARD,
     val result: TwoPlayerMatchResult = TwoPlayerMatchResult.ONGOING,
     val whiteName: String = "Blancas",
     val blackName: String = "Negras",
@@ -361,6 +370,22 @@ object TwoPlayerMatchEngine {
             lastIsError = false
         )
     }
+
+    /**
+     * Reinicia la partida conservando nombres, evento, modo de reloj, sensibilidad y modo de entrada.
+     */
+    fun resetMatch(state: TwoPlayerMatchState): TwoPlayerMatchState =
+        TwoPlayerMatchState(
+            clockSwitchMode = state.clockSwitchMode,
+            inputMode = state.inputMode,
+            whiteName = state.whiteName,
+            blackName = state.blackName,
+            eventName = state.eventName,
+            siteName = state.siteName,
+            voiceSensitivity = state.voiceSensitivity,
+            lastFeedback = "Nueva partida iniciada.",
+            lastIsError = false
+        )
 
     fun updateHeaders(
         state: TwoPlayerMatchState,
