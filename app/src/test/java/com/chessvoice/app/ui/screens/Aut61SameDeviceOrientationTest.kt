@@ -219,4 +219,36 @@ class Aut61SameDeviceOrientationTest {
         assertEquals("Sofia L. · Blancas · Tu turno", formatFaceToFacePlayerLabel(Color.WHITE, rematch.whiteName, isSideToMove = true))
         assertEquals("Mateo G. · Negras", formatFaceToFacePlayerLabel(Color.BLACK, rematch.blackName, isSideToMove = false))
     }
+
+    @Test
+    fun `offline centered sheet state tracks planilla count result menu and auto result dialog`() {
+        var st = OfflineCenteredSheetState()
+        assertEquals("Planilla (0)", st.planillaButtonLabel(0))
+        assertEquals("Planilla (12)", st.planillaButtonLabel(12))
+        assertFalse(st.shouldShowResultDialog(isFinished = false))
+
+        // Al abrir menú rápido de resultado no muestra planilla a la vez
+        st = st.openResultMenu()
+        assertTrue(st.showResultMenuDialog)
+        assertFalse(st.showScoresheetSheet)
+
+        // Al finalizar la partida aparece automáticamente el diálogo de resultado
+        st = st.dismissResultMenu()
+        assertTrue(st.shouldShowResultDialog(isFinished = true))
+
+        // Pulsar "Ver planilla" abre la hoja deslizable y oculta el diálogo de resultado
+        st = st.openScoresheet()
+        assertTrue(st.showScoresheetSheet)
+        assertFalse(st.shouldShowResultDialog(isFinished = true))
+
+        // Al cerrar la hoja no vuelve a saltar el diálogo de resultado en la misma partida finalizada
+        st = st.dismissScoresheet()
+        assertFalse(st.showScoresheetSheet)
+        assertFalse(st.shouldShowResultDialog(isFinished = true))
+
+        // Al iniciar Revancha (isFinished = false), se rearma el disparo automático para la siguiente partida
+        st = st.syncForGameFinished(isFinished = false)
+        assertFalse(st.resultDialogDismissedForGame)
+        assertTrue(st.shouldShowResultDialog(isFinished = true))
+    }
 }

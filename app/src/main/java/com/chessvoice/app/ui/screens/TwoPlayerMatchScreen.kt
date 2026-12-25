@@ -1410,6 +1410,88 @@ fun TwoPlayerMatchScreen(
         }
     }
 
+    if (LiveMirrorSessionConfigState.isOfflineSameDevice) {
+        val hidePiecesOff = TwoPlayerMatchEngine.shouldHideBoardPieces(matchState, isReviewingHistory = replayState.isReviewing)
+        val flippedOff = com.chessvoice.core.data.SameDeviceBoardOrientationPolicy.resolveBoardFlipped(
+            sameDeviceEnabled = true,
+            mode = LiveMirrorSessionConfigState.sameDeviceOrientation,
+            sideToMove = matchState.sideToMove,
+            manualFlipped = boardFlipped
+        )
+        val rotateTopOff = LiveMirrorSessionConfigState.sameDeviceOrientation == com.chessvoice.core.data.SameDeviceOrientationMode.FACE_TO_FACE
+        TwoPlayerOfflineCenteredLayout(
+            context = context,
+            matchState = matchState,
+            sharedClock = sharedClock,
+            preferences = preferences,
+            effectiveFlipped = flippedOff,
+            hidePiecesNow = hidePiecesOff,
+            rotateTop180 = rotateTopOff,
+            selectedSquare = selectedSquare,
+            legalTargets = legalTargets,
+            replayState = replayState,
+            isVoiceMode = isVoiceMode,
+            micBlockedByTts = micBlockedByTts,
+            isModeLocked = LiveMirrorSessionConfigState.modeSyncCoordinator.isModeLocked(matchState),
+            bannerText = bannerText,
+            pendingDisambiguation = pendingDisambiguation,
+            disambiguationLabel = disambiguationLabel,
+            onAction = { act ->
+                when (act) {
+                    OfflineUiAction.Back -> onBack()
+                    OfflineUiAction.FlipBoard -> boardFlipped = !boardFlipped
+                    OfflineUiAction.OpenTableOptions -> showTableModal = true
+                    OfflineUiAction.SwitchClockTurn -> switchClockTurnManually()
+                    is OfflineUiAction.SquareClick -> if (!replayState.isReviewing && !matchState.isFinished) {
+                        when (val tapOut = TwoPlayerMatchEngine.handleSquareTap(matchState, sharedClock, selectedSquare, act.square, SystemClock.elapsedRealtime())) {
+                            is TwoPlayerSquareTapOutcome.Selected -> { selectedSquare = tapOut.square; legalTargets = tapOut.legalTargets }
+                            is TwoPlayerSquareTapOutcome.Deselected -> { selectedSquare = null; legalTargets = emptySet() }
+                            is TwoPlayerSquareTapOutcome.MoveOutcome -> { selectedSquare = null; legalTargets = emptySet(); handleApplyOutcome(tapOut.outcome, act.boardNow) }
+                        }
+                    }
+                    is OfflineUiAction.SelectInputMode -> {
+                        val res = LiveMirrorSessionConfigState.modeSyncCoordinator.trySelectLocalMode(
+                            state = matchState, nextInputMode = act.mode, nextBlindfold = matchState.blindfoldEnabled,
+                            isPeerConnected = false, sessionId = linkUi.pairingInfo.sessionId,
+                            round = linkUi.pairingInfo.round, board = linkUi.pairingInfo.board, senderRole = linkUi.deviceRole
+                        )
+                        LiveMirrorSessionConfigState.refreshModeSyncStatus(res.status)
+                        matchState = res.state; bannerText = res.state.lastFeedback
+                    }
+                    OfflineUiAction.ToggleBlindfold -> {
+                        val res = LiveMirrorSessionConfigState.modeSyncCoordinator.trySelectLocalMode(
+                            state = matchState, nextInputMode = matchState.inputMode, nextBlindfold = !matchState.blindfoldEnabled,
+                            isPeerConnected = false, sessionId = linkUi.pairingInfo.sessionId,
+                            round = linkUi.pairingInfo.round, board = linkUi.pairingInfo.board, senderRole = linkUi.deviceRole
+                        )
+                        LiveMirrorSessionConfigState.refreshModeSyncStatus(res.status)
+                        matchState = res.state
+                        if (res.changed && res.state.blindfoldEnabled) { selectedSquare = null; legalTargets = emptySet() }
+                        bannerText = res.state.lastFeedback
+                    }
+                    OfflineUiAction.MicClick -> onMicClick()
+                    is OfflineUiAction.PickDisambiguation -> handleApplyOutcome(TwoPlayerMatchEngine.applyResolvedMove(matchState, sharedClock, act.boardNow, act.move, SystemClock.elapsedRealtime()), act.boardNow)
+                    OfflineUiAction.Undo -> { matchState = TwoPlayerMatchEngine.undoLastMove(matchState); selectedSquare = null; legalTargets = emptySet(); bannerText = matchState.lastFeedback }
+                    OfflineUiAction.EditLast -> matchState.moves.lastOrNull()?.let { last -> editMoveText = last.san; editMoveNote = last.note; editingEntry = last }
+                    OfflineUiAction.NewGameClick -> if (matchState.moves.isNotEmpty()) showNewGameConfirm = true else performResetMatch()
+                    OfflineUiAction.OfferDrawClick -> LiveMirrorSessionConfigState.openDrawOffer(if (matchState.sideToMove == ChessColor.WHITE) "Blancas" else "Negras")
+                    OfflineUiAction.ResignClick -> { stopMicAndInvalidate(); showResignConfirm = true }
+                    is OfflineUiAction.SelectResult -> { matchState = TwoPlayerMatchEngine.closeWithResult(matchState, act.result); bannerText = matchState.lastFeedback }
+                    OfflineUiAction.RematchClick -> performRematchAction()
+                    OfflineUiAction.SavePgn -> { onSaveToLibrary(TwoPlayerMatchEngine.toSavedGameRecord(matchState, sharedClock)); bannerText = "Partida guardada en Historial." }
+                    OfflineUiAction.OpenAnalysis -> onSaveAndOpenAnalysis(TwoPlayerMatchEngine.toSavedGameRecord(matchState, sharedClock))
+                    is OfflineUiAction.JumpToPly -> { stopMicAndInvalidate(); replayState = replayState.jumpTo(act.ply) }
+                    OfflineUiAction.ReplayStart -> { stopMicAndInvalidate(); replayState = replayState.stepStart() }
+                    OfflineUiAction.ReplayBack -> { stopMicAndInvalidate(); replayState = replayState.stepBack() }
+                    OfflineUiAction.ReplayTogglePlay -> { stopMicAndInvalidate(); replayState = replayState.togglePlay() }
+                    OfflineUiAction.ReplayForward -> { stopMicAndInvalidate(); replayState = replayState.stepForward() }
+                    OfflineUiAction.ReplayEnd -> replayState = replayState.stepEnd()
+                }
+            }
+        )
+        return
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()

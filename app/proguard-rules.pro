@@ -60,6 +60,11 @@
 # (keeps method register count strictly < 256 to avoid ART VerifyError in HOTFIX-AUT32-REGRESSION).
 -keep class com.chessvoice.app.ui.screens.TwoPlayerMatchDialogsKt { *; }
 -keep class com.chessvoice.app.ui.screens.TwoPlayerMatchScreenKt { *; }
+-keep class com.chessvoice.app.ui.screens.TwoPlayerOfflineCenteredLayoutKt { *; }
+-keep class com.chessvoice.app.ui.screens.OfflineCenteredUiController { *; }
+-keep class com.chessvoice.app.ui.screens.OfflineCenteredSheetState { *; }
+-keep class com.chessvoice.app.ui.screens.OfflineUiAction { *; }
+-keep class com.chessvoice.app.ui.screens.OfflineUiAction$* { *; }
 -keep class com.chessvoice.app.ui.components.MotionComponentsKt { *; }
 -keep class com.chessvoice.app.ui.components.BoardCoordinateComponentsKt { *; }
 -keep class com.chessvoice.app.ui.components.BoardThemeHarmonyKt { *; }
