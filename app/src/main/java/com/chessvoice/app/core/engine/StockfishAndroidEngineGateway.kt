@@ -79,13 +79,20 @@ class StockfishAndroidEngineGateway(
         private const val READY_SEARCH_TIMEOUT_MS = 5_000L
     }
 
-    private val nnueAssetManager = NnueAssetManager(
+    private val nnuePackManager = com.chessvoice.core.engine.NnuePackManager(
         nnueDir = File(context.applicationContext.filesDir, "nnue"),
         fileName = NNUE_FILE_NAME,
         expectedSizeBytes = NNUE_EXPECTED_SIZE_BYTES,
-        expectedSha256Hex = NNUE_EXPECTED_SHA256,
-        assetStreamProvider = { context.applicationContext.assets.open(NNUE_ASSET_PATH) }
+        expectedSha256Hex = NNUE_EXPECTED_SHA256
     )
+
+    fun isNnueInstalled(): Boolean = nnuePackManager.isInstalled()
+
+    fun resetAfterNnueChange() {
+        stockfishUnavailable = false
+        lastErrorMessage = null
+        runCatching { destroyProcessLocked() }
+    }
 
     init {
         resourceManager?.registerSubsystem(this)
@@ -371,12 +378,11 @@ class StockfishAndroidEngineGateway(
         return if (candidate.canExecute()) candidate else null
     }
 
-    private fun ensureNnueAssetExtracted(forceReextract: Boolean = false): File {
-        val result = nnueAssetManager.ensureVerifiedFile(forceReextract = forceReextract)
+    private fun ensureNnueAssetExtracted(forceReextract: Boolean = false): File? {
+        val installed = nnuePackManager.getInstalledFileOrNull()
         nnueSha256CheckCount++
-        if (result.reextracted) nnueRecoveryCount++
-        resourceManager?.recordNnueVerification(reextracted = result.reextracted)
-        return result.file
+        resourceManager?.recordNnueVerification(reextracted = false)
+        return installed
     }
 
     private fun ensureProcessLocked() {
@@ -390,31 +396,26 @@ class StockfishAndroidEngineGateway(
         val binary = locateBinary()
             ?: throw IllegalStateException("Binario libstockfish.so no disponible en esta arquitectura")
 
-        var lastStartupError: Throwable? = null
-        for (attempt in 0..1) {
-            val forceReextract = attempt > 0
-            try {
-                if (attempt > 0) {
-                    resourceManager?.reportState(id, ResourceLifecycleState.ERROR_RECOVERING)
-                }
-                val nnueFile = ensureNnueAssetExtracted(forceReextract = forceReextract)
-                startAndInitializeProcessLocked(binary, nnueFile)
-                resourceManager?.reportState(id, ResourceLifecycleState.READY_IDLE)
-                return
-            } catch (t: Throwable) {
-                lastStartupError = t
-                destroyProcessLocked()
-                if (attempt == 0) {
-                    // Si falló la carga de EvalFile / arranque inicial, invalidar copia local y re-extraer una vez
-                    nnueAssetManager.invalidateExtractedFile()
-                }
-            }
+        val nnueFile = ensureNnueAssetExtracted()
+        if (nnueFile == null) {
+            stockfishUnavailable = true
+            val msg = "Red NNUE no descargada (usando Rodent IV / evaluación clásica)."
+            lastErrorMessage = msg
+            resourceManager?.reportState(id, ResourceLifecycleState.OFF)
+            throw IllegalStateException(msg)
         }
-        resourceManager?.reportState(id, ResourceLifecycleState.OFF)
-        throw lastStartupError ?: IllegalStateException("No se pudo inicializar Stockfish 19 NNUE")
+
+        try {
+            startAndInitializeProcessLocked(binary, nnueFile)
+            resourceManager?.reportState(id, ResourceLifecycleState.READY_IDLE)
+        } catch (t: Throwable) {
+            destroyProcessLocked()
+            resourceManager?.reportState(id, ResourceLifecycleState.OFF)
+            throw t
+        }
     }
 
-    private fun startAndInitializeProcessLocked(binary: File, nnueFile: File) {
+    private fun startAndInitializeProcessLocked(binary: File, nnueFile: File?) {
         val started = ProcessBuilder(binary.absolutePath)
             .redirectErrorStream(true)
             .start()
@@ -445,7 +446,11 @@ class StockfishAndroidEngineGateway(
                 throw IllegalStateException("Stockfish no respondió uciok")
             }
 
-            sendCommandLocked("setoption name EvalFile value ${nnueFile.absolutePath}")
+            if (nnueFile != null) {
+                sendCommandLocked("setoption name EvalFile value ${nnueFile.absolutePath}")
+            } else {
+                sendCommandLocked("setoption name Use NNUE value false")
+            }
             sendCommandLocked("setoption name UCI_ShowWDL value true")
             sendCommandLocked("setoption name Move Overhead value 30")
             waitForReadyLocked(timeoutMs = READY_INIT_TIMEOUT_MS)

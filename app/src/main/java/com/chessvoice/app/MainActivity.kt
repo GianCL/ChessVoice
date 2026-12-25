@@ -186,6 +186,16 @@ class MainActivity : ComponentActivity() {
                 var activeStormMode by remember {
                     mutableStateOf(com.chessvoice.core.engine.StormMode.STORM_3MIN)
                 }
+                val nnuePackManager = remember(applicationContext) {
+                    com.chessvoice.core.engine.NnuePackManager(
+                        nnueDir = java.io.File(applicationContext.filesDir, "nnue")
+                    ).also { mgr ->
+                        mgr.onPackChanged = {
+                            controller.engineGateway.stockfish.resetAfterNnueChange()
+                        }
+                    }
+                }
+                val nnuePackState by nnuePackManager.state.collectAsState()
                 val showBoardBackdrop = screen in setOf(
                     AppScreen.GAME,
                     AppScreen.DINO_TACTICS,
@@ -637,7 +647,10 @@ class MainActivity : ComponentActivity() {
                                     onChangeOpponent = { controller.navigateTo(AppScreen.OPPONENTS) },
                                     onUpdateConfig = { controller.updateSetupConfig(it) },
                                     onStartMatch = { controller.startNewGame(it) },
-                                    onNavigateTab = { controller.navigateTo(it) }
+                                    onNavigateTab = { controller.navigateTo(it) },
+                                    nnuePackState = nnuePackState,
+                                    onDownloadNnue = { nnuePackManager.startDownloadAsync() },
+                                    onCancelNnue = { nnuePackManager.cancelDownload() }
                                 )
                             }
 
@@ -1006,7 +1019,11 @@ class MainActivity : ComponentActivity() {
                                     onOpenUnknownSourcesSettings = {
                                         startActivity(controller.buildUnknownSourcesIntent())
                                     },
-                                    onNavigateTab = { controller.navigateTo(it) }
+                                    onNavigateTab = { controller.navigateTo(it) },
+                                    nnuePackState = nnuePackState,
+                                    onDownloadNnue = { nnuePackManager.startDownloadAsync() },
+                                    onCancelNnue = { nnuePackManager.cancelDownload() },
+                                    onDeleteNnue = { nnuePackManager.deletePack() }
                                 )
                             }
 

@@ -146,7 +146,10 @@ class HybridAndroidEngineGateway(
                 lastActiveEngineId = KOTLIN_ENGINE_ID
                 return@withLock fallbackEngine.evaluatePosition(fen, config)
             }
-            val useRodent = !isAnalysis && config.enginePreference == RODENT_ID && rodent.isBinaryAvailable
+            val useRodent = rodent.isBinaryAvailable && (
+                (!isAnalysis && config.enginePreference == RODENT_ID) ||
+                    !stockfish.isNnueInstalled()
+                )
             if (useRodent) {
                 if (resourceManager != null) {
                     resourceManager.prepareForHeavySubsystem(ManagedSubsystemId.RODENT_IV)

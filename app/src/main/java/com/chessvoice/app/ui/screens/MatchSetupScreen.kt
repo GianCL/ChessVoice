@@ -72,7 +72,10 @@ fun MatchSetupScreen(
     onChangeOpponent: () -> Unit,
     onUpdateConfig: ((NewGameConfig) -> NewGameConfig) -> Unit,
     onStartMatch: (NewGameConfig) -> Unit,
-    onNavigateTab: (AppScreen) -> Unit
+    onNavigateTab: (AppScreen) -> Unit,
+    nnuePackState: com.chessvoice.core.engine.NnuePackState = com.chessvoice.core.engine.NnuePackState.NotDownloaded,
+    onDownloadNnue: () -> Unit = {},
+    onCancelNnue: () -> Unit = {}
 ) {
     val profile = BuiltInPersonalities.findById(config.personalityId)
 
@@ -291,6 +294,13 @@ fun MatchSetupScreen(
                             fontFamily = FontFamily.Monospace,
                             fontSize = 10.sp,
                             color = ChessVoiceColors.TextSecondary
+                        )
+                    }
+                    if (currentTier.level >= 20 && nnuePackState !is com.chessvoice.core.engine.NnuePackState.Ready) {
+                        com.chessvoice.app.ui.components.NnueMatchSetupNotice(
+                            state = nnuePackState,
+                            onDownload = onDownloadNnue,
+                            onCancel = onCancelNnue
                         )
                     }
                 }

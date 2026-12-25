@@ -97,3 +97,7 @@
 -keep class com.chessvoice.core.engine.PuzzlePackState$* { *; }
 -keep class com.chessvoice.app.ui.components.PuzzlePackCardsKt { *; }
 -keep class com.chessvoice.app.core.tactics.LocalPuzzlePackReader { *; }
+-keep class com.chessvoice.core.engine.NnuePackManager { *; }
+-keep class com.chessvoice.core.engine.NnuePackState { *; }
+-keep class com.chessvoice.core.engine.NnuePackState$* { *; }
+-keep class com.chessvoice.app.ui.components.NnuePackCardKt { *; }

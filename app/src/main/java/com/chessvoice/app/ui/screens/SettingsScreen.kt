@@ -151,7 +151,11 @@ fun SettingsScreen(
     onCheckUpdates: () -> Unit,
     onDownloadUpdate: () -> Unit,
     onOpenUnknownSourcesSettings: () -> Unit,
-    onNavigateTab: (AppScreen) -> Unit
+    onNavigateTab: (AppScreen) -> Unit,
+    nnuePackState: com.chessvoice.core.engine.NnuePackState = com.chessvoice.core.engine.NnuePackState.NotDownloaded,
+    onDownloadNnue: () -> Unit = {},
+    onCancelNnue: () -> Unit = {},
+    onDeleteNnue: () -> Unit = {}
 ) {
     var showSignOutConfirmDialog by remember { mutableStateOf(false) }
 
@@ -1047,6 +1051,12 @@ fun SettingsScreen(
                         onUpdatePreferences { it.copy(defaultThinkingTimeMs = snapped) }
                     },
                     valueRange = 200f..3000f
+                )
+                com.chessvoice.app.ui.components.NnuePackSettingsCard(
+                    state = nnuePackState,
+                    onDownload = onDownloadNnue,
+                    onCancel = onCancelNnue,
+                    onDelete = onDeleteNnue
                 )
             }
 
