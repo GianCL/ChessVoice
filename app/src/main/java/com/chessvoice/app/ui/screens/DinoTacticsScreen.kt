@@ -332,270 +332,68 @@ private fun DinoActiveTaskView(
             .fillMaxSize()
             .background(androidx.compose.ui.graphics.Color.Transparent)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(38.dp)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = ChessVoiceColors.TextPrimary)
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(task.title, style = MaterialTheme.typography.titleMedium, color = ChessVoiceColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    text = if (isComp) "Competitivo · Aleatorio · Sin pistas" else "Entrenamiento libre · Aleatorio",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (isComp) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentEmerald
-                )
-            }
-            IconButton(
-                onClick = { showBoardThemeDialog = true },
-                modifier = Modifier.size(38.dp)
-            ) {
-                Icon(Icons.Default.Palette, contentDescription = "Tema de tablero", tint = ChessVoiceColors.AccentGold)
-            }
-            IconButton(
-                onClick = { if (session.finished) onRestartTask() else showRestartDialog = true },
-                modifier = Modifier.size(38.dp)
-            ) {
-                Icon(Icons.Default.Refresh, contentDescription = "Volver a empezar", tint = ChessVoiceColors.AccentEmerald)
-            }
-            IconButton(onClick = onOpenLeaderboard, modifier = Modifier.size(38.dp)) {
-                Icon(Icons.Default.EmojiEvents, contentDescription = "Ranking", tint = ChessVoiceColors.AccentGold)
-            }
-        }
-
-        // HUD Competitivo / Progreso
-        Surface(
-            color = ChessVoiceColors.Surface,
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                if (isComp) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        for (i in 1..3) {
-                            Icon(
-                                imageVector = if (i <= session.livesLeft) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                contentDescription = "Vida",
-                                tint = if (i <= session.livesLeft) ChessVoiceColors.ErrorCoral else ChessVoiceColors.TextSecondary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                } else {
-                    Text("Libre", fontSize = 11.sp, color = ChessVoiceColors.AccentEmerald, fontWeight = FontWeight.Bold)
-                }
-                Text(
-                    text = "Ejercicio ${session.currentIndex + 1}/${session.totalCount} (Máx ${session.completedCount})",
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = ChessVoiceColors.TextPrimary
-                )
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Icon(Icons.Default.Timer, contentDescription = null, tint = ChessVoiceColors.AccentGold, modifier = Modifier.size(14.dp))
-                    Text(
-                        text = formatDinoTime(session.elapsedMs),
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = ChessVoiceColors.AccentGold
-                    )
-                }
-            }
-        }
-
-        // Barra regresiva sutil de 60 s por ejercicio (solo en Competitivo — AUT-CHESSVOICE-30)
-        if (isComp) {
-            val secLeft = session.exerciseRemainingSeconds
-            val timerColor = when {
-                secLeft > 20 -> ChessVoiceColors.AccentEmerald
-                secLeft > 10 -> ChessVoiceColors.AccentGold
-                else -> ChessVoiceColors.ErrorCoral
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Tiempo del ejercicio",
-                        fontSize = 10.sp,
-                        color = ChessVoiceColors.TextSecondary
-                    )
-                    Text(
-                        text = formatDinoTime(session.exerciseRemainingMs),
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = timerColor
-                    )
-                }
-                LinearProgressIndicator(
-                    progress = { session.exerciseTimeFraction },
-                    color = timerColor,
-                    trackColor = ChessVoiceColors.SurfaceElevated,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(5.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(6.dp))
+        DinoSolverHeaderCard(
+            taskTitle = task.title,
+            session = session,
+            formattedElapsed = formatDinoTime(session.elapsedMs),
+            formattedRemaining = formatDinoTime(session.exerciseRemainingMs),
+            onBack = onBack,
+            onOpenPalette = { showBoardThemeDialog = true },
+            onRestartClick = { if (session.finished) onRestartTask() else showRestartDialog = true },
+            onOpenLeaderboard = onOpenLeaderboard
+        )
 
         Column(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             val isWhiteTurn = state.board.sideToMove == com.chessvoice.core.chess.Color.WHITE
-            val sideText = if (isWhiteTurn) "Juegan Blancas" else "Juegan Negras"
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(horizontal = 2.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(12.dp)
-                        .clip(CircleShape)
-                        .background(if (isWhiteTurn) Color.White else Color(0xFF111827))
-                        .border(
-                            width = 1.5.dp,
-                            color = if (isWhiteTurn) Color(0xFF334155) else Color(0xFFE2E8F0),
-                            shape = CircleShape
-                        )
-                )
-                Text(
-                    text = "${state.currentExercise?.title ?: ""} · $sideText",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = ChessVoiceColors.TextSecondary
-                )
+            val shortGoal = remember(state.currentExercise?.title, task.category) {
+                extractShortPuzzleGoal(state.currentExercise?.title.orEmpty(), task.category)
             }
-
-            ChessBoardView(
-                board = state.board,
-                palette = boardPalette,
-                pieceSet = preferences.pieceSet,
-                flipped = state.flipped,
-                selectedSquare = state.selectedSquare,
-                legalTargets = state.legalTargets,
-                lastMove = state.lastMove,
-                hintFromSquare = if (session.hintsAllowed) state.hintFromSquare else null,
-                hintToSquare = if (session.hintsAllowed) state.hintToSquare else null,
-                showCoordinates = preferences.showCoordinates,
-                showLegalHints = preferences.showLegalMoveHints,
-                enabled = !session.finished,
-                pendingPromotionMoves = state.pendingPromotionMoves,
-                onPromotionSelected = onPromotionSelected,
-                onDismissPromotion = onDismissPromotion,
-                onMoveDrag = onMoveDrag,
-                onSquareClick = onSquareClick
+            DinoSolverTurnBanner(
+                isWhiteTurn = isWhiteTurn,
+                shortGoal = shortGoal
             )
 
-            if (session.lastFeedbackEs.isNotBlank()) {
-                val bg = when {
-                    session.errorResetTriggered || (session.finished && session.livesLeft == 0) -> ChessVoiceColors.ErrorCoral.copy(alpha = 0.18f)
-                    session.finished -> ChessVoiceColors.AccentEmerald.copy(alpha = 0.18f)
-                    else -> ChessVoiceColors.SurfaceElevated
-                }
-                Surface(color = bg, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = session.lastFeedbackEs,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ChessVoiceColors.TextPrimary,
-                        modifier = Modifier.padding(10.dp)
-                    )
-                }
-            }
-
-            // En Competitivo NO hay pistas ni lectura
-            if (session.hintsAllowed) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onHintClick, modifier = Modifier.weight(1f).height(40.dp), shape = RoundedCornerShape(10.dp)) {
-                        Icon(Icons.Default.Lightbulb, contentDescription = null, tint = ChessVoiceColors.AccentGold, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Pista", fontSize = 12.sp)
-                    }
-                    OutlinedButton(onClick = onSpeakClick, modifier = Modifier.weight(1f).height(40.dp), shape = RoundedCornerShape(10.dp)) {
-                        Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = ChessVoiceColors.AccentEmerald, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Escuchar con Reina", fontSize = 11.sp, maxLines = 1)
-                    }
-                }
+            DinoSolverBoardFrame(isWhiteTurn = isWhiteTurn) {
+                ChessBoardView(
+                    board = state.board,
+                    palette = boardPalette,
+                    pieceSet = preferences.pieceSet,
+                    flipped = state.flipped,
+                    selectedSquare = state.selectedSquare,
+                    legalTargets = state.legalTargets,
+                    lastMove = state.lastMove,
+                    hintFromSquare = if (session.hintsAllowed) state.hintFromSquare else null,
+                    hintToSquare = if (session.hintsAllowed) state.hintToSquare else null,
+                    showCoordinates = preferences.showCoordinates,
+                    showLegalHints = preferences.showLegalMoveHints,
+                    enabled = !session.finished,
+                    pendingPromotionMoves = state.pendingPromotionMoves,
+                    onPromotionSelected = onPromotionSelected,
+                    onDismissPromotion = onDismissPromotion,
+                    onMoveDrag = onMoveDrag,
+                    onSquareClick = onSquareClick
+                )
             }
 
             if (session.finished) {
-                Surface(
-                    color = ChessVoiceColors.Surface,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(
-                            1.dp,
-                            if (session.livesLeft == 0) ChessVoiceColors.ErrorCoral.copy(alpha = 0.55f) else ChessVoiceColors.AccentEmerald.copy(alpha = 0.55f),
-                            RoundedCornerShape(14.dp)
-                        )
-                ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = if (session.livesLeft == 0) "Partida finalizada · Sin vidas" else "¡Mazo completado!",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = ChessVoiceColors.TextPrimary
-                        )
-                        Text(
-                            text = "Puntaje: ${session.completedCount}/${session.totalCount} · Vidas: ${session.livesLeft}/${com.chessvoice.core.data.DinoTacticsSessionState.MAX_LIVES} · Tiempo: ${formatDinoTime(session.elapsedMs)}",
-                            fontSize = 12.sp,
-                            color = ChessVoiceColors.TextSecondary
-                        )
-                        if (isComp) {
-                            Text(
-                                text = "Puntaje guardado en tu ranking local y listo para sincronizar.",
-                                fontSize = 11.5.sp,
-                                color = ChessVoiceColors.AccentEmerald,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(
-                                onClick = onOpenLeaderboard,
-                                modifier = Modifier.weight(1f).height(42.dp),
-                                shape = RoundedCornerShape(10.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentBlue)
-                            ) {
-                                Text("Ver Ranking", color = Color.White, fontWeight = FontWeight.SemiBold)
-                            }
-                            Button(
-                                onClick = onRestartTask,
-                                modifier = Modifier.weight(1f).height(42.dp),
-                                shape = RoundedCornerShape(10.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald)
-                            ) {
-                                Text("Volver a jugar", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1)
-                            }
-                        }
-                    }
-                }
+                DinoSolverFinishedCard(
+                    session = session,
+                    formattedElapsed = formatDinoTime(session.elapsedMs),
+                    onOpenLeaderboard = onOpenLeaderboard,
+                    onRestartTask = onRestartTask
+                )
+            } else {
+                DinoSolverStatusCard(
+                    session = session,
+                    onHintClick = onHintClick,
+                    onSpeakClick = onSpeakClick
+                )
             }
             Spacer(modifier = Modifier.height(8.dp))
         }

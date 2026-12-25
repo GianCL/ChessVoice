@@ -62,3 +62,4 @@
 -keep class com.chessvoice.app.ui.screens.TwoPlayerMatchScreenKt { *; }
 -keep class com.chessvoice.app.ui.components.MotionComponentsKt { *; }
 -keep class com.chessvoice.app.ui.screens.DinoTacticsCardsKt { *; }
+-keep class com.chessvoice.app.ui.screens.DinoTacticsSolverComponentsKt { *; }
