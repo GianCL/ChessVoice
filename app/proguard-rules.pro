@@ -104,3 +104,6 @@
 -keep class com.chessvoice.core.data.BlindfoldTapPolicy { *; }
 -keep class com.chessvoice.core.data.BlindfoldTapResolution { *; }
 -keep class com.chessvoice.core.data.BlindfoldTapResolution$* { *; }
+-keep class com.chessvoice.app.ui.components.BoardMoveAnimationsKt { *; }
+-keep class com.chessvoice.app.ui.components.BoardAnimationPolicy { *; }
+-keep class com.chessvoice.app.ui.components.BoardAnimationFlags { *; }

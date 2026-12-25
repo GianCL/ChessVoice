@@ -173,6 +173,7 @@ class MainActivity : ComponentActivity() {
                     com.chessvoice.app.ui.components.LocalBoardCoordinateActions provides coordinateActions,
                     com.chessvoice.app.ui.components.LocalBoardBorderStyle provides preferences.resolvedBorderStyle(),
                     com.chessvoice.app.ui.components.LocalBoardBorderActions provides borderActions,
+                    com.chessvoice.app.ui.components.LocalBoardAnimationStyle provides preferences.resolvedAnimationStyle(),
                     com.chessvoice.app.ui.components.LocalBoardBackdropPalette provides boardBackdrop
                 ) {
                 val screen by controller.screen.collectAsState()

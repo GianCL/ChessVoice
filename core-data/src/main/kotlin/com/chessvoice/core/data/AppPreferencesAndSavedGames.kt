@@ -34,6 +34,13 @@ enum class BoardBorderStyle(val displayNameEs: String, val shortHintEs: String) 
 }
 
 @Serializable
+enum class BoardAnimationStyle(val displayNameEs: String, val shortHintEs: String) {
+    PLAYFUL("Divertidas", "Rebote, salto y partículas"),
+    SUBTLE("Suaves", "Deslizamiento limpio"),
+    OFF("Sin animaciones", "Instantáneas")
+}
+
+@Serializable
 enum class BoardCoordinateStyle(val displayNameEs: String, val shortHintEs: String) {
     EDGES("Bordes", "a–h y 1–8 clásicos"),
     INSIDE("Interior", "En cada casilla"),
@@ -101,6 +108,10 @@ data class AppPreferences(
      * AUT-42: estilo global de borde exterior del tablero (`SOLID`, `DOUBLE_BEVEL`, `SOFT_TACTILE`).
      */
     val borderStyleName: String = BoardBorderStyle.SOLID.name,
+    /**
+     * AUT-69: estilo de animaciones del tablero (`PLAYFUL`, `SUBTLE`, `OFF`).
+     */
+    val boardAnimationStyleName: String = BoardAnimationStyle.PLAYFUL.name,
     val showLegalMoveHints: Boolean = true,
     /**
      * AUT-CHESSVOICE-21: Toque directo (*One-Tap Move*).
@@ -247,6 +258,13 @@ data class AppPreferences(
 
     fun withBorderStyle(style: BoardBorderStyle): AppPreferences =
         copy(borderStyleName = style.name)
+
+    fun resolvedAnimationStyle(): BoardAnimationStyle =
+        BoardAnimationStyle.entries.firstOrNull { it.name.equals(boardAnimationStyleName, ignoreCase = true) }
+            ?: BoardAnimationStyle.PLAYFUL
+
+    fun withAnimationStyle(style: BoardAnimationStyle): AppPreferences =
+        copy(boardAnimationStyleName = style.name)
 
     fun resolvedBackgroundForScreen(isBoardScreen: Boolean): String =
         resolvedGlobalBackgroundId(isUnifiedScreen = true)

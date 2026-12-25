@@ -135,6 +135,8 @@ fun PuzzleStormScreen(
     }
     var selectedSquare by remember { mutableStateOf<Square?>(null) }
     var appPaused by remember { mutableStateOf(false) }
+    var successBurstKey by remember { mutableIntStateOf(0) }
+    var errorShakeKey by remember { mutableIntStateOf(0) }
 
     BackHandler(onBack = onBack)
 
@@ -201,10 +203,12 @@ fun PuzzleStormScreen(
             }
             is StormMoveOutcome.PuzzleSolved -> {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                successBurstKey += 1
                 state = outcome.state
             }
             is StormMoveOutcome.WrongMove -> {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                errorShakeKey += 1
                 state = outcome.state
             }
             StormMoveOutcome.Ignored -> Unit
@@ -468,6 +472,8 @@ fun PuzzleStormScreen(
                         showCoordinates = preferences.showCoordinates,
                         showLegalHints = preferences.showLegalMoveHints,
                         enabled = state.phase == StormPhase.RUNNING,
+                        tacticSuccessBurstKey = successBurstKey,
+                        tacticErrorShakeKey = errorShakeKey,
                         onMoveDrag = { from, to ->
                             val match = state.currentBoard.legalMoves()
                                 .filter { it.from == from && it.to == to }

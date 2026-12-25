@@ -2,7 +2,9 @@ package com.chessvoice.app.ui.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.alpha
 import com.chessvoice.core.data.MotionTokens
@@ -252,8 +254,15 @@ fun ChessBoardView(
     onDismissPromotion: (() -> Unit)? = null,
     onMoveDrag: ((from: Square, to: Square) -> Unit)? = null,
     onSquareClick: (Square) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    tacticSuccessBurstKey: Int = 0,
+    tacticErrorShakeKey: Int = 0
 ) {
+    val animStyle = LocalBoardAnimationStyle.current
+    val animFlags = BoardAnimationPolicy.resolveFlags(animStyle, hidePieces = hidePieces || compactPreview)
+    val isCheckmateNow = remember(board, hidePieces, compactPreview) {
+        !hidePieces && !compactPreview && board.gameStatus() is com.chessvoice.core.chess.GameStatus.Checkmate
+    }
     val checkedKingSquare = remember(board) {
         if (board.inCheck(board.sideToMove)) {
             (0..63).firstOrNull { idx ->
@@ -272,9 +281,19 @@ fun ChessBoardView(
     var dragHoverSquare by remember { mutableStateOf<Square?>(null) }
     var lastDroppedMove by remember { mutableStateOf<Pair<Square, Square>?>(null) }
 
-    // Animación de deslizamiento del último movimiento (omitida si acaba de soltarse por arrastre)
+    // Animaciones del tablero (AUT-69: rebote, salto de caballo, captura, enroque, coronación, jaque, mate)
     val slideProgress = remember { Animatable(1f) }
+    val captureProgress = remember { Animatable(1f) }
+    val promotionProgress = remember { Animatable(1f) }
+    val checkShakeProgress = remember { Animatable(1f) }
+    val tacticBurstProgress = remember { Animatable(1f) }
+    val tacticShakeProgress = remember { Animatable(1f) }
+    val confettiProgress = remember { Animatable(1f) }
     var animatedMove by remember { mutableStateOf<Move?>(null) }
+    var captureSquare by remember { mutableStateOf<Square?>(null) }
+    var capturedPieceFade by remember { mutableStateOf<Piece?>(null) }
+    var promotionSquare by remember { mutableStateOf<Square?>(null) }
+    var previousBoardSnapshot by remember { mutableStateOf<ChessBoard?>(null) }
     val slideDurationMs = rememberMotionDuration(MotionTokens.BASE_MS)
     val hidePiecesAlpha by animateFloatAsState(
         targetValue = if (hidePieces) 0f else 1f,
@@ -287,25 +306,119 @@ fun ChessBoardView(
         label = "checkGlowAlpha"
     )
 
-    LaunchedEffect(lastMove, compactPreview, slideDurationMs, hidePieces) {
-        if (hidePieces || compactPreview || lastMove == null || slideDurationMs == 0) {
+    LaunchedEffect(lastMove, compactPreview, slideDurationMs, hidePieces, animStyle) {
+        val prev = previousBoardSnapshot
+        previousBoardSnapshot = board
+        if (!animFlags.enableSlide || lastMove == null || slideDurationMs == 0) {
             animatedMove = null
+            captureSquare = null
+            capturedPieceFade = null
+            promotionSquare = null
             slideProgress.snapTo(1f)
+            captureProgress.snapTo(1f)
+            promotionProgress.snapTo(1f)
             return@LaunchedEffect
+        }
+        val wasCapture = prev != null && (prev.pieceAt(lastMove.to) != null || lastMove.isEnPassant)
+        if (wasCapture && animFlags.enableCaptureParticles) {
+            capturedPieceFade = prev.pieceAt(lastMove.to)
+            captureSquare = lastMove.to
+            captureProgress.snapTo(0f)
+        } else {
+            capturedPieceFade = null
+            captureSquare = null
+        }
+        if (lastMove.promotion != null && animFlags.enablePromotionFlash) {
+            promotionSquare = lastMove.to
+            promotionProgress.snapTo(0f)
+        } else {
+            promotionSquare = null
         }
         if (lastDroppedMove == (lastMove.from to lastMove.to)) {
             lastDroppedMove = null
             animatedMove = null
             slideProgress.snapTo(1f)
-            return@LaunchedEffect
+        } else {
+            animatedMove = lastMove
+            slideProgress.snapTo(0f)
+            if (animFlags.enableBouncySpring) {
+                slideProgress.animateTo(
+                    targetValue = 1f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioLowBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                )
+            } else {
+                slideProgress.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(
+                        durationMillis = BoardAnimationPolicy.SUBTLE_SLIDE_MS,
+                        easing = FastOutSlowInEasing
+                    )
+                )
+            }
+            animatedMove = null
         }
-        animatedMove = lastMove
-        slideProgress.snapTo(0f)
-        slideProgress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = slideDurationMs, easing = FastOutSlowInEasing)
-        )
-        animatedMove = null
+        if (captureSquare != null) {
+            captureProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = BoardAnimationPolicy.CAPTURE_BURST_MS, easing = FastOutSlowInEasing)
+            )
+            captureSquare = null
+            capturedPieceFade = null
+        }
+        if (promotionSquare != null) {
+            promotionProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = BoardAnimationPolicy.PROMOTION_FLASH_MS, easing = FastOutSlowInEasing)
+            )
+            promotionSquare = null
+        }
+    }
+
+    LaunchedEffect(checkedKingSquare, animFlags.enableCheckShake) {
+        if (checkedKingSquare != null && animFlags.enableCheckShake) {
+            checkShakeProgress.snapTo(0f)
+            checkShakeProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = BoardAnimationPolicy.CHECK_SHAKE_MS)
+            )
+        } else {
+            checkShakeProgress.snapTo(1f)
+        }
+    }
+
+    LaunchedEffect(isCheckmateNow, animFlags.enableMateConfetti) {
+        if (isCheckmateNow && animFlags.enableMateConfetti) {
+            confettiProgress.snapTo(0f)
+            confettiProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = BoardAnimationPolicy.CONFETTI_DURATION_MS)
+            )
+        } else {
+            confettiProgress.snapTo(1f)
+        }
+    }
+
+    LaunchedEffect(tacticSuccessBurstKey, animFlags.enableTacticFeedback) {
+        if (tacticSuccessBurstKey > 0 && animFlags.enableTacticFeedback) {
+            tacticBurstProgress.snapTo(0f)
+            tacticBurstProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = BoardAnimationPolicy.TACTIC_BURST_MS)
+            )
+        }
+    }
+
+    LaunchedEffect(tacticErrorShakeKey, animFlags.enableTacticFeedback) {
+        if (tacticErrorShakeKey > 0 && animFlags.enableTacticFeedback) {
+            tacticShakeProgress.snapTo(0f)
+            tacticShakeProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = BoardAnimationPolicy.TACTIC_SHAKE_MS)
+            )
+        }
     }
 
     val latestBoard by rememberUpdatedState(board)
@@ -577,10 +690,48 @@ fun ChessBoardView(
                 )
             }
 
-            // 3. Piezas (con animación suave de deslizamiento en lastMove y ocultación del origen en arrastre)
+            // 3. Piezas (AUT-69: rebote, salto de caballo, enroque simultáneo, fade-out de captura y micro-shake de jaque)
             val piecePadding = if (compactPreview) 0.5.dp else 2.dp
             val activeSlideMove = animatedMove
+            val castlingRookAnim = if (activeSlideMove != null && animFlags.enableCastlingPair) {
+                BoardAnimationPolicy.computeCastlingRookMove(activeSlideMove)
+            } else {
+                null
+            }
             val t = slideProgress.value
+            val clampedT = t.coerceIn(0f, 1f)
+            val checkShakePx = if (animFlags.enableCheckShake && checkShakeProgress.value < 1f) {
+                with(density) { BoardAnimationPolicy.computeCheckShakeOffsetDp(checkShakeProgress.value).dp.toPx() }
+            } else {
+                0f
+            }
+            val tacticShakePx = if (animFlags.enableTacticFeedback && tacticShakeProgress.value < 1f) {
+                with(density) { BoardAnimationPolicy.computeErrorShakeOffsetDp(tacticShakeProgress.value).dp.toPx() }
+            } else {
+                0f
+            }
+
+            // Pieza capturada encogiéndose y desvaneciéndose antes de desaparecer
+            val fadeCap = capturedPieceFade
+            val fadeSq = captureSquare
+            if (fadeCap != null && fadeSq != null && captureProgress.value < 1f && hidePiecesAlpha > 0.01f) {
+                val (cc, cr) = squareToGrid(fadeSq, flipped)
+                val cp = captureProgress.value
+                Image(
+                    painter = painterResource(id = fadeCap.toDrawableRes(pieceSet)),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .offset { IntOffset((cc * squarePx).roundToInt(), (cr * squarePx).roundToInt()) }
+                        .size(squareSizeDp)
+                        .padding(piecePadding)
+                        .graphicsLayer {
+                            val s = (1f - cp * 0.55f).coerceAtLeast(0.1f)
+                            scaleX = s
+                            scaleY = s
+                            alpha = (1f - cp).coerceIn(0f, 1f) * hidePiecesAlpha
+                        }
+                )
+            }
 
             for (idx in 0..63) {
                 if (hidePiecesAlpha <= 0.01f) break
@@ -589,27 +740,64 @@ fun ChessBoardView(
                 if (sq == draggingFrom) continue
 
                 val (destCol, destRow) = squareToGrid(sq, flipped)
-                val (drawX, drawY) = if (activeSlideMove != null && sq == activeSlideMove.to && t < 1f) {
-                    val (fromCol, fromRow) = squareToGrid(activeSlideMove.from, flipped)
-                    val x = (fromCol + (destCol - fromCol) * t) * squarePx
-                    val y = (fromRow + (destRow - fromRow) * t) * squarePx
-                    x to y
+                val isMovingPrimary = activeSlideMove != null && sq == activeSlideMove.to && clampedT < 1f
+                val isMovingRook = castlingRookAnim != null && sq == castlingRookAnim.second && clampedT < 1f
+                val isKnightHop = isMovingPrimary && animFlags.enableKnightHop && piece.type == PieceType.KNIGHT
+                val hopOffsetPx = if (isKnightHop) {
+                    -BoardAnimationPolicy.computeKnightArcOffsetRatio(clampedT) * squarePx * 0.42f
                 } else {
-                    (destCol * squarePx) to (destRow * squarePx)
+                    0f
+                }
+                val hopScale = if (isKnightHop) BoardAnimationPolicy.computeKnightScale(clampedT) else 1f
+                val kingShake = if (sq == checkedKingSquare) checkShakePx else 0f
+
+                val (drawX, drawY) = when {
+                    isMovingPrimary -> {
+                        val (fromCol, fromRow) = squareToGrid(activeSlideMove.from, flipped)
+                        ((fromCol + (destCol - fromCol) * t) * squarePx) to ((fromRow + (destRow - fromRow) * t) * squarePx + hopOffsetPx)
+                    }
+                    isMovingRook -> {
+                        val (fromCol, fromRow) = squareToGrid(castlingRookAnim.first, flipped)
+                        ((fromCol + (destCol - fromCol) * t) * squarePx) to ((fromRow + (destRow - fromRow) * t) * squarePx)
+                    }
+                    else -> (destCol * squarePx) to (destRow * squarePx)
                 }
 
                 Image(
                     painter = painterResource(id = piece.toDrawableRes(pieceSet)),
                     contentDescription = if (compactPreview) null else "${piece.type.name} ${sq.algebraic}",
                     modifier = Modifier
-                        .offset { IntOffset(drawX.roundToInt(), drawY.roundToInt()) }
+                        .offset { IntOffset((drawX + kingShake + tacticShakePx).roundToInt(), drawY.roundToInt()) }
                         .size(squareSizeDp)
                         .padding(piecePadding)
                         .graphicsLayer {
                             val topColor = if (flipped) ChessColor.WHITE else ChessColor.BLACK
                             rotationZ = if (rotateTopPieces180 && piece.color == topColor) 180f else 0f
+                            scaleX = hopScale
+                            scaleY = hopScale
                         }
                         .alpha(hidePiecesAlpha)
+                )
+            }
+
+            // 3b. Capa ligera Canvas para partículas de captura, destello de coronación, acierto táctico y confeti de mate
+            if (!hidePieces && !compactPreview) {
+                val capCenter = captureSquare?.let { sq ->
+                    val (c, r) = squareToGrid(sq, flipped)
+                    Offset((c + 0.5f) * squarePx, (r + 0.5f) * squarePx)
+                }
+                val promoCenter = promotionSquare?.let { sq ->
+                    val (c, r) = squareToGrid(sq, flipped)
+                    Offset((c + 0.5f) * squarePx, (r + 0.5f) * squarePx)
+                }
+                BoardEffectsOverlayCanvas(
+                    captureCenterPx = capCenter,
+                    captureProgress = captureProgress.value,
+                    promotionCenterPx = promoCenter,
+                    promotionProgress = promotionProgress.value,
+                    successBurstProgress = tacticBurstProgress.value,
+                    confettiProgress = confettiProgress.value,
+                    squarePx = squarePx
                 )
             }
 

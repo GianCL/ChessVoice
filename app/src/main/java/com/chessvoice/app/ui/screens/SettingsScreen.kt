@@ -371,6 +371,10 @@ fun SettingsScreen(
                     onToggleShow = { on -> onUpdatePreferences { it.copy(showCoordinates = on) } },
                     onSelectStyle = { style -> onUpdatePreferences { it.withCoordinateStyle(style) } }
                 )
+                com.chessvoice.app.ui.components.BoardAnimationStylePickerSection(
+                    selectedStyle = preferences.resolvedAnimationStyle(),
+                    onSelectStyle = { style -> onUpdatePreferences { it.withAnimationStyle(style) } }
+                )
                 SettingSwitchRow(
                     title = "Mostrar destinos legales al seleccionar pieza",
                     checked = preferences.showLegalMoveHints,
