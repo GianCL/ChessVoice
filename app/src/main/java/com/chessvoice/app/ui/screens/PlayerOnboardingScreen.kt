@@ -110,6 +110,7 @@ fun PlayerOnboardingScreen(
         fideId: String,
         fideTitle: String,
         fideRating: Int,
+        birthYear: Int,
         age: Int,
         academy: String,
         countryCode: String,
@@ -134,16 +135,22 @@ fun PlayerOnboardingScreen(
     var isFideBusy by remember { mutableStateOf(false) }
     var fideStatusMsg by remember { mutableStateOf<String?>(null) }
     var fideStatusIsError by remember { mutableStateOf(false) }
-    var ageText by remember(initialProfile.age) {
-        mutableStateOf(if (initialProfile.age in PlayerProfileState.MIN_AGE..PlayerProfileState.MAX_AGE) initialProfile.age.toString() else "")
+    var birthYearText by remember(initialProfile.birthYear, initialProfile.age) {
+        val migrated = initialProfile.migrateLegacyAgeToBirthYear().birthYear
+        mutableStateOf(if (PlayerProfileState.isValidBirthYear(migrated)) migrated.toString() else "")
     }
-    var academy by remember(initialProfile.academy) { mutableStateOf(initialProfile.academy) }
+    var academy by remember(initialProfile.academy) {
+        mutableStateOf(PlayerProfileState.formatAcademyInputInitial(initialProfile.academy))
+    }
     var countryCode by remember(initialProfile.countryCode) { mutableStateOf(initialProfile.countryCode) }
-    var city by remember(initialProfile.city) { mutableStateOf(initialProfile.city) }
+    var city by remember(initialProfile.countryCode, initialProfile.city) {
+        mutableStateOf(CountryCityCatalog.resolveCityForCountry(initialProfile.countryCode, initialProfile.city))
+    }
     var customCityMode by remember(initialProfile.countryCode, initialProfile.city) {
+        val resolvedCity = CountryCityCatalog.resolveCityForCountry(initialProfile.countryCode, initialProfile.city)
         mutableStateOf(
-            initialProfile.city.isNotBlank() &&
-                !CountryCityCatalog.isCuratedCity(initialProfile.countryCode, initialProfile.city)
+            resolvedCity.isNotBlank() &&
+                !CountryCityCatalog.isCuratedCity(initialProfile.countryCode, resolvedCity)
         )
     }
     val combinedFullName = listOf(firstName.trim(), paternalSurname.trim(), maternalSurname.trim())
@@ -194,13 +201,18 @@ fun PlayerOnboardingScreen(
     val coroutineScope = rememberCoroutineScope()
     val googleOAuthConfigured = BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotBlank()
 
-    val parsedAge = ageText.toIntOrNull() ?: 0
-    val previewIdentity = remember(firstName, paternalSurname, maternalSurname, combinedFullName) {
-        PlayerProfileState.formatFullIdentityDisplay(
+    val currentYearVal = remember { PlayerProfileState.currentYear() }
+    val parsedBirthYear = birthYearText.toIntOrNull() ?: 0
+    val parsedAge = PlayerProfileState.effectiveAgeFor(parsedBirthYear, 0, currentYearVal)
+    val previewIdentity = remember(firstName, paternalSurname, maternalSurname, countryCode, city, academy, fideTitle, parsedAge) {
+        buildRankingPreviewLine(
             givenNames = firstName,
             paternalSurname = paternalSurname,
             maternalSurname = maternalSurname,
-            fallbackDisplayName = PlayerProfileState.formatPublicDisplayName(combinedFullName)
+            countryCode = countryCode,
+            city = city,
+            academy = academy,
+            category = PlayerProfileState.categoryForAge(parsedAge)
         )
     }
     val previewCategory = remember(parsedAge) { PlayerProfileState.categoryForAge(parsedAge) }
@@ -544,7 +556,7 @@ fun PlayerOnboardingScreen(
                     OutlinedTextField(
                         value = firstName,
                         onValueChange = { firstName = it.take(40) },
-                        label = { Text("Nombres (privado)") },
+                        label = { Text("Nombres") },
                         placeholder = { Text("Ej. Mateo") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -590,15 +602,19 @@ fun PlayerOnboardingScreen(
                                         DinoFideTitleBadge(title = fideTitle)
                                     }
                                     Text(
-                                        text = "Ranking: $previewIdentity · $previewCategory",
+                                        text = "Ranking: $previewIdentity",
                                         fontFamily = FontFamily.Monospace,
-                                        fontSize = 11.sp,
+                                        fontSize = 10.5.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = ChessVoiceColors.AccentBlue
                                     )
                                 }
                                 Text(
-                                    text = "Tu correo permanece privado. Se muestran tus nombres, apellidos, bandera, ciudad y academia.",
+                                    text = if (parsedAge > 0) {
+                                        "Tu correo permanece privado · Categoría automática: $previewCategory ($parsedAge años)."
+                                    } else {
+                                        "Tu correo permanece privado. El ranking muestra tus datos deportivos."
+                                    },
                                     fontSize = 10.sp,
                                     color = ChessVoiceColors.TextSecondary
                                 )
@@ -608,9 +624,10 @@ fun PlayerOnboardingScreen(
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
-                            value = ageText,
-                            onValueChange = { ageText = it.filter(Char::isDigit).take(2) },
-                            label = { Text("Edad (4–99)") },
+                            value = birthYearText,
+                            onValueChange = { birthYearText = it.filter(Char::isDigit).take(4) },
+                            label = { Text("Año de nacimiento") },
+                            placeholder = { Text("Ej. 2014") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f)
@@ -621,11 +638,9 @@ fun PlayerOnboardingScreen(
                                 val nextCc = raw.uppercase().filter { c -> c in 'A'..'Z' }.take(2)
                                 countryCode = nextCc
                                 if (nextCc.length == 2) {
-                                    val curated = CountryCityCatalog.citiesOnlyForCountry(nextCc)
-                                    if (curated.isNotEmpty() && !CountryCityCatalog.isCuratedCity(nextCc, city)) {
-                                        city = curated.first()
-                                        customCityMode = false
-                                    }
+                                    val resolved = CountryCityCatalog.resolveCityForCountry(nextCc, city)
+                                    city = resolved
+                                    customCityMode = resolved.isNotBlank() && !CountryCityCatalog.isCuratedCity(nextCc, resolved)
                                 }
                             },
                             label = { Text("País (ISO-2)") },
@@ -655,10 +670,9 @@ fun PlayerOnboardingScreen(
                                     )
                                     .clickable {
                                         countryCode = c.code
-                                        if (!CountryCityCatalog.isCuratedCity(c.code, city)) {
-                                            city = c.cities.first()
-                                            customCityMode = false
-                                        }
+                                        val resolved = CountryCityCatalog.resolveCityForCountry(c.code, city)
+                                        city = resolved
+                                        customCityMode = resolved.isNotBlank() && !CountryCityCatalog.isCuratedCity(c.code, resolved)
                                     }
                             ) {
                                 Text(
@@ -736,14 +750,15 @@ fun PlayerOnboardingScreen(
                             value = academy,
                             onValueChange = { academy = it.take(60) },
                             label = { Text("Academia / Club (opcional)") },
+                            placeholder = { Text("Ej. Club Reyes") },
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedButton(
-                            onClick = { academy = PlayerProfileState.DEFAULT_ACADEMY },
+                            onClick = { academy = "" },
                             shape = RoundedCornerShape(8.dp)
                         ) {
-                            Text("Independ.", fontSize = 11.sp)
+                            Text("Limpiar", fontSize = 11.sp)
                         }
                     }
 
@@ -757,7 +772,9 @@ fun PlayerOnboardingScreen(
                             val cleanPat = paternalSurname.trim().replace(Regex("""\s+"""), " ")
                             val cleanMat = maternalSurname.trim().replace(Regex("""\s+"""), " ")
                             val cleanCombined = listOf(cleanFirst, cleanPat, cleanMat).filter { it.isNotBlank() }.joinToString(" ")
-                            val ageVal = ageText.toIntOrNull() ?: 0
+                            val birthYearVal = birthYearText.toIntOrNull() ?: 0
+                            val validYear = PlayerProfileState.isValidBirthYear(birthYearVal, currentYearVal)
+                            val ageVal = if (validYear) (currentYearVal - birthYearVal) else 0
                             when {
                                 !PlayerProfileState.isValidEmail(email) ->
                                     validationError = "Revisa el formato del correo electrónico."
@@ -765,8 +782,8 @@ fun PlayerOnboardingScreen(
                                     validationError = "Escribe tus nombres reales (sin textos genéricos)."
                                 !PlayerProfileState.hasValidBothSurnames(cleanPat, cleanMat) ->
                                     validationError = "Ingresa ambos apellidos (paterno y materno) para el ranking competitivo."
-                                ageVal !in PlayerProfileState.MIN_AGE..PlayerProfileState.MAX_AGE ->
-                                    validationError = "Ingresa una edad válida entre 4 y 99."
+                                !validYear ->
+                                    validationError = "Ingresa un año de nacimiento válido (${currentYearVal - PlayerProfileState.MAX_AGE}–${currentYearVal - PlayerProfileState.MIN_AGE})."
                                 city.trim().length < 2 ->
                                     validationError = "Selecciona o escribe tu ciudad."
                                 else -> {
@@ -783,6 +800,7 @@ fun PlayerOnboardingScreen(
                                             fideId.filter(Char::isDigit).take(10),
                                             fideTitle,
                                             fideRating,
+                                            birthYearVal,
                                             ageVal,
                                             cleanAcademy,
                                             cleanCc,
@@ -826,6 +844,35 @@ fun PlayerOnboardingScreen(
             Spacer(modifier = Modifier.height(10.dp))
         }
     }
+}
+
+internal fun buildRankingPreviewLine(
+    givenNames: String,
+    paternalSurname: String,
+    maternalSurname: String,
+    countryCode: String,
+    city: String,
+    academy: String,
+    category: String
+): String {
+    val identity = PlayerProfileState.formatFullIdentityDisplay(
+        givenNames = givenNames,
+        paternalSurname = paternalSurname,
+        maternalSurname = maternalSurname,
+        fallbackDisplayName = ""
+    )
+    if (identity.isBlank()) return "Completa nombres y apellidos"
+    val parts = buildList {
+        add(identity)
+        if (category.isNotBlank()) add(category)
+        val loc = listOf(DinoLeaderboardGuards.formatCountryBadge(countryCode), city.trim())
+            .filter { it.isNotBlank() }
+            .joinToString(" ")
+        if (loc.isNotBlank()) add(loc)
+        val acad = PlayerProfileState.formatAcademyInputInitial(academy)
+        if (acad.isNotBlank()) add(acad)
+    }
+    return parts.joinToString(" · ")
 }
 
 private enum class GoogleStatusTone {

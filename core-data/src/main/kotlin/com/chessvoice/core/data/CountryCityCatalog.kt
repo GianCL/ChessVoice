@@ -134,4 +134,27 @@ object CountryCityCatalog {
         if (clean.isEmpty()) return false
         return citiesOnlyForCountry(countryCode).any { it.equals(clean, ignoreCase = true) }
     }
+
+    /**
+     * AUT-51: detecta si `city` pertenece explícitamente a la lista curada de otro país
+     * (p. ej. `Ciudad de Panamá` mientras el país seleccionado es `PE`) para evitar residuos.
+     */
+    fun isCityOwnedByAnotherCountry(countryCode: String?, city: String?): Boolean {
+        val clean = city?.trim().orEmpty()
+        if (clean.isEmpty()) return false
+        if (isCuratedCity(countryCode, clean)) return false
+        val cc = countryCode?.trim()?.uppercase().orEmpty()
+        return countries.any { c ->
+            !c.code.equals(cc, ignoreCase = true) &&
+                c.cities.any { it.equals(clean, ignoreCase = true) }
+        }
+    }
+
+    fun resolveCityForCountry(countryCode: String?, currentCity: String?): String {
+        val clean = currentCity?.trim().orEmpty()
+        if (clean.isEmpty() || isCityOwnedByAnotherCountry(countryCode, clean)) {
+            return citiesOnlyForCountry(countryCode).firstOrNull().orEmpty()
+        }
+        return clean
+    }
 }

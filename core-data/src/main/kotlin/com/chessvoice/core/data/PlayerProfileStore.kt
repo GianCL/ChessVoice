@@ -29,6 +29,7 @@ data class PlayerProfileState(
     val fideId: String = "",
     val fideTitle: String = "",
     val fideRating: Int = 0,
+    val birthYear: Int = 0,
     val age: Int = 0,
     val academy: String = DEFAULT_ACADEMY,
     val countryCode: String = "PE",
@@ -77,7 +78,17 @@ data class PlayerProfileState(
         get() = initialsForName(displayName.ifBlank { fullName })
 
     val category: String
-        get() = categoryForAge(age)
+        get() = categoryForAge(effectiveAge())
+
+    fun effectiveAge(referenceYear: Int = currentYear()): Int =
+        effectiveAgeFor(birthYear = birthYear, legacyAge = age, referenceYear = referenceYear)
+
+    fun migrateLegacyAgeToBirthYear(referenceYear: Int = currentYear()): PlayerProfileState =
+        if (birthYear == 0 && age in MIN_AGE..MAX_AGE) {
+            copy(birthYear = referenceYear - age)
+        } else {
+            this
+        }
 
     val academyNorm: String
         get() = normalizeAcademy(academy)
@@ -85,7 +96,7 @@ data class PlayerProfileState(
     val isReadyForOnlineRanking: Boolean
         get() = !offlineOnly &&
             fullName.trim().length >= 2 &&
-            age in MIN_AGE..MAX_AGE &&
+            effectiveAge() in MIN_AGE..MAX_AGE &&
             DinoRankingComparator.cleanCityDisplay(city).length >= 2
 
     /**
@@ -135,6 +146,22 @@ data class PlayerProfileState(
         const val DEFAULT_ACADEMY = "Independiente"
         const val MIN_AGE = 4
         const val MAX_AGE = 99
+
+        fun currentYear(): Int = java.time.Year.now().value
+
+        fun isValidBirthYear(year: Int, referenceYear: Int = currentYear()): Boolean =
+            year in (referenceYear - MAX_AGE)..(referenceYear - MIN_AGE)
+
+        fun effectiveAgeFor(birthYear: Int, legacyAge: Int, referenceYear: Int = currentYear()): Int = when {
+            isValidBirthYear(birthYear, referenceYear) -> (referenceYear - birthYear).coerceIn(MIN_AGE, MAX_AGE)
+            legacyAge in MIN_AGE..MAX_AGE -> legacyAge
+            else -> 0
+        }
+
+        fun formatAcademyInputInitial(rawAcademy: String): String {
+            val clean = rawAcademy.trim()
+            return if (clean.isEmpty() || clean.equals(DEFAULT_ACADEMY, ignoreCase = true)) "" else clean
+        }
 
         /**
          * Regla oficial de nombre público (sin alias separado):
@@ -293,7 +320,9 @@ class FilePlayerProfileStore(
     fun load(): PlayerProfileState {
         if (!file.exists() || !file.isFile) return PlayerProfileState().ensurePlayerId()
         return runCatching {
-            json.decodeFromString<PlayerProfileState>(file.readText(Charsets.UTF_8)).ensurePlayerId()
+            json.decodeFromString<PlayerProfileState>(file.readText(Charsets.UTF_8))
+                .ensurePlayerId()
+                .migrateLegacyAgeToBirthYear()
         }.getOrElse { PlayerProfileState().ensurePlayerId() }
     }
 
