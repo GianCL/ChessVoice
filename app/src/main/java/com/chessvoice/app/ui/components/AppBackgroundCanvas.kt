@@ -1,6 +1,8 @@
 package com.chessvoice.app.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -39,6 +41,7 @@ import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.app.ui.theme.ChessVoiceUiPalette
 import com.chessvoice.core.data.AppBackgroundCatalog
 import com.chessvoice.core.data.AppBackgroundDefinition
+import com.chessvoice.core.data.MotionTokens
 
 @DrawableRes
 private fun backgroundDrawableRes(drawableKey: String?): Int? = when (drawableKey) {
@@ -68,48 +71,58 @@ fun AppBackgroundLayer(
 ) {
     val def = AppBackgroundCatalog.resolve(backgroundId)
     val resId = backgroundDrawableRes(def.drawableKey)
+    val crossfadeDuration = if (previewMode) 0 else rememberMotionDuration(MotionTokens.SLOW_MS)
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(palette.background)
     ) {
-        if (resId != null) {
-            Image(
-                painter = painterResource(id = resId),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                alignment = Alignment.BottomCenter,
-                modifier = Modifier.fillMaxSize()
-            )
-            // Velo translúcido protector para mantener contraste WCAG AA en todas las pantallas
-            val veilAlpha = if (previewMode) 0.08f else if (palette.isDark) 0.42f else 0.40f
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
+        Crossfade(
+            targetState = resId,
+            animationSpec = tween(durationMillis = crossfadeDuration),
+            label = "appBackgroundScene",
+            modifier = Modifier.fillMaxSize()
+        ) { targetResId ->
+            if (targetResId != null) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    Image(
+                        painter = painterResource(id = targetResId),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        alignment = Alignment.BottomCenter,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    // Velo translúcido protector para mantener contraste WCAG AA en todas las pantallas
+                    val veilAlpha = if (previewMode) 0.08f else if (palette.isDark) 0.42f else 0.40f
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        palette.background.copy(alpha = veilAlpha),
+                                        palette.background.copy(alpha = veilAlpha * 0.92f),
+                                        palette.background.copy(alpha = veilAlpha * 0.72f)
+                                    )
+                                )
+                            )
+                    )
+                }
+            } else {
+                // Fondo `Liso minimalista`
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val topAlpha = if (previewMode) 0.28f else if (palette.isDark) 0.14f else 0.12f
+                    drawRect(
+                        brush = Brush.verticalGradient(
                             colors = listOf(
-                                palette.background.copy(alpha = veilAlpha),
-                                palette.background.copy(alpha = veilAlpha * 0.92f),
-                                palette.background.copy(alpha = veilAlpha * 0.72f)
+                                palette.accentBlue.copy(alpha = topAlpha),
+                                palette.background.copy(alpha = 0f),
+                                palette.accentEmerald.copy(alpha = topAlpha * 0.45f)
                             )
                         )
                     )
-            )
-        } else {
-            // Fondo `Liso minimalista`
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val topAlpha = if (previewMode) 0.28f else if (palette.isDark) 0.14f else 0.12f
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            palette.accentBlue.copy(alpha = topAlpha),
-                            palette.background.copy(alpha = 0f),
-                            palette.accentEmerald.copy(alpha = topAlpha * 0.45f)
-                        )
-                    )
-                )
+                }
             }
         }
     }

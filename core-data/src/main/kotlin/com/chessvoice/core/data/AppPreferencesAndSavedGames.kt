@@ -80,6 +80,11 @@ data class AppPreferences(
      * AUT-CHESSVOICE-38: fondo vectorial ligero para la pantalla de Inicio (`AppBackgroundCatalog`).
      */
     val selectedBackgroundId: String = AppBackgroundCatalog.DEFAULT_BACKGROUND_ID,
+    /**
+     * AUT-46: cuando está activo, las pantallas con tablero muestran automáticamente
+     * la escena ilustrada (`bg_theme_*.webp`) emparejada con el tema de tablero elegido.
+     */
+    val syncBackgroundWithBoardTheme: Boolean = true,
     val boardTheme: BoardThemeId = BoardThemeId.TOURNAMENT_GREEN,
     /**
      * AUT-CHESSVOICE-25: identificador global del tema de tablero (`BoardThemeCatalog`).
@@ -204,6 +209,13 @@ data class AppPreferences(
 
     fun withBorderStyle(style: BoardBorderStyle): AppPreferences =
         copy(borderStyleName = style.name)
+
+    fun resolvedBackgroundForScreen(isBoardScreen: Boolean): String =
+        if (isBoardScreen && syncBackgroundWithBoardTheme) {
+            AppBackgroundCatalog.backgroundIdForBoardTheme(resolvedBoardTheme().id)
+        } else {
+            AppBackgroundCatalog.resolve(selectedBackgroundId).id
+        }
 }
 
 class FileAppPreferencesStore(

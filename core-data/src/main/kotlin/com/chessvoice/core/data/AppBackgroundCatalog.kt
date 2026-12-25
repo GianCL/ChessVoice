@@ -42,6 +42,14 @@ object AppBackgroundCatalog {
     private val byPairedTheme: Map<String, AppBackgroundDefinition> =
         all.mapNotNull { def -> def.pairedThemeId?.let { it to def } }.toMap()
 
+    private val boardThemeAliases: Map<String, String> = mapOf(
+        "tournament_green" to "theme_bosque",
+        "soft_olive" to "theme_bosque",
+        "slate_blue" to "theme_oceano",
+        "classic_wood" to "theme_dorado",
+        "dark_walnut" to "theme_dorado"
+    )
+
     fun findById(id: String?): AppBackgroundDefinition? {
         val clean = id?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
         return byId[clean] ?: legacyAliases[clean]?.let { byId[it] }
@@ -52,6 +60,12 @@ object AppBackgroundCatalog {
 
     fun backgroundIdForTheme(themeId: String?): String {
         val clean = themeId?.trim()?.lowercase().orEmpty()
-        return byPairedTheme[clean]?.id ?: DEFAULT_BACKGROUND_ID
+        val normalized = clean.removePrefix("web_")
+        return byPairedTheme[normalized]?.id
+            ?: boardThemeAliases[clean]
+            ?: DEFAULT_BACKGROUND_ID
     }
+
+    fun backgroundIdForBoardTheme(boardThemeId: String?): String =
+        backgroundIdForTheme(boardThemeId)
 }

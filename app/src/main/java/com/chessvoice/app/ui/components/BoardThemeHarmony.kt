@@ -144,7 +144,7 @@ fun BoardThemeBackdropLayer(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(top.copy(alpha = 0.90f), mid.copy(alpha = 0.86f), bot.copy(alpha = 0.92f))
+                    colors = listOf(top.copy(alpha = 0.38f), mid.copy(alpha = 0.24f), bot.copy(alpha = 0.40f))
                 )
             )
     ) {

@@ -169,14 +169,23 @@ class MainActivity : ComponentActivity() {
                     AppScreen.COORDINATES,
                     AppScreen.TWO_PLAYER_MATCH
                 )
+                val activeBgId = remember(
+                    preferences.selectedBackgroundId,
+                    preferences.selectedBoardThemeId,
+                    preferences.boardTheme,
+                    preferences.syncBackgroundWithBoardTheme,
+                    showBoardBackdrop
+                ) {
+                    preferences.resolvedBackgroundForScreen(isBoardScreen = showBoardBackdrop)
+                }
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = ChessVoiceColors.Background
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        // AUT-21-UX-POLISH-EXERCISES: fondo visual unificado en todas las pantallas
+                        // AUT-21-UX-POLISH-EXERCISES / AUT-46: fondo visual sincronizado con transición suave
                         com.chessvoice.app.ui.components.AppBackgroundLayer(
-                            backgroundId = preferences.selectedBackgroundId,
+                            backgroundId = activeBgId,
                             modifier = Modifier.fillMaxSize()
                         )
                         // AUT-44: tinte ambiental reactivo sincronizado con el tema de tablero activo
@@ -288,7 +297,12 @@ class MainActivity : ComponentActivity() {
                                         controller.updatePreferences { it.withSelectedAppTheme(id) }
                                     },
                                     onSelectBackground = { id ->
-                                        controller.updatePreferences { it.copy(selectedBackgroundId = id) }
+                                        controller.updatePreferences {
+                                            it.copy(
+                                                selectedBackgroundId = id,
+                                                syncBackgroundWithBoardTheme = false
+                                            )
+                                        }
                                     },
                                     onSyncBoardTheme = { boardId ->
                                         controller.updatePreferences { it.withSelectedBoardTheme(boardId) }

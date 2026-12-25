@@ -305,9 +305,19 @@ fun SettingsScreen(
                 AppBackgroundPreviewGrid(
                     selectedBackgroundId = preferences.selectedBackgroundId,
                     onSelectBackground = { bgId ->
-                        onUpdatePreferences { it.copy(selectedBackgroundId = bgId) }
+                        onUpdatePreferences {
+                            it.copy(
+                                selectedBackgroundId = bgId,
+                                syncBackgroundWithBoardTheme = false
+                            )
+                        }
                     },
                     columns = 3
+                )
+                SettingSwitchRow(
+                    title = "Sincronizar escena de fondo con el tablero",
+                    checked = preferences.syncBackgroundWithBoardTheme,
+                    onCheckedChange = { on -> onUpdatePreferences { it.copy(syncBackgroundWithBoardTheme = on) } }
                 )
                 val matchingBoardId = resolvedAppTheme.matchingBoardThemeId
                 if (matchingBoardId != null && preferences.resolvedBoardTheme().id != matchingBoardId) {
