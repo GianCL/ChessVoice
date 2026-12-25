@@ -176,6 +176,16 @@ class MainActivity : ComponentActivity() {
                     com.chessvoice.app.ui.components.LocalBoardBackdropPalette provides boardBackdrop
                 ) {
                 val screen by controller.screen.collectAsState()
+                val puzzlePackManager = remember(applicationContext) {
+                    com.chessvoice.core.engine.PuzzlePackManager(
+                        java.io.File(applicationContext.filesDir, "puzzle_packs")
+                    )
+                }
+                var activeStormPackId by remember { mutableStateOf<String?>(null) }
+                var activeStormPackTitle by remember { mutableStateOf<String?>(null) }
+                var activeStormMode by remember {
+                    mutableStateOf(com.chessvoice.core.engine.StormMode.STORM_3MIN)
+                }
                 val showBoardBackdrop = screen in setOf(
                     AppScreen.GAME,
                     AppScreen.DINO_TACTICS,
@@ -443,6 +453,13 @@ class MainActivity : ComponentActivity() {
 
                             AppScreen.TACTICS_HUB -> {
                                 val tacticsState by controller.tacticsState.collectAsState()
+                                val packManifest by puzzlePackManager.manifest.collectAsState()
+                                val packStates by puzzlePackManager.states.collectAsState()
+                                LaunchedEffect(puzzlePackManager) {
+                                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                        puzzlePackManager.fetchManifestOrFallback()
+                                    }
+                                }
                                 TacticsHubScreen(
                                     tacticsState = tacticsState,
                                     preferences = preferences,
@@ -454,14 +471,45 @@ class MainActivity : ComponentActivity() {
                                     onOpenStats = { controller.navigateTo(AppScreen.STATS) },
                                     onNavigateTab = { controller.navigateTo(it) },
                                     onOpenDinoTactics = { controller.openDinoTacticsHub() },
-                                    onOpenPuzzleStorm = { controller.navigateTo(AppScreen.PUZZLE_STORM) }
+                                    onOpenPuzzleStorm = {
+                                        activeStormPackId = null
+                                        activeStormPackTitle = null
+                                        activeStormMode = com.chessvoice.core.engine.StormMode.STORM_3MIN
+                                        controller.navigateTo(AppScreen.PUZZLE_STORM)
+                                    },
+                                    puzzlePackEntries = packManifest.packs,
+                                    puzzlePackStates = packStates,
+                                    onDownloadPuzzlePack = { puzzlePackManager.startDownloadAsync(it) },
+                                    onCancelPuzzlePack = { puzzlePackManager.cancelDownload(it) },
+                                    onDeletePuzzlePack = { puzzlePackManager.deletePack(it) },
+                                    onPlayPuzzlePack = { entry, mode ->
+                                        activeStormPackId = entry.id
+                                        activeStormPackTitle = entry.titleEs
+                                        activeStormMode = mode
+                                        controller.navigateTo(AppScreen.PUZZLE_STORM)
+                                    }
                                 )
                             }
 
                             AppScreen.PUZZLE_STORM -> {
+                                val packManifest by puzzlePackManager.manifest.collectAsState()
+                                val packStates by puzzlePackManager.states.collectAsState()
+                                val stormEntry = packManifest.packs.firstOrNull { it.id == "storm_basic" }
+                                val stormState = packStates["storm_basic"]
+                                    ?: com.chessvoice.core.engine.PuzzlePackState.NotDownloaded
+                                val tacticsState by controller.tacticsState.collectAsState()
                                 PuzzleStormScreen(
                                     preferences = preferences,
-                                    onBack = { controller.navigateTo(AppScreen.TACTICS_HUB) }
+                                    onBack = { controller.navigateTo(AppScreen.TACTICS_HUB) },
+                                    packManager = puzzlePackManager,
+                                    activePackId = activeStormPackId,
+                                    activePackTitle = activeStormPackTitle,
+                                    stormMode = activeStormMode,
+                                    stormPackEntry = stormEntry,
+                                    stormPackState = stormState,
+                                    onDownloadStormPack = { puzzlePackManager.startDownloadAsync("storm_basic") },
+                                    onCancelStormPack = { puzzlePackManager.cancelDownload("storm_basic") },
+                                    initialTargetElo = tacticsState.progress.tacticalRating
                                 )
                             }
 

@@ -83,8 +83,17 @@
 -keep class com.chessvoice.core.engine.StormPuzzle { *; }
 -keep class com.chessvoice.core.engine.StormRatingTier { *; }
 -keep class com.chessvoice.core.engine.StormPhase { *; }
+-keep class com.chessvoice.core.engine.StormMode { *; }
 -keep class com.chessvoice.core.engine.StormStats { *; }
 -keep class com.chessvoice.core.engine.PuzzleStormState { *; }
 -keep class com.chessvoice.core.engine.StormMoveOutcome { *; }
 -keep class com.chessvoice.core.engine.StormMoveOutcome$* { *; }
 -keep class com.chessvoice.core.engine.FilePuzzleStormStatsStore { *; }
+-keep class com.chessvoice.core.engine.PuzzlePackManager { *; }
+-keep class com.chessvoice.core.engine.PuzzlePackCatalog { *; }
+-keep class com.chessvoice.core.engine.PuzzlePackManifest { *; }
+-keep class com.chessvoice.core.engine.PuzzlePackManifestEntry { *; }
+-keep class com.chessvoice.core.engine.PuzzlePackState { *; }
+-keep class com.chessvoice.core.engine.PuzzlePackState$* { *; }
+-keep class com.chessvoice.app.ui.components.PuzzlePackCardsKt { *; }
+-keep class com.chessvoice.app.core.tactics.LocalPuzzlePackReader { *; }

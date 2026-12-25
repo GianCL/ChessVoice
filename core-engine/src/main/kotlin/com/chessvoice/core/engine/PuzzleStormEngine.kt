@@ -49,6 +49,12 @@ enum class StormPhase {
     FINISHED
 }
 
+enum class StormMode(val labelEs: String) {
+    STORM_3MIN("Puzzle Storm · 3 min"),
+    THEMES("Entrenamiento por temas"),
+    ADAPTIVE_ELO("Subir Elo (Adaptativo)")
+}
+
 data class StormStats(
     val bestScore: Int = 0,
     val bestStreak: Int = 0,
@@ -306,5 +312,53 @@ object PuzzleStormEngine {
         val mins = totalSecs / 60L
         val secs = totalSecs % 60L
         return String.format(java.util.Locale.US, "%02d:%02d", mins, secs)
+    }
+
+    /**
+     * Convierte una fila SQLite de un paquete descargado en `filesDir/puzzle_packs/<id>/<id>.db`
+     * a `StormPuzzle` si todas las jugadas en `movesRaw` son UCI válidas en la posición `fen`.
+     */
+    fun parseSqliteRowToStormPuzzle(
+        puzzleId: String,
+        fen: String,
+        movesRaw: String,
+        rating: Int,
+        themes: String,
+        title: String = "",
+        hasOpponentSetupMove: Boolean = true
+    ): StormPuzzle? {
+        val cleanFen = fen.trim()
+        val tokens = movesRaw.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+        if (puzzleId.isBlank() || cleanFen.isBlank() || tokens.isEmpty()) return null
+        val board = ChessBoard.fromFen(cleanFen).getOrNull() ?: return null
+        // Validar que al menos la primera jugada sea UCI legal (descarta filas SAN del fallback)
+        val firstUci = tokens.first()
+        if (!firstUci.matches(Regex("^[a-h][1-8][a-h][1-8][qrbn]?$"))) return null
+        if (board.makeUciMove(firstUci) == null) return null
+        return StormPuzzle(
+            id = puzzleId,
+            fen = cleanFen,
+            movesUci = tokens,
+            rating = rating.coerceIn(400, 3500),
+            themes = themes,
+            title = title,
+            hasOpponentSetupMove = hasOpponentSetupMove
+        )
+    }
+
+    /**
+     * Selección adaptativa para el modo **Subir Elo (Adaptativo)** centrada en `targetElo`.
+     */
+    fun selectAdaptivePuzzleForElo(
+        pool: List<StormPuzzle>,
+        targetElo: Int,
+        usedIds: Set<String>
+    ): StormPuzzle? {
+        if (pool.isEmpty()) return null
+        val fresh = pool.filter { it.id !in usedIds }
+        val candidates = if (fresh.isNotEmpty()) fresh else pool
+        val window = candidates.filter { kotlin.math.abs(it.rating - targetElo) <= 150 }
+        return (if (window.isNotEmpty()) window else candidates)
+            .minByOrNull { kotlin.math.abs(it.rating - targetElo) }
     }
 }

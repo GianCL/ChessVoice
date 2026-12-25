@@ -61,8 +61,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.chessvoice.app.core.tactics.LocalPuzzlePackReader
 import com.chessvoice.app.ui.components.ChessBoardView
 import com.chessvoice.app.ui.components.LocalBoardBackdropPalette
+import com.chessvoice.app.ui.components.StormOfficialPackBanner
 import com.chessvoice.app.ui.components.resolveHarmonizedChromeColors
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.app.ui.theme.toBoardPalette
@@ -70,37 +72,33 @@ import com.chessvoice.core.chess.Color as ChessColor
 import com.chessvoice.core.chess.Move
 import com.chessvoice.core.chess.Square
 import com.chessvoice.core.data.AppPreferences
-import com.chessvoice.core.data.BuiltInTacticsPack
 import com.chessvoice.core.engine.FilePuzzleStormStatsStore
+import com.chessvoice.core.engine.PuzzlePackCatalog
+import com.chessvoice.core.engine.PuzzlePackManager
+import com.chessvoice.core.engine.PuzzlePackManifestEntry
+import com.chessvoice.core.engine.PuzzlePackState
 import com.chessvoice.core.engine.PuzzleStormEngine
 import com.chessvoice.core.engine.PuzzleStormState
+import com.chessvoice.core.engine.StormMode
 import com.chessvoice.core.engine.StormMoveOutcome
 import com.chessvoice.core.engine.StormPhase
-import com.chessvoice.core.engine.StormPuzzle
 import com.chessvoice.core.engine.StormStats
 import kotlinx.coroutines.delay
 import java.io.File
 
-private fun buildOfflineStormPool(): List<StormPuzzle> =
-    BuiltInTacticsPack.puzzles
-        .filter { it.solutionUci.isNotEmpty() }
-        .map { p ->
-            StormPuzzle(
-                id = p.id,
-                fen = p.fen,
-                movesUci = p.solutionUci,
-                rating = p.rating,
-                themes = p.theme,
-                title = p.title,
-                hasOpponentSetupMove = false
-            )
-        }
-        .shuffled()
-
 @Composable
 fun PuzzleStormScreen(
     preferences: AppPreferences,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    packManager: PuzzlePackManager? = null,
+    activePackId: String? = null,
+    activePackTitle: String? = null,
+    stormMode: StormMode = StormMode.STORM_3MIN,
+    stormPackEntry: PuzzlePackManifestEntry? = null,
+    stormPackState: PuzzlePackState = PuzzlePackState.NotDownloaded,
+    onDownloadStormPack: () -> Unit = {},
+    onCancelStormPack: () -> Unit = {},
+    initialTargetElo: Int = 1100
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -115,13 +113,26 @@ fun PuzzleStormScreen(
         isDark = ChessVoiceColors.current.isDark
     )
 
+    val effectivePackId = activePackId ?: "storm_basic"
+    val targetEloForQuery = if (stormMode == StormMode.ADAPTIVE_ELO) initialTargetElo else null
     val statsStore = remember(context) {
         FilePuzzleStormStatsStore(File(context.filesDir, "puzzle_storm_stats.json"))
     }
+
+    fun loadRoundPool() = LocalPuzzlePackReader.loadPuzzlesOrFallback(
+        packManager = packManager,
+        packId = effectivePackId,
+        limit = 120,
+        targetElo = targetEloForQuery
+    )
+
     var savedStats by remember { mutableStateOf(statsStore.load()) }
     var roundId by remember { mutableIntStateOf(1) }
     var persistedRoundId by remember { mutableIntStateOf(0) }
-    var state by remember { mutableStateOf(PuzzleStormEngine.startRound(buildOfflineStormPool())) }
+    var initialLoaded by remember(effectivePackId, stormMode) { mutableStateOf(loadRoundPool()) }
+    var state by remember(effectivePackId, stormMode) {
+        mutableStateOf(PuzzleStormEngine.startRound(initialLoaded.first))
+    }
     var selectedSquare by remember { mutableStateOf<Square?>(null) }
     var appPaused by remember { mutableStateOf(false) }
 
@@ -137,6 +148,22 @@ fun PuzzleStormScreen(
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // Si el pack oficial storm_basic acaba de terminar de descargarse con 0 resueltos, recargarlo al vuelo
+    LaunchedEffect(stormPackState, effectivePackId) {
+        if (effectivePackId == "storm_basic" &&
+            stormPackState is PuzzlePackState.Ready &&
+            !initialLoaded.second &&
+            state.solvedCount == 0 &&
+            state.failedCount == 0
+        ) {
+            val reloaded = loadRoundPool()
+            if (reloaded.second) {
+                initialLoaded = reloaded
+                state = PuzzleStormEngine.startRound(reloaded.first)
+            }
+        }
     }
 
     LaunchedEffect(state.phase, appPaused, roundId) {
@@ -187,7 +214,9 @@ fun PuzzleStormScreen(
     fun restartRound() {
         selectedSquare = null
         roundId += 1
-        state = PuzzleStormEngine.startRound(buildOfflineStormPool())
+        val reloaded = loadRoundPool()
+        initialLoaded = reloaded
+        state = PuzzleStormEngine.startRound(reloaded.first)
     }
 
     val timerUrgent = state.remainingMs < 20_000L && state.phase == StormPhase.RUNNING
@@ -196,6 +225,9 @@ fun PuzzleStormScreen(
         animationSpec = tween(durationMillis = 180),
         label = "stormTimerColor"
     )
+    val bannerEntry = stormPackEntry
+        ?: PuzzlePackCatalog.fallbackEntries.firstOrNull { it.id == "storm_basic" }
+        ?: PuzzlePackCatalog.fallbackEntries.first()
 
     Column(
         modifier = Modifier
@@ -232,18 +264,24 @@ fun PuzzleStormScreen(
                     }
                     Column {
                         Text(
-                            text = "Puzzle Storm",
+                            text = activePackTitle?.takeIf { it.isNotBlank() } ?: "Puzzle Storm",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = ChessVoiceColors.TextPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                        val modeLabel = if (stormMode == StormMode.STORM_3MIN) {
+                            "Nivel ${state.currentTier.labelEs}"
+                        } else {
+                            "${stormMode.labelEs} · ${state.currentTier.labelEs}"
+                        }
                         Text(
-                            text = "Nivel ${state.currentTier.labelEs}",
+                            text = modeLabel,
                             style = MaterialTheme.typography.labelSmall,
                             color = ChessVoiceColors.AccentGold,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -278,6 +316,18 @@ fun PuzzleStormScreen(
                     }
                 }
             }
+        }
+
+        // Banner visible para descargar pack oficial storm_basic si aún no está en local
+        if (effectivePackId == "storm_basic") {
+            StormOfficialPackBanner(
+                entry = bannerEntry,
+                state = stormPackState,
+                chromeSurface = chrome.surface,
+                chromeBorder = chrome.border,
+                onDownload = onDownloadStormPack,
+                onCancel = onCancelStormPack
+            )
         }
 
         // Barra de progreso de tiempo
@@ -441,7 +491,6 @@ fun PuzzleStormScreen(
                     )
                 }
 
-                // Tira de feedback (+3s/+5s/+7s/+10s o -10s)
                 if (state.feedbackText.isNotBlank()) {
                     val fbColor = when {
                         state.feedbackIsError -> ChessVoiceColors.ErrorCoral

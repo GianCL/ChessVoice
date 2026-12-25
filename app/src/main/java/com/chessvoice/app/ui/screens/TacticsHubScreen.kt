@@ -46,6 +46,7 @@ import com.chessvoice.app.ui.components.LichessListRow
 import com.chessvoice.app.ui.components.LichessListSection
 import com.chessvoice.app.ui.components.LichessSectionHeader
 import com.chessvoice.app.ui.components.LocalBoardBackdropPalette
+import com.chessvoice.app.ui.components.PuzzlePacksHubSection
 import com.chessvoice.app.ui.components.resolveBoardThemeHarmony
 import com.chessvoice.app.ui.components.resolveHarmonizedChromeColors
 import com.chessvoice.app.ui.components.resolveOuterCoordTextColor
@@ -58,6 +59,9 @@ import com.chessvoice.core.data.BoardBorderStyle
 import com.chessvoice.core.data.BuiltInTacticsPack
 import com.chessvoice.core.data.TacticsDifficulty
 import com.chessvoice.core.data.TacticsPuzzle
+import com.chessvoice.core.engine.PuzzlePackManifestEntry
+import com.chessvoice.core.engine.PuzzlePackState
+import com.chessvoice.core.engine.StormMode
 import androidx.compose.ui.unit.sp
 
 /**
@@ -74,7 +78,13 @@ fun TacticsHubScreen(
     onOpenStats: () -> Unit,
     onNavigateTab: (AppScreen) -> Unit,
     onOpenDinoTactics: () -> Unit = {},
-    onOpenPuzzleStorm: () -> Unit = {}
+    onOpenPuzzleStorm: () -> Unit = {},
+    puzzlePackEntries: List<PuzzlePackManifestEntry> = emptyList(),
+    puzzlePackStates: Map<String, PuzzlePackState> = emptyMap(),
+    onDownloadPuzzlePack: (String) -> Unit = {},
+    onCancelPuzzlePack: (String) -> Unit = {},
+    onDeletePuzzlePack: (String) -> Unit = {},
+    onPlayPuzzlePack: (PuzzlePackManifestEntry, StormMode) -> Unit = { _, _ -> }
 ) {
     val palette = preferences.toBoardPalette()
     val hubChrome = resolveHarmonizedChromeColors(
@@ -211,6 +221,20 @@ fun TacticsHubScreen(
                     icon = Icons.Default.BarChart,
                     iconTint = ChessVoiceColors.TextSecondary,
                     onClick = onOpenStats
+                )
+            }
+
+            // Sección «Packs descargables (Lichess CC0)» A LA VISTA (cero menús escondidos)
+            if (puzzlePackEntries.isNotEmpty()) {
+                PuzzlePacksHubSection(
+                    entries = puzzlePackEntries,
+                    states = puzzlePackStates,
+                    chromeSurface = hubChrome.surface,
+                    chromeBorder = hubChrome.border,
+                    onDownload = onDownloadPuzzlePack,
+                    onCancel = onCancelPuzzlePack,
+                    onDelete = onDeletePuzzlePack,
+                    onPlayPack = onPlayPuzzlePack
                 )
             }
 
