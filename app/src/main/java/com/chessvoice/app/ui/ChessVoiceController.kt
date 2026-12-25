@@ -2805,6 +2805,28 @@ class ChessVoiceController(
         startNewGame(buildConfigFromCurrentGame())
     }
 
+    /**
+     * Revancha en modos IA/motor, tablero físico y a ciegas (`AUT-31`), con opción de invertir bando.
+     */
+    fun startRematch(swapColors: Boolean = true) {
+        val base = buildConfigFromCurrentGame()
+        val nextColor = if (swapColors) {
+            when (base.colorChoice) {
+                ColorChoice.WHITE -> ColorChoice.BLACK
+                ColorChoice.BLACK -> ColorChoice.WHITE
+                ColorChoice.RANDOM -> ColorChoice.RANDOM
+            }
+        } else base.colorChoice
+        startNewGame(base.copy(colorChoice = nextColor))
+        if (swapColors && nextColor != ColorChoice.RANDOM) {
+            val sideEs = if (nextColor == ColorChoice.WHITE) "Blancas" else "Negras"
+            _gameState.value = _gameState.value.copy(
+                feedbackBanner = "Revancha iniciada ($sideEs).",
+                isFeedbackError = false
+            )
+        }
+    }
+
     fun openEditNewGameSetup() {
         _setupConfig.value = buildConfigFromCurrentGame()
         navigateTo(AppScreen.MATCH_SETUP)
@@ -4234,6 +4256,45 @@ class ChessVoiceController(
         val rawText = hypotheses.firstOrNull()?.text.orEmpty()
         val st = _gameState.value
         val moveNumber = (activeGame.history.size / 2) + 1
+
+        // 0) Parser universal de control de partida (`AUT-31`): Abandonar (con confirmación) y Revancha
+        val pendingResign = pendingConfirmation is PendingVoiceConfirmation.ResignConfirmation
+        when (com.chessvoice.core.voice.VoiceGameControlParser.parse(rawText, pendingResignConfirmation = pendingResign)) {
+            com.chessvoice.core.voice.VoiceGameCommand.CONFIRM_RESIGN -> {
+                recordVoiceStat(true)
+                confirmPendingVoiceAction()
+                return
+            }
+            com.chessvoice.core.voice.VoiceGameCommand.CANCEL_RESIGN -> {
+                recordVoiceStat(true)
+                cancelPendingVoiceAction()
+                return
+            }
+            com.chessvoice.core.voice.VoiceGameCommand.REMATCH -> {
+                if (st.isGameOver) {
+                    recordVoiceStat(true)
+                    startRematch(swapColors = true)
+                    voiceBridge.speak("Revancha iniciada con colores invertidos.", forceEvenIfDisabled = true)
+                    return
+                }
+            }
+            com.chessvoice.core.voice.VoiceGameCommand.RESIGN -> {
+                if (!st.isGameOver && !pendingResign) {
+                    recordVoiceStat(true)
+                    pendingConfirmation = PendingVoiceConfirmation.ResignConfirmation
+                    val prompt = "¿Seguro que deseas abandonar la partida? Di sí para confirmar o no para continuar."
+                    _gameState.value = st.copy(
+                        pendingConfirmationPrompt = prompt,
+                        feedbackBanner = prompt,
+                        isFeedbackError = false
+                    )
+                    voiceBridge.updateConfirmationOnlyContext(active = true, willSpeakImmediately = true, allowMoveCorrection = false)
+                    voiceBridge.speak(prompt, forceEvenIfDisabled = true)
+                    return
+                }
+            }
+            com.chessvoice.core.voice.VoiceGameCommand.NONE -> Unit
+        }
 
         // 1) Estado de confirmación hablada de Reina (AUT-CHESSVOICE-12D Secciones 4, 5 y 6)
         val activePending = pendingConfirmation

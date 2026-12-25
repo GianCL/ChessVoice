@@ -125,6 +125,7 @@ data class TwoPlayerMatchState(
     val siteName: String = "Reyes del Ajedrez",
     val voiceSensitivity: TableVoiceSensitivity = TableVoiceSensitivity.BALANCED,
     val clockSoundEnabled: Boolean = true,
+    val autoMicOnTurn: Boolean = true,
     val lastFeedback: String = "",
     val lastIsError: Boolean = false
 ) {
@@ -498,6 +499,44 @@ object TwoPlayerMatchEngine {
             lastIsError = false
         )
     }
+
+    /**
+     * Cierra la partida por abandono (`AUT-31`). El bando opuesto gana.
+     */
+    fun resign(state: TwoPlayerMatchState, resigningSide: LocalPlayerSide): TwoPlayerMatchState {
+        if (state.isFinished) return state
+        val effectiveSide = when (resigningSide) {
+            LocalPlayerSide.WHITE, LocalPlayerSide.BLACK -> resigningSide
+            LocalPlayerSide.BOTH -> if (state.sideToMove == Color.WHITE) LocalPlayerSide.WHITE else LocalPlayerSide.BLACK
+        }
+        val res = if (effectiveSide == LocalPlayerSide.WHITE) {
+            TwoPlayerMatchResult.BLACK_WIN
+        } else {
+            TwoPlayerMatchResult.WHITE_WIN
+        }
+        val whoEs = if (effectiveSide == LocalPlayerSide.WHITE) "Blancas" else "Negras"
+        return state.copy(
+            result = res,
+            lastFeedback = "$whoEs abandonan · ${res.pgnValue}",
+            lastIsError = false
+        )
+    }
+
+    /**
+     * Inicia una revancha (`AUT-31`) limpiando tablero/planilla/resultado e invirtiendo
+     * Blancas ↔ Negras (y nombres) mientras conserva preferencias de mesa.
+     */
+    fun startRematchSwapColors(state: TwoPlayerMatchState): TwoPlayerMatchState =
+        state.copy(
+            initialFen = ChessBoard.INITIAL_FEN,
+            moves = emptyList(),
+            result = TwoPlayerMatchResult.ONGOING,
+            localSide = state.localSide.opposite(),
+            whiteName = state.blackName,
+            blackName = state.whiteName,
+            lastFeedback = "Revancha iniciada (colores invertidos: ${state.localSide.opposite().labelEs}).",
+            lastIsError = false
+        )
 
     fun updateHeaders(
         state: TwoPlayerMatchState,

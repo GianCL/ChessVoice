@@ -655,6 +655,16 @@ class MainActivity : ComponentActivity() {
                                     localDisplayName = twoPlayerDisplayName,
                                     localAccountHash = twoPlayerAccountHash,
                                     onMicClick = handleMicClick,
+                                    onAutoStartListening = {
+                                        if (controller.voiceBridge.hasRecordAudioPermission() &&
+                                            controller.voiceState.value.pipelineState == com.chessvoice.core.voice.VoicePipelineState.IDLE
+                                        ) {
+                                            controller.onMicButtonPressed()
+                                        }
+                                    },
+                                    onStopListening = {
+                                        controller.voiceBridge.stopListening()
+                                    },
                                     onSpeakMoveEcho = { spoken ->
                                         controller.voiceBridge.speak(spoken, forceEvenIfDisabled = true)
                                     },

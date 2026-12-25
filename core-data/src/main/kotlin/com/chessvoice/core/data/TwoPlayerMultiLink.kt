@@ -165,6 +165,10 @@ data class MatchSyncEvent(
         const val EVENT_TYPE_CHALLENGE_REJECT = "CHALLENGE_REJECT"
         const val EVENT_TYPE_CHALLENGE_BUSY = "CHALLENGE_BUSY"
         const val EVENT_TYPE_UNLINK = "UNLINK"
+        const val EVENT_TYPE_RESIGN = "RESIGN"
+        const val EVENT_TYPE_REMATCH_REQUEST = "REMATCH_REQUEST"
+        const val EVENT_TYPE_REMATCH_ACCEPT = "REMATCH_ACCEPT"
+        const val EVENT_TYPE_REMATCH_DECLINE = "REMATCH_DECLINE"
     }
 }
 
@@ -600,6 +604,13 @@ enum class MatchChallengeStatus(val labelEs: String) {
     BUSY("Ocupado")
 }
 
+enum class MatchRematchStatus(val labelEs: String) {
+    IDLE("Sin revancha"),
+    PENDING_OUTGOING("Revancha enviada"),
+    PENDING_INCOMING("Revancha recibida"),
+    DECLINED("Revancha rechazada")
+}
+
 /**
  * Par descubierto en red local (LAN/Wi-Fi). Nunca transporta correo en claro ni tokens:
  * solo `displayName` público (ej. `Mateo G.`) y un hash corto SHA-256 opcional para búsqueda.
@@ -772,6 +783,9 @@ class TwoPlayerChallengeCoordinator(
         private set
 
     var sessionGeneration: Long = 1L
+        private set
+
+    var rematchStatus: MatchRematchStatus = MatchRematchStatus.IDLE
         private set
 
     private val revokedSessionIds = linkedSetOf<String>()
@@ -1052,4 +1066,119 @@ class TwoPlayerChallengeCoordinator(
      */
     fun shouldAcceptMatchEvent(event: MatchSyncEvent): Boolean =
         event.sessionId == pairingInfo.sessionId && !isSessionRevoked(event.sessionId)
+
+    /**
+     * Inicia una solicitud de revancha sobre el par actualmente vinculado.
+     */
+    fun startRematchRequest(
+        localDisplayName: String,
+        nextRound: Int = pairingInfo.round + 1,
+        nowMs: Long = System.currentTimeMillis()
+    ): MatchSyncEvent {
+        rematchStatus = MatchRematchStatus.PENDING_OUTGOING
+        return MatchSyncEvent(
+            seq = 0L,
+            sessionId = pairingInfo.sessionId,
+            round = nextRound,
+            board = pairingInfo.board,
+            moveSan = MatchPeerDiscoveryCodec.sanitizeName(localDisplayName),
+            moveUci = "",
+            ply = 0,
+            whiteClockMs = 600_000L,
+            blackClockMs = 600_000L,
+            eventType = MatchSyncEvent.EVENT_TYPE_REMATCH_REQUEST,
+            createdAtMs = nowMs
+        )
+    }
+
+    fun onIncomingRematchRequest() {
+        rematchStatus = MatchRematchStatus.PENDING_INCOMING
+    }
+
+    /**
+     * Acepta una revancha manteniendo el par vinculado pero rotando `sessionId` (limpia `seq` previo)
+     * e invalidando el `sessionId` anterior.
+     */
+    fun acceptRematch(
+        localDisplayName: String,
+        nextSessionId: String? = null,
+        nowMs: Long = System.currentTimeMillis()
+    ): Pair<MatchPairingInfo, MatchSyncEvent> {
+        val oldSession = pairingInfo.sessionId
+        revokedSessionIds.add(oldSession)
+        sessionGeneration++
+        val nextPairing = if (!nextSessionId.isNullOrBlank()) {
+            MatchPairingInfo(
+                sessionId = nextSessionId,
+                shortCode = nextSessionId.substringAfterLast('_', "REV").take(8),
+                round = pairingInfo.round + 1,
+                board = pairingInfo.board,
+                transportMode = pairingInfo.transportMode,
+                hostHint = linkedPeerEndpoint
+            )
+        } else {
+            MatchPairingInfo.generate(
+                round = pairingInfo.round + 1,
+                board = pairingInfo.board,
+                transportMode = pairingInfo.transportMode,
+                hostHint = linkedPeerEndpoint,
+                seedMs = nowMs + sessionGeneration * 131L
+            )
+        }
+        pairingInfo = nextPairing
+        rematchStatus = MatchRematchStatus.IDLE
+        val ev = MatchSyncEvent(
+            seq = 0L,
+            sessionId = nextPairing.sessionId,
+            round = nextPairing.round,
+            board = nextPairing.board,
+            moveSan = MatchPeerDiscoveryCodec.sanitizeName(localDisplayName),
+            moveUci = oldSession,
+            ply = 0,
+            whiteClockMs = 600_000L,
+            blackClockMs = 600_000L,
+            eventType = MatchSyncEvent.EVENT_TYPE_REMATCH_ACCEPT,
+            createdAtMs = nowMs
+        )
+        return nextPairing to ev
+    }
+
+    fun declineRematch(
+        localDisplayName: String,
+        nowMs: Long = System.currentTimeMillis()
+    ): MatchSyncEvent {
+        rematchStatus = MatchRematchStatus.IDLE
+        return MatchSyncEvent(
+            seq = 0L,
+            sessionId = pairingInfo.sessionId,
+            round = pairingInfo.round,
+            board = pairingInfo.board,
+            moveSan = MatchPeerDiscoveryCodec.sanitizeName(localDisplayName),
+            moveUci = "",
+            ply = 0,
+            whiteClockMs = 600_000L,
+            blackClockMs = 600_000L,
+            eventType = MatchSyncEvent.EVENT_TYPE_REMATCH_DECLINE,
+            createdAtMs = nowMs
+        )
+    }
+
+    fun onRematchAcceptedFromPeer(event: MatchSyncEvent) {
+        val oldSession = pairingInfo.sessionId
+        revokedSessionIds.add(oldSession)
+        sessionGeneration++
+        pairingInfo = MatchPairingInfo(
+            sessionId = event.sessionId,
+            shortCode = event.sessionId.substringAfterLast('_', "REV").take(8),
+            round = event.round.coerceAtLeast(pairingInfo.round + 1),
+            board = event.board.coerceAtLeast(1),
+            transportMode = pairingInfo.transportMode,
+            hostHint = linkedPeerEndpoint
+        )
+        rematchStatus = MatchRematchStatus.IDLE
+    }
+
+    fun onRematchDeclinedFromPeer() {
+        rematchStatus = MatchRematchStatus.DECLINED
+    }
 }

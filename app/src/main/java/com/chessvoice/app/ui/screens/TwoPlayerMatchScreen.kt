@@ -81,6 +81,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.chessvoice.app.core.sync.HttpRelayTransportAdapter
 import com.chessvoice.app.core.sync.LanPeerDiscoveryService
 import com.chessvoice.app.core.sync.LanWifiTransportAdapter
@@ -108,6 +111,7 @@ import com.chessvoice.core.data.MatchDeviceRole
 import com.chessvoice.core.data.MatchEventJournal
 import com.chessvoice.core.data.MatchPairingInfo
 import com.chessvoice.core.data.MatchPeerDiscoveryCodec
+import com.chessvoice.core.data.MatchRematchStatus
 import com.chessvoice.core.data.MatchSyncEvent
 import com.chessvoice.core.data.MatchTransportAdapter
 import com.chessvoice.core.data.MatchTransportMode
@@ -124,7 +128,11 @@ import com.chessvoice.core.data.TwoPlayerMatchState
 import com.chessvoice.core.data.TwoPlayerMoveEntry
 import com.chessvoice.core.data.TwoPlayerSquareTapOutcome
 import com.chessvoice.core.data.formatTwoPhoneConnectionBadge
+import com.chessvoice.core.voice.AutoTurnMicPolicy
+import com.chessvoice.core.voice.AutoTurnMicTurnTracker
 import com.chessvoice.core.voice.ChessMoveSpeechFormatter
+import com.chessvoice.core.voice.VoiceGameCommand
+import com.chessvoice.core.voice.VoiceGameControlParser
 import com.chessvoice.core.voice.VoicePipelineState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -152,6 +160,8 @@ fun TwoPlayerMatchScreen(
     localDisplayName: String = "Jugador",
     localAccountHash: String = "",
     onMicClick: () -> Unit,
+    onAutoStartListening: () -> Unit = {},
+    onStopListening: () -> Unit = {},
     onSpeakMoveEcho: (String) -> Unit = {},
     onOpenFullClock: () -> Unit,
     onSaveAndOpenAnalysis: (SavedGameRecord) -> Unit,
@@ -177,8 +187,33 @@ fun TwoPlayerMatchScreen(
     var showHeadersDialog by remember { mutableStateOf(false) }
     var showNewGameConfirm by remember { mutableStateOf(false) }
     var showUnlinkConfirm by remember { mutableStateOf(false) }
+    var showResignConfirm by remember { mutableStateOf(false) }
     var showMultiLinkDialog by remember { mutableStateOf(false) }
     var showAdvancedDiagnostics by remember { mutableStateOf(false) }
+    var isAppPaused by remember { mutableStateOf(false) }
+    val turnMicTracker = remember { AutoTurnMicTurnTracker() }
+    var capturedListeningEpoch by remember { mutableLongStateOf(turnMicTracker.currentEpoch) }
+    var rematchStatus by remember { mutableStateOf(MatchRematchStatus.IDLE) }
+    var incomingRematchFrom by remember { mutableStateOf("") }
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    fun stopMicAndInvalidate() {
+        turnMicTracker.invalidateAndAdvance()
+        onStopListening()
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) {
+                isAppPaused = true
+                stopMicAndInvalidate()
+            } else if (event == Lifecycle.Event.ON_RESUME) {
+                isAppPaused = false
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     var draftWhite by remember { mutableStateOf(matchState.whiteName) }
     var draftBlack by remember { mutableStateOf(matchState.blackName) }
     var draftEvent by remember { mutableStateOf(matchState.eventName) }
@@ -233,6 +268,9 @@ fun TwoPlayerMatchScreen(
     }
 
     fun applyUnlinkLocal(notifyPeer: Boolean, sendFn: (String, MatchSyncEvent) -> Unit, reasonMsg: String? = null) {
+        stopMicAndInvalidate()
+        rematchStatus = MatchRematchStatus.IDLE
+        incomingRematchFrom = ""
         val result = challengeCoordinator.unlink(localDisplayName = latestLocalName, notifyPeer = notifyPeer)
         if (notifyPeer && result.unlinkEvent != null && result.previousPeerEndpoint.isNotBlank()) {
             val ev = result.unlinkEvent!!
@@ -324,6 +362,56 @@ fun TwoPlayerMatchScreen(
                         }
                         return@launch
                     }
+                    MatchSyncEvent.EVENT_TYPE_RESIGN -> {
+                        if (challengeCoordinator.isSessionRevoked(incoming.sessionId)) return@launch
+                        stopMicAndInvalidate()
+                        val peerSide = LocalPlayerSide.entries.firstOrNull { it.name == incoming.moveSan }
+                            ?: latestMatchState.localSide.opposite()
+                        matchState = TwoPlayerMatchEngine.resign(latestMatchState, peerSide)
+                        linkStatus = MatchActiveLinkStatus.WIFI_LAN
+                        markSyncedNow()
+                        bannerText = matchState.lastFeedback
+                        return@launch
+                    }
+                    MatchSyncEvent.EVENT_TYPE_REMATCH_REQUEST -> {
+                        if (challengeCoordinator.isSessionRevoked(incoming.sessionId)) return@launch
+                        stopMicAndInvalidate()
+                        challengeCoordinator.onIncomingRematchRequest()
+                        rematchStatus = MatchRematchStatus.PENDING_INCOMING
+                        incomingRematchFrom = MatchPeerDiscoveryCodec.sanitizeName(incoming.moveSan)
+                        bannerText = "$incomingRematchFrom solicita revancha (colores invertidos)."
+                        return@launch
+                    }
+                    MatchSyncEvent.EVENT_TYPE_REMATCH_ACCEPT -> {
+                        stopMicAndInvalidate()
+                        challengeCoordinator.onRematchAcceptedFromPeer(incoming)
+                        pairingInfo = challengeCoordinator.pairingInfo
+                        rematchStatus = MatchRematchStatus.IDLE
+                        incomingRematchFrom = ""
+                        val nextState = TwoPlayerMatchEngine.startRematchSwapColors(latestMatchState)
+                        matchState = nextState
+                        onSharedClockChange(latestSharedClock.reset())
+                        if (nextState.localSide == LocalPlayerSide.BLACK) boardFlipped = true
+                        else if (nextState.localSide == LocalPlayerSide.WHITE) boardFlipped = false
+                        selectedSquare = null
+                        legalTargets = emptySet()
+                        pendingPromotions = emptyList()
+                        pendingDisambiguation = emptyList()
+                        disambiguationLabel = ""
+                        moveInput = ""
+                        outboxPendingCount = 0
+                        linkConflictCount = 0
+                        linkStatus = MatchActiveLinkStatus.WIFI_LAN
+                        markSyncedNow()
+                        bannerText = nextState.lastFeedback
+                        return@launch
+                    }
+                    MatchSyncEvent.EVENT_TYPE_REMATCH_DECLINE -> {
+                        challengeCoordinator.onRematchDeclinedFromPeer()
+                        rematchStatus = MatchRematchStatus.DECLINED
+                        bannerText = "${MatchPeerDiscoveryCodec.sanitizeName(incoming.moveSan)} rechazó la revancha."
+                        return@launch
+                    }
                 }
                 if (challengeCoordinator.isSessionRevoked(incoming.sessionId)) {
                     return@launch
@@ -346,6 +434,7 @@ fun TwoPlayerMatchScreen(
                     return@launch
                 }
                 if (incoming.eventType == MatchSyncEvent.EVENT_TYPE_RESET) {
+                    stopMicAndInvalidate()
                     journalNow.resetSession()
                     outboxNow.clearSession()
                     matchState = TwoPlayerMatchEngine.resetMatch(latestMatchState)
@@ -386,6 +475,7 @@ fun TwoPlayerMatchScreen(
                         nowMs = SystemClock.elapsedRealtime()
                     )
                     if (remoteOut is TwoPlayerApplyOutcome.Applied) {
+                        stopMicAndInvalidate()
                         matchState = remoteOut.state
                         onSharedClockChange(remoteOut.clock)
                         val playClock = TwoPlayerMatchEngine.shouldPlayClockClick(
@@ -509,7 +599,100 @@ fun TwoPlayerMatchScreen(
         }
     }
     val isVoiceMode = matchState.inputMode == TwoPlayerInputMode.VOICE
-    val micBlockedByTts = !isVoiceMode || voiceState.pipelineState == VoicePipelineState.SPEAKING_TTS || localEchoBlocking
+    val isMyTurnLocal = matchState.localSide.canMoveNow(matchState.sideToMove)
+    val anyModalOpen = showTableModal || showHeadersDialog || showNewGameConfirm || showUnlinkConfirm ||
+        showResignConfirm || showMultiLinkDialog || editingEntry != null ||
+        rematchStatus == MatchRematchStatus.PENDING_INCOMING ||
+        (pendingChallenge?.incoming == true && pendingChallenge?.status == MatchChallengeStatus.PENDING)
+    val micBlockedByTts = !isVoiceMode ||
+        voiceState.pipelineState == VoicePipelineState.SPEAKING_TTS ||
+        voiceState.pipelineState == VoicePipelineState.ECHO_GUARD_COOLDOWN ||
+        localEchoBlocking
+
+    // Auto-mic por turno (`AUT-31`): solo en modo Voz, turno local, partida activa, sin TTS ni modales ni onPause
+    LaunchedEffect(
+        isVoiceMode,
+        matchState.autoMicOnTurn,
+        isMyTurnLocal,
+        matchState.isFinished,
+        micBlockedByTts,
+        anyModalOpen,
+        isAppPaused,
+        voiceState.pipelineState,
+        pendingDisambiguation.size,
+        pendingPromotions.size
+    ) {
+        val canStart = AutoTurnMicPolicy.shouldAutoStartListening(
+            isVoiceMode = isVoiceMode,
+            autoMicOnTurn = matchState.autoMicOnTurn,
+            isMyTurn = isMyTurnLocal,
+            isGameActive = !matchState.isFinished,
+            isTtsSpeakingOrEchoBlocked = micBlockedByTts,
+            isModalOpen = anyModalOpen,
+            isAppPaused = isAppPaused,
+            isAlreadyListening = voiceState.pipelineState != VoicePipelineState.IDLE,
+            hasPendingDisambiguationOrPromotion = pendingDisambiguation.isNotEmpty() || pendingPromotions.isNotEmpty()
+        )
+        if (canStart) {
+            capturedListeningEpoch = turnMicTracker.currentEpoch
+            onAutoStartListening()
+        } else if (
+            (voiceState.pipelineState == VoicePipelineState.LISTENING_USER || voiceState.pipelineState == VoicePipelineState.PREPARING_MIC) &&
+            (!isVoiceMode || !isMyTurnLocal || matchState.isFinished || anyModalOpen || isAppPaused)
+        ) {
+            stopMicAndInvalidate()
+        }
+    }
+
+    fun performResignLocalAndSync() {
+        stopMicAndInvalidate()
+        val resigningSide = matchState.localSide
+        val resigned = TwoPlayerMatchEngine.resign(matchState, resigningSide)
+        matchState = resigned
+        bannerText = resigned.lastFeedback
+        if (lanPeerInput.isNotBlank()) {
+            val ev = MatchSyncEvent(
+                seq = 0L,
+                sessionId = pairingInfo.sessionId,
+                round = pairingInfo.round,
+                board = pairingInfo.board,
+                moveSan = resigningSide.name,
+                moveUci = "",
+                ply = matchState.moves.size,
+                whiteClockMs = sharedClock.whiteRemainingMs,
+                blackClockMs = sharedClock.blackRemainingMs,
+                senderRole = deviceRole,
+                eventType = MatchSyncEvent.EVENT_TYPE_RESIGN
+            )
+            val target = lanPeerInput
+            ioScope.launch(Dispatchers.IO) { lanAdapter.sendDirect(target, ev) }
+        }
+    }
+
+    fun performRematchAction() {
+        stopMicAndInvalidate()
+        if (linkStatus == MatchActiveLinkStatus.WIFI_LAN && lanPeerInput.isNotBlank()) {
+            val ev = challengeCoordinator.startRematchRequest(latestLocalName)
+            rematchStatus = MatchRematchStatus.PENDING_OUTGOING
+            bannerText = "Solicitud de revancha enviada al par…"
+            val target = lanPeerInput
+            ioScope.launch(Dispatchers.IO) { lanAdapter.sendDirect(target, ev) }
+        } else {
+            val nextState = TwoPlayerMatchEngine.startRematchSwapColors(matchState)
+            eventJournal.resetSession()
+            broadcastOutbox.clearSession()
+            matchState = nextState
+            onSharedClockChange(sharedClock.reset())
+            if (nextState.localSide == LocalPlayerSide.BLACK) boardFlipped = true
+            else if (nextState.localSide == LocalPlayerSide.WHITE) boardFlipped = false
+            selectedSquare = null
+            legalTargets = emptySet()
+            moveInput = ""
+            outboxPendingCount = 0
+            linkConflictCount = 0
+            bannerText = nextState.lastFeedback
+        }
+    }
 
     fun speakIfEnabled(text: String) {
         if (isVoiceMode && voiceEchoEnabled && text.isNotBlank()) {
@@ -709,12 +892,45 @@ fun TwoPlayerMatchScreen(
         }
     }
 
-    // Consume transcripción final únicamente cuando está activo el modo Voz.
+    // Consume transcripción final en modo Voz (descartando resultados tardíos fuera de época/turno).
     LaunchedEffect(voiceState.lastFinalTranscript, isVoiceMode) {
         if (!isVoiceMode) return@LaunchedEffect
         val t = voiceState.lastFinalTranscript.trim()
         if (t.isNotEmpty() && t != lastConsumedTranscript) {
             lastConsumedTranscript = t
+            if (isAppPaused || !turnMicTracker.isTranscriptFresh(capturedListeningEpoch)) {
+                return@LaunchedEffect
+            }
+            when (VoiceGameControlParser.parse(t, pendingResignConfirmation = showResignConfirm)) {
+                VoiceGameCommand.CONFIRM_RESIGN -> {
+                    showResignConfirm = false
+                    performResignLocalAndSync()
+                    return@LaunchedEffect
+                }
+                VoiceGameCommand.CANCEL_RESIGN -> {
+                    showResignConfirm = false
+                    bannerText = "Abandono cancelado. Continúa la partida."
+                    return@LaunchedEffect
+                }
+                VoiceGameCommand.RESIGN -> {
+                    if (!matchState.isFinished) {
+                        stopMicAndInvalidate()
+                        showResignConfirm = true
+                        bannerText = "¿Seguro que deseas abandonar? Di «sí» o pulsa Abandonar."
+                        speakIfEnabled("¿Seguro que deseas abandonar? Di sí para confirmar o no para continuar.")
+                        return@LaunchedEffect
+                    }
+                }
+                VoiceGameCommand.REMATCH -> {
+                    if (matchState.isFinished) {
+                        performRematchAction()
+                        speakIfEnabled("Revancha solicitada.")
+                        return@LaunchedEffect
+                    }
+                }
+                VoiceGameCommand.NONE -> Unit
+            }
+            if (!isMyTurnLocal || matchState.isFinished) return@LaunchedEffect
             if (!matchState.voiceSensitivity.acceptsTranscript(t)) {
                 bannerText = "Ruido breve descartado (${matchState.voiceSensitivity.labelEs}): «$t»"
                 return@LaunchedEffect
@@ -728,6 +944,82 @@ fun TwoPlayerMatchScreen(
     }
 
     // === DIÁLOGOS ===
+    if (showResignConfirm) {
+        AlertDialog(
+            onDismissRequest = { showResignConfirm = false },
+            containerColor = ChessVoiceColors.Surface,
+            title = { Text("¿Abandonar partida?", color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    "Se cerrará la partida actual como abandono y se notificará al celular par si está conectado. También puedes decir «sí» o «no».",
+                    fontSize = 12.5.sp,
+                    color = ChessVoiceColors.TextSecondary
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showResignConfirm = false
+                    performResignLocalAndSync()
+                }) { Text("Abandonar", color = ChessVoiceColors.ErrorCoral, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showResignConfirm = false }) { Text("Cancelar") }
+            }
+        )
+    }
+
+    if (rematchStatus == MatchRematchStatus.PENDING_INCOMING) {
+        AlertDialog(
+            onDismissRequest = { },
+            containerColor = ChessVoiceColors.Surface,
+            title = { Text("Revancha solicitada", color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    "$incomingRematchFrom propone una revancha invirtiendo colores (Blancas ↔ Negras).",
+                    fontSize = 12.5.sp,
+                    color = ChessVoiceColors.TextSecondary
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val (nextPairing, acceptEv) = challengeCoordinator.acceptRematch(latestLocalName)
+                        pairingInfo = nextPairing
+                        rematchStatus = MatchRematchStatus.IDLE
+                        incomingRematchFrom = ""
+                        val nextState = TwoPlayerMatchEngine.startRematchSwapColors(latestMatchState)
+                        matchState = nextState
+                        onSharedClockChange(latestSharedClock.reset())
+                        if (nextState.localSide == LocalPlayerSide.BLACK) boardFlipped = true
+                        else if (nextState.localSide == LocalPlayerSide.WHITE) boardFlipped = false
+                        selectedSquare = null
+                        legalTargets = emptySet()
+                        moveInput = ""
+                        outboxPendingCount = 0
+                        linkConflictCount = 0
+                        bannerText = nextState.lastFeedback
+                        val target = lanPeerInput
+                        if (target.isNotBlank()) {
+                            ioScope.launch(Dispatchers.IO) { lanAdapter.sendDirect(target, acceptEv) }
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald)
+                ) { Text("Aceptar", color = ChessVoiceColors.OnEmerald, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    val decEv = challengeCoordinator.declineRematch(latestLocalName)
+                    rematchStatus = MatchRematchStatus.IDLE
+                    incomingRematchFrom = ""
+                    val target = lanPeerInput
+                    if (target.isNotBlank()) {
+                        ioScope.launch(Dispatchers.IO) { lanAdapter.sendDirect(target, decEv) }
+                    }
+                    bannerText = "Revancha rechazada."
+                }) { Text("Rechazar", color = ChessVoiceColors.ErrorCoral) }
+            }
+        )
+    }
     if (showUnlinkConfirm) {
         AlertDialog(
             onDismissRequest = { showUnlinkConfirm = false },
@@ -911,6 +1203,25 @@ fun TwoPlayerMatchScreen(
                                 )
                             }
                         }
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            val nextAuto = !matchState.autoMicOnTurn
+                            matchState = matchState.copy(autoMicOnTurn = nextAuto)
+                            if (!nextAuto) stopMicAndInvalidate()
+                            bannerText = if (nextAuto) "Auto-mic por turno activado." else "Auto-mic desactivado (solo botón manual)."
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Icon(
+                            if (matchState.autoMicOnTurn) Icons.Default.Mic else Icons.Default.MicOff,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(if (matchState.autoMicOnTurn) "Auto-mic por turno: Activado" else "Auto-mic por turno: Manual", fontSize = 12.sp)
                     }
 
                     OutlinedButton(
@@ -1781,6 +2092,38 @@ fun TwoPlayerMatchScreen(
                     shape = RoundedCornerShape(8.dp),
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
                 ) { Text(r.pgnValue, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+            }
+        }
+
+        if (!matchState.isFinished) {
+            OutlinedButton(
+                onClick = {
+                    stopMicAndInvalidate()
+                    showResignConfirm = true
+                },
+                modifier = Modifier.fillMaxWidth().height(34.dp),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Icon(Icons.Default.Flag, contentDescription = null, tint = ChessVoiceColors.ErrorCoral, modifier = Modifier.size(15.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Abandonar partida", fontSize = 11.5.sp, color = ChessVoiceColors.ErrorCoral, fontWeight = FontWeight.Bold)
+            }
+        } else {
+            Button(
+                onClick = { performRematchAction() },
+                enabled = rematchStatus != MatchRematchStatus.PENDING_OUTGOING,
+                colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentGold),
+                modifier = Modifier.fillMaxWidth().height(36.dp),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Icon(Icons.Default.Refresh, contentDescription = null, tint = Color(0xFF1A1E20), modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = if (rematchStatus == MatchRematchStatus.PENDING_OUTGOING) "Revancha enviada…" else "Revancha (invertir colores)",
+                    fontSize = 11.5.sp,
+                    color = Color(0xFF1A1E20),
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
 
