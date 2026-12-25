@@ -245,12 +245,15 @@ fun BoardCoordinatesControlSection(
                 .fillMaxWidth()
                 .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(12.dp))
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+            Column(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
                     Text(
                         text = "Coordenadas",
                         style = MaterialTheme.typography.labelLarge,
@@ -258,19 +261,54 @@ fun BoardCoordinatesControlSection(
                         color = ChessVoiceColors.TextPrimary
                     )
                     Text(
-                        text = if (showCoordinates) "Visibles (${selectedStyle.displayNameEs})" else "Ocultas",
+                        text = if (showCoordinates) selectedStyle.displayNameEs else "Ocultas",
                         style = MaterialTheme.typography.labelSmall,
-                        color = ChessVoiceColors.TextSecondary
+                        color = if (showCoordinates) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary
                     )
                 }
-                Switch(
-                    checked = showCoordinates,
-                    onCheckedChange = onToggleShow,
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = ChessVoiceColors.AccentEmerald
-                    )
-                )
+                // Control directo: Con coordenadas / Sin coordenadas
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(ChessVoiceColors.Surface, RoundedCornerShape(10.dp))
+                        .padding(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Surface(
+                        color = if (showCoordinates) ChessVoiceColors.AccentEmerald else Color.Transparent,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { onToggleShow(true) }
+                    ) {
+                        Text(
+                            text = "Con coordenadas",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (showCoordinates) ChessVoiceColors.OnEmerald else ChessVoiceColors.TextSecondary,
+                            maxLines = 1,
+                            modifier = Modifier.padding(vertical = 7.dp, horizontal = 8.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                    }
+                    Surface(
+                        color = if (!showCoordinates) ChessVoiceColors.AccentBlue else Color.Transparent,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { onToggleShow(false) }
+                    ) {
+                        Text(
+                            text = "Sin coordenadas",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (!showCoordinates) Color.White else ChessVoiceColors.TextSecondary,
+                            maxLines = 1,
+                            modifier = Modifier.padding(vertical = 7.dp, horizontal = 8.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                    }
+                }
             }
         }
 

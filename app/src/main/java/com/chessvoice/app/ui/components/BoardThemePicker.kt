@@ -344,8 +344,17 @@ fun BoardThemeQuickDialog(
                     columns = 3
                 )
                 val coordActions = LocalBoardCoordinateActions.current
+                val borderActions = LocalBoardBorderActions.current
+                val activePalette = BoardThemeCatalog.resolve(selectedThemeId).toBoardPalette()
+                if (borderActions != null) {
+                    BoardBorderStylePickerSection(
+                        selectedBorderStyle = borderActions.borderStyle,
+                        palette = activePalette,
+                        showCoordinates = coordActions?.showCoordinates ?: true,
+                        onSelectBorderStyle = borderActions.onSelectBorderStyle
+                    )
+                }
                 if (coordActions != null) {
-                    val activePalette = BoardThemeCatalog.resolve(selectedThemeId).toBoardPalette()
                     BoardCoordinatesControlSection(
                         showCoordinates = coordActions.showCoordinates,
                         selectedStyle = coordActions.coordinateStyle,

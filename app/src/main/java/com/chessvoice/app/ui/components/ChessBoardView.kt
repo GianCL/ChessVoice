@@ -313,11 +313,14 @@ fun ChessBoardView(
     val latestOnMoveDrag by rememberUpdatedState(onMoveDrag)
     val latestHasPromotion by rememberUpdatedState(pendingPromotionMoves.isNotEmpty())
 
-    val boardShape = if (edgeToEdge) RoundedCornerShape(0.dp) else RoundedCornerShape(8.dp)
+    val boardShape = if (edgeToEdge && compactPreview) RoundedCornerShape(0.dp) else RoundedCornerShape(4.dp)
     val density = LocalDensity.current
+    val coordinateStyle = LocalBoardCoordinateStyle.current
+    val borderStyle = LocalBoardBorderStyle.current
 
+    val boardGrid: @Composable () -> Unit = {
     BoxWithConstraints(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(1f)
             .clip(boardShape)
@@ -549,14 +552,14 @@ fun ChessBoardView(
                 }
             }
 
-            // 2. Coordenadas legibles según el estilo global (`EDGES`, `INSIDE`, `KIDS_BOLD`, `ALL_SIDES`)
-            if (showCoordinates && !compactPreview) {
+            // 2. Coordenadas interiores solo cuando se elige `INSIDE` (en el resto van en el borde exterior)
+            if (showCoordinates && !compactPreview && coordinateStyle == com.chessvoice.core.data.BoardCoordinateStyle.INSIDE) {
                 BoardCoordinateLayer(
                     palette = palette,
                     flipped = flipped,
                     squarePx = squarePx,
                     squareSizeDp = squareSizeDp,
-                    style = LocalBoardCoordinateStyle.current
+                    style = coordinateStyle
                 )
             }
 
@@ -689,6 +692,23 @@ fun ChessBoardView(
                     }
                 }
             }
+        }
+    }
+    }
+
+    if (!compactPreview) {
+        BoardOuterFrameContainer(
+            palette = palette,
+            flipped = flipped,
+            showCoordinates = showCoordinates,
+            coordinateStyle = coordinateStyle,
+            borderStyle = borderStyle,
+            modifier = modifier,
+            content = boardGrid
+        )
+    } else {
+        Box(modifier = modifier) {
+            boardGrid()
         }
     }
 }

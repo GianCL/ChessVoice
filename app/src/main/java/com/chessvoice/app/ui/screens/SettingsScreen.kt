@@ -383,6 +383,12 @@ fun SettingsScreen(
                     columns = 3
                 )
 
+                com.chessvoice.app.ui.components.BoardBorderStylePickerSection(
+                    selectedBorderStyle = preferences.resolvedBorderStyle(),
+                    palette = preferences.toBoardPalette(),
+                    showCoordinates = preferences.showCoordinates,
+                    onSelectBorderStyle = { style -> onUpdatePreferences { it.withBorderStyle(style) } }
+                )
                 com.chessvoice.app.ui.components.BoardCoordinatesControlSection(
                     showCoordinates = preferences.showCoordinates,
                     selectedStyle = preferences.resolvedCoordinateStyle(),

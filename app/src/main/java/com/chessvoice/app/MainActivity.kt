@@ -131,13 +131,22 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
+            val borderActions = remember(preferences.borderStyleName) {
+                com.chessvoice.app.ui.components.BoardBorderActions(
+                    borderStyle = preferences.resolvedBorderStyle(),
+                    onSelectBorderStyle = { style -> controller.updatePreferences { it.withBorderStyle(style) } }
+                )
+            }
+
             ChessVoiceTheme(
                 appTheme = resolvedAppTheme,
                 boardPalette = preferences.toBoardPalette()
             ) {
                 androidx.compose.runtime.CompositionLocalProvider(
                     com.chessvoice.app.ui.components.LocalBoardCoordinateStyle provides preferences.resolvedCoordinateStyle(),
-                    com.chessvoice.app.ui.components.LocalBoardCoordinateActions provides coordinateActions
+                    com.chessvoice.app.ui.components.LocalBoardCoordinateActions provides coordinateActions,
+                    com.chessvoice.app.ui.components.LocalBoardBorderStyle provides preferences.resolvedBorderStyle(),
+                    com.chessvoice.app.ui.components.LocalBoardBorderActions provides borderActions
                 ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),

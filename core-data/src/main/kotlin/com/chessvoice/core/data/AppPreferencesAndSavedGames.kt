@@ -27,6 +27,13 @@ enum class PieceSetId(val displayName: String, val licenseTag: String) {
 }
 
 @Serializable
+enum class BoardBorderStyle(val displayNameEs: String, val shortHintEs: String) {
+    SOLID("Sólido", "Marco limpio"),
+    DOUBLE_BEVEL("Doble bisel", "Relieve clásico"),
+    SOFT_TACTILE("Táctil suave", "Bordes 3D")
+}
+
+@Serializable
 enum class BoardCoordinateStyle(val displayNameEs: String, val shortHintEs: String) {
     EDGES("Bordes", "a–h y 1–8 clásicos"),
     INSIDE("Interior", "En cada casilla"),
@@ -85,6 +92,10 @@ data class AppPreferences(
      * AUT-40: estilo global de coordenadas del tablero (`EDGES`, `INSIDE`, `KIDS_BOLD`, `ALL_SIDES`).
      */
     val coordinateStyleName: String = BoardCoordinateStyle.EDGES.name,
+    /**
+     * AUT-42: estilo global de borde exterior del tablero (`SOLID`, `DOUBLE_BEVEL`, `SOFT_TACTILE`).
+     */
+    val borderStyleName: String = BoardBorderStyle.SOLID.name,
     val showLegalMoveHints: Boolean = true,
     /**
      * AUT-CHESSVOICE-21: Toque directo (*One-Tap Move*).
@@ -186,6 +197,13 @@ data class AppPreferences(
 
     fun withCoordinateStyle(style: BoardCoordinateStyle): AppPreferences =
         copy(coordinateStyleName = style.name)
+
+    fun resolvedBorderStyle(): BoardBorderStyle =
+        BoardBorderStyle.entries.firstOrNull { it.name.equals(borderStyleName, ignoreCase = true) }
+            ?: BoardBorderStyle.SOLID
+
+    fun withBorderStyle(style: BoardBorderStyle): AppPreferences =
+        copy(borderStyleName = style.name)
 }
 
 class FileAppPreferencesStore(
