@@ -1419,3 +1419,45 @@ data class ChallengeModeProposal(
         }
     }
 }
+
+/**
+ * Orientación en modo **2 jugadores en 1 celular** (`AUT-61`):
+ * - `FIXED`: orientación fija manual.
+ * - `AUTO_FLIP_TURN`: auto-giro 180° por turno (piezas activas siempre abajo).
+ * - `FACE_TO_FACE`: frente a frente en mesa compartida (negras rotadas 180° hacia el rival).
+ */
+enum class SameDeviceOrientationMode(val labelEs: String) {
+    AUTO_FLIP_TURN("Auto-giro 180°"),
+    FACE_TO_FACE("Frente a frente"),
+    FIXED("Fijo")
+}
+
+object SameDeviceBoardOrientationPolicy {
+    fun resolveBoardFlipped(
+        sameDeviceEnabled: Boolean,
+        mode: SameDeviceOrientationMode,
+        sideToMove: com.chessvoice.core.chess.Color,
+        manualFlipped: Boolean
+    ): Boolean = if (!sameDeviceEnabled) {
+        manualFlipped
+    } else {
+        when (mode) {
+            SameDeviceOrientationMode.AUTO_FLIP_TURN -> sideToMove == com.chessvoice.core.chess.Color.BLACK
+            SameDeviceOrientationMode.FACE_TO_FACE -> false
+            SameDeviceOrientationMode.FIXED -> manualFlipped
+        }
+    }
+
+    fun resolvePieceRotationDegrees(
+        sameDeviceEnabled: Boolean,
+        mode: SameDeviceOrientationMode,
+        pieceColor: com.chessvoice.core.chess.Color,
+        boardFlipped: Boolean = false
+    ): Float {
+        if (!sameDeviceEnabled || mode != SameDeviceOrientationMode.FACE_TO_FACE) return 0f
+        val topColor = if (boardFlipped) com.chessvoice.core.chess.Color.WHITE else com.chessvoice.core.chess.Color.BLACK
+        return if (pieceColor == topColor) 180f else 0f
+    }
+
+    fun shouldSkipLanPairing(sameDeviceEnabled: Boolean): Boolean = sameDeviceEnabled
+}

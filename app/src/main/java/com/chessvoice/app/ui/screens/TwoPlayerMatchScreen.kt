@@ -1448,9 +1448,13 @@ fun TwoPlayerMatchScreen(
             }
         }
 
-        // Badge explícito de conexión de los 2 celulares + acceso Enlace / QR
+        // Badge explícito de conexión de los 2 celulares + acceso Enlace / QR (o modo Mismo celular AUT-61)
         TwoPlayerConnectionBadgeBar(
-            connectionBadge = connectionBadge,
+            connectionBadge = if (LiveMirrorSessionConfigState.sameDeviceEnabled) {
+                "Mismo celular · ${LiveMirrorSessionConfigState.sameDeviceOrientation.labelEs}"
+            } else {
+                connectionBadge
+            },
             linkStatus = linkUi.linkStatus,
             linkConflictCount = linkConflictCount,
             canUnlink = linkUi.linkStatus == MatchActiveLinkStatus.WIFI_LAN || linkUi.linkStatus == MatchActiveLinkStatus.RELAY_LIVE || linkUi.lanPeerInput.isNotBlank(),
@@ -1529,17 +1533,26 @@ fun TwoPlayerMatchScreen(
             val curBoard = remember(matchState.moves, matchState.initialFen, displayPly) { matchState.boardAtPly(displayPly) }
             val curLastMove = remember(matchState.moves, matchState.initialFen, displayPly) { matchState.lastMoveAtPly(displayPly) }
             val hidePiecesNow = TwoPlayerMatchEngine.shouldHideBoardPieces(matchState, isReviewingHistory = replayState.isReviewing)
+            val effectiveFlipped = com.chessvoice.core.data.SameDeviceBoardOrientationPolicy.resolveBoardFlipped(
+                sameDeviceEnabled = LiveMirrorSessionConfigState.sameDeviceEnabled,
+                mode = LiveMirrorSessionConfigState.sameDeviceOrientation,
+                sideToMove = matchState.sideToMove,
+                manualFlipped = boardFlipped
+            )
+            val rotateTop180 = LiveMirrorSessionConfigState.sameDeviceEnabled &&
+                LiveMirrorSessionConfigState.sameDeviceOrientation == com.chessvoice.core.data.SameDeviceOrientationMode.FACE_TO_FACE
             ChessBoardView(
                 board = curBoard,
                 palette = preferences.toBoardPalette(),
                 pieceSet = preferences.pieceSet,
-                flipped = boardFlipped,
+                flipped = effectiveFlipped,
                 selectedSquare = if (replayState.isReviewing) null else selectedSquare,
                 legalTargets = if (replayState.isReviewing) emptySet() else legalTargets,
                 lastMove = if (hidePiecesNow) null else curLastMove,
                 showCoordinates = preferences.showCoordinates,
                 showLegalHints = !hidePiecesNow && !replayState.isReviewing,
                 hidePieces = hidePiecesNow,
+                rotateTopPieces180 = rotateTop180,
                 enabled = !matchState.isFinished && !replayState.isReviewing,
                 edgeToEdge = true,
                 onSquareClick = { tapped ->

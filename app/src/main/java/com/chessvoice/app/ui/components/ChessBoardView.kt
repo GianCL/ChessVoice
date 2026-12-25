@@ -46,6 +46,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -242,6 +243,7 @@ fun ChessBoardView(
     showCoordinates: Boolean = true,
     showLegalHints: Boolean = true,
     hidePieces: Boolean = false,
+    rotateTopPieces180: Boolean = false,
     enabled: Boolean = true,
     edgeToEdge: Boolean = true,
     compactPreview: Boolean = false,
@@ -591,6 +593,10 @@ fun ChessBoardView(
                         .offset { IntOffset(drawX.roundToInt(), drawY.roundToInt()) }
                         .size(squareSizeDp)
                         .padding(piecePadding)
+                        .graphicsLayer {
+                            val topColor = if (flipped) ChessColor.WHITE else ChessColor.BLACK
+                            rotationZ = if (rotateTopPieces180 && piece.color == topColor) 180f else 0f
+                        }
                         .alpha(hidePiecesAlpha)
                 )
             }
@@ -613,6 +619,10 @@ fun ChessBoardView(
                             )
                         }
                         .size(dragSizeDp)
+                        .graphicsLayer {
+                            val topColor = if (flipped) ChessColor.WHITE else ChessColor.BLACK
+                            rotationZ = if (rotateTopPieces180 && dPiece.color == topColor) 180f else 0f
+                        }
                 )
             }
 

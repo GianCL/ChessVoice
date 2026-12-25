@@ -620,7 +620,7 @@ fun MainMenuScreen(
                     )
                     LichessInsetDivider()
                     LichessListRow(
-                        title = "Partida 2 jugadores · Voz y PGN",
+                        title = "2 jugadores",
                         subtitle = "Reloj 7-segmentos, planilla en vivo y análisis",
                         icon = Icons.Default.Timer,
                         iconTint = ChessVoiceColors.AccentBlue,

@@ -118,6 +118,20 @@ internal object LiveMirrorSessionConfigState {
     var modeSyncStatusText by mutableStateOf("")
     var challengeModeProposal by mutableStateOf(com.chessvoice.core.data.ChallengeModeProposal())
     var incomingChallengeMode by mutableStateOf<com.chessvoice.core.data.ChallengeModeProposal?>(null)
+    var sameDeviceEnabled by mutableStateOf(false)
+    var sameDeviceOrientation by mutableStateOf(com.chessvoice.core.data.SameDeviceOrientationMode.FACE_TO_FACE)
+
+    fun toggleSameDevice(isLocked: Boolean): Boolean {
+        if (isLocked) return false
+        sameDeviceEnabled = !sameDeviceEnabled
+        return true
+    }
+
+    fun selectSameDeviceOrientation(mode: com.chessvoice.core.data.SameDeviceOrientationMode, isLocked: Boolean): Boolean {
+        if (isLocked) return false
+        sameDeviceOrientation = mode
+        return true
+    }
 
     fun refreshModeSyncStatus(status: com.chessvoice.core.data.SharedMatchModeLockStatus) {
         modeSyncStatusText = if (status == com.chessvoice.core.data.SharedMatchModeLockStatus.SYNCED) "" else status.labelEs
@@ -197,6 +211,7 @@ internal fun TwoPlayerTableOptionsDialog(
         return
     }
 
+    val isModeLocked = LiveMirrorSessionConfigState.modeSyncCoordinator.isModeLocked(matchState)
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = ChessVoiceColors.Surface,
@@ -206,6 +221,51 @@ internal fun TwoPlayerTableOptionsDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                OutlinedButton(
+                    onClick = { LiveMirrorSessionConfigState.toggleSameDevice(isModeLocked) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text(
+                        if (LiveMirrorSessionConfigState.sameDeviceEnabled) "Mismo celular (1 equipo): Activado" else "Mismo celular (1 equipo): Desactivado",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (LiveMirrorSessionConfigState.sameDeviceEnabled) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextPrimary
+                    )
+                }
+                if (LiveMirrorSessionConfigState.sameDeviceEnabled) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
+                        com.chessvoice.core.data.SameDeviceOrientationMode.entries.forEach { om ->
+                            val sel = LiveMirrorSessionConfigState.sameDeviceOrientation == om
+                            Surface(
+                                color = if (sel) ChessVoiceColors.AccentEmerald else ChessVoiceColors.SurfaceElevated,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .border(1.dp, if (sel) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider, RoundedCornerShape(8.dp))
+                                    .clickable { LiveMirrorSessionConfigState.selectSameDeviceOrientation(om, isModeLocked) }
+                            ) {
+                                Text(
+                                    text = om.labelEs,
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center,
+                                    color = if (sel) ChessVoiceColors.OnEmerald else ChessVoiceColors.TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(horizontal = 3.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                    }
+                    if (isModeLocked) {
+                        Text(
+                            com.chessvoice.core.data.SharedModeSyncCoordinator.MODE_LOCKED_MESSAGE,
+                            fontSize = 10.sp,
+                            color = ChessVoiceColors.AccentGold
+                        )
+                    }
+                }
                 Text("Modo de cambio de reloj:", fontSize = 11.5.sp, color = ChessVoiceColors.TextSecondary)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                     ClockSwitchMode.entries.forEach { mode ->
