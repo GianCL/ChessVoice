@@ -38,4 +38,13 @@ class Aut42BoardBorderStyleTest {
         assertFalse(shouldDrawOuterCoordinates(showCoordinates = true, compactPreview = true, coordinateStyle = BoardCoordinateStyle.EDGES))
         assertFalse(shouldDrawOuterCoordinates(showCoordinates = true, compactPreview = false, coordinateStyle = BoardCoordinateStyle.INSIDE))
     }
+
+    @Test
+    fun `shouldDrawAllFourOuterSides is always true for active outer coordinates`() {
+        assertTrue(shouldDrawAllFourOuterSides(showCoordinates = true, compactPreview = false, coordinateStyle = BoardCoordinateStyle.EDGES))
+        assertTrue(shouldDrawAllFourOuterSides(showCoordinates = true, compactPreview = false, coordinateStyle = BoardCoordinateStyle.KIDS_BOLD))
+        assertTrue(shouldDrawAllFourOuterSides(showCoordinates = true, compactPreview = false, coordinateStyle = BoardCoordinateStyle.ALL_SIDES))
+        assertFalse(shouldDrawAllFourOuterSides(showCoordinates = false, compactPreview = false, coordinateStyle = BoardCoordinateStyle.EDGES))
+        assertFalse(shouldDrawAllFourOuterSides(showCoordinates = true, compactPreview = false, coordinateStyle = BoardCoordinateStyle.INSIDE))
+    }
 }

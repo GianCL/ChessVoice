@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,6 +23,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
@@ -39,7 +38,7 @@ import com.chessvoice.core.data.BoardCoordinateStyle
 import com.chessvoice.core.data.BoardThemeCatalog
 
 /**
- * Preferencias y acciones globales de borde exterior (`AUT-42-OUTER-COORDINATES-AND-3-BORDER-STYLES`).
+ * Preferencias y acciones globales de borde exterior (`AUT-42` / `AUT-43`).
  */
 data class BoardBorderActions(
     val borderStyle: BoardBorderStyle,
@@ -71,9 +70,19 @@ internal fun shouldDrawOuterCoordinates(
 ): Boolean = showCoordinates && !compactPreview && coordinateStyle != BoardCoordinateStyle.INSIDE
 
 /**
- * Marco exterior con 3 estilos (`SOLID`, `DOUBLE_BEVEL`, `SOFT_TACTILE`) y coordenadas exteriores
- * que NO invaden ninguna casilla del tablero 8×8. El `pointerInput` del tablero interno conserva
- * precisión exacta al píxel en todos los estilos.
+ * AUT-43: cuando las coordenadas exteriores están activas, se dibujan **siempre en los 4 lados**
+ * (`1–8` izquierda/derecha y `a–h` arriba/abajo) centradas con cada casilla.
+ */
+internal fun shouldDrawAllFourOuterSides(
+    showCoordinates: Boolean,
+    compactPreview: Boolean,
+    coordinateStyle: BoardCoordinateStyle
+): Boolean = shouldDrawOuterCoordinates(showCoordinates, compactPreview, coordinateStyle)
+
+/**
+ * Marco exterior premium con 3 acabados (`SOLID`, `DOUBLE_BEVEL`, `SOFT_TACTILE`) y coordenadas
+ * en los 4 lados (cuando `showCoordinates = true` y `coordinateStyle != INSIDE`), sin invadir
+ * casillas y conservando exactitud al píxel en los hitboxes de toque/arrastre.
  */
 @Composable
 fun BoardOuterFrameContainer(
@@ -86,11 +95,10 @@ fun BoardOuterFrameContainer(
     content: @Composable () -> Unit
 ) {
     val harmony = resolveBoardThemeHarmony(palette)
-    val drawOuter = showCoordinates && coordinateStyle != BoardCoordinateStyle.INSIDE
-    val allSides = drawOuter && coordinateStyle == BoardCoordinateStyle.ALL_SIDES
+    val drawOuter = shouldDrawOuterCoordinates(showCoordinates, compactPreview = false, coordinateStyle = coordinateStyle)
     val kidsBold = coordinateStyle == BoardCoordinateStyle.KIDS_BOLD
     val coordFg = resolveOuterCoordTextColor(harmony.frameBackground)
-    val coordFontSize = if (kidsBold) 11.sp else 10.sp
+    val coordFontSize = if (kidsBold) 11.sp else 9.5.sp
     val coordWeight = if (kidsBold) FontWeight.ExtraBold else FontWeight.Bold
     val gutterDp = when {
         !drawOuter -> 0.dp
@@ -99,15 +107,43 @@ fun BoardOuterFrameContainer(
     }
 
     val outerShape = when (borderStyle) {
-        BoardBorderStyle.SOLID -> RoundedCornerShape(6.dp)
-        BoardBorderStyle.DOUBLE_BEVEL -> RoundedCornerShape(8.dp)
-        BoardBorderStyle.SOFT_TACTILE -> RoundedCornerShape(18.dp)
+        BoardBorderStyle.SOLID -> RoundedCornerShape(8.dp)
+        BoardBorderStyle.DOUBLE_BEVEL -> RoundedCornerShape(10.dp)
+        BoardBorderStyle.SOFT_TACTILE -> RoundedCornerShape(20.dp)
     }
-    val lipColor = lerp(harmony.frameBackground, Color.Black, 0.45f)
+    val innerCornerShape = when (borderStyle) {
+        BoardBorderStyle.SOLID -> RoundedCornerShape(2.dp)
+        BoardBorderStyle.DOUBLE_BEVEL -> RoundedCornerShape(3.dp)
+        BoardBorderStyle.SOFT_TACTILE -> RoundedCornerShape(12.dp)
+    }
+    val lipColor = lerp(harmony.frameBackground, Color.Black, 0.48f)
+    val frameBrush = when (borderStyle) {
+        BoardBorderStyle.SOLID -> Brush.verticalGradient(
+            listOf(harmony.frameBackground, lerp(harmony.frameBackground, Color.Black, 0.08f))
+        )
+        BoardBorderStyle.DOUBLE_BEVEL -> Brush.verticalGradient(
+            listOf(
+                lerp(harmony.frameBackground, Color.White, 0.14f),
+                harmony.frameBackground,
+                lerp(harmony.frameBackground, Color.Black, 0.18f)
+            )
+        )
+        BoardBorderStyle.SOFT_TACTILE -> Brush.verticalGradient(
+            listOf(
+                lerp(harmony.frameBackground, Color.White, 0.10f),
+                lerp(harmony.frameBackground, Color.Black, 0.12f)
+            )
+        )
+    }
     val outerBorderColor = when (borderStyle) {
-        BoardBorderStyle.SOLID -> harmony.frameBorder
-        BoardBorderStyle.DOUBLE_BEVEL -> lerp(harmony.frameBorder, Color.White, 0.18f)
-        BoardBorderStyle.SOFT_TACTILE -> harmony.frameBorder.copy(alpha = 0.85f)
+        BoardBorderStyle.SOLID -> harmony.frameBorder.copy(alpha = 0.85f)
+        BoardBorderStyle.DOUBLE_BEVEL -> lerp(harmony.frameBorder, Color.White, 0.25f)
+        BoardBorderStyle.SOFT_TACTILE -> harmony.frameBorder.copy(alpha = 0.92f)
+    }
+    val innerRimColor = when (borderStyle) {
+        BoardBorderStyle.SOLID -> harmony.frameBorder.copy(alpha = 0.45f)
+        BoardBorderStyle.DOUBLE_BEVEL -> lerp(harmony.frameBorder, Color.White, 0.18f).copy(alpha = 0.92f)
+        BoardBorderStyle.SOFT_TACTILE -> harmony.frameBorder.copy(alpha = 0.65f)
     }
     val innerBorderPadding = when (borderStyle) {
         BoardBorderStyle.SOLID -> 3.dp
@@ -119,12 +155,12 @@ fun BoardOuterFrameContainer(
     val fileChars = if (flipped) ('h' downTo 'a').toList() else ('a'..'h').toList()
 
     Box(modifier = modifier.fillMaxWidth()) {
-        // Bisel 3D inferior solo para SOFT_TACTILE
+        // Bisel 3D inferior profundo para SOFT_TACTILE
         if (borderStyle == BoardBorderStyle.SOFT_TACTILE) {
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .padding(top = 4.dp)
+                    .padding(top = 5.dp)
                     .background(lipColor, outerShape)
             )
         }
@@ -132,17 +168,22 @@ fun BoardOuterFrameContainer(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(if (borderStyle == BoardBorderStyle.SOFT_TACTILE) Modifier.padding(bottom = 4.dp) else Modifier)
+                .then(if (borderStyle == BoardBorderStyle.SOFT_TACTILE) Modifier.padding(bottom = 5.dp) else Modifier)
                 .clip(outerShape)
-                .background(harmony.frameBackground)
+                .background(frameBrush)
                 .border(
-                    width = if (borderStyle == BoardBorderStyle.DOUBLE_BEVEL) 2.dp else 1.5.dp,
+                    width = when (borderStyle) {
+                        BoardBorderStyle.SOLID -> 1.8.dp
+                        BoardBorderStyle.DOUBLE_BEVEL -> 2.dp
+                        BoardBorderStyle.SOFT_TACTILE -> 1.8.dp
+                    },
                     color = outerBorderColor,
                     shape = outerShape
                 )
                 .padding(innerBorderPadding)
         ) {
-            if (allSides) {
+            // Tira superior: a–h
+            if (drawOuter) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -163,94 +204,58 @@ fun BoardOuterFrameContainer(
                 }
             }
 
+            // Fila central: 1–8 izq | tablero 8×8 exacto | 1–8 der
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val leftGutter = if (drawOuter) gutterDp else 0.dp
-                val rightGutter = if (allSides) gutterDp else 0.dp
-                val innerBoardDp = (maxWidth - leftGutter - rightGutter).coerceAtLeast(1.dp)
+                val sideGutter = if (drawOuter) gutterDp else 0.dp
+                val innerBoardDp = (maxWidth - sideGutter * 2).coerceAtLeast(1.dp)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (drawOuter) {
-                        Column(
-                            modifier = Modifier
-                                .width(gutterDp)
-                                .height(innerBoardDp),
-                            verticalArrangement = Arrangement.SpaceEvenly,
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            rankChars.forEach { ch ->
-                                Box(
-                                    modifier = Modifier.weight(1f),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = ch.toString(),
-                                        fontSize = coordFontSize,
-                                        fontWeight = coordWeight,
-                                        color = coordFg,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
-                            }
-                        }
+                        OuterRankColumn(
+                            rankChars = rankChars,
+                            gutterDp = gutterDp,
+                            boardHeightDp = innerBoardDp,
+                            fontSize = coordFontSize,
+                            fontWeight = coordWeight,
+                            color = coordFg
+                        )
                     }
 
-                    // Tablero 8×8 exacto con borde interno en DOUBLE_BEVEL
                     Box(
                         modifier = Modifier
                             .size(innerBoardDp)
-                            .clip(
-                                if (borderStyle == BoardBorderStyle.SOFT_TACTILE) {
-                                    RoundedCornerShape(10.dp)
-                                } else {
-                                    RoundedCornerShape(2.dp)
-                                }
-                            )
-                            .then(
-                                if (borderStyle == BoardBorderStyle.DOUBLE_BEVEL) {
-                                    Modifier.border(1.2.dp, harmony.frameBorder.copy(alpha = 0.85f), RoundedCornerShape(2.dp))
-                                } else {
-                                    Modifier
-                                }
+                            .clip(innerCornerShape)
+                            .border(
+                                width = if (borderStyle == BoardBorderStyle.DOUBLE_BEVEL) 1.5.dp else 0.8.dp,
+                                color = innerRimColor,
+                                shape = innerCornerShape
                             )
                     ) {
                         content()
                     }
 
-                    if (allSides) {
-                        Column(
-                            modifier = Modifier
-                                .width(gutterDp)
-                                .height(innerBoardDp),
-                            verticalArrangement = Arrangement.SpaceEvenly,
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            rankChars.forEach { ch ->
-                                Box(
-                                    modifier = Modifier.weight(1f),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = ch.toString(),
-                                        fontSize = coordFontSize,
-                                        fontWeight = coordWeight,
-                                        color = coordFg,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
-                            }
-                        }
+                    if (drawOuter) {
+                        OuterRankColumn(
+                            rankChars = rankChars,
+                            gutterDp = gutterDp,
+                            boardHeightDp = innerBoardDp,
+                            fontSize = coordFontSize,
+                            fontWeight = coordWeight,
+                            color = coordFg
+                        )
                     }
                 }
             }
 
+            // Tira inferior: a–h
             if (drawOuter) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(gutterDp)
-                        .padding(start = gutterDp, end = if (allSides) gutterDp else 0.dp),
+                        .padding(horizontal = gutterDp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     fileChars.forEach { ch ->
@@ -269,9 +274,42 @@ fun BoardOuterFrameContainer(
     }
 }
 
+@Composable
+private fun OuterRankColumn(
+    rankChars: List<Char>,
+    gutterDp: androidx.compose.ui.unit.Dp,
+    boardHeightDp: androidx.compose.ui.unit.Dp,
+    fontSize: androidx.compose.ui.unit.TextUnit,
+    fontWeight: FontWeight,
+    color: Color
+) {
+    Column(
+        modifier = Modifier
+            .width(gutterDp)
+            .height(boardHeightDp),
+        verticalArrangement = Arrangement.SpaceEvenly,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        rankChars.forEach { ch ->
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = ch.toString(),
+                    fontSize = fontSize,
+                    fontWeight = fontWeight,
+                    color = color,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}
+
 /**
- * Selector visual de los 3 estilos de borde exterior (`SOLID`, `DOUBLE_BEVEL`, `SOFT_TACTILE`)
- * conectado al tema activo y con vista previa de coordenadas exteriores.
+ * Selector visual de los 3 modelos de borde premium con **vista previa de 4 lados**
+ * conectada al tema activo y contraste adaptativo de coordenadas.
  */
 @Composable
 fun BoardBorderStylePickerSection(
@@ -283,6 +321,7 @@ fun BoardBorderStylePickerSection(
 ) {
     val harmony = resolveBoardThemeHarmony(palette)
     val coordFg = resolveOuterCoordTextColor(harmony.frameBackground)
+    val lipColor = lerp(harmony.frameBackground, Color.Black, 0.48f)
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -317,52 +356,76 @@ fun BoardBorderStylePickerSection(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         val previewShape = when (style) {
-                            BoardBorderStyle.SOLID -> RoundedCornerShape(4.dp)
-                            BoardBorderStyle.DOUBLE_BEVEL -> RoundedCornerShape(5.dp)
-                            BoardBorderStyle.SOFT_TACTILE -> RoundedCornerShape(9.dp)
+                            BoardBorderStyle.SOLID -> RoundedCornerShape(5.dp)
+                            BoardBorderStyle.DOUBLE_BEVEL -> RoundedCornerShape(6.dp)
+                            BoardBorderStyle.SOFT_TACTILE -> RoundedCornerShape(10.dp)
                         }
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(previewShape)
-                                .background(harmony.frameBackground)
-                                .border(
-                                    width = if (style == BoardBorderStyle.DOUBLE_BEVEL) 2.dp else 1.2.dp,
-                                    color = harmony.frameBorder,
-                                    shape = previewShape
+                        val previewBrush = when (style) {
+                            BoardBorderStyle.SOLID -> Brush.verticalGradient(
+                                listOf(harmony.frameBackground, harmony.frameBackground)
+                            )
+                            BoardBorderStyle.DOUBLE_BEVEL -> Brush.verticalGradient(
+                                listOf(
+                                    lerp(harmony.frameBackground, Color.White, 0.16f),
+                                    lerp(harmony.frameBackground, Color.Black, 0.18f)
                                 )
-                                .padding(if (showCoordinates) 5.dp else 3.dp)
-                        ) {
-                            Column(
+                            )
+                            BoardBorderStyle.SOFT_TACTILE -> Brush.verticalGradient(
+                                listOf(
+                                    lerp(harmony.frameBackground, Color.White, 0.10f),
+                                    lerp(harmony.frameBackground, Color.Black, 0.14f)
+                                )
+                            )
+                        }
+                        Box(modifier = Modifier.size(44.dp)) {
+                            if (style == BoardBorderStyle.SOFT_TACTILE) {
+                                Box(
+                                    modifier = Modifier
+                                        .matchParentSize()
+                                        .padding(top = 3.dp)
+                                        .background(lipColor, previewShape)
+                                )
+                            }
+                            Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .fillMaxHeight()
-                                    .clip(RoundedCornerShape(if (style == BoardBorderStyle.SOFT_TACTILE) 4.dp else 1.dp))
-                                    .then(
-                                        if (style == BoardBorderStyle.DOUBLE_BEVEL) {
-                                            Modifier.border(1.dp, harmony.frameBorder.copy(alpha = 0.8f), RoundedCornerShape(1.dp))
-                                        } else {
-                                            Modifier
-                                        }
+                                    .matchParentSize()
+                                    .then(if (style == BoardBorderStyle.SOFT_TACTILE) Modifier.padding(bottom = 3.dp) else Modifier)
+                                    .clip(previewShape)
+                                    .background(previewBrush)
+                                    .border(
+                                        width = if (style == BoardBorderStyle.DOUBLE_BEVEL) 2.dp else 1.2.dp,
+                                        color = harmony.frameBorder,
+                                        shape = previewShape
                                     )
+                                    .padding(if (showCoordinates) 7.dp else 3.dp)
                             ) {
-                                Row(modifier = Modifier.weight(1f)) {
-                                    Box(modifier = Modifier.weight(1f).fillMaxHeight().background(harmony.lightSquare))
-                                    Box(modifier = Modifier.weight(1f).fillMaxHeight().background(harmony.darkSquare))
-                                }
-                                Row(modifier = Modifier.weight(1f)) {
-                                    Box(modifier = Modifier.weight(1f).fillMaxHeight().background(harmony.darkSquare))
-                                    Box(modifier = Modifier.weight(1f).fillMaxHeight().background(harmony.lightSquare))
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .fillMaxHeight()
+                                        .clip(RoundedCornerShape(if (style == BoardBorderStyle.SOFT_TACTILE) 4.dp else 1.dp))
+                                        .border(
+                                            width = if (style == BoardBorderStyle.DOUBLE_BEVEL) 1.dp else 0.6.dp,
+                                            color = harmony.frameBorder.copy(alpha = 0.8f),
+                                            shape = RoundedCornerShape(if (style == BoardBorderStyle.SOFT_TACTILE) 4.dp else 1.dp)
+                                        )
+                                ) {
+                                    Row(modifier = Modifier.weight(1f)) {
+                                        Box(modifier = Modifier.weight(1f).fillMaxHeight().background(harmony.lightSquare))
+                                        Box(modifier = Modifier.weight(1f).fillMaxHeight().background(harmony.darkSquare))
+                                    }
+                                    Row(modifier = Modifier.weight(1f)) {
+                                        Box(modifier = Modifier.weight(1f).fillMaxHeight().background(harmony.darkSquare))
+                                        Box(modifier = Modifier.weight(1f).fillMaxHeight().background(harmony.lightSquare))
+                                    }
                                 }
                             }
+                            // Vista previa de coordenadas en los 4 lados
                             if (showCoordinates) {
-                                Text(
-                                    text = "a",
-                                    fontSize = 5.5.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = coordFg,
-                                    modifier = Modifier.align(Alignment.BottomCenter)
-                                )
+                                Text("a", fontSize = 5.sp, fontWeight = FontWeight.ExtraBold, color = coordFg, modifier = Modifier.align(Alignment.TopCenter).padding(top = 0.5.dp))
+                                Text("a", fontSize = 5.sp, fontWeight = FontWeight.ExtraBold, color = coordFg, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (style == BoardBorderStyle.SOFT_TACTILE) 3.dp else 0.5.dp))
+                                Text("1", fontSize = 5.sp, fontWeight = FontWeight.ExtraBold, color = coordFg, modifier = Modifier.align(Alignment.CenterStart).padding(start = 2.dp))
+                                Text("1", fontSize = 5.sp, fontWeight = FontWeight.ExtraBold, color = coordFg, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 2.dp))
                             }
                         }
                         Text(
