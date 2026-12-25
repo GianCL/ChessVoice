@@ -27,6 +27,14 @@ enum class PieceSetId(val displayName: String, val licenseTag: String) {
 }
 
 @Serializable
+enum class BoardCoordinateStyle(val displayNameEs: String, val shortHintEs: String) {
+    EDGES("Bordes", "a–h y 1–8 clásicos"),
+    INSIDE("Interior", "En cada casilla"),
+    KIDS_BOLD("Infantil", "Grandes y claros"),
+    ALL_SIDES("4 lados", "Arriba, abajo y lados")
+}
+
+@Serializable
 enum class BoardThemeId(val displayName: String) {
     TOURNAMENT_GREEN("Verde y Crema"),
     CLASSIC_WOOD("Madera"),
@@ -73,6 +81,10 @@ data class AppPreferences(
     val selectedBoardThemeId: String = "",
     val pieceSet: PieceSetId = PieceSetId.CBURNETT,
     val showCoordinates: Boolean = true,
+    /**
+     * AUT-40: estilo global de coordenadas del tablero (`EDGES`, `INSIDE`, `KIDS_BOLD`, `ALL_SIDES`).
+     */
+    val coordinateStyleName: String = BoardCoordinateStyle.EDGES.name,
     val showLegalMoveHints: Boolean = true,
     /**
      * AUT-CHESSVOICE-21: Toque directo (*One-Tap Move*).
@@ -167,6 +179,13 @@ data class AppPreferences(
             boardTheme = resolved.legacyEnum ?: boardTheme
         )
     }
+
+    fun resolvedCoordinateStyle(): BoardCoordinateStyle =
+        BoardCoordinateStyle.entries.firstOrNull { it.name.equals(coordinateStyleName, ignoreCase = true) }
+            ?: BoardCoordinateStyle.EDGES
+
+    fun withCoordinateStyle(style: BoardCoordinateStyle): AppPreferences =
+        copy(coordinateStyleName = style.name)
 }
 
 class FileAppPreferencesStore(

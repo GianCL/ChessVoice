@@ -549,42 +549,15 @@ fun ChessBoardView(
                 }
             }
 
-            // 2. Coordenadas legibles en bordes izquierdo (filas 1-8) e inferior (columnas a-h)
+            // 2. Coordenadas legibles según el estilo global (`EDGES`, `INSIDE`, `KIDS_BOLD`, `ALL_SIDES`)
             if (showCoordinates && !compactPreview) {
-                for (row in 0..7) {
-                    val rank = if (flipped) row else 7 - row
-                    val fileLeft = if (flipped) 7 else 0
-                    val sqLeft = Square.of(fileLeft, rank)
-                    val coordColor = if (sqLeft.isLightSquare) palette.coordOnLight else palette.coordOnDark
-                    Text(
-                        text = sqLeft.rankChar.toString(),
-                        color = coordColor,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier
-                            .offset { IntOffset(2.dp.roundToPx(), (row * squarePx + 1.dp.toPx()).roundToInt()) }
-                    )
-                }
-                for (col in 0..7) {
-                    val file = if (flipped) 7 - col else col
-                    val rankBottom = if (flipped) 7 else 0
-                    val sqBottom = Square.of(file, rankBottom)
-                    val coordColor = if (sqBottom.isLightSquare) palette.coordOnLight else palette.coordOnDark
-                    Box(
-                        modifier = Modifier
-                            .offset { IntOffset((col * squarePx).roundToInt(), (7 * squarePx).roundToInt()) }
-                            .size(squareSizeDp),
-                        contentAlignment = Alignment.BottomEnd
-                    ) {
-                        Text(
-                            text = sqBottom.fileChar.toString(),
-                            color = coordColor,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(end = 3.dp, bottom = 1.dp)
-                        )
-                    }
-                }
+                BoardCoordinateLayer(
+                    palette = palette,
+                    flipped = flipped,
+                    squarePx = squarePx,
+                    squareSizeDp = squareSizeDp,
+                    style = LocalBoardCoordinateStyle.current
+                )
             }
 
             // 3. Piezas (con animación suave de deslizamiento en lastMove y ocultación del origen en arrastre)

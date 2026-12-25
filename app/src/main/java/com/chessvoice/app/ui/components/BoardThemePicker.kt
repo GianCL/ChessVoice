@@ -304,6 +304,17 @@ fun BoardThemeQuickDialog(
                     },
                     columns = 3
                 )
+                val coordActions = LocalBoardCoordinateActions.current
+                if (coordActions != null) {
+                    val activePalette = BoardThemeCatalog.resolve(selectedThemeId).toBoardPalette()
+                    BoardCoordinatesControlSection(
+                        showCoordinates = coordActions.showCoordinates,
+                        selectedStyle = coordActions.coordinateStyle,
+                        palette = activePalette,
+                        onToggleShow = coordActions.onToggleShow,
+                        onSelectStyle = coordActions.onSelectStyle
+                    )
+                }
             }
         },
         confirmButton = {

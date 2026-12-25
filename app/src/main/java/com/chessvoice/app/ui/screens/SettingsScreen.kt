@@ -383,10 +383,12 @@ fun SettingsScreen(
                     columns = 3
                 )
 
-                SettingSwitchRow(
-                    title = "Mostrar coordenadas (a-h, 1-8)",
-                    checked = preferences.showCoordinates,
-                    onCheckedChange = { on -> onUpdatePreferences { it.copy(showCoordinates = on) } }
+                com.chessvoice.app.ui.components.BoardCoordinatesControlSection(
+                    showCoordinates = preferences.showCoordinates,
+                    selectedStyle = preferences.resolvedCoordinateStyle(),
+                    palette = preferences.toBoardPalette(),
+                    onToggleShow = { on -> onUpdatePreferences { it.copy(showCoordinates = on) } },
+                    onSelectStyle = { style -> onUpdatePreferences { it.withCoordinateStyle(style) } }
                 )
                 SettingSwitchRow(
                     title = "Mostrar destinos legales al seleccionar pieza",

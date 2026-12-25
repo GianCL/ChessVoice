@@ -122,10 +122,23 @@ class MainActivity : ComponentActivity() {
                 insetsController.isAppearanceLightNavigationBars = isLightTheme
             }
 
+            val coordinateActions = remember(preferences.showCoordinates, preferences.coordinateStyleName) {
+                com.chessvoice.app.ui.components.BoardCoordinateActions(
+                    showCoordinates = preferences.showCoordinates,
+                    coordinateStyle = preferences.resolvedCoordinateStyle(),
+                    onToggleShow = { on -> controller.updatePreferences { it.copy(showCoordinates = on) } },
+                    onSelectStyle = { style -> controller.updatePreferences { it.withCoordinateStyle(style) } }
+                )
+            }
+
             ChessVoiceTheme(
                 appTheme = resolvedAppTheme,
                 boardPalette = preferences.toBoardPalette()
             ) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.chessvoice.app.ui.components.LocalBoardCoordinateStyle provides preferences.resolvedCoordinateStyle(),
+                    com.chessvoice.app.ui.components.LocalBoardCoordinateActions provides coordinateActions
+                ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = ChessVoiceColors.Background
@@ -877,6 +890,7 @@ class MainActivity : ComponentActivity() {
                         }
                         }
                     }
+                }
                 }
             }
         }
