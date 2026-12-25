@@ -3,15 +3,16 @@ package com.chessvoice.app.ui.screens
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,22 +26,20 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -48,13 +47,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chessvoice.app.ui.components.AnimatedListCard
+import com.chessvoice.app.ui.components.dinosaurAvatarDrawableRes
 import com.chessvoice.app.ui.components.motionSizeTransition
 import com.chessvoice.app.ui.components.rememberMotionDuration
 import com.chessvoice.app.ui.theme.ChessVoiceColors
@@ -65,7 +69,7 @@ import com.chessvoice.core.data.DinoTaskRecord
 import com.chessvoice.core.data.MotionTokens
 
 /**
- * Estado visual de cada tarea en Dino Tácticas (`AUT-34` / `AUT-35`).
+ * Estado visual y lógica pura gamificada de Dino Tácticas (`AUT-34`–`AUT-36`).
  */
 internal enum class DinoTaskVisualStatus(val labelEs: String) {
     PENDING("Pendiente"),
@@ -86,7 +90,37 @@ internal fun computeDinoTaskPercent(done: Int, total: Int): Int {
 }
 
 /**
- * Elige la tarea destacada para "Continuar última tarea":
+ * Calcula estrellas infantiles (0..3) para una misión según progreso y vidas restantes.
+ */
+internal fun computeDinoTaskStars(best: DinoTaskRecord?, fallbackTotal: Int): Int {
+    if (best == null || best.completedCount <= 0) return 0
+    val total = best.totalCount.coerceAtLeast(fallbackTotal).coerceAtLeast(1)
+    val pct = computeDinoTaskPercent(best.completedCount, total)
+    return when {
+        pct >= 100 && best.livesLeft >= 2 -> 3
+        pct >= 50 -> 2
+        else -> 1
+    }
+}
+
+internal fun computeTotalDinoStars(
+    tasks: List<DinoTaskIndexEntry>,
+    bestByTask: Map<String, DinoTaskRecord>
+): Int = tasks.sumOf { task -> computeDinoTaskStars(bestByTask[task.id], task.exerciseCount) }
+
+/**
+ * Evolución visual de la mascota según las estrellas ganadas (recursos reales `dino_*.webp`).
+ */
+internal fun resolveDinoMascotKey(totalStars: Int, completedTasks: Int): String = when {
+    totalStars >= 36 || completedTasks >= 12 -> "dino_tyrannosaurus_rex"
+    totalStars >= 16 || completedTasks >= 6 -> "dino_stegosaurus"
+    totalStars >= 6 || completedTasks >= 2 -> "dino_velociraptor"
+    totalStars >= 1 || completedTasks >= 1 -> "dino_triceratops"
+    else -> "dino_bebe"
+}
+
+/**
+ * Elige la tarea destacada para "Continuar misión":
  * prioriza tareas `IN_PROGRESS` más recientes; si todas están completadas, la última jugada.
  */
 internal fun resolveContinueDinoTask(
@@ -103,296 +137,279 @@ internal fun resolveContinueDinoTask(
     ).firstOrNull()
 }
 
+private fun darkenColor(color: Color, factor: Float = 0.68f): Color = Color(
+    red = (color.red * factor).coerceIn(0f, 1f),
+    green = (color.green * factor).coerceIn(0f, 1f),
+    blue = (color.blue * factor).coerceIn(0f, 1f),
+    alpha = color.alpha
+)
+
 /**
- * Cabecera refinada (`AUT-35`): selector segmentado con vidas/cronómetro claros,
- * tira compacta de reglas y tarjeta limpia de jugador.
+ * Superficie con estética «juguete táctil» (borde redondeado + bisel inferior 3D que baja al pulsar).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun DinoHeaderSummaryCard(
+private fun TactileToySurface(
+    containerColor: Color,
+    lipColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    borderColor: Color = Color.Transparent,
+    borderWidth: Dp = 1.dp,
+    cornerRadius: Dp = 22.dp,
+    lipHeight: Dp = 4.dp,
+    content: @Composable () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressOffsetPx = if (pressed) 6f else 0f
+    val shape = RoundedCornerShape(cornerRadius)
+
+    Box(modifier = modifier) {
+        // Bisel inferior 3D
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .padding(top = lipHeight)
+                .background(lipColor, shape)
+        )
+        // Cara principal táctil
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = lipHeight)
+                .graphicsLayer { translationY = pressOffsetPx }
+                .clip(shape)
+                .background(containerColor, shape)
+                .then(
+                    if (borderColor != Color.Transparent) {
+                        Modifier.border(borderWidth, borderColor, shape)
+                    } else {
+                        Modifier
+                    }
+                )
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onClick
+                )
+        ) {
+            content()
+        }
+    }
+}
+
+/**
+ * Hero Banner gamificado estilo Duolingo/ChessKid: mascota real evolutiva,
+ * estrellas, progreso y único CTA principal «Continuar misión» (sin duplicados).
+ */
+@Composable
+internal fun DinoHeroMissionBanner(
     selectedMode: DinoTacticsMode,
     progress: DinoTacticsProgressState,
+    continueEntry: Pair<DinoTaskIndexEntry, DinoTaskRecord>?,
     completedTasks: Int,
-    inProgressTasks: Int,
     totalTasks: Int,
+    totalStars: Int,
     isGoogleSignedIn: Boolean,
-    onSelectMode: (DinoTacticsMode) -> Unit,
+    onContinueClick: () -> Unit,
     onOpenProfileEditor: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val isComp = selectedMode == DinoTacticsMode.COMPETITIVE
-    Column(
+    val mascotKey = remember(totalStars, completedTasks) {
+        resolveDinoMascotKey(totalStars, completedTasks)
+    }
+    val accent = if (isComp) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentEmerald
+    val ctaColor = if (isComp) ChessVoiceColors.AccentCyan else ChessVoiceColors.AccentEmerald
+    val ctaTextColor = if (isComp) Color(0xFF071D26) else ChessVoiceColors.OnEmerald
+    val playerName = progress.nickname.trim().ifBlank { "Campeón" }
+
+    val hasMission = continueEntry != null
+    val cTask = continueEntry?.first
+    val cRecord = continueEntry?.second
+    val total = if (cTask != null && cRecord != null) {
+        cRecord.totalCount.coerceAtLeast(cTask.exerciseCount).coerceAtLeast(1)
+    } else {
+        totalTasks.coerceAtLeast(1)
+    }
+    val done = if (cRecord != null) cRecord.completedCount.coerceIn(0, total) else completedTasks.coerceIn(0, total)
+    val percent = computeDinoTaskPercent(done, total)
+    val progressDuration = rememberMotionDuration(MotionTokens.SLOW_MS)
+    val animFraction by animateFloatAsState(
+        targetValue = done.toFloat() / total.toFloat(),
+        animationSpec = tween(durationMillis = progressDuration, easing = FastOutSlowInEasing),
+        label = "dinoHeroProgress"
+    )
+
+    val cardShape = RoundedCornerShape(24.dp)
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .motionSizeTransition(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .motionSizeTransition()
     ) {
-        // Selector segmentado principal con vidas + reloj en Competitivo
-        Row(
+        // Bisel inferior sutil de la tarjeta héroe
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .padding(top = 5.dp)
+                .background(darkenColor(ChessVoiceColors.Surface, 0.62f), cardShape)
+        )
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(ChessVoiceColors.Surface.copy(alpha = 0.72f), RoundedCornerShape(14.dp))
-                .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(14.dp))
-                .padding(3.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Opción Competitivo
-            Surface(
-                color = if (isComp) ChessVoiceColors.AccentCyan.copy(alpha = 0.14f) else Color.Transparent,
-                shape = RoundedCornerShape(11.dp),
-                modifier = Modifier
-                    .weight(1.22f)
-                    .border(
-                        width = if (isComp) 1.5.dp else 0.dp,
-                        color = if (isComp) ChessVoiceColors.AccentCyan else Color.Transparent,
-                        shape = RoundedCornerShape(11.dp)
-                    )
-                    .clickable { onSelectMode(DinoTacticsMode.COMPETITIVE) }
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = "Competitivo",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isComp) ChessVoiceColors.TextPrimary else ChessVoiceColors.TextSecondary,
-                            maxLines = 1
+                .padding(bottom = 5.dp)
+                .clip(cardShape)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            accent.copy(alpha = 0.20f),
+                            ChessVoiceColors.Surface
                         )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    )
+                )
+                .border(1.5.dp, accent.copy(alpha = 0.65f), cardShape)
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Fila superior: mascota evolutiva + saludo/misión + chip estrellas/perfil
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(66.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(accent.copy(alpha = 0.16f))
+                        .border(2.dp, accent.copy(alpha = 0.72f), RoundedCornerShape(18.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(id = dinosaurAvatarDrawableRes(mascotKey)),
+                        contentDescription = "Mascota Dino",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(56.dp)
+                    )
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        // Chip compacto de estrellas
+                        Surface(
+                            color = ChessVoiceColors.AccentGoldSoft,
+                            shape = RoundedCornerShape(999.dp),
+                            modifier = Modifier.border(1.dp, ChessVoiceColors.AccentGold.copy(alpha = 0.6f), RoundedCornerShape(999.dp))
                         ) {
-                            Text(
-                                text = "3 vidas",
-                                fontSize = 9.5.sp,
-                                color = if (isComp) ChessVoiceColors.TextSecondary else ChessVoiceColors.TextSecondary.copy(alpha = 0.7f),
-                                maxLines = 1
-                            )
-                            repeat(3) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
                                 Icon(
-                                    imageVector = Icons.Default.Favorite,
+                                    imageVector = Icons.Default.Star,
                                     contentDescription = null,
-                                    tint = if (isComp) ChessVoiceColors.ErrorCoral else ChessVoiceColors.TextSecondary.copy(alpha = 0.45f),
-                                    modifier = Modifier.size(10.dp)
+                                    tint = ChessVoiceColors.AccentGold,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = "$totalStars",
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = ChessVoiceColors.AccentGold
                                 )
                             }
                         }
-                    }
-                    Surface(
-                        color = if (isComp) ChessVoiceColors.SurfaceElevated else Color.Transparent,
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.border(
-                            width = 1.dp,
-                            color = if (isComp) ChessVoiceColors.AccentCyan.copy(alpha = 0.55f) else ChessVoiceColors.Divider.copy(alpha = 0.5f),
-                            shape = RoundedCornerShape(8.dp)
-                        )
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+
+                        // Acceso limpio a perfil / Google
+                        Surface(
+                            color = ChessVoiceColors.SurfaceElevated,
+                            shape = RoundedCornerShape(999.dp),
+                            modifier = Modifier
+                                .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(999.dp))
+                                .clickable(onClick = onOpenProfileEditor)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Timer,
-                                contentDescription = "Cronómetro",
-                                tint = if (isComp) ChessVoiceColors.TextPrimary else ChessVoiceColors.TextSecondary,
-                                modifier = Modifier.size(11.dp)
-                            )
                             Text(
-                                text = "00:00",
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 10.sp,
+                                text = if (isGoogleSignedIn) playerName else "Entrar · Google",
+                                fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (isComp) ChessVoiceColors.TextPrimary else ChessVoiceColors.TextSecondary
+                                color = ChessVoiceColors.TextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
                             )
                         }
                     }
-                }
-            }
 
-            // Opción Entrenamiento libre
-            Surface(
-                color = if (!isComp) ChessVoiceColors.AccentEmerald.copy(alpha = 0.16f) else Color.Transparent,
-                shape = RoundedCornerShape(11.dp),
-                modifier = Modifier
-                    .weight(0.9f)
-                    .border(
-                        width = if (!isComp) 1.5.dp else 0.dp,
-                        color = if (!isComp) ChessVoiceColors.AccentEmerald else Color.Transparent,
-                        shape = RoundedCornerShape(11.dp)
-                    )
-                    .clickable { onSelectMode(DinoTacticsMode.FREE_TRAINING) }
-            ) {
-                Text(
-                    text = "Entrenamiento libre",
-                    fontSize = 11.5.sp,
-                    fontWeight = if (!isComp) FontWeight.Bold else FontWeight.Medium,
-                    textAlign = TextAlign.Center,
-                    color = if (!isComp) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary,
-                    maxLines = 2,
-                    lineHeight = 13.sp,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(vertical = 11.dp, horizontal = 6.dp)
-                )
-            }
-        }
-
-        // Tira compacta de reglas del modo activo
-        Surface(
-            color = ChessVoiceColors.Surface.copy(alpha = 0.85f),
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(
-                    width = 1.dp,
-                    color = if (isComp) ChessVoiceColors.AccentCyan.copy(alpha = 0.28f) else ChessVoiceColors.AccentEmerald.copy(alpha = 0.35f),
-                    shape = RoundedCornerShape(10.dp)
-                )
-        ) {
-            FlowRow(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                if (isComp) {
-                    DinoRuleChip(
-                        iconTint = ChessVoiceColors.ErrorCoral,
-                        isHeart = true,
-                        text = "3 vidas"
-                    )
-                    DinoRuleChip(
-                        iconTint = ChessVoiceColors.AccentCyan,
-                        isHeart = false,
-                        text = "Fallo: vuelves al #1"
-                    )
-                    DinoRuleChip(
-                        iconTint = ChessVoiceColors.AccentCyan,
-                        isHeart = false,
-                        text = "Sin pistas"
-                    )
-                    DinoRuleChip(
-                        iconTint = ChessVoiceColors.AccentCyan,
-                        isHeart = false,
-                        text = "Ranking mundial"
-                    )
-                } else {
-                    DinoRuleChip(
-                        iconTint = ChessVoiceColors.AccentEmerald,
-                        isHeart = false,
-                        text = "Sin ranking"
-                    )
-                    DinoRuleChip(
-                        iconTint = ChessVoiceColors.AccentEmerald,
-                        isHeart = false,
-                        text = "Pistas y Reina activas"
-                    )
-                    DinoRuleChip(
-                        iconTint = ChessVoiceColors.AccentEmerald,
-                        isHeart = false,
-                        text = "Práctica a tu ritmo"
-                    )
-                }
-            }
-        }
-
-        // Tarjeta limpia de jugador con avatar + ubicación + Editar perfil
-        Surface(
-            color = ChessVoiceColors.Surface.copy(alpha = 0.9f),
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(14.dp))
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Box(modifier = Modifier.size(40.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .background(ChessVoiceColors.AccentBlueSoft, CircleShape)
-                            .border(1.5.dp, ChessVoiceColors.AccentCyan.copy(alpha = 0.7f), CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = progress.nickname.trim().take(1).uppercase().ifBlank { "J" },
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = ChessVoiceColors.AccentCyan
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(16.dp)
-                            .align(Alignment.BottomEnd)
-                            .background(ChessVoiceColors.AccentGoldSoft, CircleShape)
-                            .border(1.dp, ChessVoiceColors.AccentGold, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.EmojiEvents,
-                            contentDescription = null,
-                            tint = ChessVoiceColors.AccentGold,
-                            modifier = Modifier.size(10.dp)
-                        )
-                    }
-                }
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text(
-                        text = "Jugador: ${progress.nickname.ifBlank { "Jugador" }}",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
+                        text = if (hasMission && cTask != null) cTask.title else "¡Hola, $playerName!",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
                         color = ChessVoiceColors.TextPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        lineHeight = 20.sp
                     )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.LocationOn,
-                            contentDescription = null,
-                            tint = ChessVoiceColors.AccentCyan,
-                            modifier = Modifier.size(11.dp)
-                        )
-                        Text(
-                            text = "${progress.city}, ${progress.countryCode} · $completedTasks/$totalTasks listas · $inProgressTasks en curso",
-                            fontSize = 10.sp,
-                            color = ChessVoiceColors.TextSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+
+                    Text(
+                        text = if (hasMission) {
+                            "$done de $total retos · $percent%"
+                        } else {
+                            "$completedTasks de $totalTasks misiones listas"
+                        },
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = ChessVoiceColors.TextSecondary,
+                        maxLines = 1
+                    )
                 }
-                OutlinedButton(
-                    onClick = onOpenProfileEditor,
-                    shape = RoundedCornerShape(8.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, ChessVoiceColors.AccentGold.copy(alpha = 0.85f)),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = ChessVoiceColors.AccentGoldSoft.copy(alpha = 0.45f),
-                        contentColor = ChessVoiceColors.AccentGold
-                    ),
-                    contentPadding = PaddingValues(horizontal = 9.dp, vertical = 4.dp),
-                    modifier = Modifier.height(32.dp)
+            }
+
+            // Barra de progreso gruesa y alegre
+            DinoChunkyProgressBar(
+                fraction = animFraction,
+                fillBrush = Brush.horizontalGradient(
+                    colors = listOf(ChessVoiceColors.AccentCyan, accent)
+                ),
+                height = 11.dp
+            )
+
+            // CTA principal tipo botón 3D táctil
+            TactileToySurface(
+                containerColor = ctaColor,
+                lipColor = darkenColor(ctaColor, 0.62f),
+                cornerRadius = 16.dp,
+                lipHeight = 4.dp,
+                onClick = onContinueClick,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 11.dp, horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Edit,
+                        imageVector = Icons.Default.PlayArrow,
                         contentDescription = null,
-                        modifier = Modifier.size(12.dp)
+                        tint = ctaTextColor,
+                        modifier = Modifier.size(22.dp)
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = if (isGoogleSignedIn) "Editar perfil" else "Google",
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
+                        text = if (hasMission) "Continuar misión" else "¡Empezar misión!",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = ctaTextColor,
                         maxLines = 1
                     )
                 }
@@ -401,34 +418,143 @@ internal fun DinoHeaderSummaryCard(
     }
 }
 
+/**
+ * Selector de modo tipo juguete + únicamente 3 píldoras claras con icono.
+ */
 @Composable
-private fun DinoRuleChip(
-    iconTint: Color,
-    isHeart: Boolean,
-    text: String
+internal fun DinoModeAndRulesBar(
+    selectedMode: DinoTacticsMode,
+    onSelectMode: (DinoTacticsMode) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(3.dp)
+    val isComp = selectedMode == DinoTacticsMode.COMPETITIVE
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Icon(
-            imageVector = if (isHeart) Icons.Default.Favorite else Icons.Default.CheckCircle,
-            contentDescription = null,
-            tint = iconTint,
-            modifier = Modifier.size(11.dp)
-        )
-        Text(
-            text = text,
-            fontSize = 9.5.sp,
-            fontWeight = FontWeight.Medium,
-            color = ChessVoiceColors.TextSecondary,
-            maxLines = 1
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            TactileToySurface(
+                containerColor = if (isComp) ChessVoiceColors.AccentGold else ChessVoiceColors.Surface,
+                lipColor = if (isComp) darkenColor(ChessVoiceColors.AccentGold, 0.62f) else darkenColor(ChessVoiceColors.Surface, 0.65f),
+                borderColor = if (isComp) ChessVoiceColors.AccentGold else ChessVoiceColors.Divider,
+                borderWidth = 1.5.dp,
+                cornerRadius = 16.dp,
+                lipHeight = 3.dp,
+                onClick = { onSelectMode(DinoTacticsMode.COMPETITIVE) },
+                modifier = Modifier.weight(1f)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 10.dp, horizontal = 10.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.EmojiEvents,
+                        contentDescription = null,
+                        tint = if (isComp) Color(0xFF1F1600) else ChessVoiceColors.TextSecondary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Competitivo",
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (isComp) Color(0xFF1F1600) else ChessVoiceColors.TextSecondary,
+                        maxLines = 1
+                    )
+                }
+            }
+
+            TactileToySurface(
+                containerColor = if (!isComp) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Surface,
+                lipColor = if (!isComp) darkenColor(ChessVoiceColors.AccentEmerald, 0.62f) else darkenColor(ChessVoiceColors.Surface, 0.65f),
+                borderColor = if (!isComp) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider,
+                borderWidth = 1.5.dp,
+                cornerRadius = 16.dp,
+                lipHeight = 3.dp,
+                onClick = { onSelectMode(DinoTacticsMode.FREE_TRAINING) },
+                modifier = Modifier.weight(1f)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 10.dp, horizontal = 10.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Lightbulb,
+                        contentDescription = null,
+                        tint = if (!isComp) ChessVoiceColors.OnEmerald else ChessVoiceColors.TextSecondary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Libre",
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (!isComp) ChessVoiceColors.OnEmerald else ChessVoiceColors.TextSecondary,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+
+        // Exactamente 3 píldoras limpias con icono
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (isComp) {
+                DinoIconRulePill(Icons.Default.Favorite, "3 vidas", ChessVoiceColors.ErrorCoral, Modifier.weight(1f))
+                DinoIconRulePill(Icons.Default.VisibilityOff, "Sin pistas", ChessVoiceColors.AccentCyan, Modifier.weight(1f))
+                DinoIconRulePill(Icons.Default.EmojiEvents, "Top 100", ChessVoiceColors.AccentGold, Modifier.weight(1f))
+            } else {
+                DinoIconRulePill(Icons.Default.Lightbulb, "Pistas", ChessVoiceColors.AccentGold, Modifier.weight(1f))
+                DinoIconRulePill(Icons.Default.Star, "Sin vidas", ChessVoiceColors.AccentEmerald, Modifier.weight(1f))
+                DinoIconRulePill(Icons.Default.Timer, "Tu ritmo", ChessVoiceColors.AccentCyan, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun DinoIconRulePill(
+    icon: ImageVector,
+    label: String,
+    tint: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = ChessVoiceColors.Surface.copy(alpha = 0.88f),
+        shape = RoundedCornerShape(999.dp),
+        modifier = modifier.border(1.dp, tint.copy(alpha = 0.38f), RoundedCornerShape(999.dp))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(13.dp))
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = label,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = ChessVoiceColors.TextPrimary,
+                maxLines = 1
+            )
+        }
     }
 }
 
 /**
- * Tira horizontal de colecciones con estado activo de alto contraste e indicador de scroll.
+ * Tira horizontal limpia de categorías con píldoras legibles para niños.
  */
 @Composable
 internal fun DinoCategoryFilterStrip(
@@ -448,7 +574,7 @@ internal fun DinoCategoryFilterStrip(
                 .weight(1f)
                 .horizontalScroll(scrollState)
                 .motionSizeTransition(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             DinoFilterPill(
                 label = "Todas ($totalTasks)",
@@ -469,7 +595,7 @@ internal fun DinoCategoryFilterStrip(
                 contentDescription = "Más colecciones",
                 tint = ChessVoiceColors.AccentCyan,
                 modifier = Modifier
-                    .size(18.dp)
+                    .size(20.dp)
                     .padding(start = 2.dp)
             )
         }
@@ -483,195 +609,29 @@ private fun DinoFilterPill(
     onClick: () -> Unit
 ) {
     Surface(
-        color = if (selected) ChessVoiceColors.AccentCyan.copy(alpha = 0.16f) else ChessVoiceColors.Surface.copy(alpha = 0.72f),
-        shape = RoundedCornerShape(20.dp),
+        color = if (selected) ChessVoiceColors.AccentCyan else ChessVoiceColors.Surface,
+        shape = RoundedCornerShape(999.dp),
         modifier = Modifier
             .border(
-                width = if (selected) 1.5.dp else 1.dp,
+                width = 1.5.dp,
                 color = if (selected) ChessVoiceColors.AccentCyan else ChessVoiceColors.Divider,
-                shape = RoundedCornerShape(20.dp)
+                shape = RoundedCornerShape(999.dp)
             )
             .clickable(onClick = onClick)
     ) {
         Text(
             text = label,
-            fontSize = 11.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) ChessVoiceColors.TextPrimary else ChessVoiceColors.TextSecondary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (selected) Color(0xFF071D26) else ChessVoiceColors.TextSecondary,
             maxLines = 1,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+            modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp)
         )
     }
 }
 
 /**
- * Tarjeta destacada "CONTINUAR ÚLTIMA TAREA" con borde dorado, porcentaje y botón directo "Jugar".
- */
-@Composable
-internal fun DinoContinueTaskCard(
-    task: DinoTaskIndexEntry,
-    record: DinoTaskRecord,
-    formattedBestTime: String,
-    onStartTask: () -> Unit,
-    onOpenLeaderboard: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val total = record.totalCount.coerceAtLeast(task.exerciseCount).coerceAtLeast(1)
-    val done = record.completedCount.coerceIn(0, total)
-    val percent = computeDinoTaskPercent(done, total)
-    val targetFraction = done.toFloat() / total.toFloat()
-    val progressDuration = rememberMotionDuration(MotionTokens.SLOW_MS)
-    val animFraction by animateFloatAsState(
-        targetValue = targetFraction,
-        animationSpec = tween(durationMillis = progressDuration, easing = FastOutSlowInEasing),
-        label = "dinoContinueProgress"
-    )
-    val barBrush = Brush.horizontalGradient(
-        colors = listOf(ChessVoiceColors.AccentCyan, ChessVoiceColors.AccentGold)
-    )
-
-    Column(modifier = modifier.fillMaxWidth()) {
-        // Etiqueta superior tipo pestaña dorada
-        Surface(
-            color = ChessVoiceColors.AccentGold,
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomEnd = 4.dp, bottomStart = 2.dp),
-            modifier = Modifier.padding(start = 10.dp)
-        ) {
-            Text(
-                text = "CONTINUAR ÚLTIMA TAREA",
-                fontSize = 9.5.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 0.5.sp,
-                color = Color(0xFF1A1E20),
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-            )
-        }
-
-        Surface(
-            color = Color.Transparent,
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    brush = Brush.verticalGradient(
-                        listOf(
-                            ChessVoiceColors.AccentGold.copy(alpha = 0.16f),
-                            ChessVoiceColors.Surface.copy(alpha = 0.94f)
-                        )
-                    ),
-                    shape = RoundedCornerShape(14.dp)
-                )
-                .border(1.5.dp, ChessVoiceColors.AccentGold.copy(alpha = 0.78f), RoundedCornerShape(14.dp))
-                .clickable(onClick = onStartTask)
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = task.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = ChessVoiceColors.TextPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "$done / $total ejercicios completados",
-                            fontSize = 11.sp,
-                            color = ChessVoiceColors.TextSecondary,
-                            maxLines = 1
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .clickable(onClick = onOpenLeaderboard),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.EmojiEvents,
-                            contentDescription = "Ranking",
-                            tint = ChessVoiceColors.AccentGold,
-                            modifier = Modifier.size(26.dp)
-                        )
-                    }
-                }
-
-                // Barra degradada + porcentaje
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(7.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(ChessVoiceColors.SurfaceElevated)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(animFraction.coerceIn(0f, 1f))
-                                .height(7.dp)
-                                .background(barBrush, RoundedCornerShape(4.dp))
-                        )
-                    }
-                    Text(
-                        text = "$percent%",
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = ChessVoiceColors.TextPrimary
-                    )
-                }
-
-                // Mejor marca + CTA Jugar
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "Mejor: $done/$total · ${record.livesLeft} vidas · $formattedBestTime",
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 10.sp,
-                        color = ChessVoiceColors.TextSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(end = 8.dp)
-                    )
-                    Button(
-                        onClick = onStartTask,
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = ChessVoiceColors.AccentCyan,
-                            contentColor = Color(0xFF0A1920)
-                        ),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp),
-                        modifier = Modifier.height(32.dp)
-                    ) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(3.dp))
-                        Text("Jugar", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                    }
-                }
-            }
-        }
-    }
-}
-
-/**
- * Tarjeta premium de estrategia (`AUT-35`): contraste reforzado en "En curso",
- * atenuación y trofeo neutro en "Pendiente", barra degradada y CTA claro "Jugar".
+ * Tarjeta infantil «juguete táctil» (22.dp, bisel inferior 3D, barra gruesa, 0–3 estrellas).
  */
 @Composable
 internal fun DinoPremiumTaskCard(
@@ -691,230 +651,260 @@ internal fun DinoPremiumTaskCard(
 
     val total = (best?.totalCount ?: task.exerciseCount).coerceAtLeast(task.exerciseCount).coerceAtLeast(1)
     val done = (best?.completedCount ?: 0).coerceIn(0, total)
-    val targetFraction = done.toFloat() / total.toFloat()
+    val stars = computeDinoTaskStars(best, task.exerciseCount)
     val progressDuration = rememberMotionDuration(MotionTokens.SLOW_MS)
     val animFraction by animateFloatAsState(
-        targetValue = targetFraction,
+        targetValue = done.toFloat() / total.toFloat(),
         animationSpec = tween(durationMillis = progressDuration, easing = FastOutSlowInEasing),
         label = "dinoTaskProgress"
     )
 
+    val accent = when {
+        isCompleted -> ChessVoiceColors.AccentGold
+        isInProgress -> ChessVoiceColors.AccentCyan
+        else -> ChessVoiceColors.TextSecondary
+    }
+    val cardBg = when {
+        isHighlighted && isInProgress -> ChessVoiceColors.AccentCyan.copy(alpha = 0.14f)
+        isCompleted -> ChessVoiceColors.AccentGold.copy(alpha = 0.11f)
+        else -> ChessVoiceColors.Surface
+    }
+    val lipColor = when {
+        isCompleted -> darkenColor(ChessVoiceColors.AccentGold, 0.42f)
+        isInProgress -> darkenColor(ChessVoiceColors.AccentCyan, 0.36f)
+        else -> darkenColor(ChessVoiceColors.Surface, 0.62f)
+    }
     val borderColor = when {
         isHighlighted && isInProgress -> ChessVoiceColors.AccentCyan
-        isCompleted -> ChessVoiceColors.AccentGold.copy(alpha = 0.82f)
-        isInProgress -> ChessVoiceColors.AccentCyan.copy(alpha = 0.72f)
-        else -> ChessVoiceColors.Divider.copy(alpha = 0.58f)
-    }
-    val borderWidth = if (isHighlighted && isInProgress) 1.5.dp else 1.dp
-
-    val cardBg = when {
-        isHighlighted && isInProgress -> ChessVoiceColors.AccentCyan.copy(alpha = 0.10f)
-        isCompleted -> ChessVoiceColors.AccentGold.copy(alpha = 0.08f)
-        isInProgress -> ChessVoiceColors.Surface
-        else -> ChessVoiceColors.Surface.copy(alpha = 0.62f)
-    }
-
-    val badgeBg = when (status) {
-        DinoTaskVisualStatus.COMPLETED -> ChessVoiceColors.AccentGoldSoft
-        DinoTaskVisualStatus.IN_PROGRESS -> ChessVoiceColors.AccentBlueSoft
-        DinoTaskVisualStatus.PENDING -> ChessVoiceColors.SurfaceElevated.copy(alpha = 0.6f)
-    }
-    val badgeFg = when (status) {
-        DinoTaskVisualStatus.COMPLETED -> ChessVoiceColors.AccentGold
-        DinoTaskVisualStatus.IN_PROGRESS -> ChessVoiceColors.AccentCyan
-        DinoTaskVisualStatus.PENDING -> ChessVoiceColors.TextSecondary.copy(alpha = 0.7f)
-    }
-    val trophyTint = when (status) {
-        DinoTaskVisualStatus.COMPLETED, DinoTaskVisualStatus.IN_PROGRESS -> ChessVoiceColors.AccentGold
-        DinoTaskVisualStatus.PENDING -> ChessVoiceColors.TextSecondary.copy(alpha = 0.42f)
+        isCompleted -> ChessVoiceColors.AccentGold.copy(alpha = 0.78f)
+        isInProgress -> ChessVoiceColors.AccentCyan.copy(alpha = 0.68f)
+        else -> ChessVoiceColors.Divider
     }
     val barBrush = when (status) {
         DinoTaskVisualStatus.COMPLETED -> SolidColor(ChessVoiceColors.AccentGold)
         DinoTaskVisualStatus.IN_PROGRESS -> Brush.horizontalGradient(
-            listOf(ChessVoiceColors.AccentCyan, ChessVoiceColors.AccentGold)
+            listOf(ChessVoiceColors.AccentCyan, ChessVoiceColors.AccentEmerald)
         )
         DinoTaskVisualStatus.PENDING -> SolidColor(ChessVoiceColors.Divider)
     }
+    val ctaBg = when {
+        isCompleted -> ChessVoiceColors.AccentGold
+        isInProgress -> ChessVoiceColors.AccentCyan
+        else -> ChessVoiceColors.AccentEmerald
+    }
+    val ctaFg = when {
+        isCompleted -> Color(0xFF1F1600)
+        isInProgress -> Color(0xFF071D26)
+        else -> ChessVoiceColors.OnEmerald
+    }
 
     AnimatedListCard(index = index, modifier = modifier) {
-        Surface(
-            color = cardBg,
-            shape = RoundedCornerShape(14.dp),
+        TactileToySurface(
+            containerColor = cardBg,
+            lipColor = lipColor,
+            borderColor = borderColor,
+            borderWidth = if (isHighlighted || isCompleted) 1.5.dp else 1.dp,
+            cornerRadius = 22.dp,
+            lipHeight = 4.dp,
+            onClick = onStartTask,
             modifier = Modifier
                 .fillMaxWidth()
-                .alpha(if (isPending) 0.78f else 1f)
-                .border(borderWidth, borderColor, RoundedCornerShape(14.dp))
-                .clickable(onClick = onStartTask)
+                .alpha(if (isPending) 0.90f else 1f)
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp)
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
-                // Cabecera: Título + Trofeo (ranking) + Badge numérico #01..
+                // Cabecera: Medalla numérica + Título grande + Ranking
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .background(
+                                color = if (isPending) ChessVoiceColors.SurfaceElevated else accent.copy(alpha = 0.18f),
+                                shape = RoundedCornerShape(15.dp)
+                            )
+                            .border(
+                                width = 1.5.dp,
+                                color = if (isPending) ChessVoiceColors.Divider else accent.copy(alpha = 0.72f),
+                                shape = RoundedCornerShape(15.dp)
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (isCompleted) {
+                            Icon(
+                                imageVector = Icons.Default.EmojiEvents,
+                                contentDescription = "Completada",
+                                tint = ChessVoiceColors.AccentGold,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        } else {
+                            Text(
+                                text = "%02d".format(index + 1),
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = if (isPending) ChessVoiceColors.TextSecondary else accent
+                            )
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
                         Text(
                             text = task.title,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = if (isPending) FontWeight.Medium else FontWeight.Bold,
-                            color = if (isPending) ChessVoiceColors.TextPrimary.copy(alpha = 0.82f) else ChessVoiceColors.TextPrimary,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = ChessVoiceColors.TextPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "${task.category} · ${task.exerciseCount} ejercicios",
-                            fontSize = 10.5.sp,
+                            text = if (best != null && done > 0 && formattedBestTime.isNotBlank()) {
+                                "${task.category} · $formattedBestTime"
+                            } else {
+                                "${task.category} · ${task.exerciseCount} retos"
+                            },
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
                             color = ChessVoiceColors.TextSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+
+                    // Acceso al ranking con trofeo claro
                     Box(
                         modifier = Modifier
-                            .size(28.dp)
+                            .size(34.dp)
                             .clip(CircleShape)
+                            .background(if (isPending) ChessVoiceColors.SurfaceElevated else ChessVoiceColors.AccentGoldSoft)
                             .clickable(onClick = onOpenLeaderboard),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.EmojiEvents,
                             contentDescription = "Ranking",
-                            tint = trophyTint,
+                            tint = if (isPending) ChessVoiceColors.TextSecondary.copy(alpha = 0.55f) else ChessVoiceColors.AccentGold,
                             modifier = Modifier.size(19.dp)
                         )
                     }
-                    Surface(
-                        color = badgeBg,
-                        shape = RoundedCornerShape(7.dp),
-                        modifier = Modifier.border(
-                            width = 1.dp,
-                            color = badgeFg.copy(alpha = if (isPending) 0.25f else 0.45f),
-                            shape = RoundedCornerShape(7.dp)
-                        )
-                    ) {
-                        Text(
-                            text = "#%02d".format(index + 1),
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = badgeFg,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
                 }
 
-                // Barra de progreso degradada + contador done/total
+                // Barra de progreso gruesa + contador legible
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(3.dp))
-                            .background(ChessVoiceColors.SurfaceElevated)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(animFraction.coerceIn(0f, 1f))
-                                .height(6.dp)
-                                .background(barBrush, RoundedCornerShape(3.dp))
-                        )
-                    }
-                    if (!isPending) {
-                        Text(
-                            text = "$done/$total",
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = ChessVoiceColors.TextPrimary
-                        )
-                    }
+                    DinoChunkyProgressBar(
+                        fraction = animFraction,
+                        fillBrush = barBrush,
+                        height = 10.dp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = "$done/$total",
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (isPending) ChessVoiceColors.TextSecondary else ChessVoiceColors.TextPrimary
+                    )
                 }
 
-                // Pie: Mejor marca / estado + CTA "Jugar"
+                // Pie: 3 estrellas + botón táctil Jugar / Repetir
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(
-                        text = if (best != null && done > 0) {
-                            "Mejor: $done/$total · ${best.livesLeft} vidas · $formattedBestTime"
-                        } else {
-                            "0 / $total completados"
-                        },
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 9.5.sp,
-                        color = if (isCompleted) ChessVoiceColors.AccentGold else ChessVoiceColors.TextSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(end = 8.dp)
-                    )
-                    if (isHighlighted && isInProgress) {
-                        Button(
-                            onClick = onStartTask,
-                            shape = RoundedCornerShape(8.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = ChessVoiceColors.AccentCyan,
-                                contentColor = Color(0xFF0A1920)
+                    DinoStarRow(earnedStars = stars)
+
+                    Surface(
+                        color = ctaBg,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .clickable(onClick = onStartTask)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(
+                                PaddingValues(horizontal = 14.dp, vertical = 7.dp)
                             ),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 3.dp),
-                            modifier = Modifier.height(28.dp)
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(14.dp))
-                            Spacer(modifier = Modifier.width(2.dp))
-                            Text("Jugar", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                            Icon(
+                                imageVector = Icons.Default.PlayArrow,
+                                contentDescription = null,
+                                tint = ctaFg,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = if (isCompleted) "Repetir" else "Jugar",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = ctaFg,
+                                maxLines = 1
+                            )
                         }
-                    } else if (!isPending) {
-                        Surface(
-                            color = if (isCompleted) ChessVoiceColors.AccentGoldSoft else ChessVoiceColors.AccentCyan.copy(alpha = 0.14f),
-                            shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier
-                                .border(
-                                    width = 1.dp,
-                                    color = if (isCompleted) ChessVoiceColors.AccentGold.copy(alpha = 0.65f) else ChessVoiceColors.AccentCyan.copy(alpha = 0.55f),
-                                    shape = RoundedCornerShape(8.dp)
-                                )
-                                .clickable(onClick = onStartTask)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Icon(
-                                    Icons.Default.PlayArrow,
-                                    contentDescription = null,
-                                    tint = if (isCompleted) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentCyan,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                Text(
-                                    text = "Jugar",
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isCompleted) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentCyan,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                    } else {
-                        Text(
-                            text = "Jugar ›",
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = ChessVoiceColors.TextSecondary.copy(alpha = 0.72f),
-                            maxLines = 1
-                        )
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun DinoStarRow(
+    earnedStars: Int,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        for (i in 1..3) {
+            val filled = i <= earnedStars
+            Icon(
+                imageVector = Icons.Default.Star,
+                contentDescription = null,
+                tint = if (filled) ChessVoiceColors.AccentGold else ChessVoiceColors.TextSecondary.copy(alpha = 0.28f),
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun DinoChunkyProgressBar(
+    fraction: Float,
+    fillBrush: Brush,
+    modifier: Modifier = Modifier,
+    height: Dp = 10.dp
+) {
+    val clamped = fraction.coerceIn(0f, 1f)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(RoundedCornerShape(999.dp))
+            .background(ChessVoiceColors.SurfaceElevated)
+    ) {
+        if (clamped > 0f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(clamped)
+                    .height(height)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(fillBrush)
+            )
         }
     }
 }
