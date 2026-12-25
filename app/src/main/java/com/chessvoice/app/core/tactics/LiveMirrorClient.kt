@@ -1,12 +1,21 @@
 package com.chessvoice.app.core.tactics
 
+import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import com.chessvoice.core.data.BroadcastChannelMode
 import com.chessvoice.core.data.LichessPgnExporter
 import com.chessvoice.core.data.LiveEvalPolicy
+import com.chessvoice.core.data.LiveMirrorChannelConfig
+import com.chessvoice.core.data.LiveMirrorChooserPolicy
 import com.chessvoice.core.data.LiveMirrorOutboxQueue
+import com.chessvoice.core.data.LiveMirrorShareHelper
+import com.chessvoice.core.data.LiveMirrorSharePayload
 import com.chessvoice.core.data.LiveMirrorSnapshot
 import com.chessvoice.core.data.RateLimitBackoffPolicy
 import com.chessvoice.core.data.TournamentResultProposal
@@ -224,28 +233,124 @@ class LiveMirrorClient(
     }
 
     companion object {
-        fun copyAndSharePgn(context: Context, rawPgn: String, shareTitle: String = "Exportar PGN para Lichess Análisis") {
-            val clean = LichessPgnExporter.sanitizeRawPgnForExport(rawPgn)
-            val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            cb?.setPrimaryClip(ClipData.newPlainText("PGN Reyes del Ajedrez", clean))
-            val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_SUBJECT, shareTitle)
-                putExtra(Intent.EXTRA_TEXT, clean)
+        private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+
+        private tailrec fun findActivity(context: Context): Activity? = when (context) {
+            is Activity -> context
+            is ContextWrapper -> {
+                val base = context.baseContext ?: return null
+                if (base === context) null else findActivity(base)
             }
-            context.startActivity(Intent.createChooser(sendIntent, shareTitle).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            else -> null
         }
 
-        fun shareLiveMirrorLink(context: Context, roomId: String, baseUrl: String = DinoLeaderboardClient.LEADERBOARD_BASE_URL) {
-            val url = LiveMirrorOutboxQueue.buildViewerUrl(baseUrl, roomId)
-            val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            cb?.setPrimaryClip(ClipData.newPlainText("Enlace espejo en vivo", url))
+        fun copyToClipboard(context: Context, label: String, text: String) {
+            runCatching {
+                val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                cb?.setPrimaryClip(ClipData.newPlainText(label, text))
+            }
+        }
+
+        /**
+         * Lanza `Intent.ACTION_SEND` / chooser desacoplado de modales o banners.
+         * - Copia al portapapeles de inmediato (sanitizado).
+         * - Solo añade `FLAG_ACTIVITY_NEW_TASK` cuando no hay `Activity` (evita glitches de foco en MIUI).
+         * - Con `afterOverlayDismiss = true`, espera `DIALOG_DISMISS_DELAY_MS` tras cerrar el diálogo.
+         */
+        fun launchShareChooser(
+            context: Context,
+            payload: LiveMirrorSharePayload,
+            afterOverlayDismiss: Boolean = false
+        ): Boolean {
+            copyToClipboard(context, payload.clipLabel, payload.text)
+            val activity = findActivity(context)
+            val targetContext: Context = activity ?: context.applicationContext ?: context
             val sendIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
-                putExtra(Intent.EXTRA_SUBJECT, "Partida en vivo — Reyes del Ajedrez")
-                putExtra(Intent.EXTRA_TEXT, url)
+                putExtra(Intent.EXTRA_SUBJECT, payload.subject)
+                putExtra(Intent.EXTRA_TEXT, payload.text)
             }
-            context.startActivity(Intent.createChooser(sendIntent, "Compartir espejo en vivo").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            val chooser = Intent.createChooser(sendIntent, payload.chooserTitle)
+            if (LiveMirrorChooserPolicy.shouldAddNewTaskFlag(hasActivityContext = activity != null)) {
+                chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            val dispatch = Runnable {
+                val alive = LiveMirrorChooserPolicy.canLaunchOnActivity(
+                    hasActivity = activity != null,
+                    isFinishing = activity?.isFinishing == true,
+                    isDestroyed = activity?.isDestroyed == true
+                )
+                if (alive) {
+                    runCatching { targetContext.startActivity(chooser) }
+                }
+            }
+            val delayMs = LiveMirrorChooserPolicy.resolveLaunchDelayMs(afterOverlayDismiss)
+            if (delayMs > 0L) {
+                mainHandler.postDelayed(dispatch, delayMs)
+                return true
+            }
+            return runCatching {
+                val alive = LiveMirrorChooserPolicy.canLaunchOnActivity(
+                    hasActivity = activity != null,
+                    isFinishing = activity?.isFinishing == true,
+                    isDestroyed = activity?.isDestroyed == true
+                )
+                if (alive) {
+                    targetContext.startActivity(chooser)
+                    true
+                } else {
+                    false
+                }
+            }.getOrDefault(false)
+        }
+
+        fun copyAndSharePgn(
+            context: Context,
+            rawPgn: String,
+            shareTitle: String = "Exportar PGN para Lichess Análisis",
+            afterOverlayDismiss: Boolean = false
+        ): Boolean {
+            val payload = LiveMirrorShareHelper.buildPgnSharePayload(rawPgn, shareTitle)
+            return launchShareChooser(context, payload, afterOverlayDismiss = afterOverlayDismiss)
+        }
+
+        fun shareLiveMirrorLink(
+            context: Context,
+            roomId: String,
+            baseUrl: String = DinoLeaderboardClient.LEADERBOARD_BASE_URL,
+            config: LiveMirrorChannelConfig = LiveMirrorChannelConfig(),
+            afterOverlayDismiss: Boolean = false
+        ): Boolean {
+            val payload = LiveMirrorShareHelper.buildMirrorLinkSharePayload(
+                baseUrl = baseUrl,
+                roomId = roomId,
+                config = config
+            )
+            return launchShareChooser(context, payload, afterOverlayDismiss = afterOverlayDismiss)
+        }
+
+        fun shareConfiguredMirrorForMatch(
+            context: Context,
+            whiteName: String,
+            blackName: String,
+            moveCount: Int,
+            config: LiveMirrorChannelConfig,
+            baseUrl: String = DinoLeaderboardClient.LEADERBOARD_BASE_URL,
+            afterOverlayDismiss: Boolean = false
+        ): Boolean {
+            val safeRoom = config.buildSafeRoomId(whiteName, blackName, moveCount)
+            return shareLiveMirrorLink(
+                context = context,
+                roomId = safeRoom,
+                baseUrl = baseUrl,
+                config = config,
+                afterOverlayDismiss = afterOverlayDismiss
+            )
+        }
+
+        fun canPublishModeOnline(whiteName: String, blackName: String, mode: BroadcastChannelMode): Boolean {
+            val allowed = LiveMirrorShareHelper.canPublishOnline(whiteName, blackName)
+            return allowed && (mode == BroadcastChannelMode.CASUAL_MIRROR || mode == BroadcastChannelMode.OFFICIAL_BROADCAST)
         }
     }
 }

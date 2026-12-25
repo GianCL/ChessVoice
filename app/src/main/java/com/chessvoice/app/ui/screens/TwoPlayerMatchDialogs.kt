@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -41,21 +42,25 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.chessvoice.app.core.tactics.LiveMirrorClient
 import com.chessvoice.app.ui.components.AnimatedVoiceStatusDot
 import com.chessvoice.app.ui.components.motionSizeTransition
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.core.data.ClockSwitchMode
 import com.chessvoice.core.data.DiscoveredLanPeer
+import com.chessvoice.core.data.LiveMirrorChannelConfig
 import com.chessvoice.core.data.LocalPlayerSide
 import com.chessvoice.core.data.MatchActiveLinkStatus
 import com.chessvoice.core.data.MatchChallengeStatus
@@ -71,9 +76,39 @@ import com.chessvoice.core.data.TwoPlayerMatchState
 import com.chessvoice.core.data.formatTwoPhoneConnectionBadge
 
 /**
+ * Controlador ligero de estado para la configuración de transmisión en vivo (`AUT-55`).
+ * Mantiene `mode`, `tournamentRef` y `boardUid` fuera de `TwoPlayerMatchScreen` para no
+ * incrementar registros Dalvik (`MAX_DEX_REGISTERS <= 228 < 256`).
+ */
+internal object LiveMirrorSessionConfigState {
+    var config by mutableStateOf(LiveMirrorChannelConfig())
+        private set
+
+    fun update(next: LiveMirrorChannelConfig) {
+        config = next
+    }
+
+    fun selectMode(mode: com.chessvoice.core.data.BroadcastChannelMode) {
+        config = config.withMode(mode)
+    }
+
+    fun updateTournamentRef(raw: String) {
+        config = config.withTournamentRef(raw)
+    }
+
+    fun updateBoardUid(raw: String) {
+        config = config.withBoardUid(raw)
+    }
+
+    fun reset() {
+        config = LiveMirrorChannelConfig()
+    }
+}
+
+/**
  * Diálogos extraídos de `TwoPlayerMatchScreen` (`HOTFIX-AUT32-REGRESSION`) para mantener
  * la presión de registros Dalvik muy por debajo del límite de 256 (`VerifyError` R8/ART).
- * Conserva el 100 % de las funciones de `AUT-29`..`AUT-32`.
+ * Conserva el 100 % de las funciones de `AUT-29`..`AUT-32` y conecta `LiveMirrorModeConfigDialog` (`AUT-55`).
  */
 @Composable
 internal fun TwoPlayerTableOptionsDialog(
@@ -88,12 +123,45 @@ internal fun TwoPlayerTableOptionsDialog(
     onOpenHeadersDialog: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
+    var showLiveMirrorDialog by remember { mutableStateOf(false) }
+    val mirrorConfig = LiveMirrorSessionConfigState.config
+
+    if (showLiveMirrorDialog) {
+        LiveMirrorModeConfigDialog(
+            selectedMode = mirrorConfig.mode,
+            tournamentRef = mirrorConfig.tournamentRef,
+            boardUid = mirrorConfig.boardUid,
+            onSelectMode = { LiveMirrorSessionConfigState.selectMode(it) },
+            onTournamentRefChange = { LiveMirrorSessionConfigState.updateTournamentRef(it) },
+            onBoardUidChange = { LiveMirrorSessionConfigState.updateBoardUid(it) },
+            onShareMirror = {
+                val activeConfig = LiveMirrorSessionConfigState.config
+                showLiveMirrorDialog = false
+                onDismiss()
+                LiveMirrorClient.shareConfiguredMirrorForMatch(
+                    context = context,
+                    whiteName = matchState.whiteName,
+                    blackName = matchState.blackName,
+                    moveCount = matchState.moves.size,
+                    config = activeConfig,
+                    afterOverlayDismiss = true
+                )
+            },
+            onDismiss = { showLiveMirrorDialog = false }
+        )
+        return
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = ChessVoiceColors.Surface,
         title = { Text("Opciones de mesa", color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text("Modo de cambio de reloj:", fontSize = 11.5.sp, color = ChessVoiceColors.TextSecondary)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                     ClockSwitchMode.entries.forEach { mode ->
@@ -201,6 +269,21 @@ internal fun TwoPlayerTableOptionsDialog(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(if (voiceEchoEnabled) "Eco TTS: Activado" else "Eco TTS: Silenciado", fontSize = 12.sp)
+                }
+
+                OutlinedButton(
+                    onClick = { showLiveMirrorDialog = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        "Transmisión: ${mirrorConfig.summaryLabelEs}",
+                        fontSize = 11.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
 
                 OutlinedButton(
@@ -735,45 +818,73 @@ internal fun TwoPlayerScoresheetCard(
                             color = ChessVoiceColors.ErrorCoral
                         )
                     }
-                    Text(
-                        text = "Espejo",
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = ChessVoiceColors.AccentBlue,
-                        modifier = Modifier.clickable {
-                            val roomId = "${matchState.whiteName.take(4)}_${matchState.blackName.take(4)}_${matchState.moves.size}"
-                                .replace(Regex("[^A-Za-z0-9_-]"), "")
-                                .ifBlank { "mesa1" }
-                                .padEnd(4, '0')
-                            com.chessvoice.app.core.tactics.LiveMirrorClient.shareLiveMirrorLink(context, roomId)
-                            onPgnCopied()
-                        }
-                    )
-                    Text(
-                        text = "Lichess",
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = ChessVoiceColors.AccentGold,
-                        modifier = Modifier.clickable {
-                            val rawPgn = TwoPlayerMatchEngine.exportPgn(matchState, sharedClockLabel)
-                            com.chessvoice.app.core.tactics.LiveMirrorClient.copyAndSharePgn(context, rawPgn)
-                            onPgnCopied()
-                        }
-                    )
-                    Text(
-                        text = "Copiar PGN",
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = ChessVoiceColors.AccentCyan,
-                        modifier = Modifier.clickable {
-                            val pgn = com.chessvoice.core.data.LichessPgnExporter.sanitizeRawPgnForExport(
-                                TwoPlayerMatchEngine.exportPgn(matchState, sharedClockLabel)
-                            )
-                            val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                            cb?.setPrimaryClip(ClipData.newPlainText("PGN 2 jugadores", pgn))
-                            onPgnCopied()
-                        }
-                    )
+                    Surface(
+                        color = ChessVoiceColors.AccentBlue.copy(alpha = 0.14f),
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier
+                            .border(1.dp, ChessVoiceColors.AccentBlue.copy(alpha = 0.55f), RoundedCornerShape(6.dp))
+                            .clickable {
+                                LiveMirrorClient.shareConfiguredMirrorForMatch(
+                                    context = context,
+                                    whiteName = matchState.whiteName,
+                                    blackName = matchState.blackName,
+                                    moveCount = matchState.moves.size,
+                                    config = LiveMirrorSessionConfigState.config,
+                                    afterOverlayDismiss = false
+                                )
+                            }
+                    ) {
+                        Text(
+                            text = "Espejo",
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ChessVoiceColors.AccentBlue,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
+                        )
+                    }
+                    Surface(
+                        color = ChessVoiceColors.AccentGold.copy(alpha = 0.14f),
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier
+                            .border(1.dp, ChessVoiceColors.AccentGold.copy(alpha = 0.55f), RoundedCornerShape(6.dp))
+                            .clickable {
+                                val rawPgn = TwoPlayerMatchEngine.exportPgn(matchState, sharedClockLabel)
+                                LiveMirrorClient.copyAndSharePgn(
+                                    context = context,
+                                    rawPgn = rawPgn,
+                                    afterOverlayDismiss = false
+                                )
+                            }
+                    ) {
+                        Text(
+                            text = "Lichess",
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ChessVoiceColors.AccentGold,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
+                        )
+                    }
+                    Surface(
+                        color = ChessVoiceColors.AccentCyan.copy(alpha = 0.12f),
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier
+                            .border(1.dp, ChessVoiceColors.AccentCyan.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
+                            .clickable {
+                                val pgn = com.chessvoice.core.data.LichessPgnExporter.sanitizeRawPgnForExport(
+                                    TwoPlayerMatchEngine.exportPgn(matchState, sharedClockLabel)
+                                )
+                                LiveMirrorClient.copyToClipboard(context, "PGN 2 jugadores", pgn)
+                                onPgnCopied()
+                            }
+                    ) {
+                        Text(
+                            text = "Copiar PGN",
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ChessVoiceColors.AccentCyan,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
+                        )
+                    }
                 }
             }
             if (matchState.moves.isEmpty()) {
