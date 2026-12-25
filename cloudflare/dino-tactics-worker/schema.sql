@@ -76,3 +76,24 @@ CREATE TABLE IF NOT EXISTS broadcast_events (
 
 CREATE INDEX IF NOT EXISTS idx_broadcast_round_board
   ON broadcast_events (session_id, round, board, seq DESC);
+
+-- Tabla espejo en vivo sin token AUT-53 (amistosas, torneos y simultáneas con TTL)
+CREATE TABLE IF NOT EXISTS live_mirror_rooms (
+  room_id TEXT PRIMARY KEY,
+  mode TEXT NOT NULL CHECK (mode IN ('casual', 'tournament', 'simul')),
+  white_name TEXT NOT NULL,
+  black_name TEXT NOT NULL,
+  event_name TEXT NOT NULL DEFAULT 'Partida Reyes del Ajedrez',
+  round_num INTEGER NOT NULL DEFAULT 1,
+  board_num INTEGER NOT NULL DEFAULT 1,
+  fen TEXT NOT NULL,
+  pgn TEXT NOT NULL,
+  result TEXT NOT NULL DEFAULT '*',
+  seq INTEGER NOT NULL CHECK (seq > 0),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_live_mirror_expires
+  ON live_mirror_rooms (expires_at);

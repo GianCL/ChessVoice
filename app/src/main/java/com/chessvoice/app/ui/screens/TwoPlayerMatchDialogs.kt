@@ -652,12 +652,39 @@ internal fun TwoPlayerScoresheetCard(
                         )
                     }
                     Text(
+                        text = "Espejo",
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ChessVoiceColors.AccentBlue,
+                        modifier = Modifier.clickable {
+                            val roomId = "${matchState.whiteName.take(4)}_${matchState.blackName.take(4)}_${matchState.moves.size}"
+                                .replace(Regex("[^A-Za-z0-9_-]"), "")
+                                .ifBlank { "mesa1" }
+                                .padEnd(4, '0')
+                            com.chessvoice.app.core.tactics.LiveMirrorClient.shareLiveMirrorLink(context, roomId)
+                            onPgnCopied()
+                        }
+                    )
+                    Text(
+                        text = "Lichess",
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ChessVoiceColors.AccentGold,
+                        modifier = Modifier.clickable {
+                            val rawPgn = TwoPlayerMatchEngine.exportPgn(matchState, sharedClockLabel)
+                            com.chessvoice.app.core.tactics.LiveMirrorClient.copyAndSharePgn(context, rawPgn)
+                            onPgnCopied()
+                        }
+                    )
+                    Text(
                         text = "Copiar PGN",
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = ChessVoiceColors.AccentCyan,
                         modifier = Modifier.clickable {
-                            val pgn = TwoPlayerMatchEngine.exportPgn(matchState, sharedClockLabel)
+                            val pgn = com.chessvoice.core.data.LichessPgnExporter.sanitizeRawPgnForExport(
+                                TwoPlayerMatchEngine.exportPgn(matchState, sharedClockLabel)
+                            )
                             val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                             cb?.setPrimaryClip(ClipData.newPlainText("PGN 2 jugadores", pgn))
                             onPgnCopied()

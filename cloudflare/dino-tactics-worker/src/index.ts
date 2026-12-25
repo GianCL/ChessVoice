@@ -791,6 +791,145 @@ export default {
       }
     }
 
+    // === AUT-53: Sala espejo en vivo sin token (amistosas, torneos, simultáneas) ===
+    if (request.method === "POST" && url.pathname === "/api/live/push") {
+      let body: Record<string, unknown>;
+      try {
+        body = (await request.json()) as Record<string, unknown>;
+      } catch {
+        return json({ ok: false, error: "JSON inválido" }, 400);
+      }
+      const roomId = typeof body.roomId === "string" ? body.roomId.trim() : "";
+      if (!/^[A-Za-z0-9_-]{4,48}$/.test(roomId)) {
+        return json({ ok: false, error: "roomId inválido" }, 400);
+      }
+      const rawMode = typeof body.mode === "string" ? body.mode.trim().toLowerCase() : "casual";
+      const mode = rawMode === "tournament" || rawMode === "simul" ? rawMode : "casual";
+      const stripPii = (s: string) =>
+        s.replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "").replace(/[\r\n"[\]]+/g, " ").replace(/\s+/g, " ").trim();
+      const whiteName = stripPii(typeof body.whiteName === "string" ? body.whiteName : "").slice(0, 60);
+      const blackName = stripPii(typeof body.blackName === "string" ? body.blackName : "").slice(0, 60);
+      if (!isValidRankedName(whiteName) || !isValidRankedName(blackName)) {
+        return json({ ok: false, error: "Identidad válida requerida (sin invitados ni genéricos)" }, 400);
+      }
+      const eventName = stripPii(typeof body.eventName === "string" ? body.eventName : "Partida Reyes del Ajedrez").slice(0, 80) || "Partida Reyes del Ajedrez";
+      const roundNum = Number.isInteger(Number(body.round)) ? Math.max(1, Number(body.round)) : 1;
+      const boardNum = Number.isInteger(Number(body.board)) ? Math.max(1, Number(body.board)) : 1;
+      const fen = typeof body.fen === "string" ? body.fen.trim().slice(0, 120) : "";
+      const rawPgn = typeof body.pgn === "string" ? body.pgn : "";
+      const pgn = rawPgn
+        .split(/\r?\n/)
+        .filter((l) => !/^\s*\[(email|whiteemail|blackemail)\s/i.test(l))
+        .join("\n")
+        .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "")
+        .trim();
+      const rawResult = typeof body.result === "string" ? body.result.trim() : "*";
+      const result = rawResult === "1-0" || rawResult === "0-1" || rawResult === "1/2-1/2" ? rawResult : "*";
+      const seq = Number(body.seq);
+      if (!fen) return json({ ok: false, error: "FEN requerido" }, 400);
+      if (pgn.length > 65_536) return json({ ok: false, error: "PGN demasiado grande" }, 400);
+      if (!Number.isInteger(seq) || seq < 1) return json({ ok: false, error: "seq inválido" }, 400);
+
+      const now = Date.now();
+      const ttlHours = mode === "tournament" ? 24 : mode === "simul" ? 12 : 6;
+      const expiresAt = now + ttlHours * 3_600_000;
+      const existing = await env.DB.prepare(
+        `SELECT seq FROM live_mirror_rooms WHERE room_id = ?`
+      ).bind(roomId).first<{ seq: number }>();
+
+      if (!existing || seq >= existing.seq) {
+        await env.DB.prepare(
+          `INSERT INTO live_mirror_rooms (room_id, mode, white_name, black_name, event_name, round_num, board_num, fen, pgn, result, seq, created_at, updated_at, expires_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(room_id) DO UPDATE SET
+             mode = excluded.mode,
+             white_name = excluded.white_name,
+             black_name = excluded.black_name,
+             event_name = excluded.event_name,
+             round_num = excluded.round_num,
+             board_num = excluded.board_num,
+             fen = excluded.fen,
+             pgn = excluded.pgn,
+             result = excluded.result,
+             seq = excluded.seq,
+             updated_at = excluded.updated_at,
+             expires_at = excluded.expires_at`
+        )
+          .bind(roomId, mode, whiteName, blackName, eventName, roundNum, boardNum, fen, pgn, result, seq, now, now, expiresAt)
+          .run();
+      }
+      const viewerUrl = `${url.origin}/api/live/${roomId}`;
+      const pgnUrl = `${url.origin}/api/live/${roomId}.pgn`;
+      return json({ ok: true, roomId, mode, seq, result, expiresAt, viewerUrl, pgnUrl });
+    }
+
+    if (request.method === "GET" && url.pathname.startsWith("/api/live/")) {
+      const tail = url.pathname.slice("/api/live/".length);
+      const isPgn = tail.endsWith(".pgn");
+      const roomId = (isPgn ? tail.slice(0, -4) : tail).trim();
+      if (!/^[A-Za-z0-9_-]{4,48}$/.test(roomId)) {
+        return json({ ok: false, error: "roomId inválido" }, 400);
+      }
+      const row = await env.DB.prepare(
+        `SELECT room_id, mode, white_name, black_name, event_name, round_num, board_num, fen, pgn, result, seq, updated_at, expires_at
+         FROM live_mirror_rooms WHERE room_id = ?`
+      ).bind(roomId).first<{
+        room_id: string; mode: string; white_name: string; black_name: string;
+        event_name: string; round_num: number; board_num: number; fen: string;
+        pgn: string; result: string; seq: number; updated_at: number; expires_at: number;
+      }>();
+      if (!row || row.expires_at < Date.now()) {
+        return json({ ok: false, error: "Sala no encontrada o expirada" }, 404);
+      }
+      if (isPgn) {
+        return new Response(row.pgn, {
+          status: 200,
+          headers: {
+            "Content-Type": "application/x-chess-pgn; charset=utf-8",
+            "Content-Disposition": `inline; filename="${row.room_id}.pgn"`,
+            ...CORS_HEADERS,
+          },
+        });
+      }
+      const wantsJson = url.searchParams.get("format") === "json" ||
+        (request.headers.get("Accept") ?? "").includes("application/json");
+      if (wantsJson) {
+        return json({
+          ok: true,
+          roomId: row.room_id,
+          mode: row.mode,
+          whiteName: row.white_name,
+          blackName: row.black_name,
+          eventName: row.event_name,
+          round: row.round_num,
+          board: row.board_num,
+          fen: row.fen,
+          pgn: row.pgn,
+          result: row.result,
+          seq: row.seq,
+          updatedAt: row.updated_at,
+          expiresAt: row.expires_at,
+        });
+      }
+      const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      const viewerHtml = `<!doctype html><html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta http-equiv="refresh" content="6"/>
+<title>${esc(row.white_name)} vs ${esc(row.black_name)} — En vivo</title>
+<style>body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:20px}main{max-width:720px;margin:auto;background:#1e293b;border:1px solid #334155;border-radius:14px;padding:20px}pre{background:#0f172a;padding:12px;border-radius:10px;overflow:auto;white-space:pre-wrap}.badge{display:inline-block;padding:3px 9px;border-radius:999px;background:#0284c7;color:#fff;font-size:12px;font-weight:700}.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}a,button{background:#38bdf8;color:#042036;border:0;border-radius:8px;padding:8px 12px;font-weight:700;text-decoration:none;cursor:pointer}</style></head>
+<body><main><span class="badge">${esc(row.mode.toUpperCase())} · ${esc(row.result)}</span>
+<h1>${esc(row.white_name)} vs ${esc(row.black_name)}</h1>
+<p>${esc(row.event_name)} · R${row.round_num} · M${row.board_num}</p>
+<p><strong>FEN:</strong></p><pre id="fen">${esc(row.fen)}</pre>
+<p><strong>PGN:</strong></p><pre id="pgn">${esc(row.pgn)}</pre>
+<div class="btns"><button onclick="navigator.clipboard.writeText(document.getElementById('pgn').textContent)">Copiar PGN</button>
+<a href="/api/live/${esc(row.room_id)}.pgn" download="${esc(row.room_id)}.pgn">Descargar PGN</a>
+<a href="https://lichess.org/paste" target="_blank" rel="noopener">Abrir en Lichess Análisis</a></div></main></body></html>`;
+      return new Response(viewerHtml, {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8", ...CORS_HEADERS },
+      });
+    }
+
     return json({ error: "Ruta no encontrada" }, 404);
   },
 };
