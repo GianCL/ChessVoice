@@ -72,7 +72,7 @@ fun NnuePackSettingsCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Motor avanzado (Stockfish NNUE · ~94 MB)",
+                    text = "Stockfish NNUE (~94 MB)",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = ChessVoiceColors.TextPrimary,
