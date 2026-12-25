@@ -31,7 +31,7 @@ enum class BoardCoordinateStyle(val displayNameEs: String, val shortHintEs: Stri
     EDGES("Bordes", "a–h y 1–8 clásicos"),
     INSIDE("Interior", "En cada casilla"),
     KIDS_BOLD("Infantil", "Grandes y claros"),
-    ALL_SIDES("4 lados", "Arriba, abajo y lados")
+    ALL_SIDES("Todos los bordes", "Arriba, abajo y lados")
 }
 
 @Serializable

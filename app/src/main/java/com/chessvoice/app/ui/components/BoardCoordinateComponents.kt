@@ -66,20 +66,21 @@ fun BoardCoordinateLayer(
     modifier: Modifier = Modifier
 ) {
     Box(modifier = modifier.fillMaxSize()) {
+        val harmony = resolveBoardThemeHarmony(palette)
         when (style) {
             BoardCoordinateStyle.EDGES -> {
-                RenderEdgeRanks(palette, flipped, squarePx, squareSizeDp, onRightSide = false, kidsBold = false)
-                RenderEdgeFiles(palette, flipped, squarePx, squareSizeDp, onTopSide = false, kidsBold = false)
+                RenderEdgeRanks(harmony, flipped, squarePx, squareSizeDp, onRightSide = false, kidsBold = false)
+                RenderEdgeFiles(harmony, flipped, squarePx, squareSizeDp, onTopSide = false, kidsBold = false)
             }
             BoardCoordinateStyle.ALL_SIDES -> {
-                RenderEdgeRanks(palette, flipped, squarePx, squareSizeDp, onRightSide = false, kidsBold = false)
-                RenderEdgeRanks(palette, flipped, squarePx, squareSizeDp, onRightSide = true, kidsBold = false)
-                RenderEdgeFiles(palette, flipped, squarePx, squareSizeDp, onTopSide = false, kidsBold = false)
-                RenderEdgeFiles(palette, flipped, squarePx, squareSizeDp, onTopSide = true, kidsBold = false)
+                RenderEdgeRanks(harmony, flipped, squarePx, squareSizeDp, onRightSide = false, kidsBold = false)
+                RenderEdgeRanks(harmony, flipped, squarePx, squareSizeDp, onRightSide = true, kidsBold = false)
+                RenderEdgeFiles(harmony, flipped, squarePx, squareSizeDp, onTopSide = false, kidsBold = false)
+                RenderEdgeFiles(harmony, flipped, squarePx, squareSizeDp, onTopSide = true, kidsBold = false)
             }
             BoardCoordinateStyle.KIDS_BOLD -> {
-                RenderEdgeRanks(palette, flipped, squarePx, squareSizeDp, onRightSide = false, kidsBold = true)
-                RenderEdgeFiles(palette, flipped, squarePx, squareSizeDp, onTopSide = false, kidsBold = true)
+                RenderEdgeRanks(harmony, flipped, squarePx, squareSizeDp, onRightSide = false, kidsBold = true)
+                RenderEdgeFiles(harmony, flipped, squarePx, squareSizeDp, onTopSide = false, kidsBold = true)
             }
             BoardCoordinateStyle.INSIDE -> {
                 for (row in 0..7) {
@@ -87,8 +88,8 @@ fun BoardCoordinateLayer(
                     for (col in 0..7) {
                         val file = if (flipped) 7 - col else col
                         val sq = Square.of(file, rank)
-                        val coordColor = (if (sq.isLightSquare) palette.coordOnLight else palette.coordOnDark)
-                            .copy(alpha = 0.65f)
+                        val coordColor = (if (sq.isLightSquare) harmony.coordOnLight else harmony.coordOnDark)
+                            .copy(alpha = 0.68f)
                         Box(
                             modifier = Modifier
                                 .offset { IntOffset((col * squarePx).roundToInt(), (row * squarePx).roundToInt()) }
@@ -113,7 +114,7 @@ fun BoardCoordinateLayer(
 
 @Composable
 private fun RenderEdgeRanks(
-    palette: BoardPalette,
+    harmony: BoardThemeHarmony,
     flipped: Boolean,
     squarePx: Float,
     squareSizeDp: Dp,
@@ -125,7 +126,7 @@ private fun RenderEdgeRanks(
     for (row in 0..7) {
         val rank = if (flipped) row else 7 - row
         val sq = Square.of(file, rank)
-        val coordColor = if (sq.isLightSquare) palette.coordOnLight else palette.coordOnDark
+        val coordColor = if (sq.isLightSquare) harmony.coordOnLight else harmony.coordOnDark
         Box(
             modifier = Modifier
                 .offset { IntOffset(xPx, (row * squarePx).roundToInt()) }
@@ -135,7 +136,8 @@ private fun RenderEdgeRanks(
             CoordinateBadgeText(
                 text = sq.rankChar.toString(),
                 textColor = coordColor,
-                onLightSquare = sq.isLightSquare,
+                scrimColor = if (sq.isLightSquare) harmony.kidsScrimOnLight else harmony.kidsScrimOnDark,
+                kidsFgColor = if (sq.isLightSquare) harmony.kidsFgOnLight else harmony.kidsFgOnDark,
                 kidsBold = kidsBold,
                 modifier = Modifier.padding(
                     start = if (onRightSide) 0.dp else 2.dp,
@@ -149,7 +151,7 @@ private fun RenderEdgeRanks(
 
 @Composable
 private fun RenderEdgeFiles(
-    palette: BoardPalette,
+    harmony: BoardThemeHarmony,
     flipped: Boolean,
     squarePx: Float,
     squareSizeDp: Dp,
@@ -161,7 +163,7 @@ private fun RenderEdgeFiles(
     for (col in 0..7) {
         val file = if (flipped) 7 - col else col
         val sq = Square.of(file, rank)
-        val coordColor = if (sq.isLightSquare) palette.coordOnLight else palette.coordOnDark
+        val coordColor = if (sq.isLightSquare) harmony.coordOnLight else harmony.coordOnDark
         Box(
             modifier = Modifier
                 .offset { IntOffset((col * squarePx).roundToInt(), yPx) }
@@ -171,7 +173,8 @@ private fun RenderEdgeFiles(
             CoordinateBadgeText(
                 text = sq.fileChar.toString(),
                 textColor = coordColor,
-                onLightSquare = sq.isLightSquare,
+                scrimColor = if (sq.isLightSquare) harmony.kidsScrimOnLight else harmony.kidsScrimOnDark,
+                kidsFgColor = if (sq.isLightSquare) harmony.kidsFgOnLight else harmony.kidsFgOnDark,
                 kidsBold = kidsBold,
                 modifier = Modifier.padding(
                     end = 3.dp,
@@ -187,22 +190,21 @@ private fun RenderEdgeFiles(
 private fun CoordinateBadgeText(
     text: String,
     textColor: Color,
-    onLightSquare: Boolean,
+    scrimColor: Color,
+    kidsFgColor: Color,
     kidsBold: Boolean,
     modifier: Modifier = Modifier
 ) {
     if (kidsBold) {
-        val scrim = if (onLightSquare) Color(0xCCFFFFFF) else Color(0xCC0F172A)
-        val fg = if (onLightSquare) Color(0xFF0F172A) else Color.White
         Box(
             modifier = modifier
                 .clip(RoundedCornerShape(4.dp))
-                .background(scrim)
+                .background(scrimColor)
                 .padding(horizontal = 3.dp, vertical = 0.5.dp)
         ) {
             Text(
                 text = text,
-                color = fg,
+                color = kidsFgColor,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.ExtraBold,
                 lineHeight = 11.sp

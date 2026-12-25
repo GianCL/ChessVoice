@@ -287,7 +287,7 @@ fun SettingsScreen(
             SettingsSectionCard(title = "Apariencia, piezas y tablero") {
                 val resolvedAppTheme = preferences.resolvedAppTheme()
                 Text(
-                    "Tema de la app: ${resolvedAppTheme.icon} ${resolvedAppTheme.displayName} (8 oficiales web + Claro)",
+                    "Tema de la app: ${resolvedAppTheme.icon} ${resolvedAppTheme.displayName}",
                     style = MaterialTheme.typography.labelMedium
                 )
                 AppThemePreviewGrid(

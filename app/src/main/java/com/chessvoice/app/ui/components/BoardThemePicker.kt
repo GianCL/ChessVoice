@@ -88,6 +88,11 @@ private fun BoardThemeMiniCard(
     modifier: Modifier = Modifier
 ) {
     val pal = theme.toBoardPalette()
+    val harmony = resolveBoardThemeHarmony(pal)
+    val coordActions = LocalBoardCoordinateActions.current
+    val previewShowCoords = coordActions?.showCoordinates ?: true
+    val previewStyle = coordActions?.coordinateStyle ?: LocalBoardCoordinateStyle.current
+
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
@@ -101,44 +106,84 @@ private fun BoardThemeMiniCard(
             .clickable(onClick = onClick)
             .padding(6.dp)
     ) {
-        // Mini-tablero 4×4 real con colores de casilla, última jugada y punto legal
-        Canvas(
+        // Mini-tablero 4×4 conectado a marco, última jugada, alerta y coordenadas adaptativas
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(6.dp))
-                .border(1.dp, pal.frameBorder.copy(alpha = 0.65f), RoundedCornerShape(6.dp))
+                .clip(RoundedCornerShape(7.dp))
+                .background(harmony.frameBackground)
+                .border(1.2.dp, harmony.frameBorder, RoundedCornerShape(7.dp))
+                .padding(2.dp)
         ) {
-            val sq = size.width / 4f
-            for (r in 0..3) {
-                for (c in 0..3) {
-                    val isLight = (r + c) % 2 == 0
-                    val isLastMove = (r == 1 && c == 1) || (r == 2 && c == 2)
-                    val color = when {
-                        isLastMove -> if (isLight) pal.lastMoveLight else pal.lastMoveDark
-                        else -> if (isLight) pal.lightSquare else pal.darkSquare
-                    }
-                    val tl = Offset(c * sq, r * sq)
-                    drawRect(color = color, topLeft = tl, size = Size(sq, sq))
-                    if (pal.woodGrain) {
-                        val grain = if (isLight) Color(0x146E4726) else Color(0x1AFFFFFF)
-                        drawLine(grain, Offset(tl.x, tl.y + sq * 0.35f), Offset(tl.x + sq, tl.y + sq * 0.3f), strokeWidth = 1f)
-                        drawLine(grain, Offset(tl.x, tl.y + sq * 0.7f), Offset(tl.x + sq, tl.y + sq * 0.66f), strokeWidth = 1f)
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .clip(RoundedCornerShape(5.dp))
+            ) {
+                val sq = size.width / 4f
+                for (r in 0..3) {
+                    for (c in 0..3) {
+                        val isLight = (r + c) % 2 == 0
+                        val isLastMove = (r == 1 && c == 1) || (r == 2 && c == 2)
+                        val color = when {
+                            isLastMove -> if (isLight) pal.lastMoveLight else harmony.lastMoveAccent
+                            else -> if (isLight) harmony.lightSquare else harmony.darkSquare
+                        }
+                        val tl = Offset(c * sq, r * sq)
+                        drawRect(color = color, topLeft = tl, size = Size(sq, sq))
+                        if (pal.woodGrain) {
+                            val grain = if (isLight) Color(0x146E4726) else Color(0x1AFFFFFF)
+                            drawLine(grain, Offset(tl.x, tl.y + sq * 0.35f), Offset(tl.x + sq, tl.y + sq * 0.3f), strokeWidth = 1f)
+                            drawLine(grain, Offset(tl.x, tl.y + sq * 0.7f), Offset(tl.x + sq, tl.y + sq * 0.66f), strokeWidth = 1f)
+                        }
                     }
                 }
+                // Punto de jugada legal en (0, 2)
+                drawCircle(
+                    color = pal.validMoveDot,
+                    radius = sq * 0.18f,
+                    center = Offset(2.5f * sq, 0.5f * sq)
+                )
+                // Pequeña insignia de jaque en (3, 0) para previsualizar el color de alerta
+                drawRect(
+                    color = pal.checkCenter.copy(alpha = 0.55f),
+                    topLeft = Offset(0f, 3 * sq),
+                    size = Size(sq, sq)
+                )
             }
-            // Punto de jugada legal en (0, 2)
-            drawCircle(
-                color = pal.validMoveDot,
-                radius = sq * 0.18f,
-                center = Offset(2.5f * sq, 0.5f * sq)
-            )
-            // Pequeña insignia de jaque en (3, 0) para previsualizar el color de alerta
-            drawRect(
-                color = pal.checkCenter.copy(alpha = 0.55f),
-                topLeft = Offset(0f, 3 * sq),
-                size = Size(sq, sq)
-            )
+            if (previewShowCoords) {
+                val isBold = previewStyle == com.chessvoice.core.data.BoardCoordinateStyle.KIDS_BOLD
+                val fgRank = if (isBold) harmony.kidsFgOnLight else harmony.coordOnLight
+                val fgFile = if (isBold) harmony.kidsFgOnDark else harmony.coordOnDark
+                Text(
+                    text = if (previewStyle == com.chessvoice.core.data.BoardCoordinateStyle.INSIDE) "a4" else "4",
+                    fontSize = if (isBold) 8.sp else 6.5.sp,
+                    fontWeight = if (isBold) FontWeight.ExtraBold else FontWeight.Bold,
+                    color = fgRank,
+                    lineHeight = 8.sp,
+                    modifier = Modifier.align(Alignment.TopStart).padding(start = 2.dp, top = 1.dp)
+                )
+                Text(
+                    text = "a",
+                    fontSize = if (isBold) 8.sp else 6.5.sp,
+                    fontWeight = if (isBold) FontWeight.ExtraBold else FontWeight.Bold,
+                    color = fgFile,
+                    lineHeight = 8.sp,
+                    modifier = Modifier.align(Alignment.BottomStart).padding(start = 2.dp, bottom = 0.5.dp)
+                )
+                if (previewStyle == com.chessvoice.core.data.BoardCoordinateStyle.ALL_SIDES) {
+                    Text(
+                        text = "d",
+                        fontSize = 6.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = harmony.coordOnDark,
+                        lineHeight = 7.sp,
+                        modifier = Modifier.align(Alignment.TopEnd).padding(end = 2.dp, top = 1.dp)
+                    )
+                }
+            }
         }
         Spacer(modifier = Modifier.height(4.dp))
         Text(
@@ -231,12 +276,6 @@ fun PieceSetPreviewGrid(
                                 overflow = TextOverflow.Ellipsis,
                                 textAlign = TextAlign.Center
                             )
-                            Text(
-                                text = setId.licenseTag,
-                                fontSize = 8.sp,
-                                color = ChessVoiceColors.TextSecondary,
-                                maxLines = 1
-                            )
                         }
                     }
                 }
@@ -282,7 +321,7 @@ fun BoardThemeQuickDialog(
                 )
                 if (selectedPieceSet != null && onSelectPieceSet != null) {
                     Text(
-                        text = "Conjunto de piezas (licencia abierta)",
+                        text = "Estilo de piezas",
                         style = MaterialTheme.typography.labelMedium,
                         color = ChessVoiceColors.TextPrimary
                     )

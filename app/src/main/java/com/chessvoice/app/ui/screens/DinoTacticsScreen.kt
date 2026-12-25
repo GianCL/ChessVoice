@@ -359,7 +359,7 @@ private fun DinoActiveTaskView(
                 shortGoal = shortGoal
             )
 
-            DinoSolverBoardFrame(isWhiteTurn = isWhiteTurn) {
+            DinoSolverBoardFrame(isWhiteTurn = isWhiteTurn, boardPalette = boardPalette) {
                 ChessBoardView(
                     board = state.board,
                     palette = boardPalette,

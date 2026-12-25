@@ -411,9 +411,12 @@ internal fun DinoSolverTurnBanner(
 internal fun DinoSolverBoardFrame(
     isWhiteTurn: Boolean,
     modifier: Modifier = Modifier,
+    boardPalette: com.chessvoice.app.ui.theme.BoardPalette? = null,
     content: @Composable () -> Unit
 ) {
-    val frameColor = if (isWhiteTurn) {
+    val harmony = boardPalette?.let { com.chessvoice.app.ui.components.resolveBoardThemeHarmony(it) }
+    val frameBg = harmony?.frameBackground ?: ChessVoiceColors.Surface
+    val frameColor = harmony?.frameBorder ?: if (isWhiteTurn) {
         ChessVoiceColors.AccentCyan.copy(alpha = 0.45f)
     } else {
         ChessVoiceColors.AccentGold.copy(alpha = 0.45f)
@@ -422,7 +425,7 @@ internal fun DinoSolverBoardFrame(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .background(ChessVoiceColors.Surface)
+            .background(frameBg)
             .border(1.5.dp, frameColor, RoundedCornerShape(20.dp))
             .padding(6.dp)
     ) {

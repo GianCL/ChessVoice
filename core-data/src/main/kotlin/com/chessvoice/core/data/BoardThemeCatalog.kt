@@ -51,11 +51,11 @@ object BoardThemeCatalog {
      * - 5 presets originales de **Reyes del Ajedrez Android** (conservados para actualizaciones).
      */
     val all: List<BoardThemeDefinition> = listOf(
-        // === 8 TEMAS OFICIALES DE REYES DEL AJEDREZ WEB ===
+        // === 8 TEMAS EDITORIALES PRINCIPALES ===
         BoardThemeDefinition(
             id = "web_clasico",
-            displayName = "Clásico (Web)",
-            sourceTag = "Web",
+            displayName = "Azul clásico",
+            sourceTag = "Editorial",
             lightSquareHex = "#D9EDF2",
             darkSquareHex = "#4F8DA6",
             // color-mix(in srgb, accent #38BDF8 18%/28%, square)
@@ -70,7 +70,7 @@ object BoardThemeCatalog {
         BoardThemeDefinition(
             id = "web_bosque",
             displayName = "Bosque",
-            sourceTag = "Web",
+            sourceTag = "Natural",
             lightSquareHex = "#DCE8BD",
             darkSquareHex = "#5D8747",
             // color-mix(in srgb, accent #84CC16 18%/28%, square)
@@ -85,7 +85,7 @@ object BoardThemeCatalog {
         BoardThemeDefinition(
             id = "web_oceano",
             displayName = "Océano",
-            sourceTag = "Web",
+            sourceTag = "Fresco",
             lightSquareHex = "#CCEFF3",
             darkSquareHex = "#317F9D",
             // color-mix(in srgb, accent #14B8A6 18%/28%, square)
@@ -100,7 +100,7 @@ object BoardThemeCatalog {
         BoardThemeDefinition(
             id = "web_hielo",
             displayName = "Hielo",
-            sourceTag = "Web",
+            sourceTag = "Suave",
             lightSquareHex = "#E7F7FF",
             darkSquareHex = "#78AAC7",
             // color-mix(in srgb, accent #38BDF8 18%/28%, square)
@@ -115,7 +115,7 @@ object BoardThemeCatalog {
         BoardThemeDefinition(
             id = "web_dorado",
             displayName = "Dorado",
-            sourceTag = "Web",
+            sourceTag = "Cálido",
             lightSquareHex = "#F8E7B0",
             darkSquareHex = "#BF7F33",
             // color-mix(in srgb, accent #FBBF24 18%/28%, square)
@@ -130,7 +130,7 @@ object BoardThemeCatalog {
         BoardThemeDefinition(
             id = "web_rosa",
             displayName = "Rosa",
-            sourceTag = "Web",
+            sourceTag = "Alegre",
             lightSquareHex = "#F8D6E4",
             darkSquareHex = "#CF6F9E",
             // color-mix(in srgb, accent #F472B6 18%/28%, square)
@@ -145,7 +145,7 @@ object BoardThemeCatalog {
         BoardThemeDefinition(
             id = "web_volcan",
             displayName = "Volcán",
-            sourceTag = "Web",
+            sourceTag = "Intenso",
             lightSquareHex = "#F6C29A",
             darkSquareHex = "#A94332",
             // color-mix(in srgb, accent #F97316 18%/28%, square)
@@ -160,7 +160,7 @@ object BoardThemeCatalog {
         BoardThemeDefinition(
             id = "web_noche",
             displayName = "Noche",
-            sourceTag = "Web",
+            sourceTag = "Nocturno",
             lightSquareHex = "#B7C5D9",
             darkSquareHex = "#34445F",
             // color-mix(in srgb, accent #818CF8 18%/28%, square)
@@ -177,7 +177,7 @@ object BoardThemeCatalog {
         BoardThemeDefinition(
             id = "tournament_green",
             displayName = "Verde y Crema",
-            sourceTag = "Clásico",
+            sourceTag = "Torneo",
             lightSquareHex = "#EEEED2",
             darkSquareHex = "#4E7D5B",
             lastMoveLightHex = "#F5F682",
@@ -192,7 +192,7 @@ object BoardThemeCatalog {
         BoardThemeDefinition(
             id = "classic_wood",
             displayName = "Madera",
-            sourceTag = "Clásico",
+            sourceTag = "Artesanal",
             lightSquareHex = "#F0D9B5",
             darkSquareHex = "#B58863",
             lastMoveLightHex = "#CDD16A",
@@ -208,7 +208,7 @@ object BoardThemeCatalog {
         BoardThemeDefinition(
             id = "slate_blue",
             displayName = "Azul Pizarra",
-            sourceTag = "Clásico",
+            sourceTag = "Sobrio",
             lightSquareHex = "#DEE3E6",
             darkSquareHex = "#8CA2AD",
             lastMoveLightHex = "#C3D887",
@@ -223,7 +223,7 @@ object BoardThemeCatalog {
         BoardThemeDefinition(
             id = "dark_walnut",
             displayName = "Nogal",
-            sourceTag = "Clásico",
+            sourceTag = "Madera oscura",
             lightSquareHex = "#D7C4A8",
             darkSquareHex = "#7B563A",
             lastMoveLightHex = "#E7D07B",
@@ -239,7 +239,7 @@ object BoardThemeCatalog {
         BoardThemeDefinition(
             id = "soft_olive",
             displayName = "Oliva",
-            sourceTag = "Clásico",
+            sourceTag = "Sereno",
             lightSquareHex = "#E8EBD2",
             darkSquareHex = "#7C8F5B",
             lastMoveLightHex = "#EDF08C",
