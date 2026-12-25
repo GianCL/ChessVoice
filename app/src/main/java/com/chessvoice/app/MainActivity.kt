@@ -405,7 +405,24 @@ class MainActivity : ComponentActivity() {
                                     onOpenPlaySetup = { controller.openMatchSetup(physicalBoardMode = false, blindfoldMode = false) },
                                     onOpenDinoTactics = { controller.openDinoTacticsHub() },
                                     onOpenClock = { controller.navigateTo(AppScreen.SIMPLE_CLOCK) },
-                                    onOpenTwoPlayerMatch = { controller.navigateTo(AppScreen.TWO_PLAYER_MATCH) },
+                                    onOpenTwoPlayerMatch = {
+                                        com.chessvoice.app.ui.screens.LiveMirrorSessionConfigState.selectEntryMode(
+                                            com.chessvoice.core.data.TwoPlayerEntryMode.ONLINE_TWO_DEVICES
+                                        )
+                                        controller.navigateTo(AppScreen.TWO_PLAYER_MATCH)
+                                    },
+                                    onOpenTwoPlayerOnline = {
+                                        com.chessvoice.app.ui.screens.LiveMirrorSessionConfigState.selectEntryMode(
+                                            com.chessvoice.core.data.TwoPlayerEntryMode.ONLINE_TWO_DEVICES
+                                        )
+                                        controller.navigateTo(AppScreen.TWO_PLAYER_MATCH)
+                                    },
+                                    onOpenTwoPlayerOffline = {
+                                        com.chessvoice.app.ui.screens.LiveMirrorSessionConfigState.selectEntryMode(
+                                            com.chessvoice.core.data.TwoPlayerEntryMode.OFFLINE_SAME_DEVICE
+                                        )
+                                        controller.navigateTo(AppScreen.TWO_PLAYER_MATCH)
+                                    },
                                     onOpenOtbCameraLab = { controller.navigateTo(AppScreen.OTB_CAMERA_LAB) },
                                     onOpenAcademy = { controller.navigateTo(AppScreen.LEARN) },
                                     onOpenSettings = { controller.navigateTo(AppScreen.SETTINGS) },

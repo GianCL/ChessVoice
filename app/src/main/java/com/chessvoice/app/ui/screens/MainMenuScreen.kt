@@ -135,6 +135,8 @@ fun MainMenuScreen(
     onOpenDinoTactics: () -> Unit = {},
     onOpenClock: () -> Unit = {},
     onOpenTwoPlayerMatch: () -> Unit = {},
+    onOpenTwoPlayerOnline: () -> Unit = onOpenTwoPlayerMatch,
+    onOpenTwoPlayerOffline: () -> Unit = onOpenTwoPlayerMatch,
     onOpenOtbCameraLab: () -> Unit = {},
     onOpenAcademy: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
@@ -148,6 +150,21 @@ fun MainMenuScreen(
 ) {
     var showAppThemeDialog by remember { mutableStateOf(false) }
     var showMusicPickerDialog by remember { mutableStateOf(false) }
+    var showTwoPlayerEntryDialog by remember { mutableStateOf(false) }
+
+    if (showTwoPlayerEntryDialog) {
+        TwoPlayerEntrySplitDialog(
+            onSelectOnline = {
+                showTwoPlayerEntryDialog = false
+                onOpenTwoPlayerOnline()
+            },
+            onSelectOffline = {
+                showTwoPlayerEntryDialog = false
+                onOpenTwoPlayerOffline()
+            },
+            onDismiss = { showTwoPlayerEntryDialog = false }
+        )
+    }
 
     if (showAppThemeDialog) {
         AppThemeQuickDialog(
@@ -621,11 +638,11 @@ fun MainMenuScreen(
                     LichessInsetDivider()
                     LichessListRow(
                         title = "2 jugadores",
-                        subtitle = "Reloj 7-segmentos, planilla en vivo y análisis",
+                        subtitle = "Online (2 celulares) o Offline (1 celular frente a frente)",
                         icon = Icons.Default.Timer,
                         iconTint = ChessVoiceColors.AccentBlue,
                         showChevron = true,
-                        onClick = onOpenTwoPlayerMatch
+                        onClick = { showTwoPlayerEntryDialog = true }
                     )
                     LichessInsetDivider()
                     LichessListRow(

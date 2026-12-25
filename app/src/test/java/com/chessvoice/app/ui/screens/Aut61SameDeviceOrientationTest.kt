@@ -7,6 +7,7 @@ import com.chessvoice.core.chess.Square
 import com.chessvoice.core.data.SameDeviceBoardOrientationPolicy
 import com.chessvoice.core.data.SameDeviceOrientationMode
 import com.chessvoice.core.data.TwoPlayerApplyOutcome
+import com.chessvoice.core.data.TwoPlayerEntryMode
 import com.chessvoice.core.data.TwoPlayerMatchEngine
 import com.chessvoice.core.data.TwoPlayerMatchState
 import com.chessvoice.core.data.TwoPlayerSquareTapOutcome
@@ -20,6 +21,7 @@ class Aut61SameDeviceOrientationTest {
 
     @After
     fun tearDown() {
+        LiveMirrorSessionConfigState.entryMode = TwoPlayerEntryMode.ONLINE_TWO_DEVICES
         LiveMirrorSessionConfigState.sameDeviceEnabled = false
         LiveMirrorSessionConfigState.sameDeviceOrientation = SameDeviceOrientationMode.FACE_TO_FACE
     }
@@ -146,5 +148,51 @@ class Aut61SameDeviceOrientationTest {
         assertTrue(LiveMirrorSessionConfigState.sameDeviceEnabled)
         assertFalse(LiveMirrorSessionConfigState.selectSameDeviceOrientation(SameDeviceOrientationMode.FIXED, isLocked = true))
         assertEquals(SameDeviceOrientationMode.FACE_TO_FACE, LiveMirrorSessionConfigState.sameDeviceOrientation)
+    }
+
+    @Test
+    fun `online and offline entry modes cleanly gate network stack and top header rotation`() {
+        // Online requiere red y no invierte cabecera superior
+        assertTrue(SameDeviceBoardOrientationPolicy.shouldStartLanStack(TwoPlayerEntryMode.ONLINE_TWO_DEVICES))
+        assertEquals(
+            0f,
+            SameDeviceBoardOrientationPolicy.resolveTopHeaderRotationDegrees(
+                TwoPlayerEntryMode.ONLINE_TWO_DEVICES,
+                SameDeviceOrientationMode.FACE_TO_FACE
+            ),
+            0.001f
+        )
+
+        // Offline 1 celular no inicia LAN/discovery y en FACE_TO_FACE gira 180° la cabecera/reloj superior
+        assertFalse(SameDeviceBoardOrientationPolicy.shouldStartLanStack(TwoPlayerEntryMode.OFFLINE_SAME_DEVICE))
+        assertEquals(
+            180f,
+            SameDeviceBoardOrientationPolicy.resolveTopHeaderRotationDegrees(
+                TwoPlayerEntryMode.OFFLINE_SAME_DEVICE,
+                SameDeviceOrientationMode.FACE_TO_FACE
+            ),
+            0.001f
+        )
+        assertEquals(
+            0f,
+            SameDeviceBoardOrientationPolicy.resolveTopHeaderRotationDegrees(
+                TwoPlayerEntryMode.OFFLINE_SAME_DEVICE,
+                SameDeviceOrientationMode.AUTO_FLIP_TURN
+            ),
+            0.001f
+        )
+
+        // Colores superior/inferior coherentes al girar tablero
+        assertEquals(Color.BLACK, SameDeviceBoardOrientationPolicy.resolveTopColor(boardFlipped = false))
+        assertEquals(Color.WHITE, SameDeviceBoardOrientationPolicy.resolveBottomColor(boardFlipped = false))
+        assertEquals(Color.WHITE, SameDeviceBoardOrientationPolicy.resolveTopColor(boardFlipped = true))
+        assertEquals(Color.BLACK, SameDeviceBoardOrientationPolicy.resolveBottomColor(boardFlipped = true))
+
+        // Selección de modalidad respeta el bloqueo activo de AUT-60
+        assertTrue(LiveMirrorSessionConfigState.selectEntryMode(TwoPlayerEntryMode.OFFLINE_SAME_DEVICE, isLocked = false))
+        assertTrue(LiveMirrorSessionConfigState.isOfflineSameDevice)
+        assertEquals(SameDeviceOrientationMode.FACE_TO_FACE, LiveMirrorSessionConfigState.sameDeviceOrientation)
+        assertFalse(LiveMirrorSessionConfigState.selectEntryMode(TwoPlayerEntryMode.ONLINE_TWO_DEVICES, isLocked = true))
+        assertTrue(LiveMirrorSessionConfigState.isOfflineSameDevice)
     }
 }

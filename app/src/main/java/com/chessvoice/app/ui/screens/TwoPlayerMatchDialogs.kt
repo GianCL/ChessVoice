@@ -49,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -118,13 +119,31 @@ internal object LiveMirrorSessionConfigState {
     var modeSyncStatusText by mutableStateOf("")
     var challengeModeProposal by mutableStateOf(com.chessvoice.core.data.ChallengeModeProposal())
     var incomingChallengeMode by mutableStateOf<com.chessvoice.core.data.ChallengeModeProposal?>(null)
+    var entryMode by mutableStateOf(com.chessvoice.core.data.TwoPlayerEntryMode.ONLINE_TWO_DEVICES)
     var sameDeviceEnabled by mutableStateOf(false)
     var sameDeviceOrientation by mutableStateOf(com.chessvoice.core.data.SameDeviceOrientationMode.FACE_TO_FACE)
 
+    val isOfflineSameDevice: Boolean
+        get() = entryMode == com.chessvoice.core.data.TwoPlayerEntryMode.OFFLINE_SAME_DEVICE || sameDeviceEnabled
+
+    fun selectEntryMode(mode: com.chessvoice.core.data.TwoPlayerEntryMode, isLocked: Boolean = false): Boolean {
+        if (isLocked) return false
+        entryMode = mode
+        sameDeviceEnabled = mode == com.chessvoice.core.data.TwoPlayerEntryMode.OFFLINE_SAME_DEVICE
+        if (sameDeviceEnabled) {
+            sameDeviceOrientation = com.chessvoice.core.data.SameDeviceOrientationMode.FACE_TO_FACE
+        }
+        return true
+    }
+
     fun toggleSameDevice(isLocked: Boolean): Boolean {
         if (isLocked) return false
-        sameDeviceEnabled = !sameDeviceEnabled
-        return true
+        val next = !sameDeviceEnabled
+        return selectEntryMode(
+            if (next) com.chessvoice.core.data.TwoPlayerEntryMode.OFFLINE_SAME_DEVICE
+            else com.chessvoice.core.data.TwoPlayerEntryMode.ONLINE_TWO_DEVICES,
+            isLocked = false
+        )
     }
 
     fun selectSameDeviceOrientation(mode: com.chessvoice.core.data.SameDeviceOrientationMode, isLocked: Boolean): Boolean {
@@ -221,19 +240,32 @@ internal fun TwoPlayerTableOptionsDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                OutlinedButton(
-                    onClick = { LiveMirrorSessionConfigState.toggleSameDevice(isModeLocked) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text(
-                        if (LiveMirrorSessionConfigState.sameDeviceEnabled) "Mismo celular (1 equipo): Activado" else "Mismo celular (1 equipo): Desactivado",
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (LiveMirrorSessionConfigState.sameDeviceEnabled) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextPrimary
-                    )
+                Text("Modalidad de partida:", fontSize = 11.5.sp, color = ChessVoiceColors.TextSecondary)
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
+                    com.chessvoice.core.data.TwoPlayerEntryMode.entries.forEach { em ->
+                        val sel = LiveMirrorSessionConfigState.entryMode == em
+                        Surface(
+                            color = if (sel) ChessVoiceColors.AccentEmerald else ChessVoiceColors.SurfaceElevated,
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .border(1.dp, if (sel) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider, RoundedCornerShape(8.dp))
+                                .clickable { LiveMirrorSessionConfigState.selectEntryMode(em, isModeLocked) }
+                        ) {
+                            Text(
+                                text = em.shortLabelEs,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                color = if (sel) ChessVoiceColors.OnEmerald else ChessVoiceColors.TextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 7.dp)
+                            )
+                        }
+                    }
                 }
-                if (LiveMirrorSessionConfigState.sameDeviceEnabled) {
+                if (LiveMirrorSessionConfigState.isOfflineSameDevice) {
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
                         com.chessvoice.core.data.SameDeviceOrientationMode.entries.forEach { om ->
                             val sel = LiveMirrorSessionConfigState.sameDeviceOrientation == om
@@ -258,13 +290,13 @@ internal fun TwoPlayerTableOptionsDialog(
                             }
                         }
                     }
-                    if (isModeLocked) {
-                        Text(
-                            com.chessvoice.core.data.SharedModeSyncCoordinator.MODE_LOCKED_MESSAGE,
-                            fontSize = 10.sp,
-                            color = ChessVoiceColors.AccentGold
-                        )
-                    }
+                }
+                if (isModeLocked) {
+                    Text(
+                        com.chessvoice.core.data.SharedModeSyncCoordinator.MODE_LOCKED_MESSAGE,
+                        fontSize = 10.sp,
+                        color = ChessVoiceColors.AccentGold
+                    )
                 }
                 Text("Modo de cambio de reloj:", fontSize = 11.5.sp, color = ChessVoiceColors.TextSecondary)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
@@ -1425,6 +1457,147 @@ internal fun TwoPlayerConnectionBadgeBar(
                     color = ChessVoiceColors.AccentCyan
                 )
             }
+        }
+    }
+}
+
+/**
+ * Selector limpio de entrada desde Inicio para separar **2 jugadores (Online)** y
+ * **2 jugadores (Offline · 1 celular)** (`AUT-61`).
+ */
+@Composable
+internal fun TwoPlayerEntrySplitDialog(
+    onSelectOnline: () -> Unit,
+    onSelectOffline: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = ChessVoiceColors.Surface,
+        title = {
+            Text(
+                text = "2 jugadores",
+                color = ChessVoiceColors.TextPrimary,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Surface(
+                    color = ChessVoiceColors.SurfaceElevated,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, ChessVoiceColors.AccentBlue, RoundedCornerShape(12.dp))
+                        .clickable(onClick = onSelectOnline)
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "2 jugadores (Online)",
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ChessVoiceColors.AccentBlue
+                        )
+                        Text(
+                            text = "2 celulares por Wi-Fi/LAN, Internet o Lichess · Desafío y revancha sincronizados.",
+                            fontSize = 11.sp,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                    }
+                }
+                Surface(
+                    color = ChessVoiceColors.SurfaceElevated,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, ChessVoiceColors.AccentEmerald, RoundedCornerShape(12.dp))
+                        .clickable(onClick = onSelectOffline)
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "2 jugadores (Offline · 1 celular)",
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ChessVoiceColors.AccentEmerald
+                        )
+                        Text(
+                            text = "Frente a frente en 1 teléfono · Piezas y reloj del rival invertidos 180°, sin red ni par.",
+                            fontSize = 11.sp,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancelar", color = ChessVoiceColors.TextSecondary)
+            }
+        }
+    )
+}
+
+/**
+ * Barra individual de reloj y jugador para **Offline · 1 celular (Frente a frente)** (`AUT-61`).
+ * El bando superior recibe `rotationDegrees = 180f` para que ambos jugadores lean su reloj y nombre
+ * correctamente sin girar el tablero ni alterar el mapeo táctil.
+ */
+@Composable
+internal fun FaceToFacePlayerClockBar(
+    color: com.chessvoice.core.chess.Color,
+    playerName: String,
+    remainingMs: Long,
+    isActiveClock: Boolean,
+    isSideToMove: Boolean,
+    rotationDegrees: Float,
+    onTapSwitchTurn: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val labelColor = if (color == com.chessvoice.core.chess.Color.WHITE) "Blancas" else "Negras"
+    val borderColor = if (isActiveClock) ChessVoiceColors.AccentGold else if (isSideToMove) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider
+    val bgColor = if (isActiveClock) Color(0xFF2B2412) else ChessVoiceColors.SurfaceElevated
+    Surface(
+        color = bgColor,
+        shape = RoundedCornerShape(10.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .border(1.5.dp, borderColor, RoundedCornerShape(10.dp))
+            .clickable(onClick = onTapSwitchTurn)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .graphicsLayer { rotationZ = rotationDegrees }
+                .padding(horizontal = 12.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = if (color == com.chessvoice.core.chess.Color.WHITE) "♔" else "♚",
+                    fontSize = 14.sp,
+                    color = if (color == com.chessvoice.core.chess.Color.WHITE) Color.White else ChessVoiceColors.AccentGold
+                )
+                Text(
+                    text = "$playerName · $labelColor${if (isSideToMove) " · Tu turno" else ""}",
+                    fontSize = 11.5.sp,
+                    fontWeight = if (isSideToMove) FontWeight.Bold else FontWeight.Medium,
+                    color = ChessVoiceColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Text(
+                text = com.chessvoice.core.chess.ChessClockState.formatRemainingMs(remainingMs),
+                fontSize = 16.sp,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                color = if (isActiveClock) ChessVoiceColors.AccentGold else ChessVoiceColors.TextPrimary
+            )
         }
     }
 }

@@ -1421,10 +1421,24 @@ data class ChallengeModeProposal(
 }
 
 /**
+ * Separación explícita de entrada para **2 jugadores** (`AUT-61`):
+ * - `ONLINE_TWO_DEVICES`: 2 celulares por Wi-Fi/LAN, Internet o Lichess (contrato `AUT-60`).
+ * - `OFFLINE_SAME_DEVICE`: 1 celular en mesa compartida, sin sockets ni descubrimiento LAN.
+ */
+enum class TwoPlayerEntryMode(
+    val labelEs: String,
+    val shortLabelEs: String,
+    val requiresNetwork: Boolean
+) {
+    ONLINE_TWO_DEVICES("2 jugadores (Online)", "Online", requiresNetwork = true),
+    OFFLINE_SAME_DEVICE("2 jugadores (Offline · 1 celular)", "Offline · 1 celular", requiresNetwork = false)
+}
+
+/**
  * Orientación en modo **2 jugadores en 1 celular** (`AUT-61`):
  * - `FIXED`: orientación fija manual.
  * - `AUTO_FLIP_TURN`: auto-giro 180° por turno (piezas activas siempre abajo).
- * - `FACE_TO_FACE`: frente a frente en mesa compartida (negras rotadas 180° hacia el rival).
+ * - `FACE_TO_FACE`: frente a frente en mesa compartida (piezas y cabecera/reloj superiores rotados 180°).
  */
 enum class SameDeviceOrientationMode(val labelEs: String) {
     AUTO_FLIP_TURN("Auto-giro 180°"),
@@ -1433,6 +1447,23 @@ enum class SameDeviceOrientationMode(val labelEs: String) {
 }
 
 object SameDeviceBoardOrientationPolicy {
+    fun shouldStartLanStack(entryMode: TwoPlayerEntryMode): Boolean = entryMode.requiresNetwork
+
+    fun resolveTopColor(boardFlipped: Boolean): com.chessvoice.core.chess.Color =
+        if (boardFlipped) com.chessvoice.core.chess.Color.WHITE else com.chessvoice.core.chess.Color.BLACK
+
+    fun resolveBottomColor(boardFlipped: Boolean): com.chessvoice.core.chess.Color =
+        if (boardFlipped) com.chessvoice.core.chess.Color.BLACK else com.chessvoice.core.chess.Color.WHITE
+
+    fun resolveTopHeaderRotationDegrees(
+        entryMode: TwoPlayerEntryMode,
+        mode: SameDeviceOrientationMode
+    ): Float = if (entryMode == TwoPlayerEntryMode.OFFLINE_SAME_DEVICE && mode == SameDeviceOrientationMode.FACE_TO_FACE) {
+        180f
+    } else {
+        0f
+    }
+
     fun resolveBoardFlipped(
         sameDeviceEnabled: Boolean,
         mode: SameDeviceOrientationMode,
@@ -1455,8 +1486,7 @@ object SameDeviceBoardOrientationPolicy {
         boardFlipped: Boolean = false
     ): Float {
         if (!sameDeviceEnabled || mode != SameDeviceOrientationMode.FACE_TO_FACE) return 0f
-        val topColor = if (boardFlipped) com.chessvoice.core.chess.Color.WHITE else com.chessvoice.core.chess.Color.BLACK
-        return if (pieceColor == topColor) 180f else 0f
+        return if (pieceColor == resolveTopColor(boardFlipped)) 180f else 0f
     }
 
     fun shouldSkipLanPairing(sameDeviceEnabled: Boolean): Boolean = sameDeviceEnabled

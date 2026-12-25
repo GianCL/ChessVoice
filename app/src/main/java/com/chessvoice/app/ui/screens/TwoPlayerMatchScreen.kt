@@ -582,9 +582,14 @@ fun TwoPlayerMatchScreen(
         MatchTransportRouter(listOf(lanAdapter, relayAsPeer))
     }
 
-    DisposableEffect(lanAdapter, discoveryService) {
-        lanAdapter.startListener()
-        discoveryService.start()
+    DisposableEffect(lanAdapter, discoveryService, LiveMirrorSessionConfigState.entryMode) {
+        val shouldStartNet = com.chessvoice.core.data.SameDeviceBoardOrientationPolicy.shouldStartLanStack(
+            LiveMirrorSessionConfigState.entryMode
+        )
+        if (shouldStartNet) {
+            lanAdapter.startListener()
+            discoveryService.start()
+        }
         onDispose {
             discoveryService.close()
             lanAdapter.close()
@@ -747,6 +752,7 @@ fun TwoPlayerMatchScreen(
     }
 
     fun dispatchEventAsync(ev: MatchSyncEvent, pgnSnap: String, requireSend: Boolean) {
+        if (LiveMirrorSessionConfigState.isOfflineSameDevice) return
         lanAdapter.peerEndpoint = linkUi.lanPeerInput
         relayAdapter.relayBaseUrl = linkUi.relayUrlInput
         relayAdapter.role = linkUi.deviceRole
@@ -1418,7 +1424,14 @@ fun TwoPlayerMatchScreen(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = ChessVoiceColors.TextPrimary)
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text("2 jugadores", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ChessVoiceColors.TextPrimary, maxLines = 1)
+                Text(
+                    text = "2 jugadores · ${LiveMirrorSessionConfigState.entryMode.shortLabelEs}",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = ChessVoiceColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 val turnLabel = if (matchState.sideToMove == ChessColor.WHITE) "Blancas" else "Negras"
                 val sideHint = if (matchState.localSide == LocalPlayerSide.BOTH) "" else " · Tú: ${matchState.localSide.labelEs}"
                 Text(
@@ -1448,28 +1461,31 @@ fun TwoPlayerMatchScreen(
             }
         }
 
-        // Badge explícito de conexión de los 2 celulares + acceso Enlace / QR (o modo Mismo celular AUT-61)
-        TwoPlayerConnectionBadgeBar(
-            connectionBadge = if (LiveMirrorSessionConfigState.sameDeviceEnabled) {
-                "Mismo celular · ${LiveMirrorSessionConfigState.sameDeviceOrientation.labelEs}"
-            } else {
-                connectionBadge
-            },
-            linkStatus = linkUi.linkStatus,
-            linkConflictCount = linkConflictCount,
-            canUnlink = linkUi.linkStatus == MatchActiveLinkStatus.WIFI_LAN || linkUi.linkStatus == MatchActiveLinkStatus.RELAY_LIVE || linkUi.lanPeerInput.isNotBlank(),
-            discoveredCount = linkUi.discoveredPeers.size,
-            onOpenMultiLink = { showMultiLinkDialog = true },
-            onRequestUnlink = { requestUnlinkWithConfirm() }
-        )
-
-        // Reloj compacto compartido
-        OtbMiniClockStrip(
-            clock = sharedClock,
-            onOpenFullClock = onOpenFullClock,
-            onTogglePause = { onSharedClockChange(sharedClock.togglePause(SystemClock.elapsedRealtime())) },
-            onSwitchTurn = switchClockTurnManually
-        )
+        // Badge explícito Online (LAN/Internet/Lichess) vs Offline (1 celular sin red, AUT-61)
+        if (!LiveMirrorSessionConfigState.isOfflineSameDevice) {
+            TwoPlayerConnectionBadgeBar(
+                connectionBadge = connectionBadge,
+                linkStatus = linkUi.linkStatus,
+                linkConflictCount = linkConflictCount,
+                canUnlink = linkUi.linkStatus == MatchActiveLinkStatus.WIFI_LAN || linkUi.linkStatus == MatchActiveLinkStatus.RELAY_LIVE || linkUi.lanPeerInput.isNotBlank(),
+                discoveredCount = linkUi.discoveredPeers.size,
+                onOpenMultiLink = { showMultiLinkDialog = true },
+                onRequestUnlink = { requestUnlinkWithConfirm() }
+            )
+            OtbMiniClockStrip(
+                clock = sharedClock,
+                onOpenFullClock = onOpenFullClock,
+                onTogglePause = { onSharedClockChange(sharedClock.togglePause(SystemClock.elapsedRealtime())) },
+                onSwitchTurn = switchClockTurnManually
+            )
+        } else if (LiveMirrorSessionConfigState.sameDeviceOrientation != com.chessvoice.core.data.SameDeviceOrientationMode.FACE_TO_FACE) {
+            OtbMiniClockStrip(
+                clock = sharedClock,
+                onOpenFullClock = onOpenFullClock,
+                onTogglePause = { onSharedClockChange(sharedClock.togglePause(SystemClock.elapsedRealtime())) },
+                onSwitchTurn = switchClockTurnManually
+            )
+        }
 
         // Selector explícito: Voz | Tablero | A ciegas (`AUT-32`)
         TwoPlayerModeToggleRow(
@@ -1539,8 +1555,23 @@ fun TwoPlayerMatchScreen(
                 sideToMove = matchState.sideToMove,
                 manualFlipped = boardFlipped
             )
-            val rotateTop180 = LiveMirrorSessionConfigState.sameDeviceEnabled &&
+            val rotateTop180 = LiveMirrorSessionConfigState.isOfflineSameDevice &&
                 LiveMirrorSessionConfigState.sameDeviceOrientation == com.chessvoice.core.data.SameDeviceOrientationMode.FACE_TO_FACE
+            if (rotateTop180) {
+                val topCol = com.chessvoice.core.data.SameDeviceBoardOrientationPolicy.resolveTopColor(effectiveFlipped)
+                val topIsWhite = topCol == ChessColor.WHITE
+                FaceToFacePlayerClockBar(
+                    color = topCol,
+                    playerName = if (topIsWhite) matchState.whiteName else matchState.blackName,
+                    remainingMs = if (topIsWhite) sharedClock.whiteRemainingMs else sharedClock.blackRemainingMs,
+                    isActiveClock = sharedClock.phase == com.chessvoice.core.chess.ClockPhase.RUNNING &&
+                        ((topIsWhite && sharedClock.activeSide == com.chessvoice.core.chess.ClockSide.WHITE) ||
+                            (!topIsWhite && sharedClock.activeSide == com.chessvoice.core.chess.ClockSide.BLACK)),
+                    isSideToMove = matchState.sideToMove == topCol,
+                    rotationDegrees = 180f,
+                    onTapSwitchTurn = switchClockTurnManually
+                )
+            }
             ChessBoardView(
                 board = curBoard,
                 palette = preferences.toBoardPalette(),
@@ -1575,6 +1606,21 @@ fun TwoPlayerMatchScreen(
                 },
                 modifier = Modifier.fillMaxWidth()
             )
+            if (rotateTop180) {
+                val botCol = com.chessvoice.core.data.SameDeviceBoardOrientationPolicy.resolveBottomColor(effectiveFlipped)
+                val botIsWhite = botCol == ChessColor.WHITE
+                FaceToFacePlayerClockBar(
+                    color = botCol,
+                    playerName = if (botIsWhite) matchState.whiteName else matchState.blackName,
+                    remainingMs = if (botIsWhite) sharedClock.whiteRemainingMs else sharedClock.blackRemainingMs,
+                    isActiveClock = sharedClock.phase == com.chessvoice.core.chess.ClockPhase.RUNNING &&
+                        ((botIsWhite && sharedClock.activeSide == com.chessvoice.core.chess.ClockSide.WHITE) ||
+                            (!botIsWhite && sharedClock.activeSide == com.chessvoice.core.chess.ClockSide.BLACK)),
+                    isSideToMove = matchState.sideToMove == botCol,
+                    rotationDegrees = 0f,
+                    onTapSwitchTurn = switchClockTurnManually
+                )
+            }
         }
 
         if (matchState.moves.isNotEmpty()) {
