@@ -1431,7 +1431,7 @@ enum class TwoPlayerEntryMode(
     val requiresNetwork: Boolean
 ) {
     ONLINE_TWO_DEVICES("2 jugadores (Online)", "Online", requiresNetwork = true),
-    OFFLINE_SAME_DEVICE("2 jugadores (Offline · 1 celular)", "Offline · 1 celular", requiresNetwork = false)
+    OFFLINE_SAME_DEVICE("2 jugadores (Offline · 1 celular)", "Offline", requiresNetwork = false)
 }
 
 /**

@@ -1,5 +1,6 @@
 package com.chessvoice.app.ui.screens
 
+import com.chessvoice.app.BuildConfig
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -281,13 +282,15 @@ fun MatchSetupScreen(
                         valueRange = 1f..30f,
                         steps = 28
                     )
-                    val limitLabel = currentTier.uciLimitStrengthElo?.let { "UCI_Elo=$it" } ?: "Skill=${currentTier.skillLevel}"
-                    Text(
-                        text = "Ajuste interno: ~${currentTier.approximateElo} Elo · $limitLabel · ${currentTier.moveTimeMs} ms",
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 10.sp,
-                        color = ChessVoiceColors.TextSecondary
-                    )
+                    if (BuildConfig.DEBUG) {
+                        val limitLabel = currentTier.uciLimitStrengthElo?.let { "UCI_Elo=$it" } ?: "Skill=${currentTier.skillLevel}"
+                        Text(
+                            text = "Ajuste interno: ~${currentTier.approximateElo} Elo · $limitLabel · ${currentTier.moveTimeMs} ms",
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.sp,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                    }
                 }
             }
 

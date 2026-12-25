@@ -195,4 +195,28 @@ class Aut61SameDeviceOrientationTest {
         assertFalse(LiveMirrorSessionConfigState.selectEntryMode(TwoPlayerEntryMode.ONLINE_TWO_DEVICES, isLocked = true))
         assertTrue(LiveMirrorSessionConfigState.isOfflineSameDevice)
     }
+
+    @Test
+    fun `face to face clock labels avoid duplicate or swapped generic color names and compact header fits 720p`() {
+        // Cabecera compacta para 720p
+        assertEquals("Offline", TwoPlayerEntryMode.OFFLINE_SAME_DEVICE.shortLabelEs)
+        assertEquals("Online", TwoPlayerEntryMode.ONLINE_TWO_DEVICES.shortLabelEs)
+
+        // Nombres por defecto o vacíos: solo el color correspondiente
+        assertEquals("Blancas · Tu turno", formatFaceToFacePlayerLabel(Color.WHITE, "Blancas", isSideToMove = true))
+        assertEquals("Negras", formatFaceToFacePlayerLabel(Color.BLACK, "Negras", isSideToMove = false))
+        assertEquals("Blancas", formatFaceToFacePlayerLabel(Color.WHITE, "   ", isSideToMove = false))
+
+        // Tras Revancha con intercambio de whiteName/blackName genéricos: sin "Blancas · Negras" ni "Negras · Blancas"
+        assertEquals("Blancas · Tu turno", formatFaceToFacePlayerLabel(Color.WHITE, "Negras", isSideToMove = true))
+        assertEquals("Negras", formatFaceToFacePlayerLabel(Color.BLACK, "Blancas", isSideToMove = false))
+
+        // Nombres personalizados: "Nombre · Color" respetando el intercambio en Revancha
+        val state = TwoPlayerMatchState(whiteName = "Mateo G.", blackName = "Sofia L.")
+        assertEquals("Mateo G. · Blancas · Tu turno", formatFaceToFacePlayerLabel(Color.WHITE, state.whiteName, isSideToMove = true))
+        assertEquals("Sofia L. · Negras", formatFaceToFacePlayerLabel(Color.BLACK, state.blackName, isSideToMove = false))
+        val rematch = TwoPlayerMatchEngine.startRematchSwapColors(state)
+        assertEquals("Sofia L. · Blancas · Tu turno", formatFaceToFacePlayerLabel(Color.WHITE, rematch.whiteName, isSideToMove = true))
+        assertEquals("Mateo G. · Negras", formatFaceToFacePlayerLabel(Color.BLACK, rematch.blackName, isSideToMove = false))
+    }
 }

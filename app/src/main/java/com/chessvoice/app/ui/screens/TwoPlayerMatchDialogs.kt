@@ -1538,6 +1538,27 @@ internal fun TwoPlayerEntrySplitDialog(
 }
 
 /**
+ * Etiqueta limpia para `FaceToFacePlayerClockBar` (`AUT-61C`):
+ * evita `"Blancas · Blancas"`, `"Negras · Negras"` y cruces `"Blancas · Negras"` tras Revancha
+ * cuando el jugador conserva un nombre genérico de color o vacío.
+ */
+internal fun formatFaceToFacePlayerLabel(
+    color: com.chessvoice.core.chess.Color,
+    playerName: String,
+    isSideToMove: Boolean
+): String {
+    val labelColor = if (color == com.chessvoice.core.chess.Color.WHITE) "Blancas" else "Negras"
+    val trimmed = playerName.trim()
+    val isGeneric = trimmed.isEmpty() ||
+        trimmed.equals("Blancas", ignoreCase = true) ||
+        trimmed.equals("Negras", ignoreCase = true) ||
+        trimmed.equals("White", ignoreCase = true) ||
+        trimmed.equals("Black", ignoreCase = true)
+    val base = if (isGeneric) labelColor else "$trimmed · $labelColor"
+    return if (isSideToMove) "$base · Tu turno" else base
+}
+
+/**
  * Barra individual de reloj y jugador para **Offline · 1 celular (Frente a frente)** (`AUT-61`).
  * El bando superior recibe `rotationDegrees = 180f` para que ambos jugadores lean su reloj y nombre
  * correctamente sin girar el tablero ni alterar el mapeo táctil.
@@ -1553,7 +1574,6 @@ internal fun FaceToFacePlayerClockBar(
     onTapSwitchTurn: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val labelColor = if (color == com.chessvoice.core.chess.Color.WHITE) "Blancas" else "Negras"
     val borderColor = if (isActiveClock) ChessVoiceColors.AccentGold else if (isSideToMove) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider
     val bgColor = if (isActiveClock) Color(0xFF2B2412) else ChessVoiceColors.SurfaceElevated
     Surface(
@@ -1583,7 +1603,7 @@ internal fun FaceToFacePlayerClockBar(
                     color = if (color == com.chessvoice.core.chess.Color.WHITE) Color.White else ChessVoiceColors.AccentGold
                 )
                 Text(
-                    text = "$playerName · $labelColor${if (isSideToMove) " · Tu turno" else ""}",
+                    text = formatFaceToFacePlayerLabel(color, playerName, isSideToMove),
                     fontSize = 11.5.sp,
                     fontWeight = if (isSideToMove) FontWeight.Bold else FontWeight.Medium,
                     color = ChessVoiceColors.TextPrimary,
