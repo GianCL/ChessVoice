@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS broadcast_events (
 CREATE INDEX IF NOT EXISTS idx_broadcast_round_board
   ON broadcast_events (session_id, round, board, seq DESC);
 
--- Tabla espejo en vivo sin token AUT-53 (amistosas, torneos y simultáneas con TTL)
+-- Tabla espejo en vivo sin token AUT-53/54 (casual TTL 1 h, tournament 24 h, simul 12 h)
 CREATE TABLE IF NOT EXISTS live_mirror_rooms (
   room_id TEXT PRIMARY KEY,
   mode TEXT NOT NULL CHECK (mode IN ('casual', 'tournament', 'simul')),
@@ -89,6 +89,11 @@ CREATE TABLE IF NOT EXISTS live_mirror_rooms (
   fen TEXT NOT NULL,
   pgn TEXT NOT NULL,
   result TEXT NOT NULL DEFAULT '*',
+  eval_cp INTEGER,
+  mate_in INTEGER,
+  best_lines_json TEXT NOT NULL DEFAULT '[]',
+  tournament_ref TEXT NOT NULL DEFAULT '',
+  board_uid TEXT NOT NULL DEFAULT '',
   seq INTEGER NOT NULL CHECK (seq > 0),
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
@@ -97,3 +102,21 @@ CREATE TABLE IF NOT EXISTS live_mirror_rooms (
 
 CREATE INDEX IF NOT EXISTS idx_live_mirror_expires
   ON live_mirror_rooms (expires_at);
+
+-- Cola de propuestas de resultado para árbitro AUT-54 (nunca auto-confirmadas, sin `sid`)
+CREATE TABLE IF NOT EXISTS tournament_result_proposals (
+  id TEXT PRIMARY KEY,
+  tournament_ref TEXT NOT NULL,
+  board_uid TEXT NOT NULL,
+  round_num INTEGER NOT NULL CHECK (round_num > 0),
+  white_name TEXT NOT NULL,
+  black_name TEXT NOT NULL,
+  proposed_result TEXT NOT NULL CHECK (proposed_result IN ('1-0', '0-1', '1/2-1/2')),
+  pgn TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'pending_arbiter' CHECK (status IN ('pending_arbiter', 'approved', 'rejected')),
+  created_at INTEGER NOT NULL,
+  decided_at INTEGER
+);
+
+CREATE INDEX IF NOT EXISTS idx_proposals_tournament
+  ON tournament_result_proposals (tournament_ref, round_num, status);

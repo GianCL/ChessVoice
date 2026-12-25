@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 enum class LiveMirrorMode(val apiKey: String, val labelEs: String, val ttlHours: Int) {
-    CASUAL("casual", "Amistosa", 6),
+    CASUAL("casual", "Amistosa", 1),
     TOURNAMENT("tournament", "Torneo", 24),
     SIMUL("simul", "Simultánea", 12)
 }
@@ -25,10 +25,52 @@ data class LiveMirrorSnapshot(
     val pgn: String,
     val result: String = "*",
     val seq: Int = 1,
+    val evalCp: Int? = null,
+    val mateIn: Int? = null,
+    val bestLines: List<String> = emptyList(),
+    val tournamentRef: String = "",
+    val boardUid: String = "",
     val updatedAtEpochMs: Long = System.currentTimeMillis()
 ) {
     val isFinalResult: Boolean
         get() = result == "1-0" || result == "0-1" || result == "1/2-1/2"
+}
+
+/**
+ * Política de evaluación en vivo y *fair play* (`AUT-54`):
+ * - Barra de evaluación derivada de `evalCp` / `mateIn`.
+ * - En torneos en curso (`result == "*"`), jamás se exponen mejores jugadas en vivo.
+ */
+object LiveEvalPolicy {
+    fun clampEvalCp(cp: Int?): Int? = cp?.coerceIn(-10_000, 10_000)
+
+    fun whiteAdvantageFraction(evalCp: Int?, mateIn: Int?): Float = when {
+        mateIn != null && mateIn > 0 -> 1.0f
+        mateIn != null && mateIn < 0 -> 0.0f
+        evalCp == null -> 0.5f
+        else -> {
+            val clamped = evalCp.coerceIn(-1000, 1000)
+            (0.5f + (clamped / 2000f)).coerceIn(0.02f, 0.98f)
+        }
+    }
+
+    fun canShowLiveBestMoves(mode: LiveMirrorMode, result: String): Boolean {
+        val norm = LichessPgnExporter.normalizeResult(result)
+        return mode != LiveMirrorMode.TOURNAMENT || norm != "*"
+    }
+
+    fun sanitizeBestLinesForMode(
+        mode: LiveMirrorMode,
+        result: String,
+        lines: List<String>,
+        maxLines: Int = 3
+    ): List<String> {
+        if (!canShowLiveBestMoves(mode, result)) return emptyList()
+        return lines
+            .map { it.trim().take(60) }
+            .filter { it.isNotEmpty() }
+            .take(maxLines.coerceAtLeast(1))
+    }
 }
 
 /**
@@ -144,6 +186,8 @@ class LiveMirrorOutboxQueue(
         pendingByRoom[room] = snapshot.copy(
             roomId = room,
             result = LichessPgnExporter.normalizeResult(snapshot.result),
+            evalCp = LiveEvalPolicy.clampEvalCp(snapshot.evalCp),
+            bestLines = LiveEvalPolicy.sanitizeBestLinesForMode(snapshot.mode, snapshot.result, snapshot.bestLines),
             pgn = LichessPgnExporter.sanitizeRawPgnForExport(snapshot.pgn)
         )
         lastEnqueuedMsByRoom[room] = nowMs

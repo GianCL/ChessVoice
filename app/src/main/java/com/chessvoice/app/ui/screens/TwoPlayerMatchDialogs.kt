@@ -606,6 +606,90 @@ internal fun TwoPlayerMultiLinkDialog(
 }
 
 @Composable
+internal fun LiveMirrorModeConfigDialog(
+    selectedMode: com.chessvoice.core.data.BroadcastChannelMode,
+    tournamentRef: String,
+    boardUid: String,
+    onSelectMode: (com.chessvoice.core.data.BroadcastChannelMode) -> Unit,
+    onTournamentRefChange: (String) -> Unit,
+    onBoardUidChange: (String) -> Unit,
+    onShareMirror: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = ChessVoiceColors.Surface,
+        title = { Text("Transmisión en vivo", color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Canal de publicación:", fontSize = 11.5.sp, color = ChessVoiceColors.TextSecondary)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    com.chessvoice.core.data.BroadcastChannelMode.entries.forEach { mode ->
+                        val sel = selectedMode == mode
+                        Surface(
+                            color = if (sel) ChessVoiceColors.AccentBlue else ChessVoiceColors.SurfaceElevated,
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .border(1.dp, if (sel) ChessVoiceColors.AccentBlue else ChessVoiceColors.Divider, RoundedCornerShape(8.dp))
+                                .clickable { onSelectMode(mode) }
+                        ) {
+                            Text(
+                                text = mode.labelEs,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                color = if (sel) Color.White else ChessVoiceColors.TextSecondary,
+                                modifier = Modifier.padding(vertical = 7.dp, horizontal = 4.dp)
+                            )
+                        }
+                    }
+                }
+                if (selectedMode == com.chessvoice.core.data.BroadcastChannelMode.OFFICIAL_BROADCAST) {
+                    OutlinedTextField(
+                        value = tournamentRef,
+                        onValueChange = { onTournamentRefChange(it.take(60)) },
+                        label = { Text("Referencia de torneo (opcional)", fontSize = 11.sp) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = boardUid,
+                        onValueChange = { onBoardUidChange(it.take(40)) },
+                        label = { Text("ID de mesa / boardUid (opcional)", fontSize = 11.sp) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        text = "Fair play: en modo torneo las mejores jugadas se ocultan en vivo y se habilitan al cerrar. El resultado pasa a cola pending_arbiter.",
+                        fontSize = 10.sp,
+                        color = ChessVoiceColors.AccentGold
+                    )
+                } else {
+                    Text(
+                        text = "Espejo propio sin token con expiración automática de 1 hora.",
+                        fontSize = 10.sp,
+                        color = ChessVoiceColors.TextSecondary
+                    )
+                }
+                OutlinedButton(
+                    onClick = onShareMirror,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text("Compartir enlace espejo", fontSize = 11.5.sp)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Listo", color = ChessVoiceColors.AccentBlue, fontWeight = FontWeight.Bold)
+            }
+        }
+    )
+}
+
+@Composable
 internal fun TwoPlayerScoresheetCard(
     context: Context,
     matchState: TwoPlayerMatchState,

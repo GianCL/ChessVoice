@@ -791,7 +791,7 @@ export default {
       }
     }
 
-    // === AUT-53: Sala espejo en vivo sin token (amistosas, torneos, simultáneas) ===
+    // === AUT-53 / AUT-54: Sala espejo en vivo sin token (casual TTL 1 h, eval bar, fair play) ===
     if (request.method === "POST" && url.pathname === "/api/live/push") {
       let body: Record<string, unknown>;
       try {
@@ -825,22 +825,41 @@ export default {
         .trim();
       const rawResult = typeof body.result === "string" ? body.result.trim() : "*";
       const result = rawResult === "1-0" || rawResult === "0-1" || rawResult === "1/2-1/2" ? rawResult : "*";
+      const evalCp = Number.isFinite(Number(body.evalCp)) && body.evalCp !== null && body.evalCp !== undefined
+        ? Math.max(-10000, Math.min(10000, Math.round(Number(body.evalCp))))
+        : null;
+      const mateIn = Number.isInteger(Number(body.mateIn)) && body.mateIn !== null && body.mateIn !== undefined
+        ? Math.max(-99, Math.min(99, Number(body.mateIn)))
+        : null;
+      const canPublishBest = mode !== "tournament" || result !== "*";
+      const rawLines = Array.isArray(body.bestLines) ? body.bestLines : [];
+      const bestLines = canPublishBest
+        ? rawLines
+            .filter((x): x is string => typeof x === "string")
+            .map((x) => stripPii(x).slice(0, 60))
+            .filter(Boolean)
+            .slice(0, 3)
+        : [];
+      const tournamentRef = stripPii(typeof body.tournamentRef === "string" ? body.tournamentRef : "").slice(0, 60);
+      const boardUid = stripPii(typeof body.boardUid === "string" ? body.boardUid : "").slice(0, 40);
       const seq = Number(body.seq);
       if (!fen) return json({ ok: false, error: "FEN requerido" }, 400);
       if (pgn.length > 65_536) return json({ ok: false, error: "PGN demasiado grande" }, 400);
       if (!Number.isInteger(seq) || seq < 1) return json({ ok: false, error: "seq inválido" }, 400);
 
       const now = Date.now();
-      const ttlHours = mode === "tournament" ? 24 : mode === "simul" ? 12 : 6;
+      // AUT-54: TTL de 1 hora en amistosas (`casual`); 24 h en torneo y 12 h en simultánea
+      const ttlHours = mode === "tournament" ? 24 : mode === "simul" ? 12 : 1;
       const expiresAt = now + ttlHours * 3_600_000;
+      await env.DB.prepare(`DELETE FROM live_mirror_rooms WHERE expires_at < ?`).bind(now).run();
       const existing = await env.DB.prepare(
         `SELECT seq FROM live_mirror_rooms WHERE room_id = ?`
       ).bind(roomId).first<{ seq: number }>();
 
       if (!existing || seq >= existing.seq) {
         await env.DB.prepare(
-          `INSERT INTO live_mirror_rooms (room_id, mode, white_name, black_name, event_name, round_num, board_num, fen, pgn, result, seq, created_at, updated_at, expires_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `INSERT INTO live_mirror_rooms (room_id, mode, white_name, black_name, event_name, round_num, board_num, fen, pgn, result, eval_cp, mate_in, best_lines_json, tournament_ref, board_uid, seq, created_at, updated_at, expires_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(room_id) DO UPDATE SET
              mode = excluded.mode,
              white_name = excluded.white_name,
@@ -851,35 +870,67 @@ export default {
              fen = excluded.fen,
              pgn = excluded.pgn,
              result = excluded.result,
+             eval_cp = excluded.eval_cp,
+             mate_in = excluded.mate_in,
+             best_lines_json = excluded.best_lines_json,
+             tournament_ref = excluded.tournament_ref,
+             board_uid = excluded.board_uid,
              seq = excluded.seq,
              updated_at = excluded.updated_at,
              expires_at = excluded.expires_at`
         )
-          .bind(roomId, mode, whiteName, blackName, eventName, roundNum, boardNum, fen, pgn, result, seq, now, now, expiresAt)
+          .bind(
+            roomId, mode, whiteName, blackName, eventName, roundNum, boardNum,
+            fen, pgn, result, evalCp, mateIn, JSON.stringify(bestLines),
+            tournamentRef, boardUid, seq, now, now, expiresAt
+          )
           .run();
       }
       const viewerUrl = `${url.origin}/api/live/${roomId}`;
       const pgnUrl = `${url.origin}/api/live/${roomId}.pgn`;
-      return json({ ok: true, roomId, mode, seq, result, expiresAt, viewerUrl, pgnUrl });
+      return json({ ok: true, roomId, mode, seq, result, ttlHours, evalCp, mateIn, expiresAt, viewerUrl, pgnUrl });
     }
 
     if (request.method === "GET" && url.pathname.startsWith("/api/live/")) {
       const tail = url.pathname.slice("/api/live/".length);
-      const isPgn = tail.endsWith(".pgn");
-      const roomId = (isPgn ? tail.slice(0, -4) : tail).trim();
+      const isBestMoves = tail.endsWith("/best-moves");
+      const cleanTail = isBestMoves ? tail.slice(0, -"/best-moves".length) : tail;
+      const isPgn = !isBestMoves && cleanTail.endsWith(".pgn");
+      const roomId = (isPgn ? cleanTail.slice(0, -4) : cleanTail).trim();
       if (!/^[A-Za-z0-9_-]{4,48}$/.test(roomId)) {
         return json({ ok: false, error: "roomId inválido" }, 400);
       }
       const row = await env.DB.prepare(
-        `SELECT room_id, mode, white_name, black_name, event_name, round_num, board_num, fen, pgn, result, seq, updated_at, expires_at
+        `SELECT room_id, mode, white_name, black_name, event_name, round_num, board_num, fen, pgn, result, eval_cp, mate_in, best_lines_json, tournament_ref, board_uid, seq, updated_at, expires_at
          FROM live_mirror_rooms WHERE room_id = ?`
       ).bind(roomId).first<{
         room_id: string; mode: string; white_name: string; black_name: string;
         event_name: string; round_num: number; board_num: number; fen: string;
-        pgn: string; result: string; seq: number; updated_at: number; expires_at: number;
+        pgn: string; result: string; eval_cp: number | null; mate_in: number | null;
+        best_lines_json: string; tournament_ref: string; board_uid: string;
+        seq: number; updated_at: number; expires_at: number;
       }>();
       if (!row || row.expires_at < Date.now()) {
         return json({ ok: false, error: "Sala no encontrada o expirada" }, 404);
+      }
+      if (isBestMoves) {
+        if (row.mode === "tournament" && row.result === "*") {
+          return json({
+            ok: false,
+            error: "Fair play: mejores jugadas ocultas en torneo hasta que termine la partida.",
+            locked: true,
+          }, 403);
+        }
+        let lines: string[] = [];
+        try { lines = JSON.parse(row.best_lines_json || "[]"); } catch { lines = []; }
+        return json({
+          ok: true,
+          roomId: row.room_id,
+          evalCp: row.eval_cp ?? null,
+          mateIn: row.mate_in ?? null,
+          bestLines: Array.isArray(lines) ? lines.slice(0, 3) : [],
+          note: "Consulta bajo demanda exclusiva para la mesa seleccionada.",
+        });
       }
       if (isPgn) {
         return new Response(row.pgn, {
@@ -891,6 +942,16 @@ export default {
           },
         });
       }
+      const whitePct = row.mate_in !== null && row.mate_in !== undefined
+        ? (row.mate_in > 0 ? 100 : 0)
+        : row.eval_cp !== null && row.eval_cp !== undefined
+        ? Math.max(2, Math.min(98, Math.round(50 + Math.max(-1000, Math.min(1000, row.eval_cp)) / 20)))
+        : 50;
+      const evalLabel = row.mate_in !== null && row.mate_in !== undefined
+        ? `M${row.mate_in}`
+        : row.eval_cp !== null && row.eval_cp !== undefined
+        ? `${row.eval_cp >= 0 ? "+" : ""}${(row.eval_cp / 100).toFixed(2)}`
+        : "0.00";
       const wantsJson = url.searchParams.get("format") === "json" ||
         (request.headers.get("Accept") ?? "").includes("application/json");
       if (wantsJson) {
@@ -906,27 +967,141 @@ export default {
           fen: row.fen,
           pgn: row.pgn,
           result: row.result,
+          evalCp: row.eval_cp ?? null,
+          mateIn: row.mate_in ?? null,
+          whiteAdvantagePct: whitePct,
+          bestMovesUrl: `/api/live/${row.room_id}/best-moves`,
+          tournamentRef: row.tournament_ref ?? "",
+          boardUid: row.board_uid ?? "",
           seq: row.seq,
           updatedAt: row.updated_at,
           expiresAt: row.expires_at,
         });
       }
       const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      const fairPlayLocked = row.mode === "tournament" && row.result === "*";
       const viewerHtml = `<!doctype html><html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <meta http-equiv="refresh" content="6"/>
 <title>${esc(row.white_name)} vs ${esc(row.black_name)} — En vivo</title>
-<style>body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:20px}main{max-width:720px;margin:auto;background:#1e293b;border:1px solid #334155;border-radius:14px;padding:20px}pre{background:#0f172a;padding:12px;border-radius:10px;overflow:auto;white-space:pre-wrap}.badge{display:inline-block;padding:3px 9px;border-radius:999px;background:#0284c7;color:#fff;font-size:12px;font-weight:700}.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}a,button{background:#38bdf8;color:#042036;border:0;border-radius:8px;padding:8px 12px;font-weight:700;text-decoration:none;cursor:pointer}</style></head>
-<body><main><span class="badge">${esc(row.mode.toUpperCase())} · ${esc(row.result)}</span>
+<style>body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:20px}main{max-width:720px;margin:auto;background:#1e293b;border:1px solid #334155;border-radius:14px;padding:20px}pre{background:#0f172a;padding:12px;border-radius:10px;overflow:auto;white-space:pre-wrap}.badge{display:inline-block;padding:3px 9px;border-radius:999px;background:#0284c7;color:#fff;font-size:12px;font-weight:700}.evalbar{height:12px;background:#0f172a;border-radius:999px;overflow:hidden;border:1px solid #334155;margin:10px 0}.evalfill{height:100%;background:#f8fafc;width:${whitePct}%}.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}a,button{background:#38bdf8;color:#042036;border:0;border-radius:8px;padding:8px 12px;font-weight:700;text-decoration:none;cursor:pointer}</style></head>
+<body><main><span class="badge">${esc(row.mode.toUpperCase())} · ${esc(row.result)} · ${esc(evalLabel)}</span>
 <h1>${esc(row.white_name)} vs ${esc(row.black_name)}</h1>
 <p>${esc(row.event_name)} · R${row.round_num} · M${row.board_num}</p>
+<div class="evalbar" title="Evaluación: ${esc(evalLabel)}"><div class="evalfill"></div></div>
 <p><strong>FEN:</strong></p><pre id="fen">${esc(row.fen)}</pre>
 <p><strong>PGN:</strong></p><pre id="pgn">${esc(row.pgn)}</pre>
+${fairPlayLocked ? `<p>🔒 Fair play: mejores jugadas disponibles al finalizar la partida.</p>` : `<p><button onclick="fetch('/api/live/${esc(row.room_id)}/best-moves').then(r=>r.json()).then(d=>document.getElementById('bm').textContent=(d.bestLines||[]).join(' · ')||'Sin líneas cargadas')">Ver mejores jugadas (esta mesa)</button> <span id="bm"></span></p>`}
 <div class="btns"><button onclick="navigator.clipboard.writeText(document.getElementById('pgn').textContent)">Copiar PGN</button>
 <a href="/api/live/${esc(row.room_id)}.pgn" download="${esc(row.room_id)}.pgn">Descargar PGN</a>
 <a href="https://lichess.org/paste" target="_blank" rel="noopener">Abrir en Lichess Análisis</a></div></main></body></html>`;
       return new Response(viewerHtml, {
         status: 200,
         headers: { "Content-Type": "text/html; charset=utf-8", ...CORS_HEADERS },
+      });
+    }
+
+    // === AUT-54: Cola de propuestas de resultado de torneo (nunca auto-confirmadas, sin `sid`) ===
+    if (request.method === "POST" && url.pathname === "/api/tournament/result-proposals") {
+      let body: Record<string, unknown>;
+      try { body = (await request.json()) as Record<string, unknown>; } catch { return json({ ok: false, error: "JSON inválido" }, 400); }
+      const stripPii = (s: string) =>
+        s.replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "").replace(/[\r\n"[\]<>]+/g, " ").replace(/\s+/g, " ").trim();
+      const tournamentRef = stripPii(typeof body.tournamentRef === "string" ? body.tournamentRef : "").slice(0, 60);
+      const boardUid = stripPii(typeof body.boardUid === "string" ? body.boardUid : "").slice(0, 40);
+      const roundNum = Number(body.round);
+      const whiteName = stripPii(typeof body.whiteName === "string" ? body.whiteName : "").slice(0, 60);
+      const blackName = stripPii(typeof body.blackName === "string" ? body.blackName : "").slice(0, 60);
+      const proposedResult = typeof body.proposedResult === "string" ? body.proposedResult.trim() : "";
+      const pgn = typeof body.pgn === "string" ? body.pgn.replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "").trim().slice(0, 65_536) : "";
+      if (!tournamentRef || !boardUid) return json({ ok: false, error: "tournamentRef y boardUid requeridos" }, 400);
+      if (!Number.isInteger(roundNum) || roundNum < 1 || roundNum > 999) return json({ ok: false, error: "round inválido" }, 400);
+      if (!isValidRankedName(whiteName) || !isValidRankedName(blackName)) {
+        return json({ ok: false, error: "Identidad válida requerida (sin invitados ni genéricos)" }, 400);
+      }
+      if (proposedResult !== "1-0" && proposedResult !== "0-1" && proposedResult !== "1/2-1/2") {
+        return json({ ok: false, error: "proposedResult inválido" }, 400);
+      }
+      const id = `${tournamentRef.replace(/[^A-Za-z0-9_-]/g, "_")}_R${roundNum}_${boardUid.replace(/[^A-Za-z0-9_-]/g, "_")}`;
+      const now = Date.now();
+      // SIEMPRE se guarda como `pending_arbiter` (nunca auto-confirmada)
+      await env.DB.prepare(
+        `INSERT INTO tournament_result_proposals (id, tournament_ref, board_uid, round_num, white_name, black_name, proposed_result, pgn, status, created_at, decided_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending_arbiter', ?, NULL)
+         ON CONFLICT(id) DO UPDATE SET
+           white_name = excluded.white_name,
+           black_name = excluded.black_name,
+           proposed_result = excluded.proposed_result,
+           pgn = excluded.pgn,
+           status = 'pending_arbiter',
+           decided_at = NULL`
+      ).bind(id, tournamentRef, boardUid, roundNum, whiteName, blackName, proposedResult, pgn, now).run();
+      return json({ ok: true, id, tournamentRef, boardUid, round: roundNum, proposedResult, status: "pending_arbiter" });
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/tournament/result-proposals") {
+      const tournamentRef = (url.searchParams.get("tournamentRef") ?? "").trim();
+      if (!tournamentRef) return json({ ok: false, error: "tournamentRef requerido" }, 400);
+      const res = await env.DB.prepare(
+        `SELECT id, tournament_ref, board_uid, round_num, white_name, black_name, proposed_result, status, created_at, decided_at
+         FROM tournament_result_proposals WHERE tournament_ref = ? ORDER BY round_num ASC, board_uid ASC`
+      ).bind(tournamentRef).all<{
+        id: string; tournament_ref: string; board_uid: string; round_num: number;
+        white_name: string; black_name: string; proposed_result: string;
+        status: string; created_at: number; decided_at: number | null;
+      }>();
+      const proposals = (res.results ?? []).map((r) => ({
+        id: r.id,
+        tournamentRef: r.tournament_ref,
+        boardUid: r.board_uid,
+        round: r.round_num,
+        whiteName: r.white_name,
+        blackName: r.black_name,
+        proposedResult: r.proposed_result,
+        status: r.status,
+        createdAt: r.created_at,
+        decidedAt: r.decided_at,
+      }));
+      return json({ ok: true, tournamentRef, proposals });
+    }
+
+    if (request.method === "POST" && url.pathname.startsWith("/api/tournament/result-proposals/") && url.pathname.endsWith("/approve")) {
+      let body: Record<string, unknown>;
+      try { body = (await request.json()) as Record<string, unknown>; } catch { return json({ ok: false, error: "JSON inválido" }, 400); }
+      if (body.senderRole !== "ARBITER_BROADCASTER") {
+        return json({ ok: false, error: "Solo ARBITER_BROADCASTER puede aprobar resultados" }, 403);
+      }
+      const id = decodeURIComponent(url.pathname.slice("/api/tournament/result-proposals/".length, -"/approve".length)).trim();
+      const nextStatus = body.action === "reject" ? "rejected" : "approved";
+      await env.DB.prepare(
+        `UPDATE tournament_result_proposals SET status = ?, decided_at = ? WHERE id = ?`
+      ).bind(nextStatus, Date.now(), id).run();
+      return json({ ok: true, id, status: nextStatus });
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/tournament/updresult.xml") {
+      const tournamentRef = (url.searchParams.get("tournamentRef") ?? "").trim();
+      const roundNum = Number(url.searchParams.get("round") ?? "1");
+      if (!tournamentRef) return json({ ok: false, error: "tournamentRef requerido" }, 400);
+      const escXml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+      const res = await env.DB.prepare(
+        `SELECT board_uid, white_name, black_name, proposed_result
+         FROM tournament_result_proposals
+         WHERE tournament_ref = ? AND round_num = ? AND status = 'approved'
+         ORDER BY board_uid ASC`
+      ).bind(tournamentRef, Math.max(1, Number.isInteger(roundNum) ? roundNum : 1)).all<{
+        board_uid: string; white_name: string; black_name: string; proposed_result: string;
+      }>();
+      const lines = [
+        `<?xml version="1.0" encoding="UTF-8"?>`,
+        `<UpdResult tournamentRef="${escXml(tournamentRef)}" round="${Math.max(1, Number.isInteger(roundNum) ? roundNum : 1)}">`,
+        ...(res.results ?? []).map(
+          (r) => `  <Game boardUid="${escXml(r.board_uid)}" white="${escXml(r.white_name)}" black="${escXml(r.black_name)}" result="${escXml(r.proposed_result)}" />`
+        ),
+        `</UpdResult>`,
+      ];
+      return new Response(lines.join("\n"), {
+        status: 200,
+        headers: { "Content-Type": "application/xml; charset=utf-8", ...CORS_HEADERS },
       });
     }
 
