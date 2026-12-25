@@ -31,6 +31,23 @@ enum class TwoPlayerInputMode(val labelEs: String) {
     SCORE_BOARD("Anotar / Tablero")
 }
 
+/**
+ * Asignación de bando para partida enlazada de 2 celulares (`AUT-28B`).
+ */
+enum class LocalPlayerSide(val labelEs: String, val color: Color?) {
+    BOTH("Ambos (local)", null),
+    WHITE("Blancas", Color.WHITE),
+    BLACK("Negras", Color.BLACK);
+
+    fun opposite(): LocalPlayerSide = when (this) {
+        WHITE -> BLACK
+        BLACK -> WHITE
+        BOTH -> BOTH
+    }
+
+    fun canMoveNow(sideToMove: Color): Boolean = color == null || color == sideToMove
+}
+
 enum class TwoPlayerMatchResult(val pgnValue: String, val labelEs: String) {
     ONGOING("*", "En curso"),
     WHITE_WIN("1-0", "1-0 Blancas"),
@@ -100,6 +117,7 @@ data class TwoPlayerMatchState(
     val moves: List<TwoPlayerMoveEntry> = emptyList(),
     val clockSwitchMode: ClockSwitchMode = ClockSwitchMode.AUTO_ON_VOICE_MOVE,
     val inputMode: TwoPlayerInputMode = TwoPlayerInputMode.SCORE_BOARD,
+    val localSide: LocalPlayerSide = LocalPlayerSide.BOTH,
     val result: TwoPlayerMatchResult = TwoPlayerMatchResult.ONGOING,
     val whiteName: String = "Blancas",
     val blackName: String = "Negras",
@@ -286,6 +304,12 @@ object TwoPlayerMatchEngine {
             )
         }
         val board = state.currentBoard
+        if (!state.localSide.canMoveNow(board.sideToMove)) {
+            val turnEs = if (board.sideToMove == Color.WHITE) "Blancas" else "Negras"
+            return TwoPlayerSquareTapOutcome.MoveOutcome(
+                TwoPlayerApplyOutcome.Illegal("Turno del par ($turnEs). Eres ${state.localSide.labelEs}.")
+            )
+        }
         val legalMoves = board.legalMoves()
         val tappedPiece = board.pieceAt(tappedSquare)
 
@@ -323,6 +347,64 @@ object TwoPlayerMatchEngine {
             }
         }
         return TwoPlayerSquareTapOutcome.Deselected
+    }
+
+    /**
+     * Aplica una jugada válida recibida desde el celular par por LAN/Relay (`AUT-28B`),
+     * sincronizando tablero, planilla y reloj sin alterar la política ni reenviar en bucle.
+     */
+    fun applyRemoteMoveEvent(
+        state: TwoPlayerMatchState,
+        clock: ChessClockState,
+        moveUci: String,
+        moveSan: String,
+        remoteWhiteClockMs: Long,
+        remoteBlackClockMs: Long,
+        nowMs: Long
+    ): TwoPlayerApplyOutcome {
+        if (state.isFinished) {
+            return TwoPlayerApplyOutcome.Illegal("La partida ya finalizó (${state.result.pgnValue}).")
+        }
+        val boardBefore = state.currentBoard
+        val uciClean = moveUci.trim().lowercase(Locale.ROOT)
+        val legal = (if (uciClean.isNotEmpty()) {
+            boardBefore.legalMoves().firstOrNull { it.toUci().equals(uciClean, ignoreCase = true) }
+        } else null) ?: run {
+            when (val res = resolveMoveInput(boardBefore, moveSan, state.moveNumber)) {
+                is MoveResolution.Resolved -> res.move
+                else -> null
+            }
+        } ?: return TwoPlayerApplyOutcome.Illegal("Jugada remota ilegal: «${moveSan.ifBlank { moveUci }}».")
+
+        val san = SanCodec.toSan(boardBefore, legal)
+        val entry = TwoPlayerMoveEntry(
+            ply = state.moves.size + 1,
+            moveNumber = state.moveNumber,
+            color = boardBefore.sideToMove,
+            san = san,
+            uci = legal.toUci()
+        )
+        val nextActiveSide = if (boardBefore.sideToMove == Color.WHITE) ClockSide.BLACK else ClockSide.WHITE
+        val nextClock = clock.copy(
+            whiteRemainingMs = remoteWhiteClockMs.coerceAtLeast(0L),
+            blackRemainingMs = remoteBlackClockMs.coerceAtLeast(0L),
+            whiteMoves = if (boardBefore.sideToMove == Color.WHITE) clock.whiteMoves + 1 else clock.whiteMoves,
+            blackMoves = if (boardBefore.sideToMove == Color.BLACK) clock.blackMoves + 1 else clock.blackMoves,
+            activeSide = nextActiveSide,
+            phase = if (clock.phase == com.chessvoice.core.chess.ClockPhase.FLAGGED) clock.phase else com.chessvoice.core.chess.ClockPhase.RUNNING,
+            lastTickAtMs = if (clock.phase == com.chessvoice.core.chess.ClockPhase.FLAGGED) null else nowMs
+        )
+        return TwoPlayerApplyOutcome.Applied(
+            state = state.copy(
+                moves = state.moves + entry,
+                lastFeedback = "Par: ${entry.moveNumber}. ${if (entry.color == Color.BLACK) "... " else ""}$san",
+                lastIsError = false
+            ),
+            clock = nextClock,
+            clockSwitched = true,
+            move = legal,
+            san = san
+        )
     }
 
     fun applyResolvedMove(
@@ -378,6 +460,7 @@ object TwoPlayerMatchEngine {
         TwoPlayerMatchState(
             clockSwitchMode = state.clockSwitchMode,
             inputMode = state.inputMode,
+            localSide = state.localSide,
             whiteName = state.whiteName,
             blackName = state.blackName,
             eventName = state.eventName,
@@ -386,6 +469,19 @@ object TwoPlayerMatchEngine {
             lastFeedback = "Nueva partida iniciada.",
             lastIsError = false
         )
+
+    fun swapLocalSide(state: TwoPlayerMatchState): TwoPlayerMatchState {
+        val nextSide = when (state.localSide) {
+            LocalPlayerSide.WHITE -> LocalPlayerSide.BLACK
+            LocalPlayerSide.BLACK -> LocalPlayerSide.WHITE
+            LocalPlayerSide.BOTH -> LocalPlayerSide.WHITE
+        }
+        return state.copy(
+            localSide = nextSide,
+            lastFeedback = "Bando asignado: ${nextSide.labelEs}.",
+            lastIsError = false
+        )
+    }
 
     fun updateHeaders(
         state: TwoPlayerMatchState,

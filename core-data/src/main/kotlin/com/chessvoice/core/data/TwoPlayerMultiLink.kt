@@ -159,6 +159,7 @@ data class MatchSyncEvent(
     companion object {
         const val EVENT_TYPE_MOVE = "MOVE"
         const val EVENT_TYPE_RESET = "RESET"
+        const val EVENT_TYPE_SIDE_ASSIGNMENT = "SIDE_ASSIGNMENT"
     }
 }
 
