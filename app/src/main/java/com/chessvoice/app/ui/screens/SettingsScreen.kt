@@ -1209,6 +1209,12 @@ fun SettingsScreen(
                     onCheckedChange = { on -> onUpdatePreferences { it.copy(autoCheckUpdates = on) } }
                 )
 
+                SettingSwitchRow(
+                    title = "Incluir versiones de prueba (pre-releases)",
+                    checked = preferences.includePrereleaseUpdates,
+                    onCheckedChange = { on -> onUpdatePreferences { it.copy(includePrereleaseUpdates = on) } }
+                )
+
                 val (effectiveOwner, effectiveRepo) = OfficialUpdateChannel.resolveRepo(
                     preferences.updateRepoOwner,
                     preferences.updateRepoName

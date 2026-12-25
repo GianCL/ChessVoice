@@ -98,11 +98,37 @@ class UpdateSecurityValidatorTest {
             UpdateSecurityValidator.validateReleaseCandidate(2, "1.1", lowerCode) is UpdateValidationResult.Rejected
         )
 
-        // Progresión semántica 1.0 -> 1.1 -> ... -> 1.9 -> 2.0 -> 2.1
+        // Permitir pre-release o mismo versionName cuando versionCode es estrictamente superior (v1.4-rc39 code 6 > 1.4 code 5)
+        val rcSameNameHigherCode = okRelease.copy(versionName = "1.4-rc39", versionCode = 6, isPrerelease = true)
+        assertTrue(
+            UpdateSecurityValidator.validateReleaseCandidate(5, "1.4", rcSameNameHigherCode) is UpdateValidationResult.Valid
+        )
+        // Rechazar downgrade semántico incluso si alguien publicase un versionCode mayor por error
+        val lowerName = okRelease.copy(versionName = "1.3", versionCode = 9)
+        assertTrue(
+            UpdateSecurityValidator.validateReleaseCandidate(5, "1.4", lowerName) is UpdateValidationResult.Rejected
+        )
+
+        // Extracción robusta de SHA-256 (asset.digest, archivo .sha256, cuerpo "SHA-256:") y versionCode ("=" o ":")
+        val shaHex = "401cb2ef2661d5a3772d8c1cdc558ce225632aceb3f94a57fde327f8f2ddaf7f"
+        assertEquals(shaHex, UpdateSecurityValidator.extractSha256("sha256:$shaHex", ""))
+        assertEquals(shaHex, UpdateSecurityValidator.extractSha256(null, "", "$shaHex  ReyesDelAjedrez-1.4-AUT26-CANDIDATO-39.apk"))
+        assertEquals(shaHex, UpdateSecurityValidator.extractSha256(null, "Candidato v1.4-rc39. SHA-256: $shaHex"))
+        assertEquals(6, UpdateSecurityValidator.extractVersionCode("versionCode=6", ""))
+        assertEquals(6, UpdateSecurityValidator.extractVersionCode("sin codigo", "Reyes del Ajedrez v1.4-rc39 (versionCode 6)"))
+
+        // Caché diaria vs refresco manual forzado
+        val now = 100_000_000L
+        assertFalse(UpdateSecurityValidator.shouldRunUpdateCheck(now, now - 60_000L, forceRefresh = false))
+        assertTrue(UpdateSecurityValidator.shouldRunUpdateCheck(now, now - 60_000L, forceRefresh = true))
+        assertTrue(UpdateSecurityValidator.shouldRunUpdateCheck(now, now - UpdateSecurityValidator.AUTO_CHECK_INTERVAL_MS, forceRefresh = false))
+
+        // Progresión semántica 1.0 -> 1.1 -> ... -> 1.9 -> 2.0 -> 2.1 y limpieza de sufijo -rcXX
         assertTrue(UpdateSecurityValidator.compareVersionNames("1.1", "1.0") > 0)
         assertTrue(UpdateSecurityValidator.compareVersionNames("2.0", "1.9") > 0)
         assertTrue(UpdateSecurityValidator.compareVersionNames("2.1", "2.0") > 0)
         assertEquals(0, UpdateSecurityValidator.compareVersionNames("v1.0", "1.0"))
+        assertEquals(0, UpdateSecurityValidator.compareVersionNames("v1.4-rc39", "1.4"))
     }
 
     @Test

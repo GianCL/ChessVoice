@@ -37,7 +37,8 @@ data class ReleaseUpdateInfo(
     val expectedPackageName: String = OfficialUpdateChannel.PACKAGE_NAME,
     val minSdkVersion: Int = 26,
     val expectedApkSizeBytes: Long? = null,
-    val expectedSignerCertSha256: String? = null
+    val expectedSignerCertSha256: String? = null,
+    val isPrerelease: Boolean = false
 )
 
 sealed interface UpdateValidationResult {
@@ -53,6 +54,28 @@ sealed interface UpdateValidationResult {
 object UpdateSecurityValidator {
 
     private val SHA256_REGEX = Regex("^[0-9a-fA-F]{64}$")
+    private val BODY_SHA256_REGEX = Regex("(?i)sha[-_]?256[:=\\s]+([0-9a-f]{64})")
+    private val BODY_VERSION_CODE_REGEX = Regex("(?i)versionCode[:=\\s]+(\\d+)")
+    const val AUTO_CHECK_INTERVAL_MS: Long = 24L * 60L * 60L * 1000L
+
+    fun shouldRunUpdateCheck(
+        nowMs: Long,
+        lastCheckMs: Long,
+        forceRefresh: Boolean,
+        minIntervalMs: Long = AUTO_CHECK_INTERVAL_MS
+    ): Boolean = forceRefresh || lastCheckMs <= 0L || (nowMs - lastCheckMs) >= minIntervalMs
+
+    fun extractSha256(assetDigest: String?, body: String, shaFileContent: String? = null): String? {
+        val digestHex = assetDigest?.trim()?.removePrefix("sha256:")?.removePrefix("SHA256:")
+        if (!digestHex.isNullOrBlank() && SHA256_REGEX.matches(digestHex)) return digestHex.lowercase()
+        val fileHex = shaFileContent?.trim()?.split(Regex("\\s+"))?.firstOrNull()
+        if (!fileHex.isNullOrBlank() && SHA256_REGEX.matches(fileHex)) return fileHex.lowercase()
+        return BODY_SHA256_REGEX.find(body)?.groupValues?.getOrNull(1)?.lowercase()
+    }
+
+    fun extractVersionCode(body: String, title: String = ""): Int? =
+        BODY_VERSION_CODE_REGEX.find(body)?.groupValues?.getOrNull(1)?.toIntOrNull()
+            ?: BODY_VERSION_CODE_REGEX.find(title)?.groupValues?.getOrNull(1)?.toIntOrNull()
 
     fun isHttpsUrl(url: String): Boolean {
         val trimmed = url.trim()
@@ -67,8 +90,10 @@ object UpdateSecurityValidator {
     }
 
     fun compareVersionNames(a: String, b: String): Int {
-        val partsA = a.trim().removePrefix("v").split('.').map { it.toIntOrNull() ?: 0 }
-        val partsB = b.trim().removePrefix("v").split('.').map { it.toIntOrNull() ?: 0 }
+        val baseA = a.trim().removePrefix("v").substringBefore('-').substringBefore('+')
+        val baseB = b.trim().removePrefix("v").substringBefore('-').substringBefore('+')
+        val partsA = baseA.split('.').map { it.toIntOrNull() ?: 0 }
+        val partsB = baseB.split('.').map { it.toIntOrNull() ?: 0 }
         val maxLen = maxOf(partsA.size, partsB.size)
         for (i in 0 until maxLen) {
             val va = partsA.getOrElse(i) { 0 }
@@ -115,9 +140,9 @@ object UpdateSecurityValidator {
                 "Protección anti-downgrade: la versión remota (código ${candidate.versionCode}) no es superior a la instalada ($currentVersionCode)."
             )
         }
-        if (compareVersionNames(candidate.versionName, currentVersionName) <= 0) {
+        if (compareVersionNames(candidate.versionName, currentVersionName) < 0) {
             return UpdateValidationResult.Rejected(
-                "La versión remota (${candidate.versionName}) no es mayor que la actual ($currentVersionName)."
+                "Protección anti-downgrade: la versión remota (${candidate.versionName}) es inferior a la actual ($currentVersionName)."
             )
         }
         return UpdateValidationResult.Valid

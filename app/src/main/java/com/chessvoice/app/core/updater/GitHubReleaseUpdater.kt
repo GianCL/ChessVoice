@@ -35,6 +35,7 @@ sealed interface UpdateInstallResult {
 @Serializable
 private data class GitHubReleaseResponse(
     val tag_name: String = "",
+    val name: String = "",
     val body: String = "",
     val published_at: String = "",
     val draft: Boolean = false,
@@ -46,6 +47,7 @@ private data class GitHubReleaseResponse(
 private data class GitHubAsset(
     val name: String = "",
     val size: Long = 0L,
+    val digest: String? = null,
     val browser_download_url: String = ""
 )
 
@@ -80,76 +82,123 @@ class GitHubReleaseUpdater(
 
     suspend fun checkForUpdates(
         repoOwner: String = OfficialUpdateChannel.REPO_OWNER,
-        repoName: String = OfficialUpdateChannel.REPO_NAME
+        repoName: String = OfficialUpdateChannel.REPO_NAME,
+        includePrereleases: Boolean = false,
+        forceRefresh: Boolean = false
     ): UpdateCheckResult = withContext(Dispatchers.IO) {
         val (owner, repo) = OfficialUpdateChannel.resolveRepo(repoOwner, repoName)
         if (owner.isBlank() || repo.isBlank()) {
             return@withContext UpdateCheckResult.NotConfigured
         }
 
-        val apiUrl = "https://api.github.com/repos/$owner/$repo/releases/latest"
+        val apiUrl = if (includePrereleases) {
+            "https://api.github.com/repos/$owner/$repo/releases?per_page=10"
+        } else {
+            "https://api.github.com/repos/$owner/$repo/releases/latest"
+        }
         runCatching {
-            val rawJson = fetchHttpsText(apiUrl)
-            val release = json.decodeFromString<GitHubReleaseResponse>(rawJson)
-            val apkAsset = release.assets.firstOrNull { it.name.endsWith(".apk", ignoreCase = true) }
-                ?: return@withContext UpdateCheckResult.Error("El último release no contiene un archivo APK.")
-
-            val manifestAsset = release.assets.firstOrNull {
-                it.name.equals("update-manifest.json", ignoreCase = true)
-            }
-            val parsedInfo = if (
-                manifestAsset != null &&
-                UpdateSecurityValidator.isAllowedGitHubHttpsUrl(manifestAsset.browser_download_url)
-            ) {
-                val manifestRaw = fetchHttpsText(manifestAsset.browser_download_url)
-                val manifest = json.decodeFromString<UpdateManifestJson>(manifestRaw)
-                val matchedApk = manifest.apkAssetName?.let { name ->
-                    release.assets.firstOrNull { it.name == name }
-                } ?: apkAsset
-                ReleaseUpdateInfo(
-                    versionName = manifest.versionName,
-                    versionCode = manifest.versionCode,
-                    downloadUrl = matchedApk.browser_download_url,
-                    expectedSha256 = manifest.apkSha256,
-                    releaseNotes = manifest.notes.ifBlank { release.body },
-                    publishedAt = release.published_at,
-                    expectedPackageName = manifest.packageName,
-                    minSdkVersion = manifest.minSdkVersion,
-                    expectedApkSizeBytes = manifest.apkSizeBytes ?: matchedApk.size.takeIf { it > 0L },
-                    expectedSignerCertSha256 = manifest.signerCertSha256
-                )
+            val rawJson = fetchHttpsText(apiUrl, bypassCache = forceRefresh)
+            val candidates = if (includePrereleases) {
+                json.decodeFromString<List<GitHubReleaseResponse>>(rawJson)
+                    .filter { !it.draft && it.assets.any { a -> a.name.endsWith(".apk", ignoreCase = true) } }
             } else {
-                // Fallback seguro: extrae versionCode y sha256 obligatorios del cuerpo del release
-                val shaMatch = Regex("(?i)sha256[:\\s]+([0-9a-f]{64})").find(release.body)
-                val codeMatch = Regex("(?i)versionCode[:\\s]+(\\d+)").find(release.body)
-                val sha = shaMatch?.groupValues?.getOrNull(1)
-                    ?: return@withContext UpdateCheckResult.Error("El release no publica un SHA-256 verificable.")
-                val code = codeMatch?.groupValues?.getOrNull(1)?.toIntOrNull()
-                    ?: return@withContext UpdateCheckResult.Error("El release no publica versionCode verificable.")
-                ReleaseUpdateInfo(
-                    versionName = release.tag_name.removePrefix("v"),
-                    versionCode = code,
-                    downloadUrl = apkAsset.browser_download_url,
-                    expectedSha256 = sha,
-                    releaseNotes = release.body,
-                    publishedAt = release.published_at,
-                    expectedApkSizeBytes = apkAsset.size.takeIf { it > 0L }
-                )
+                listOf(json.decodeFromString<GitHubReleaseResponse>(rawJson))
+                    .filter { !it.draft && !it.prerelease }
             }
-
-            if (parsedInfo.versionCode <= BuildConfig.VERSION_CODE) {
+            if (candidates.isEmpty()) {
                 return@withContext UpdateCheckResult.UpToDate(BuildConfig.VERSION_NAME)
             }
 
-            when (val valid = UpdateSecurityValidator.validateReleaseCandidate(
-                currentVersionCode = BuildConfig.VERSION_CODE,
-                currentVersionName = BuildConfig.VERSION_NAME,
-                candidate = parsedInfo,
-                expectedPackageName = appContext.packageName,
-                deviceSdkInt = Build.VERSION.SDK_INT
-            )) {
-                is UpdateValidationResult.Valid -> UpdateCheckResult.UpdateAvailable(parsedInfo)
-                is UpdateValidationResult.Rejected -> UpdateCheckResult.Error(valid.reason)
+            var bestValid: ReleaseUpdateInfo? = null
+            var lastError: String? = null
+            for (release in candidates) {
+                val apkAsset = release.assets.firstOrNull { it.name.endsWith(".apk", ignoreCase = true) }
+                    ?: continue
+                val manifestAsset = release.assets.firstOrNull {
+                    it.name.equals("update-manifest.json", ignoreCase = true)
+                }
+                val parsedInfo = if (
+                    manifestAsset != null &&
+                    UpdateSecurityValidator.isAllowedGitHubHttpsUrl(manifestAsset.browser_download_url)
+                ) {
+                    val manifestRaw = fetchHttpsText(manifestAsset.browser_download_url, bypassCache = forceRefresh)
+                    val manifest = json.decodeFromString<UpdateManifestJson>(manifestRaw)
+                    val matchedApk = manifest.apkAssetName?.let { name ->
+                        release.assets.firstOrNull { it.name == name }
+                    } ?: apkAsset
+                    ReleaseUpdateInfo(
+                        versionName = manifest.versionName,
+                        versionCode = manifest.versionCode,
+                        downloadUrl = matchedApk.browser_download_url,
+                        expectedSha256 = manifest.apkSha256,
+                        releaseNotes = manifest.notes.ifBlank { release.body },
+                        publishedAt = release.published_at,
+                        expectedPackageName = manifest.packageName,
+                        minSdkVersion = manifest.minSdkVersion,
+                        expectedApkSizeBytes = manifest.apkSizeBytes ?: matchedApk.size.takeIf { it > 0L },
+                        expectedSignerCertSha256 = manifest.signerCertSha256,
+                        isPrerelease = release.prerelease
+                    )
+                } else {
+                    val shaAsset = release.assets.firstOrNull {
+                        it.name.equals("${apkAsset.name}.sha256", ignoreCase = true) ||
+                            it.name.endsWith(".sha256", ignoreCase = true)
+                    }
+                    val shaFileText = if (
+                        shaAsset != null &&
+                        UpdateSecurityValidator.isAllowedGitHubHttpsUrl(shaAsset.browser_download_url)
+                    ) {
+                        runCatching { fetchHttpsText(shaAsset.browser_download_url, bypassCache = forceRefresh) }.getOrNull()
+                    } else null
+                    val sha = UpdateSecurityValidator.extractSha256(apkAsset.digest, release.body, shaFileText)
+                    val code = UpdateSecurityValidator.extractVersionCode(release.body, release.name)
+                    if (sha == null) {
+                        lastError = "El release ${release.tag_name} no publica un SHA-256 verificable."
+                        continue
+                    }
+                    if (code == null) {
+                        lastError = "El release ${release.tag_name} no publica versionCode verificable."
+                        continue
+                    }
+                    ReleaseUpdateInfo(
+                        versionName = release.tag_name.removePrefix("v"),
+                        versionCode = code,
+                        downloadUrl = apkAsset.browser_download_url,
+                        expectedSha256 = sha,
+                        releaseNotes = release.body,
+                        publishedAt = release.published_at,
+                        expectedApkSizeBytes = apkAsset.size.takeIf { it > 0L },
+                        isPrerelease = release.prerelease
+                    )
+                }
+
+                if (parsedInfo.versionCode <= BuildConfig.VERSION_CODE) {
+                    continue
+                }
+                when (val valid = UpdateSecurityValidator.validateReleaseCandidate(
+                    currentVersionCode = BuildConfig.VERSION_CODE,
+                    currentVersionName = BuildConfig.VERSION_NAME,
+                    candidate = parsedInfo,
+                    expectedPackageName = appContext.packageName,
+                    deviceSdkInt = Build.VERSION.SDK_INT
+                )) {
+                    is UpdateValidationResult.Valid -> {
+                        if (bestValid == null || parsedInfo.versionCode > bestValid.versionCode) {
+                            bestValid = parsedInfo
+                        }
+                    }
+                    is UpdateValidationResult.Rejected -> {
+                        lastError = valid.reason
+                    }
+                }
+            }
+
+            if (bestValid != null) {
+                UpdateCheckResult.UpdateAvailable(bestValid)
+            } else if (!includePrereleases && lastError != null) {
+                UpdateCheckResult.Error(lastError)
+            } else {
+                UpdateCheckResult.UpToDate(BuildConfig.VERSION_NAME)
             }
         }.getOrElse { err ->
             val msg = err.message.orEmpty()
@@ -352,8 +401,8 @@ class GitHubReleaseUpdater(
             Uri.parse("package:${appContext.packageName}")
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-    private fun fetchHttpsText(urlString: String): String {
-        val conn = openVerifiedHttpsConnection(urlString, acceptHeader = "application/vnd.github+json")
+    private fun fetchHttpsText(urlString: String, bypassCache: Boolean = false): String {
+        val conn = openVerifiedHttpsConnection(urlString, acceptHeader = "application/vnd.github+json", bypassCache = bypassCache)
         return try {
             if (conn.responseCode !in 200..299) {
                 throw IllegalStateException("HTTP ${conn.responseCode}")
@@ -367,7 +416,8 @@ class GitHubReleaseUpdater(
     private fun openVerifiedHttpsConnection(
         initialUrl: String,
         acceptHeader: String,
-        maxRedirects: Int = 5
+        maxRedirects: Int = 5,
+        bypassCache: Boolean = false
     ): HttpsURLConnection {
         var currentUrl = initialUrl.trim()
         repeat(maxRedirects + 1) {
@@ -379,6 +429,11 @@ class GitHubReleaseUpdater(
             conn.instanceFollowRedirects = false
             conn.connectTimeout = 15_000
             conn.readTimeout = 30_000
+            if (bypassCache) {
+                conn.useCaches = false
+                conn.setRequestProperty("Cache-Control", "no-cache")
+                conn.setRequestProperty("Pragma", "no-cache")
+            }
             conn.setRequestProperty("Accept", acceptHeader)
             conn.setRequestProperty("User-Agent", "ChessVoice/${BuildConfig.VERSION_NAME}")
 

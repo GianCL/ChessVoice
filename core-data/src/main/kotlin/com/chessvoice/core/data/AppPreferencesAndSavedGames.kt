@@ -135,6 +135,7 @@ data class AppPreferences(
     val performanceMode: PerformanceMode = PerformanceMode.SMART_AUTO,
     val customPerformanceLimits: CustomPerformanceLimits = CustomPerformanceLimits(),
     val autoCheckUpdates: Boolean = true,
+    val includePrereleaseUpdates: Boolean = false,
     val lastUpdateCheckEpochMs: Long = 0L,
     val updateRepoOwner: String = "GianCL",
     val updateRepoName: String = "ChessVoice",

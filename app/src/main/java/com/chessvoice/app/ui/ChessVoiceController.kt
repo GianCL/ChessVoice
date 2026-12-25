@@ -3462,7 +3462,12 @@ class ChessVoiceController(
                 statusMessage = "Comprobando $owner/$repo por HTTPS…",
                 availableRelease = null
             )
-            when (val res = updater.checkForUpdates(owner, repo)) {
+            when (val res = updater.checkForUpdates(
+                repoOwner = owner,
+                repoName = repo,
+                includePrereleases = prefs.includePrereleaseUpdates,
+                forceRefresh = true
+            )) {
                 UpdateCheckResult.NotConfigured -> {
                     _updaterState.value = UpdaterUiState(
                         statusMessage = "Canal oficial de actualizaciones pendiente de publicación."
@@ -3470,14 +3475,16 @@ class ChessVoiceController(
                 }
                 is UpdateCheckResult.UpToDate -> {
                     updatePreferences { it.copy(lastUpdateCheckEpochMs = System.currentTimeMillis()) }
+                    val channelNote = if (prefs.includePrereleaseUpdates) "incluyendo pre-releases" else "canal estable"
                     _updaterState.value = UpdaterUiState(
-                        statusMessage = "Ya tienes la versión más reciente (${res.currentVersion})."
+                        statusMessage = "Ya tienes la versión más reciente (${res.currentVersion}, código ${com.chessvoice.app.BuildConfig.VERSION_CODE} · $channelNote)."
                     )
                 }
                 is UpdateCheckResult.UpdateAvailable -> {
                     updatePreferences { it.copy(lastUpdateCheckEpochMs = System.currentTimeMillis()) }
+                    val preTag = if (res.info.isPrerelease) " ⚑ Pre-release" else ""
                     _updaterState.value = UpdaterUiState(
-                        statusMessage = "Nueva versión ${res.info.versionName} disponible (SHA-256 y firma verificables).",
+                        statusMessage = "Nueva versión ${res.info.versionName} (código ${res.info.versionCode})$preTag disponible (SHA-256 y firma verificables).",
                         availableRelease = res.info
                     )
                 }
