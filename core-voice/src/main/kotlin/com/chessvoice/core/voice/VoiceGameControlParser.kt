@@ -12,7 +12,10 @@ enum class VoiceGameCommand {
     RESIGN,
     REMATCH,
     CONFIRM_RESIGN,
-    CANCEL_RESIGN
+    CANCEL_RESIGN,
+    OFFER_DRAW,
+    ACCEPT_DRAW,
+    DECLINE_DRAW
 }
 
 /**
@@ -71,6 +74,48 @@ object VoiceGameControlParser {
         "volver"
     )
 
+    private val OFFER_DRAW_PHRASES = setOf(
+        "tablas",
+        "ofrecer tablas",
+        "ofrezco tablas",
+        "ofrecer empate",
+        "ofrezco empate",
+        "propongo tablas",
+        "proponer tablas",
+        "propongo empate",
+        "proponer empate",
+        "pedir tablas",
+        "pido tablas",
+        "pedir empate",
+        "pido empate",
+        "quiero tablas",
+        "empate",
+        "hacemos tablas"
+    )
+
+    private val ACCEPT_DRAW_PHRASES = setOf(
+        "acepto tablas",
+        "aceptar tablas",
+        "acepto las tablas",
+        "aceptar las tablas",
+        "acepto empate",
+        "acepto el empate",
+        "tablas aceptadas",
+        "si tablas",
+        "de acuerdo tablas"
+    )
+
+    private val DECLINE_DRAW_PHRASES = setOf(
+        "rechazo tablas",
+        "rechazar tablas",
+        "rechazo las tablas",
+        "no tablas",
+        "no acepto tablas",
+        "no acepto las tablas",
+        "sin tablas",
+        "rechazo empate"
+    )
+
     private val CHESS_MOVE_TOKEN_REGEX = Regex("""^[a-h][1-8]$""")
     private val PIECE_WORDS = setOf(
         "peon", "caballo", "alfil", "torre", "dama", "reina", "rey", "enroque",
@@ -95,9 +140,14 @@ object VoiceGameControlParser {
     /**
      * Evalúa una transcripción de voz.
      * - `CONFIRM_RESIGN` / `CANCEL_RESIGN` solo se emiten si `pendingResignConfirmation == true`.
+     * - `ACCEPT_DRAW` / `DECLINE_DRAW` aceptan respuestas cortas (`sí` / `no`) cuando `pendingDrawConfirmation == true`.
      * - Nunca interpreta una jugada de ajedrez (ej. `caballo f3`, `e4`, `enroque corto`) como comando.
      */
-    fun parse(rawText: String, pendingResignConfirmation: Boolean = false): VoiceGameCommand {
+    fun parse(
+        rawText: String,
+        pendingResignConfirmation: Boolean = false,
+        pendingDrawConfirmation: Boolean = false
+    ): VoiceGameCommand {
         val norm = normalizePhrase(rawText)
         if (norm.isEmpty()) return VoiceGameCommand.NONE
 
@@ -106,13 +156,34 @@ object VoiceGameControlParser {
             if (norm in CANCEL_RESIGN_PHRASES) return VoiceGameCommand.CANCEL_RESIGN
         }
 
+        if (pendingDrawConfirmation) {
+            if (norm in ACCEPT_DRAW_PHRASES || norm in CONFIRM_RESIGN_PHRASES) {
+                return VoiceGameCommand.ACCEPT_DRAW
+            }
+            if (norm in DECLINE_DRAW_PHRASES || norm in CANCEL_RESIGN_PHRASES) {
+                return VoiceGameCommand.DECLINE_DRAW
+            }
+        }
+
         if (looksLikeChessMovePhrase(norm)) return VoiceGameCommand.NONE
 
         return when {
             norm in RESIGN_PHRASES -> VoiceGameCommand.RESIGN
+            norm in ACCEPT_DRAW_PHRASES -> VoiceGameCommand.ACCEPT_DRAW
+            norm in DECLINE_DRAW_PHRASES -> VoiceGameCommand.DECLINE_DRAW
+            norm in OFFER_DRAW_PHRASES -> VoiceGameCommand.OFFER_DRAW
             norm in REMATCH_PHRASES -> VoiceGameCommand.REMATCH
             else -> VoiceGameCommand.NONE
         }
+    }
+
+    /**
+     * Atribución pura de resultado PGN según el bando que ejecuta el comando (`AUT-58`).
+     */
+    fun attributedResultToken(command: VoiceGameCommand, actingIsWhite: Boolean): String? = when (command) {
+        VoiceGameCommand.ACCEPT_DRAW -> "1/2-1/2"
+        VoiceGameCommand.CONFIRM_RESIGN, VoiceGameCommand.RESIGN -> if (actingIsWhite) "0-1" else "1-0"
+        else -> null
     }
 }
 

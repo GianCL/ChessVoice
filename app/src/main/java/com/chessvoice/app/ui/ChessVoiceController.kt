@@ -4367,6 +4367,9 @@ class ChessVoiceController(
                     return
                 }
             }
+            com.chessvoice.core.voice.VoiceGameCommand.OFFER_DRAW,
+            com.chessvoice.core.voice.VoiceGameCommand.ACCEPT_DRAW,
+            com.chessvoice.core.voice.VoiceGameCommand.DECLINE_DRAW,
             com.chessvoice.core.voice.VoiceGameCommand.NONE -> Unit
         }
 

@@ -903,7 +903,7 @@ fun TwoPlayerMatchScreen(
             if (isAppPaused || !turnMicTracker.isTranscriptFresh(capturedListeningEpoch)) {
                 return@LaunchedEffect
             }
-            when (VoiceGameControlParser.parse(t, pendingResignConfirmation = showResignConfirm)) {
+            when (VoiceGameControlParser.parse(t, pendingResignConfirmation = showResignConfirm, pendingDrawConfirmation = LiveMirrorSessionConfigState.pendingDrawOffer)) {
                 VoiceGameCommand.CONFIRM_RESIGN -> {
                     showResignConfirm = false
                     performResignLocalAndSync()
@@ -920,6 +920,31 @@ fun TwoPlayerMatchScreen(
                         showResignConfirm = true
                         bannerText = "¿Seguro que deseas abandonar? Di «sí» o pulsa Abandonar."
                         speakIfEnabled("¿Seguro que deseas abandonar? Di sí para confirmar o no para continuar.")
+                        return@LaunchedEffect
+                    }
+                }
+                VoiceGameCommand.OFFER_DRAW -> {
+                    if (!matchState.isFinished) {
+                        stopMicAndInvalidate()
+                        LiveMirrorSessionConfigState.openDrawOffer(if (matchState.sideToMove == ChessColor.WHITE) "Blancas" else "Negras")
+                        bannerText = "Oferta de tablas. Di «acepto tablas» o «rechazo tablas»."
+                        speakIfEnabled("Se ofrecen tablas. Di acepto tablas o rechazo tablas.")
+                        return@LaunchedEffect
+                    }
+                }
+                VoiceGameCommand.ACCEPT_DRAW -> {
+                    if (!matchState.isFinished && LiveMirrorSessionConfigState.pendingDrawOffer) {
+                        LiveMirrorSessionConfigState.clearDrawOffer()
+                        matchState = TwoPlayerMatchEngine.closeWithDrawAgreement(matchState)
+                        bannerText = matchState.lastFeedback
+                        speakIfEnabled("Tablas acordadas.")
+                        return@LaunchedEffect
+                    }
+                }
+                VoiceGameCommand.DECLINE_DRAW -> {
+                    if (LiveMirrorSessionConfigState.pendingDrawOffer) {
+                        LiveMirrorSessionConfigState.clearDrawOffer()
+                        bannerText = "Oferta de tablas rechazada. Continúa la partida."
                         return@LaunchedEffect
                     }
                 }

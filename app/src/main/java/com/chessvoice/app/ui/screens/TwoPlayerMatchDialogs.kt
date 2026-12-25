@@ -84,6 +84,8 @@ import com.chessvoice.core.data.formatTwoPhoneConnectionBadge
 internal object LiveMirrorSessionConfigState {
     var config by mutableStateOf(LiveMirrorChannelConfig())
         private set
+    var pendingDrawOffer by mutableStateOf(false)
+    var pendingDrawOfferByLabel by mutableStateOf("")
 
     fun update(next: LiveMirrorChannelConfig) {
         config = next
@@ -101,8 +103,19 @@ internal object LiveMirrorSessionConfigState {
         config = config.withBoardUid(raw)
     }
 
+    fun openDrawOffer(offeringSideLabel: String) {
+        pendingDrawOfferByLabel = offeringSideLabel
+        pendingDrawOffer = true
+    }
+
+    fun clearDrawOffer() {
+        pendingDrawOffer = false
+        pendingDrawOfferByLabel = ""
+    }
+
     fun reset() {
         config = LiveMirrorChannelConfig()
+        clearDrawOffer()
     }
 }
 
@@ -755,6 +768,20 @@ internal fun LiveMirrorModeConfigDialog(
                         color = ChessVoiceColors.TextSecondary
                     )
                 }
+                Surface(
+                    color = ChessVoiceColors.SurfaceElevated,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    val relayLabel = LiveMirrorClient.relayStatusLabelEs(LiveMirrorClient.shared.lastRelayStatus)
+                    val propSuffix = if (LiveMirrorClient.shared.lastProposalSubmitted) " · Propuesta enviada" else ""
+                    Text(
+                        text = "Estado relé: $relayLabel$propSuffix",
+                        fontSize = 10.sp,
+                        color = ChessVoiceColors.TextSecondary,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                    )
+                }
                 OutlinedButton(
                     onClick = onShareMirror,
                     modifier = Modifier.fillMaxWidth(),
@@ -1091,12 +1118,24 @@ internal fun TwoPlayerActionFooter(
     }
 
     if (!matchState.isFinished) {
-        OutlinedButton(
-            onClick = onResignClick,
-            modifier = Modifier.fillMaxWidth().height(34.dp),
-            shape = RoundedCornerShape(10.dp)
-        ) {
-            Text("Abandonar partida", fontSize = 11.5.sp, color = ChessVoiceColors.ErrorCoral, fontWeight = FontWeight.Bold)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedButton(
+                onClick = {
+                    val sideLabel = if (matchState.sideToMove == com.chessvoice.core.chess.Color.WHITE) "Blancas" else "Negras"
+                    LiveMirrorSessionConfigState.openDrawOffer(sideLabel)
+                },
+                modifier = Modifier.weight(1f).height(34.dp),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Text("Ofrecer tablas", fontSize = 11.sp, color = ChessVoiceColors.AccentGold, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+            OutlinedButton(
+                onClick = onResignClick,
+                modifier = Modifier.weight(1f).height(34.dp),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Text("Abandonar", fontSize = 11.sp, color = ChessVoiceColors.ErrorCoral, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
         }
     } else {
         Button(
@@ -1113,6 +1152,31 @@ internal fun TwoPlayerActionFooter(
                 fontWeight = FontWeight.Bold
             )
         }
+    }
+
+    if (LiveMirrorSessionConfigState.pendingDrawOffer && !matchState.isFinished) {
+        AlertDialog(
+            onDismissRequest = { LiveMirrorSessionConfigState.clearDrawOffer() },
+            containerColor = ChessVoiceColors.Surface,
+            title = { Text("Oferta de tablas", color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                val fromLabel = LiveMirrorSessionConfigState.pendingDrawOfferByLabel.ifBlank { "El turno actual" }
+                Text(
+                    "$fromLabel ofrece tablas (1/2-1/2). ¿Confirmas cerrar la partida en empate? También puedes decir «acepto tablas» o «rechazo tablas».",
+                    fontSize = 12.sp,
+                    color = ChessVoiceColors.TextSecondary
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    LiveMirrorSessionConfigState.clearDrawOffer()
+                    onSelectResult(com.chessvoice.core.data.TwoPlayerMatchResult.DRAW)
+                }) { Text("Aceptar tablas", color = ChessVoiceColors.AccentGold, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { LiveMirrorSessionConfigState.clearDrawOffer() }) { Text("Rechazar") }
+            }
+        )
     }
 
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

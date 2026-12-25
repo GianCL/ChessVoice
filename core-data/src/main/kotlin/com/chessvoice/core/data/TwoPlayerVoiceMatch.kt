@@ -684,6 +684,27 @@ object TwoPlayerMatchEngine {
             lastIsError = false
         )
 
+    fun closeWithDrawAgreement(state: TwoPlayerMatchState): TwoPlayerMatchState =
+        state.copy(
+            result = TwoPlayerMatchResult.DRAW,
+            lastFeedback = "Tablas acordadas (1/2-1/2).",
+            lastIsError = false
+        )
+
+    fun resignSide(state: TwoPlayerMatchState, resigningColor: Color): TwoPlayerMatchState {
+        val outcome = if (resigningColor == Color.WHITE) {
+            TwoPlayerMatchResult.BLACK_WIN
+        } else {
+            TwoPlayerMatchResult.WHITE_WIN
+        }
+        val label = if (resigningColor == Color.WHITE) "Blancas" else "Negras"
+        return state.copy(
+            result = outcome,
+            lastFeedback = "$label abandonaron (${outcome.pgnValue}).",
+            lastIsError = false
+        )
+    }
+
     fun exportPgn(
         state: TwoPlayerMatchState,
         timeControlLabel: String,

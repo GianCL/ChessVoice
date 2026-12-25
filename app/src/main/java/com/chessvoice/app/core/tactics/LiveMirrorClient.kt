@@ -79,7 +79,8 @@ data class LiveMirrorPushResult(
     val roomId: String = "",
     val viewerUrl: String = "",
     val pgnUrl: String = "",
-    val queuedOffline: Boolean = false
+    val queuedOffline: Boolean = false,
+    val relayStatus: String = ""
 )
 
 data class LiveMirrorHttpReply(
@@ -106,6 +107,22 @@ class LiveMirrorClient(
     private val httpPost: (url: String, jsonBody: String) -> LiveMirrorHttpReply = ::defaultHttpPost
 ) {
     private val json = Json { ignoreUnknownKeys = true }
+
+    @Volatile
+    var lastRelayStatus: String = "idle"
+        private set
+
+    @Volatile
+    var lastRelayUpdatedAtMs: Long? = null
+        private set
+
+    @Volatile
+    var lastQueuedOffline: Boolean = false
+        private set
+
+    @Volatile
+    var lastProposalSubmitted: Boolean = false
+        private set
 
     val pendingCount: Int get() = outbox.pendingCount()
 
@@ -159,6 +176,7 @@ class LiveMirrorClient(
                 status = ArbiterProposalStatus.PENDING_ARBITER
             )
             propSent = submitResultProposal(proposal)
+            lastProposalSubmitted = propSent
         }
         return LiveMirrorPublishOutcome(pushResult = pushRes, proposalSubmitted = propSent)
     }
@@ -204,7 +222,7 @@ class LiveMirrorClient(
                 reply.code in 200..299 -> {
                     backoff.reset()
                     outbox.markSent(snap.roomId, snap.seq)
-                    runCatching { json.decodeFromString<LiveMirrorPushResult>(reply.body) }.getOrElse {
+                    val parsed = runCatching { json.decodeFromString<LiveMirrorPushResult>(reply.body) }.getOrElse {
                         LiveMirrorPushResult(
                             ok = true,
                             roomId = snap.roomId,
@@ -212,15 +230,30 @@ class LiveMirrorClient(
                             pgnUrl = pgnUrlFor(snap.roomId)
                         )
                     }
+                    lastQueuedOffline = false
+                    if (parsed.relayStatus.isNotBlank()) {
+                        lastRelayStatus = sanitizeRelayStatus(parsed.relayStatus)
+                        lastRelayUpdatedAtMs = clockMs()
+                    }
+                    parsed
                 }
                 reply.code == 429 -> {
                     backoff.recordRateLimit(reply.retryAfterHeader, nowMs = clockMs())
-                    LiveMirrorPushResult(ok = false, roomId = snap.roomId, queuedOffline = true)
+                    lastQueuedOffline = true
+                    lastRelayStatus = "rate_limited"
+                    lastRelayUpdatedAtMs = clockMs()
+                    LiveMirrorPushResult(ok = false, roomId = snap.roomId, queuedOffline = true, relayStatus = "rate_limited")
                 }
-                else -> LiveMirrorPushResult(ok = false, roomId = snap.roomId, queuedOffline = true)
+                else -> {
+                    lastQueuedOffline = true
+                    lastRelayStatus = "queued_offline"
+                    LiveMirrorPushResult(ok = false, roomId = snap.roomId, queuedOffline = true, relayStatus = "queued_offline")
+                }
             }
         }.getOrElse {
-            LiveMirrorPushResult(ok = false, roomId = snap.roomId, queuedOffline = true)
+            lastQueuedOffline = true
+            lastRelayStatus = "queued_offline"
+            LiveMirrorPushResult(ok = false, roomId = snap.roomId, queuedOffline = true, relayStatus = "queued_offline")
         }
     }
 
@@ -281,6 +314,22 @@ class LiveMirrorClient(
         val shared: LiveMirrorClient by lazy { LiveMirrorClient() }
         private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+
+        fun sanitizeRelayStatus(raw: String?): String =
+            raw.orEmpty().trim().lowercase().replace(Regex("[^a-z0-9_]"), "").take(24).ifBlank { "idle" }
+
+        fun relayStatusLabelEs(rawStatus: String?): String = when (sanitizeRelayStatus(rawStatus)) {
+            "sent" -> "Enviado a Lichess"
+            "queued" -> "Encolado hacia Lichess"
+            "unconfigured" -> "Espejo activo (sin token Lichess)"
+            "unmapped" -> "Espejo activo (sin mapeo)"
+            "rate_limited", "backoff" -> "Espera por límite (HTTP 429)"
+            "debounced" -> "Espera breve (debounce)"
+            "queued_offline" -> "En cola offline"
+            "error" -> "Error temporal de relé"
+            "not_applicable" -> "Solo espejo local/web"
+            else -> "En espera"
+        }
 
         private fun defaultHttpPost(url: String, jsonBody: String): LiveMirrorHttpReply {
             val conn = (URL(url).openConnection() as HttpURLConnection).apply {
