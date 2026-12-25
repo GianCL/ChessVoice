@@ -138,6 +138,13 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
+            val boardBackdrop = remember(preferences.selectedBoardThemeId, preferences.boardTheme, resolvedAppTheme.isDark) {
+                com.chessvoice.app.ui.components.resolveBoardBackdropPalette(
+                    palette = preferences.toBoardPalette(),
+                    isDarkApp = resolvedAppTheme.isDark
+                )
+            }
+
             ChessVoiceTheme(
                 appTheme = resolvedAppTheme,
                 boardPalette = preferences.toBoardPalette()
@@ -146,8 +153,22 @@ class MainActivity : ComponentActivity() {
                     com.chessvoice.app.ui.components.LocalBoardCoordinateStyle provides preferences.resolvedCoordinateStyle(),
                     com.chessvoice.app.ui.components.LocalBoardCoordinateActions provides coordinateActions,
                     com.chessvoice.app.ui.components.LocalBoardBorderStyle provides preferences.resolvedBorderStyle(),
-                    com.chessvoice.app.ui.components.LocalBoardBorderActions provides borderActions
+                    com.chessvoice.app.ui.components.LocalBoardBorderActions provides borderActions,
+                    com.chessvoice.app.ui.components.LocalBoardBackdropPalette provides boardBackdrop
                 ) {
+                val screen by controller.screen.collectAsState()
+                val showBoardBackdrop = screen in setOf(
+                    AppScreen.GAME,
+                    AppScreen.DINO_TACTICS,
+                    AppScreen.TACTICS,
+                    AppScreen.TACTICS_HUB,
+                    AppScreen.BLINDFOLD,
+                    AppScreen.ACADEMY_LESSON,
+                    AppScreen.HISTORY,
+                    AppScreen.PHYSICAL_BOARD,
+                    AppScreen.COORDINATES,
+                    AppScreen.TWO_PLAYER_MATCH
+                )
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = ChessVoiceColors.Background
@@ -158,12 +179,18 @@ class MainActivity : ComponentActivity() {
                             backgroundId = preferences.selectedBackgroundId,
                             modifier = Modifier.fillMaxSize()
                         )
+                        // AUT-44: tinte ambiental reactivo sincronizado con el tema de tablero activo
+                        if (showBoardBackdrop) {
+                            com.chessvoice.app.ui.components.BoardThemeBackdropLayer(
+                                backdrop = boardBackdrop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .safeDrawingPadding()
                         ) {
-                        val screen by controller.screen.collectAsState()
                         var sharedOtbClock by remember { mutableStateOf(com.chessvoice.core.chess.ChessClockState()) }
                         var clockReturnScreen by remember { mutableStateOf(AppScreen.PHYSICAL_BOARD) }
 

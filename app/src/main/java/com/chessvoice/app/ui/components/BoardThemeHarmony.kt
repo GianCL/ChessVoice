@@ -1,13 +1,24 @@
 package com.chessvoice.app.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import com.chessvoice.app.ui.theme.BoardPalette
 import com.chessvoice.core.data.BoardThemeCatalog
 import com.chessvoice.core.data.BoardThemeDefinition
+import com.chessvoice.core.data.MotionTokens
 
 /**
- * Paleta conectada por tema de tablero (`AUT-41-BOARD-THEMES-COORDINATES-HARMONY`):
+ * Paleta conectada por tema de tablero (`AUT-41`):
  * unifica casillas, fondo/borde del marco, acento de última jugada y colores adaptativos
  * de coordenadas verificados por luminancia WCAG ≥ 3.0.
  */
@@ -24,6 +35,22 @@ data class BoardThemeHarmony(
     val kidsFgOnLight: Color,
     val kidsFgOnDark: Color
 )
+
+/**
+ * Fondo ambiental reactivo derivado del tema de tablero activo (`AUT-44-BOARD-THEME-BACKDROP-SYNC`).
+ */
+data class BoardBackdropPalette(
+    val topColor: Color,
+    val middleColor: Color,
+    val bottomColor: Color,
+    val ambientGlow: Color,
+    val frameBackground: Color,
+    val frameBorder: Color,
+    val accent: Color,
+    val coordOnFrame: Color
+)
+
+val LocalBoardBackdropPalette = compositionLocalOf<BoardBackdropPalette?> { null }
 
 private fun Color.toHexRgb(): String {
     val r = (red * 255f).toInt().coerceIn(0, 255)
@@ -61,6 +88,76 @@ fun resolveBoardThemeHarmony(palette: BoardPalette): BoardThemeHarmony {
         kidsFgOnLight = if (lightIsBright) Color(0xFF0F172A) else Color.White,
         kidsFgOnDark = if (darkIsBright) Color(0xFF0F172A) else Color.White
     )
+}
+
+fun resolveBoardBackdropPalette(
+    palette: BoardPalette,
+    isDarkApp: Boolean = true
+): BoardBackdropPalette {
+    val harmony = resolveBoardThemeHarmony(palette)
+    val coordOnFrameHex = BoardThemeCatalog.adaptiveCoordinateColorHex(
+        squareHex = harmony.frameBackground.toHexRgb(),
+        preferredOppositeHex = "#F8FAFC"
+    )
+    return if (isDarkApp) {
+        BoardBackdropPalette(
+            topColor = lerp(Color(0xFF0E1520), palette.darkSquare, 0.40f),
+            middleColor = lerp(Color(0xFF0B111A), palette.darkSquare, 0.22f),
+            bottomColor = lerp(Color(0xFF090E16), palette.darkSquare, 0.34f),
+            ambientGlow = palette.hintHighlight.copy(alpha = 0.24f),
+            frameBackground = harmony.frameBackground,
+            frameBorder = harmony.frameBorder,
+            accent = palette.hintHighlight,
+            coordOnFrame = Color(BoardThemeCatalog.parseHexColorArgb(coordOnFrameHex))
+        )
+    } else {
+        BoardBackdropPalette(
+            topColor = lerp(Color(0xFFF6F8FA), palette.lightSquare, 0.42f),
+            middleColor = lerp(Color(0xFFF3F6F9), palette.lightSquare, 0.24f),
+            bottomColor = lerp(Color(0xFFEEF2F6), palette.darkSquare, 0.20f),
+            ambientGlow = palette.hintHighlight.copy(alpha = 0.20f),
+            frameBackground = harmony.frameBackground,
+            frameBorder = harmony.frameBorder,
+            accent = palette.hintHighlight,
+            coordOnFrame = Color(BoardThemeCatalog.parseHexColorArgb(coordOnFrameHex))
+        )
+    }
+}
+
+/**
+ * Capa ambiental animada que acompaña al tema de tablero activo en pantallas con tablero.
+ * Respeta `isReducedMotion` vía `rememberMotionDuration`.
+ */
+@Composable
+fun BoardThemeBackdropLayer(
+    backdrop: BoardBackdropPalette,
+    modifier: Modifier = Modifier
+) {
+    val animDur = rememberMotionDuration(MotionTokens.SLOW_MS)
+    val top by animateColorAsState(backdrop.topColor, tween(animDur), label = "boardBackdropTop")
+    val mid by animateColorAsState(backdrop.middleColor, tween(animDur), label = "boardBackdropMid")
+    val bot by animateColorAsState(backdrop.bottomColor, tween(animDur), label = "boardBackdropBot")
+    val glow by animateColorAsState(backdrop.ambientGlow, tween(animDur), label = "boardBackdropGlow")
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(top.copy(alpha = 0.90f), mid.copy(alpha = 0.86f), bot.copy(alpha = 0.92f))
+                )
+            )
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(glow, Color.Transparent)
+                    )
+                )
+        )
+    }
 }
 
 fun isClientSafeThemeLabel(text: String): Boolean {

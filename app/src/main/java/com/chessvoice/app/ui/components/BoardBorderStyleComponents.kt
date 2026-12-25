@@ -95,9 +95,12 @@ fun BoardOuterFrameContainer(
     content: @Composable () -> Unit
 ) {
     val harmony = resolveBoardThemeHarmony(palette)
+    val backdrop = LocalBoardBackdropPalette.current
+    val resolvedFrameBg = backdrop?.frameBackground ?: harmony.frameBackground
+    val resolvedFrameBorder = backdrop?.frameBorder ?: harmony.frameBorder
     val drawOuter = shouldDrawOuterCoordinates(showCoordinates, compactPreview = false, coordinateStyle = coordinateStyle)
     val kidsBold = coordinateStyle == BoardCoordinateStyle.KIDS_BOLD
-    val coordFg = resolveOuterCoordTextColor(harmony.frameBackground)
+    val coordFg = backdrop?.coordOnFrame ?: resolveOuterCoordTextColor(resolvedFrameBg)
     val coordFontSize = if (kidsBold) 11.sp else 9.5.sp
     val coordWeight = if (kidsBold) FontWeight.ExtraBold else FontWeight.Bold
     val gutterDp = when {
@@ -116,34 +119,34 @@ fun BoardOuterFrameContainer(
         BoardBorderStyle.DOUBLE_BEVEL -> RoundedCornerShape(3.dp)
         BoardBorderStyle.SOFT_TACTILE -> RoundedCornerShape(12.dp)
     }
-    val lipColor = lerp(harmony.frameBackground, Color.Black, 0.48f)
+    val lipColor = lerp(resolvedFrameBg, Color.Black, 0.48f)
     val frameBrush = when (borderStyle) {
         BoardBorderStyle.SOLID -> Brush.verticalGradient(
-            listOf(harmony.frameBackground, lerp(harmony.frameBackground, Color.Black, 0.08f))
+            listOf(resolvedFrameBg, lerp(resolvedFrameBg, Color.Black, 0.08f))
         )
         BoardBorderStyle.DOUBLE_BEVEL -> Brush.verticalGradient(
             listOf(
-                lerp(harmony.frameBackground, Color.White, 0.14f),
-                harmony.frameBackground,
-                lerp(harmony.frameBackground, Color.Black, 0.18f)
+                lerp(resolvedFrameBg, Color.White, 0.14f),
+                resolvedFrameBg,
+                lerp(resolvedFrameBg, Color.Black, 0.18f)
             )
         )
         BoardBorderStyle.SOFT_TACTILE -> Brush.verticalGradient(
             listOf(
-                lerp(harmony.frameBackground, Color.White, 0.10f),
-                lerp(harmony.frameBackground, Color.Black, 0.12f)
+                lerp(resolvedFrameBg, Color.White, 0.10f),
+                lerp(resolvedFrameBg, Color.Black, 0.12f)
             )
         )
     }
     val outerBorderColor = when (borderStyle) {
-        BoardBorderStyle.SOLID -> harmony.frameBorder.copy(alpha = 0.85f)
-        BoardBorderStyle.DOUBLE_BEVEL -> lerp(harmony.frameBorder, Color.White, 0.25f)
-        BoardBorderStyle.SOFT_TACTILE -> harmony.frameBorder.copy(alpha = 0.92f)
+        BoardBorderStyle.SOLID -> resolvedFrameBorder.copy(alpha = 0.85f)
+        BoardBorderStyle.DOUBLE_BEVEL -> lerp(resolvedFrameBorder, Color.White, 0.25f)
+        BoardBorderStyle.SOFT_TACTILE -> resolvedFrameBorder.copy(alpha = 0.92f)
     }
     val innerRimColor = when (borderStyle) {
-        BoardBorderStyle.SOLID -> harmony.frameBorder.copy(alpha = 0.45f)
-        BoardBorderStyle.DOUBLE_BEVEL -> lerp(harmony.frameBorder, Color.White, 0.18f).copy(alpha = 0.92f)
-        BoardBorderStyle.SOFT_TACTILE -> harmony.frameBorder.copy(alpha = 0.65f)
+        BoardBorderStyle.SOLID -> resolvedFrameBorder.copy(alpha = 0.45f)
+        BoardBorderStyle.DOUBLE_BEVEL -> lerp(resolvedFrameBorder, Color.White, 0.18f).copy(alpha = 0.92f)
+        BoardBorderStyle.SOFT_TACTILE -> resolvedFrameBorder.copy(alpha = 0.65f)
     }
     val innerBorderPadding = when (borderStyle) {
         BoardBorderStyle.SOLID -> 3.dp

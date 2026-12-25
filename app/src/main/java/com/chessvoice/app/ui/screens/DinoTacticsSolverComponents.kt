@@ -414,10 +414,16 @@ internal fun DinoSolverBoardFrame(
     boardPalette: com.chessvoice.app.ui.theme.BoardPalette? = null,
     content: @Composable () -> Unit
 ) {
-    // El marco exterior y las coordenadas exteriores ahora los dibuja `BoardOuterFrameContainer`
-    // dentro de `ChessBoardView` según el `BoardBorderStyle` global elegido.
+    // Acompaña el halo ambiental del tema de tablero activo sin duplicar el marco exterior
+    val ambientGlow = com.chessvoice.app.ui.components.LocalBoardBackdropPalette.current?.ambientGlow
+        ?: boardPalette?.hintHighlight?.copy(alpha = 0.18f)
+        ?: Color.Transparent
     Box(
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(ambientGlow.copy(alpha = (ambientGlow.alpha * 0.45f).coerceIn(0f, 0.22f)))
+            .padding(2.dp)
     ) {
         content()
     }
