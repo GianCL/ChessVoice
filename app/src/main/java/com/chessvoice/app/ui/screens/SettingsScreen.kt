@@ -805,8 +805,8 @@ fun SettingsScreen(
                 }
             }
 
-            // === 2A. DIAGNÓSTICO DE VOZ Y PERMISOS (UNIVERSAL, OFFLINE) ===
-            SettingsSectionCard(title = "Diagnóstico de voz y permisos") {
+            // === 2A. PERMISOS Y VOZ (DETALLES INTERNOS SOLO EN DEBUG) ===
+            SettingsSectionCard(title = if (BuildConfig.DEBUG) "Diagnóstico de voz y permisos" else "Permisos y voz") {
                 PermissionDiagnosticRow(
                     label = "Micrófono",
                     ok = permissionStatus.micPermissionGranted && !permissionStatus.systemMicMuted,
@@ -841,36 +841,38 @@ fun SettingsScreen(
                         color = ChessVoiceColors.AccentGold
                     )
                 }
-                Surface(
-                    color = ChessVoiceColors.SurfaceElevated,
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                if (BuildConfig.DEBUG) {
+                    Surface(
+                        color = ChessVoiceColors.SurfaceElevated,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
-                            text = "Señal: ${runtimeDiagnostics.signalHealthLabel} · PCM: ${runtimeDiagnostics.pcmFramesReceived} · RMS: ${runtimeDiagnostics.lastRmsDb.toInt()} dB",
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 10.sp,
-                            color = if (runtimeDiagnostics.digitalSilenceDetected || runtimeDiagnostics.clientSilencedByOs) {
-                                ChessVoiceColors.AccentGold
-                            } else {
-                                ChessVoiceColors.AccentEmerald
-                            }
-                        )
-                        Text(
-                            text = "Err: ${runtimeDiagnostics.audioReadErrors} · Rec: ${runtimeDiagnostics.recoveryAttempts} · TTSw: ${runtimeDiagnostics.ttsWatchdogRecoveries} · Vosk: ${if (voiceState.asrStatus.name.contains("VOSK")) "Listo" else "Bajo demanda"}",
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 10.sp,
-                            color = ChessVoiceColors.TextSecondary
-                        )
-                        Text(
-                            text = "Sin grabaciones almacenadas ni envío a servidores.",
-                            fontSize = 9.sp,
-                            color = ChessVoiceColors.TextSecondary
-                        )
+                        Column(
+                            modifier = Modifier.padding(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = "Señal: ${runtimeDiagnostics.signalHealthLabel} · PCM: ${runtimeDiagnostics.pcmFramesReceived} · RMS: ${runtimeDiagnostics.lastRmsDb.toInt()} dB",
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 10.sp,
+                                color = if (runtimeDiagnostics.digitalSilenceDetected || runtimeDiagnostics.clientSilencedByOs) {
+                                    ChessVoiceColors.AccentGold
+                                } else {
+                                    ChessVoiceColors.AccentEmerald
+                                }
+                            )
+                            Text(
+                                text = "Err: ${runtimeDiagnostics.audioReadErrors} · Rec: ${runtimeDiagnostics.recoveryAttempts} · TTSw: ${runtimeDiagnostics.ttsWatchdogRecoveries} · Vosk: ${if (voiceState.asrStatus.name.contains("VOSK")) "Listo" else "Bajo demanda"}",
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 10.sp,
+                                color = ChessVoiceColors.TextSecondary
+                            )
+                            Text(
+                                text = "Sin grabaciones almacenadas ni envío a servidores.",
+                                fontSize = 9.sp,
+                                color = ChessVoiceColors.TextSecondary
+                            )
+                        }
                     }
                 }
                 OutlinedButton(
@@ -880,12 +882,14 @@ fun SettingsScreen(
                 ) {
                     Text("Actualizar estado de permisos", fontSize = 12.sp)
                 }
-                OutlinedButton(
-                    onClick = onOpenVoiceLab,
-                    modifier = Modifier.fillMaxWidth().height(42.dp),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Text("Abrir diagnóstico y trazas de voz", fontSize = 12.sp, color = ChessVoiceColors.AccentEmerald)
+                if (BuildConfig.DEBUG) {
+                    OutlinedButton(
+                        onClick = onOpenVoiceLab,
+                        modifier = Modifier.fillMaxWidth().height(42.dp),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text("Abrir diagnóstico y trazas de voz", fontSize = 12.sp, color = ChessVoiceColors.AccentEmerald)
+                    }
                 }
                 Spacer(Modifier.height(4.dp))
                 Surface(
@@ -897,44 +901,46 @@ fun SettingsScreen(
                         modifier = Modifier.padding(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
+                        if (BuildConfig.DEBUG) {
+                            Text(
+                                text = voiceFailureSummary.toUiLabel(),
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (voiceFailureCount > 0) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentEmerald
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = onExportLastSessionReport,
+                                    modifier = Modifier.weight(1f).height(36.dp),
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text("Exportar última partida (.txt)", fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                OutlinedButton(
+                                    onClick = onExportFailureReport,
+                                    modifier = Modifier.weight(1f).height(36.dp),
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text("Exportar historial (.txt)", fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            OutlinedButton(
+                                onClick = onClearFailureReport,
+                                modifier = Modifier.fillMaxWidth().height(34.dp),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("Limpiar fallos", fontSize = 10.sp, maxLines = 1)
+                            }
+                            Spacer(Modifier.height(2.dp))
+                        }
                         Text(
-                            text = voiceFailureSummary.toUiLabel(),
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 10.sp,
+                            text = if (calibrationProfile.isCalibrated) "Voz calibrada" else "Calibración pendiente",
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (voiceFailureCount > 0) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentEmerald
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = onExportLastSessionReport,
-                                modifier = Modifier.weight(1f).height(36.dp),
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text("Exportar última partida (.txt)", fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                            OutlinedButton(
-                                onClick = onExportFailureReport,
-                                modifier = Modifier.weight(1f).height(36.dp),
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text("Exportar historial (.txt)", fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-                        OutlinedButton(
-                            onClick = onClearFailureReport,
-                            modifier = Modifier.fillMaxWidth().height(34.dp),
-                            shape = RoundedCornerShape(8.dp)
-                        ) {
-                            Text("Limpiar fallos", fontSize = 10.sp, maxLines = 1)
-                        }
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = calibrationProfile.summaryLabel(),
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 10.sp,
                             color = if (calibrationProfile.isCalibrated) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary
                         )
                         Row(
@@ -1188,7 +1194,11 @@ fun SettingsScreen(
             // === 4. ACTUALIZACIONES ONLINE (GITHUB RELEASES) ===
             SettingsSectionCard(title = "Actualizaciones online (GitHub Releases)") {
                 Text(
-                    text = "Versión ${BuildConfig.VERSION_NAME} (código ${BuildConfig.VERSION_CODE}) · Android 8+",
+                    text = if (BuildConfig.DEBUG) {
+                        "Versión ${BuildConfig.VERSION_NAME} (código ${BuildConfig.VERSION_CODE}) · Android 8+"
+                    } else {
+                        "Versión ${BuildConfig.VERSION_NAME}"
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     color = ChessVoiceColors.TextPrimary
                 )
@@ -1196,51 +1206,57 @@ fun SettingsScreen(
                     Icon(Icons.Default.Security, contentDescription = null, tint = ChessVoiceColors.AccentEmerald, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        "HTTPS · SHA-256 · Firma (Android 8/9+) · Anti-downgrade",
+                        if (BuildConfig.DEBUG) {
+                            "HTTPS · SHA-256 · Firma (Android 8/9+) · Anti-downgrade"
+                        } else {
+                            "Actualizaciones oficiales verificadas"
+                        },
                         style = MaterialTheme.typography.labelSmall,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = if (BuildConfig.DEBUG) FontFamily.Monospace else FontFamily.Default,
                         color = ChessVoiceColors.TextSecondary
                     )
                 }
 
                 SettingSwitchRow(
-                    title = "Comprobación automática al abrir (máx. 1 vez/día)",
+                    title = "Comprobación automática al abrir",
                     checked = preferences.autoCheckUpdates,
                     onCheckedChange = { on -> onUpdatePreferences { it.copy(autoCheckUpdates = on) } }
                 )
 
-                SettingSwitchRow(
-                    title = "Incluir versiones de prueba (pre-releases)",
-                    checked = preferences.includePrereleaseUpdates,
-                    onCheckedChange = { on -> onUpdatePreferences { it.copy(includePrereleaseUpdates = on) } }
-                )
+                if (BuildConfig.DEBUG) {
+                    SettingSwitchRow(
+                        title = "Incluir versiones de prueba (pre-releases)",
+                        checked = preferences.includePrereleaseUpdates,
+                        onCheckedChange = { on -> onUpdatePreferences { it.copy(includePrereleaseUpdates = on) } }
+                    )
 
-                val (effectiveOwner, effectiveRepo) = OfficialUpdateChannel.resolveRepo(
-                    preferences.updateRepoOwner,
-                    preferences.updateRepoName
-                )
-                Surface(
-                    color = ChessVoiceColors.SurfaceElevated,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(10.dp))
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    val (effectiveOwner, effectiveRepo) = OfficialUpdateChannel.resolveRepo(
+                        preferences.updateRepoOwner,
+                        preferences.updateRepoName
+                    )
+                    Surface(
+                        color = ChessVoiceColors.SurfaceElevated,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(10.dp))
                     ) {
-                        Text(
-                            text = "Canal oficial: github.com/$effectiveOwner/$effectiveRepo",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontFamily = FontFamily.Monospace,
-                            color = ChessVoiceColors.TextPrimary
-                        )
-                        Text(
-                            text = "Configurado automáticamente · Verificación criptográfica v2/v3 + SHA-256",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = ChessVoiceColors.TextSecondary
-                        )
+                        Column(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = "Canal oficial: github.com/$effectiveOwner/$effectiveRepo",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontFamily = FontFamily.Monospace,
+                                color = ChessVoiceColors.TextPrimary
+                            )
+                            Text(
+                                text = "Configurado automáticamente · Verificación criptográfica v2/v3 + SHA-256",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ChessVoiceColors.TextSecondary
+                            )
+                        }
                     }
                 }
 

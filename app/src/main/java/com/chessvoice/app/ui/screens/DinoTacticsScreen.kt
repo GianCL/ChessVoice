@@ -719,7 +719,7 @@ private fun DinoLeaderboardView(
                             "Aún no tienes una marca competitiva local en esta tarea. ¡Juega un intento en modo Competitivo!"
                         } else {
                             state.leaderboardStatusText.ifBlank {
-                                "Top 100 online (${scope.labelEs}): el Worker de Cloudflare aún no está configurado en esta compilación. Tus marcas se conservan en Local y se sincronizarán al desplegarlo."
+                                "Ranking en línea (${scope.labelEs}) no disponible por el momento. Tus marcas se guardan en este dispositivo."
                             }
                         },
                         style = MaterialTheme.typography.bodySmall,

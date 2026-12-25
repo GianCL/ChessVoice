@@ -154,7 +154,7 @@ fun MoreScreen(
                 LichessInsetDivider()
                 LichessListRow(
                     title = "Catálogo de oponentes",
-                    subtitle = "${com.chessvoice.core.personalities.BuiltInPersonalities.allPersonalities().size} personalidades originales diferenciadas (arquitectura hasta 500)",
+                    subtitle = "${com.chessvoice.core.personalities.BuiltInPersonalities.allPersonalities().size} oponentes con estilos únicos",
                     icon = Icons.Default.Groups,
                     iconTint = ChessVoiceColors.AccentGold,
                     showChevron = true,
@@ -178,7 +178,7 @@ fun MoreScreen(
             LichessListSection {
                 LichessListRow(
                     title = "Preferencias / Ajustes",
-                    subtitle = "Tema oscuro/claro, piezas, tablero, voz Vosk/TTS y motor ${engineDiagnostics.engineIdName}",
+                    subtitle = "Tema, piezas, tablero y voz",
                     icon = Icons.Default.Settings,
                     iconTint = ChessVoiceColors.AccentBlue,
                     showChevron = true,

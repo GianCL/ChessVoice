@@ -1,5 +1,6 @@
 package com.chessvoice.app.ui.screens
 
+import com.chessvoice.app.BuildConfig
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -293,7 +294,7 @@ internal fun TwoPlayerMultiLinkDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = ChessVoiceColors.Surface,
-        title = { Text("Desafiar y enlazar (LAN / Internet)", color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.Bold) },
+        title = { Text("Desafiar y enlazar", color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
@@ -348,7 +349,7 @@ internal fun TwoPlayerMultiLinkDialog(
                 if (filteredPeers.isEmpty()) {
                     Surface(color = ChessVoiceColors.SurfaceElevated, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            text = "Buscando celulares en tu Wi-Fi o Hotspot local… Abre «2 jugadores» en el otro equipo (sin internet ni código).",
+                            text = "Buscando jugadores en tu red Wi-Fi… Abre «2 jugadores» en el otro celular.",
                             fontSize = 10.5.sp,
                             color = ChessVoiceColors.TextSecondary,
                             modifier = Modifier.padding(8.dp)
@@ -371,7 +372,11 @@ internal fun TwoPlayerMultiLinkDialog(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(peer.safeDisplayName, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = ChessVoiceColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(
-                                        text = "${peer.hostOnly}${if (peer.busy) " · Ocupado" else " · Disponible"}",
+                                        text = if (BuildConfig.DEBUG) {
+                                            "${peer.hostOnly}${if (peer.busy) " · Ocupado" else " · Disponible"}"
+                                        } else {
+                                            if (peer.busy) "En esta red Wi-Fi · Ocupado" else "En esta red Wi-Fi · Disponible"
+                                        },
                                         fontSize = 9.5.sp,
                                         color = if (peer.busy) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentEmerald
                                     )
@@ -391,7 +396,7 @@ internal fun TwoPlayerMultiLinkDialog(
                     }
                 }
 
-                Text("Canal de transporte (sin Bluetooth):", fontSize = 11.sp, color = ChessVoiceColors.TextSecondary)
+                Text("Modo de conexión:", fontSize = 11.sp, color = ChessVoiceColors.TextSecondary)
                 FlowRow(
                     modifier = Modifier.fillMaxWidth().motionSizeTransition(),
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -446,67 +451,71 @@ internal fun TwoPlayerMultiLinkDialog(
                     shape = RoundedCornerShape(8.dp)
                 ) { Text("Cambiar colores (Blancas ↔ Negras)", fontSize = 11.sp) }
 
-                Text("Rol de este celular:", fontSize = 11.sp, color = ChessVoiceColors.TextSecondary)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    MatchDeviceRole.entries.forEach { role ->
-                        val sel = deviceRole == role
-                        Surface(
-                            color = if (sel) ChessVoiceColors.AccentBlue else ChessVoiceColors.SurfaceElevated,
-                            shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .border(1.dp, if (sel) ChessVoiceColors.AccentBlue else ChessVoiceColors.Divider, RoundedCornerShape(8.dp))
-                                .clickable { onSelectDeviceRole(role) }
-                        ) {
-                            Text(
-                                text = role.labelEs,
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (sel) Color.White else ChessVoiceColors.TextSecondary,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(vertical = 5.dp)
-                            )
+                if (BuildConfig.DEBUG) {
+                    Text("Rol de este celular:", fontSize = 11.sp, color = ChessVoiceColors.TextSecondary)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        MatchDeviceRole.entries.forEach { role ->
+                            val sel = deviceRole == role
+                            Surface(
+                                color = if (sel) ChessVoiceColors.AccentBlue else ChessVoiceColors.SurfaceElevated,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .border(1.dp, if (sel) ChessVoiceColors.AccentBlue else ChessVoiceColors.Divider, RoundedCornerShape(8.dp))
+                                    .clickable { onSelectDeviceRole(role) }
+                            ) {
+                                Text(
+                                    text = role.labelEs,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (sel) Color.White else ChessVoiceColors.TextSecondary,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(vertical = 5.dp)
+                                )
+                            }
                         }
                     }
-                }
-                if (deviceRole == MatchDeviceRole.ARBITER_BROADCASTER) {
-                    OutlinedTextField(
-                        value = relayUrlInput,
-                        onValueChange = onRelayUrlInputChange,
-                        label = { Text("URL Relay / Lichess Broadcast (HTTPS, sin token)", fontSize = 11.sp) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    if (deviceRole == MatchDeviceRole.ARBITER_BROADCASTER) {
+                        OutlinedTextField(
+                            value = relayUrlInput,
+                            onValueChange = onRelayUrlInputChange,
+                            label = { Text("URL Relay / Lichess Broadcast (HTTPS, sin token)", fontSize = 11.sp) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
 
                 multiLinkHint?.let { Text(it, fontSize = 10.5.sp, color = ChessVoiceColors.TextSecondary) }
-                val conflicts = eventJournal.allConflicts()
-                if (conflicts.isNotEmpty()) {
-                    Text("Resolver conflictos ⚑:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ChessVoiceColors.ErrorCoral)
-                    conflicts.take(3).forEach { c ->
-                        val primary = eventJournal.orderedEvents().firstOrNull { it.seq == c.seq }
-                        Surface(color = ChessVoiceColors.SurfaceElevated, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            Column(modifier = Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(c.discrepancyReason, fontSize = 10.sp, color = ChessVoiceColors.AccentGold)
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                                    if (primary != null) {
+                if (BuildConfig.DEBUG) {
+                    val conflicts = eventJournal.allConflicts()
+                    if (conflicts.isNotEmpty()) {
+                        Text("Resolver conflictos ⚑:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ChessVoiceColors.ErrorCoral)
+                        conflicts.take(3).forEach { c ->
+                            val primary = eventJournal.orderedEvents().firstOrNull { it.seq == c.seq }
+                            Surface(color = ChessVoiceColors.SurfaceElevated, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                Column(modifier = Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(c.discrepancyReason, fontSize = 10.sp, color = ChessVoiceColors.AccentGold)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                                        if (primary != null) {
+                                            OutlinedButton(
+                                                onClick = {
+                                                    eventJournal.resolveConflict(c.seq, primary.moveSan, primary.moveUci)
+                                                    onConflictResolved()
+                                                },
+                                                modifier = Modifier.weight(1f),
+                                                shape = RoundedCornerShape(6.dp)
+                                            ) { Text("Usar ${primary.moveSan}", fontSize = 10.sp) }
+                                        }
                                         OutlinedButton(
                                             onClick = {
-                                                eventJournal.resolveConflict(c.seq, primary.moveSan, primary.moveUci)
+                                                eventJournal.resolveConflict(c.seq, c.moveSan, c.moveUci)
                                                 onConflictResolved()
                                             },
                                             modifier = Modifier.weight(1f),
                                             shape = RoundedCornerShape(6.dp)
-                                        ) { Text("Usar ${primary.moveSan}", fontSize = 10.sp) }
+                                        ) { Text("Usar ${c.moveSan}", fontSize = 10.sp) }
                                     }
-                                    OutlinedButton(
-                                        onClick = {
-                                            eventJournal.resolveConflict(c.seq, c.moveSan, c.moveUci)
-                                            onConflictResolved()
-                                        },
-                                        modifier = Modifier.weight(1f),
-                                        shape = RoundedCornerShape(6.dp)
-                                    ) { Text("Usar ${c.moveSan}", fontSize = 10.sp) }
                                 }
                             }
                         }
@@ -519,71 +528,73 @@ internal fun TwoPlayerMultiLinkDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Hotspot sin internet: activa Zona Wi-Fi en un celular y conecta el otro a esa red. UDP 48788 y TCP 48787 funcionan offline (sin Bluetooth).",
+                        text = "Sin internet: activa la Zona Wi-Fi en un celular y conecta el otro a esa red.",
                         fontSize = 10.sp,
                         color = ChessVoiceColors.TextSecondary,
                         modifier = Modifier.padding(8.dp)
                     )
                 }
 
-                Surface(
-                    color = ChessVoiceColors.SurfaceElevated,
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onToggleAdvancedDiagnostics() }
-                ) {
-                    Text(
-                        text = if (showAdvancedDiagnostics) "Avanzado / Diagnóstico ▾" else "Avanzado / Diagnóstico ▸",
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = ChessVoiceColors.TextSecondary,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
-                    )
-                }
-                if (showAdvancedDiagnostics) {
-                    Text(
-                        text = "ID sesión (diagnóstico): ${pairingInfo.shortCode} · R${pairingInfo.round} · M${pairingInfo.board}",
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 10.sp,
-                        color = ChessVoiceColors.TextSecondary
-                    )
-                    OutlinedTextField(
-                        value = lanPeerInput,
-                        onValueChange = onLanPeerInputChange,
-                        label = { Text("IP:puerto manual (opcional)", fontSize = 11.sp) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = joinCodeInput,
-                        onValueChange = onJoinCodeInputChange,
-                        label = { Text("Código o URI QR (opcional)", fontSize = 11.sp) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                        OutlinedButton(
-                            onClick = {
-                                val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                cb?.setPrimaryClip(ClipData.newPlainText("QR Mesa Reyes", qrPayload))
-                                onBannerMessage("URI QR copiado (${pairingInfo.shortCode}).")
-                            },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(8.dp)
-                        ) { Text("Copiar QR", fontSize = 11.sp) }
-                        OutlinedButton(
-                            onClick = {
-                                val parsed = MatchPairingInfo.parseQrPayload(joinCodeInput)
-                                if (parsed != null) {
-                                    onManualLinkParsed(parsed)
-                                } else {
-                                    onBannerMessage("Código o URI QR no válido.")
-                                }
-                            },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(8.dp)
-                        ) { Text("Vincular", fontSize = 11.sp) }
+                if (BuildConfig.DEBUG) {
+                    Surface(
+                        color = ChessVoiceColors.SurfaceElevated,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onToggleAdvancedDiagnostics() }
+                    ) {
+                        Text(
+                            text = if (showAdvancedDiagnostics) "Avanzado / Diagnóstico ▾" else "Avanzado / Diagnóstico ▸",
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = ChessVoiceColors.TextSecondary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                        )
+                    }
+                    if (showAdvancedDiagnostics) {
+                        Text(
+                            text = "ID sesión (diagnóstico): ${pairingInfo.shortCode} · R${pairingInfo.round} · M${pairingInfo.board}",
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.sp,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                        OutlinedTextField(
+                            value = lanPeerInput,
+                            onValueChange = onLanPeerInputChange,
+                            label = { Text("IP:puerto manual (opcional)", fontSize = 11.sp) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = joinCodeInput,
+                            onValueChange = onJoinCodeInputChange,
+                            label = { Text("Código o URI QR (opcional)", fontSize = 11.sp) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(
+                                onClick = {
+                                    val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                    cb?.setPrimaryClip(ClipData.newPlainText("QR Mesa Reyes", qrPayload))
+                                    onBannerMessage("URI QR copiado (${pairingInfo.shortCode}).")
+                                },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(8.dp)
+                            ) { Text("Copiar QR", fontSize = 11.sp) }
+                            OutlinedButton(
+                                onClick = {
+                                    val parsed = MatchPairingInfo.parseQrPayload(joinCodeInput)
+                                    if (parsed != null) {
+                                        onManualLinkParsed(parsed)
+                                    } else {
+                                        onBannerMessage("Código o URI QR no válido.")
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(8.dp)
+                            ) { Text("Vincular", fontSize = 11.sp) }
+                        }
                     }
                 }
             }
@@ -947,7 +958,7 @@ internal fun TwoPlayerConnectionBadgeBar(
                     )
                 }
                 Text(
-                    text = if (discoveredCount > 0 && linkStatus == MatchActiveLinkStatus.LOCAL) "Desafiar ($discoveredCount)" else "Enlace / QR",
+                    text = if (discoveredCount > 0 && linkStatus == MatchActiveLinkStatus.LOCAL) "Desafiar ($discoveredCount)" else "Conectar",
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
                     color = ChessVoiceColors.AccentCyan

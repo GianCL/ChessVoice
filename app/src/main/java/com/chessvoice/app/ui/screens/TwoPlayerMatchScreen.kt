@@ -291,7 +291,7 @@ fun TwoPlayerMatchScreen(
         selectedSquare = null
         legalTargets = emptySet()
         bannerText = reasonMsg ?: "Desvinculado. Sincronización detenida."
-        linkUi.multiLinkHint = "Listo para desafiar a otro jugador sin código."
+        linkUi.multiLinkHint = "Listo para desafiar a otro jugador."
     }
 
     val lanAdapter = remember(context) {
@@ -1053,7 +1053,7 @@ fun TwoPlayerMatchScreen(
             title = { Text("Desafío recibido", color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.Bold) },
             text = {
                 Text(
-                    "${incomingCh.peerDisplayName} te desafía a una partida de 2 jugadores por Wi-Fi/LAN. No necesitas escribir ningún código.",
+                    "${incomingCh.peerDisplayName} te desafía a una partida de 2 jugadores.",
                     fontSize = 12.5.sp,
                     color = ChessVoiceColors.TextSecondary
                 )

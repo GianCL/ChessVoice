@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -616,22 +617,26 @@ class MainActivity : ComponentActivity() {
                             }
 
                             AppScreen.OTB_CAMERA_LAB -> {
-                                com.chessvoice.app.ui.screens.OtbCameraScreen(
-                                    boardPalette = preferences.toBoardPalette(),
-                                    pieceSet = preferences.pieceSet,
-                                    sharedClock = sharedOtbClock,
-                                    onOpenFullClock = {
-                                        clockReturnScreen = AppScreen.OTB_CAMERA_LAB
-                                        controller.navigateTo(AppScreen.SIMPLE_CLOCK)
-                                    },
-                                    onToggleClockPause = {
-                                        sharedOtbClock = sharedOtbClock.togglePause(android.os.SystemClock.elapsedRealtime())
-                                    },
-                                    onBack = { controller.navigateTo(AppScreen.MORE) },
-                                    onSpeakValidatedMove = { spoken ->
-                                        controller.voiceBridge.speak(spoken, forceEvenIfDisabled = true)
-                                    }
-                                )
+                                if (BuildConfig.ENABLE_OTB_CAMERA_LAB) {
+                                    com.chessvoice.app.ui.screens.OtbCameraScreen(
+                                        boardPalette = preferences.toBoardPalette(),
+                                        pieceSet = preferences.pieceSet,
+                                        sharedClock = sharedOtbClock,
+                                        onOpenFullClock = {
+                                            clockReturnScreen = AppScreen.OTB_CAMERA_LAB
+                                            controller.navigateTo(AppScreen.SIMPLE_CLOCK)
+                                        },
+                                        onToggleClockPause = {
+                                            sharedOtbClock = sharedOtbClock.togglePause(android.os.SystemClock.elapsedRealtime())
+                                        },
+                                        onBack = { controller.navigateTo(AppScreen.MORE) },
+                                        onSpeakValidatedMove = { spoken ->
+                                            controller.voiceBridge.speak(spoken, forceEvenIfDisabled = true)
+                                        }
+                                    )
+                                } else {
+                                    LaunchedEffect(Unit) { controller.navigateTo(AppScreen.MORE) }
+                                }
                             }
 
                             AppScreen.SIMPLE_CLOCK -> {
@@ -808,61 +813,65 @@ class MainActivity : ComponentActivity() {
                             }
 
                             AppScreen.VOICE_LAB -> {
-                                val labState by controller.voiceLabState.collectAsState()
-                                val traces by controller.pipelineTraces.collectAsState()
-                                val permissionStatus by controller.permissionStatus.collectAsState()
-                                val voiceFailureCount by controller.voiceFailureCount.collectAsState()
-                                val voiceFailureSummary by controller.voiceFailureSessionSummary.collectAsState()
-                                val calibrationProfile by controller.calibrationProfile.collectAsState()
-                                VoiceLabScreen(
-                                    labState = labState,
-                                    traces = traces,
-                                    permissionStatus = permissionStatus,
-                                    onBack = { controller.closeVoiceLab() },
-                                    onTestMicStart = {
-                                        if (controller.voiceBridge.hasRecordAudioPermission()) {
-                                            controller.testLabCommandWithMic()
-                                        } else {
-                                            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                        }
-                                    },
-                                    onTestMicStop = { controller.stopLabMicTest() },
-                                    onTestPhraseText = { controller.testLabPhraseText(it) },
-                                    onRunBenchmark = { controller.runGoldenAudioBenchmark(it) },
-                                    onExportDiagnostics = {
-                                        startActivity(
-                                            Intent.createChooser(
-                                                controller.buildShareVoiceDiagnosticsIntent(),
-                                                "Exportar diagnóstico de voz"
+                                if (BuildConfig.DEBUG) {
+                                    val labState by controller.voiceLabState.collectAsState()
+                                    val traces by controller.pipelineTraces.collectAsState()
+                                    val permissionStatus by controller.permissionStatus.collectAsState()
+                                    val voiceFailureCount by controller.voiceFailureCount.collectAsState()
+                                    val voiceFailureSummary by controller.voiceFailureSessionSummary.collectAsState()
+                                    val calibrationProfile by controller.calibrationProfile.collectAsState()
+                                    VoiceLabScreen(
+                                        labState = labState,
+                                        traces = traces,
+                                        permissionStatus = permissionStatus,
+                                        onBack = { controller.closeVoiceLab() },
+                                        onTestMicStart = {
+                                            if (controller.voiceBridge.hasRecordAudioPermission()) {
+                                                controller.testLabCommandWithMic()
+                                            } else {
+                                                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                            }
+                                        },
+                                        onTestMicStop = { controller.stopLabMicTest() },
+                                        onTestPhraseText = { controller.testLabPhraseText(it) },
+                                        onRunBenchmark = { controller.runGoldenAudioBenchmark(it) },
+                                        onExportDiagnostics = {
+                                            startActivity(
+                                                Intent.createChooser(
+                                                    controller.buildShareVoiceDiagnosticsIntent(),
+                                                    "Exportar diagnóstico de voz"
+                                                )
                                             )
-                                        )
-                                    },
-                                    onClearTraces = { controller.clearVoiceTraces() },
-                                    voiceFailureCount = voiceFailureCount,
-                                    voiceFailureSummary = voiceFailureSummary,
-                                    calibrationProfile = calibrationProfile,
-                                    onExportFailureReport = {
-                                        startActivity(
-                                            Intent.createChooser(
-                                                controller.buildShareVoiceFailureReportIntent(onlyLastSession = false),
-                                                "Exportar historial de fallos (.txt)"
+                                        },
+                                        onClearTraces = { controller.clearVoiceTraces() },
+                                        voiceFailureCount = voiceFailureCount,
+                                        voiceFailureSummary = voiceFailureSummary,
+                                        calibrationProfile = calibrationProfile,
+                                        onExportFailureReport = {
+                                            startActivity(
+                                                Intent.createChooser(
+                                                    controller.buildShareVoiceFailureReportIntent(onlyLastSession = false),
+                                                    "Exportar historial de fallos (.txt)"
+                                                )
                                             )
-                                        )
-                                    },
-                                    onExportLastSessionReport = {
-                                        startActivity(
-                                            Intent.createChooser(
-                                                controller.buildShareVoiceFailureReportIntent(onlyLastSession = true),
-                                                "Exportar última partida (.txt)"
+                                        },
+                                        onExportLastSessionReport = {
+                                            startActivity(
+                                                Intent.createChooser(
+                                                    controller.buildShareVoiceFailureReportIntent(onlyLastSession = true),
+                                                    "Exportar última partida (.txt)"
+                                                )
                                             )
-                                        )
-                                    },
-                                    onClearFailureReport = { controller.clearVoiceFailureReport() },
-                                    onOpenGuidedCalibration = {
-                                        controller.openVoiceCalibration(com.chessvoice.app.ui.VoiceCalibrationMode.PIECES_AND_LETTERS)
-                                    },
-                                    onResetGuidedCalibration = { controller.resetGuidedCalibrationProfile() }
-                                )
+                                        },
+                                        onClearFailureReport = { controller.clearVoiceFailureReport() },
+                                        onOpenGuidedCalibration = {
+                                            controller.openVoiceCalibration(com.chessvoice.app.ui.VoiceCalibrationMode.PIECES_AND_LETTERS)
+                                        },
+                                        onResetGuidedCalibration = { controller.resetGuidedCalibrationProfile() }
+                                    )
+                                } else {
+                                    LaunchedEffect(Unit) { controller.navigateTo(AppScreen.SETTINGS) }
+                                }
                             }
                         }
                         }
