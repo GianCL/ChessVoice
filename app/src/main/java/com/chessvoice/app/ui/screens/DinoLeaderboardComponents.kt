@@ -179,17 +179,42 @@ internal fun DinoBestMarkCard(
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         DinoCountryFlagBadge(countryCode = localBest.countryCode, compact = true)
+                        val localTitle = PlayerProfileState.sanitizeFideTitle(localBest.fideTitle, localBest.fideId)
+                        if (localTitle.isNotEmpty()) {
+                            DinoFideTitleBadge(title = localTitle)
+                        }
+                        val localLabel = PlayerProfileState.formatFullIdentityDisplay(
+                            givenNames = localBest.givenNames,
+                            paternalSurname = localBest.paternalSurname,
+                            maternalSurname = localBest.maternalSurname,
+                            fallbackDisplayName = localBest.nickname
+                        )
                         Text(
-                            text = "${PlayerProfileState.formatSurnamesDisplay("", "", localBest.nickname)} · ${localBest.city}",
+                            text = localLabel,
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.ExtraBold,
                             color = ChessVoiceColors.TextPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false)
+                        )
+                    }
+                    val localSub = buildList {
+                        if (localBest.academy.isNotBlank() && !localBest.academy.equals(PlayerProfileState.DEFAULT_ACADEMY, ignoreCase = true)) {
+                            add(localBest.academy)
+                        }
+                        if (localBest.city.isNotBlank()) add(localBest.city)
+                    }.joinToString(" · ")
+                    if (localSub.isNotEmpty()) {
+                        Text(
+                            text = localSub,
+                            fontSize = 9.5.sp,
+                            color = ChessVoiceColors.TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -364,9 +389,12 @@ private fun DinoPremiumPodiumStep(
                 horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 DinoCountryFlagBadge(countryCode = entry.countryCode, compact = true)
+                if (entry.validFideTitle.isNotEmpty()) {
+                    DinoFideTitleBadge(title = entry.validFideTitle)
+                }
                 Text(
                     text = entry.rankingLabel,
-                    fontSize = if (placeLabel == "1.º") 10.5.sp else 9.5.sp,
+                    fontSize = if (placeLabel == "1.º") 10.sp else 9.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = ChessVoiceColors.TextPrimary,
                     maxLines = 1,
@@ -493,6 +521,9 @@ internal fun DinoLeaderboardRowCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
+                        if (entry.validFideTitle.isNotEmpty()) {
+                            DinoFideTitleBadge(title = entry.validFideTitle)
+                        }
                         Text(
                             text = entry.rankingLabel,
                             fontSize = 12.sp,
@@ -574,6 +605,29 @@ internal fun DinoLeaderboardRowCard(
                 )
             }
         }
+    }
+}
+
+@Composable
+internal fun DinoFideTitleBadge(
+    title: String,
+    modifier: Modifier = Modifier
+) {
+    val clean = title.trim().uppercase()
+    if (clean !in PlayerProfileState.ALLOWED_FIDE_TITLES) return
+    Surface(
+        color = ChessVoiceColors.AccentGold,
+        shape = RoundedCornerShape(4.dp),
+        modifier = modifier
+    ) {
+        Text(
+            text = clean,
+            fontSize = 8.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = Color(0xFF1F1600),
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+        )
     }
 }
 

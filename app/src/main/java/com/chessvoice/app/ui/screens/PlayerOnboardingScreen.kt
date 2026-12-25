@@ -116,9 +116,9 @@ fun PlayerOnboardingScreen(
         city: String
     ) -> Unit)? = null
 ) {
-    val initialSplit = remember(initialProfile.fullName, initialProfile.paternalSurname, initialProfile.maternalSurname) {
-        if (initialProfile.paternalSurname.isNotBlank() || initialProfile.maternalSurname.isNotBlank()) {
-            val f = PlayerProfileState.splitFullName(initialProfile.fullName).first.ifBlank { initialProfile.fullName }
+    val initialSplit = remember(initialProfile.givenNames, initialProfile.fullName, initialProfile.paternalSurname, initialProfile.maternalSurname) {
+        if (initialProfile.givenNames.isNotBlank() || initialProfile.paternalSurname.isNotBlank() || initialProfile.maternalSurname.isNotBlank()) {
+            val f = initialProfile.givenNames.ifBlank { PlayerProfileState.splitFullName(initialProfile.fullName).first }
             Triple(f, initialProfile.paternalSurname, initialProfile.maternalSurname)
         } else {
             PlayerProfileState.splitFullName(initialProfile.fullName)
@@ -195,8 +195,9 @@ fun PlayerOnboardingScreen(
     val googleOAuthConfigured = BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotBlank()
 
     val parsedAge = ageText.toIntOrNull() ?: 0
-    val previewSurnames = remember(paternalSurname, maternalSurname, combinedFullName) {
-        PlayerProfileState.formatSurnamesDisplay(
+    val previewIdentity = remember(firstName, paternalSurname, maternalSurname, combinedFullName) {
+        PlayerProfileState.formatFullIdentityDisplay(
+            givenNames = firstName,
             paternalSurname = paternalSurname,
             maternalSurname = maternalSurname,
             fallbackDisplayName = PlayerProfileState.formatPublicDisplayName(combinedFullName)
@@ -452,7 +453,16 @@ fun PlayerOnboardingScreen(
                     ) {
                         OutlinedTextField(
                             value = fideId,
-                            onValueChange = { fideId = it.filter(Char::isDigit).take(10) },
+                            onValueChange = { raw ->
+                                val nextDigits = raw.filter(Char::isDigit).take(10)
+                                fideId = nextDigits
+                                // AUT-50: si se borra el ID FIDE se limpia automáticamente el título y Elo
+                                if (nextDigits.isBlank()) {
+                                    fideTitle = ""
+                                    fideRating = 0
+                                    fideStatusMsg = null
+                                }
+                            },
                             label = { Text("ID FIDE (opcional)") },
                             placeholder = { Text("Ej. 3800001") },
                             singleLine = true,
@@ -481,7 +491,7 @@ fun PlayerOnboardingScreen(
                                                     customCityMode = false
                                                 }
                                             }
-                                            fideTitle = info.title
+                                            fideTitle = PlayerProfileState.sanitizeFideTitle(info.title, info.fideId)
                                             fideRating = info.rating
                                             fideStatusIsError = false
                                             val extra = buildList {
@@ -559,7 +569,7 @@ fun PlayerOnboardingScreen(
                         )
                     }
 
-                    // Vista previa fija de privacidad (ranking por apellidos)
+                    // Vista previa fija de ranking completo (+ título FIDE si aplica)
                     Surface(
                         color = ChessVoiceColors.SurfaceElevated,
                         shape = RoundedCornerShape(10.dp),
@@ -572,15 +582,23 @@ fun PlayerOnboardingScreen(
                         ) {
                             Icon(Icons.Default.VerifiedUser, contentDescription = null, tint = ChessVoiceColors.AccentBlue, modifier = Modifier.size(16.dp))
                             Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    if (fideTitle.isNotBlank()) {
+                                        DinoFideTitleBadge(title = fideTitle)
+                                    }
+                                    Text(
+                                        text = "Ranking: $previewIdentity · $previewCategory",
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = ChessVoiceColors.AccentBlue
+                                    )
+                                }
                                 Text(
-                                    text = "Ranking (apellidos): $previewSurnames · $previewCategory",
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = ChessVoiceColors.AccentBlue
-                                )
-                                Text(
-                                    text = "Tu correo y nombre completo son privados. El ranking muestra solo tus apellidos.",
+                                    text = "Tu correo permanece privado. Se muestran tus nombres, apellidos, bandera, ciudad y academia.",
                                     fontSize = 10.sp,
                                     color = ChessVoiceColors.TextSecondary
                                 )
@@ -717,7 +735,7 @@ fun PlayerOnboardingScreen(
                         OutlinedTextField(
                             value = academy,
                             onValueChange = { academy = it.take(60) },
-                            label = { Text("Academia / Club") },
+                            label = { Text("Academia / Club (opcional)") },
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )

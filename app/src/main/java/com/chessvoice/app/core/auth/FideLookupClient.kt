@@ -80,7 +80,7 @@ object FideLookupClient {
             paternalSurname = pat,
             maternalSurname = mat,
             countryCode = cc.ifBlank { DinoRankingComparator.normalizeCountryCode("PE") },
-            title = raw.title.trim().take(8),
+            title = PlayerProfileState.sanitizeFideTitle(raw.title, cleanId),
             rating = raw.rating.coerceIn(0, 3500)
         )
     }.getOrNull()

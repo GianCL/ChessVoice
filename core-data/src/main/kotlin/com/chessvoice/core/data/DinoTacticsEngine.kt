@@ -41,7 +41,12 @@ data class DinoTaskRecord(
     val displayName: String = "",
     val age: Int = 0,
     val category: String = "Libre",
-    val academy: String = PlayerProfileState.DEFAULT_ACADEMY
+    val academy: String = PlayerProfileState.DEFAULT_ACADEMY,
+    val givenNames: String = "",
+    val paternalSurname: String = "",
+    val maternalSurname: String = "",
+    val fideId: String = "",
+    val fideTitle: String = ""
 ) {
     val publicName: String
         get() = displayName.ifBlank {
@@ -256,7 +261,12 @@ data class DinoTacticsSessionState(
         email: String = "",
         fullName: String = "",
         age: Int = 0,
-        academy: String = PlayerProfileState.DEFAULT_ACADEMY
+        academy: String = PlayerProfileState.DEFAULT_ACADEMY,
+        givenNames: String = "",
+        paternalSurname: String = "",
+        maternalSurname: String = "",
+        fideId: String = "",
+        fideTitle: String = ""
     ): DinoTaskRecord =
         DinoTaskRecord(
             taskId = taskId,
@@ -274,7 +284,12 @@ data class DinoTacticsSessionState(
             displayName = if (fullName.isNotBlank()) PlayerProfileState.formatPublicDisplayName(fullName) else sanitizeNickname(nickname),
             age = age,
             category = PlayerProfileState.categoryForAge(age),
-            academy = PlayerProfileState.cleanAcademy(academy)
+            academy = PlayerProfileState.cleanAcademy(academy),
+            givenNames = givenNames.trim(),
+            paternalSurname = paternalSurname.trim(),
+            maternalSurname = maternalSurname.trim(),
+            fideId = fideId.filter(Char::isDigit).take(10),
+            fideTitle = PlayerProfileState.sanitizeFideTitle(fideTitle, fideId)
         )
 
     companion object {

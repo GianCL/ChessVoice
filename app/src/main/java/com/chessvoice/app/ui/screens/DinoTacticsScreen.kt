@@ -438,7 +438,13 @@ private fun DinoLeaderboardView(
                         updatedAtEpochMs = localBest.recordedAtEpochMs,
                         playerId = localBest.playerId,
                         countryCode = localBest.countryCode,
-                        city = localBest.city
+                        city = localBest.city,
+                        givenNames = localBest.givenNames,
+                        paternalSurname = localBest.paternalSurname,
+                        maternalSurname = localBest.maternalSurname,
+                        fideId = localBest.fideId,
+                        fideTitle = localBest.fideTitle,
+                        academy = localBest.academy
                     )
                 )
             )

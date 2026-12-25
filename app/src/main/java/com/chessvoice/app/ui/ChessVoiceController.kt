@@ -1792,18 +1792,23 @@ class ChessVoiceController(
         val syncedId = _playerProfile.value.playerId.ifBlank { _dinoTacticsProgress.value.playerId }
         val cleanFull = fullName.trim().replace(Regex("""\s+"""), " ")
         val splitFallback = PlayerProfileState.splitFullName(cleanFull)
+        val cleanFirst = splitFallback.first
         val finalPaternal = paternalSurname.trim().ifBlank { splitFallback.second }
         val finalMaternal = maternalSurname.trim().ifBlank { splitFallback.third }
+        val cleanFideId = fideId.filter(Char::isDigit).take(10)
+        val cleanFideTitle = PlayerProfileState.sanitizeFideTitle(fideTitle, cleanFideId)
+        val cleanFideRating = if (cleanFideId.isBlank()) 0 else fideRating.coerceIn(0, 3500)
         val updatedProf = _playerProfile.value.ensurePlayerId(syncedId).copy(
             onboardingCompleted = true,
             offlineOnly = false,
             email = email.trim(),
             fullName = cleanFull,
+            givenNames = cleanFirst,
             paternalSurname = finalPaternal,
             maternalSurname = finalMaternal,
-            fideId = fideId.filter(Char::isDigit).take(10),
-            fideTitle = fideTitle.trim().take(8),
-            fideRating = fideRating.coerceIn(0, 3500),
+            fideId = cleanFideId,
+            fideTitle = cleanFideTitle,
+            fideRating = cleanFideRating,
             age = age.coerceIn(PlayerProfileState.MIN_AGE, PlayerProfileState.MAX_AGE),
             academy = PlayerProfileState.cleanAcademy(academy),
             countryCode = DinoRankingComparator.normalizeCountryCode(countryCode),
@@ -1813,7 +1818,7 @@ class ChessVoiceController(
         _playerProfile.value = updatedProf
         val updatedDino = _dinoTacticsProgress.value.ensurePlayerId().copy(
             playerId = updatedProf.playerId,
-            nickname = updatedProf.rankingDisplayName.ifBlank { updatedProf.displayName },
+            nickname = updatedProf.fullIdentityDisplayName.ifBlank { updatedProf.displayName },
             countryCode = updatedProf.countryCode,
             city = updatedProf.city
         )
@@ -2171,14 +2176,19 @@ class ChessVoiceController(
         }
         val curProg = _dinoTacticsProgress.value.ensurePlayerId()
         val record = session.toTaskRecord(
-            nickname = prof.rankingDisplayName.ifBlank { prof.displayName },
+            nickname = prof.fullIdentityDisplayName.ifBlank { prof.displayName },
             playerId = prof.playerId.ifBlank { curProg.playerId },
             countryCode = prof.countryCode.ifBlank { curProg.countryCode },
             city = prof.city.ifBlank { curProg.city },
             email = prof.email,
             fullName = prof.fullName,
             age = prof.age,
-            academy = prof.academy
+            academy = prof.academy,
+            givenNames = prof.givenNames.ifBlank { PlayerProfileState.splitFullName(prof.fullName).first },
+            paternalSurname = prof.paternalSurname,
+            maternalSurname = prof.maternalSurname,
+            fideId = prof.fideId,
+            fideTitle = prof.validFideTitle
         )
         val updated = curProg.recordCompetitiveAttempt(record)
         _dinoTacticsProgress.value = updated

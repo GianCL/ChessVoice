@@ -82,20 +82,27 @@ data class DinoLeaderboardEntry(
     val countryCode: String = "",
     val city: String = "",
     val displayName: String = "",
+    val givenNames: String = "",
     val paternalSurname: String = "",
     val maternalSurname: String = "",
+    val fideId: String = "",
+    val fideTitle: String = "",
     val category: String = "",
     val academy: String = ""
 ) {
     val publicLabel: String
         get() = displayName.ifBlank { nickname }
 
+    val validFideTitle: String
+        get() = PlayerProfileState.sanitizeFideTitle(fideTitle, fideId.ifBlank { "12345" })
+
     /**
-     * AUT-50: visualización del ranking basada en apellidos cuando están disponibles,
+     * AUT-50-FULL-IDENTITY: identidad completa en ranking (nombres + paterno + materno),
      * con fallback seguro a `displayName` / `nickname` para registros heredados.
      */
     val rankingLabel: String
-        get() = PlayerProfileState.formatSurnamesDisplay(
+        get() = PlayerProfileState.formatFullIdentityDisplay(
+            givenNames = givenNames,
             paternalSurname = paternalSurname,
             maternalSurname = maternalSurname,
             fallbackDisplayName = publicLabel

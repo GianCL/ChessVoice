@@ -21,8 +21,9 @@ data class PlayerProfileState(
     val email: String = "",
     val fullName: String = "",
     /**
-     * AUT-50: apellidos separados (retrocompatibles) + ID FIDE opcional.
+     * AUT-50: nombres y apellidos separados (retrocompatibles) + ID/título FIDE opcionales.
      */
+    val givenNames: String = "",
     val paternalSurname: String = "",
     val maternalSurname: String = "",
     val fideId: String = "",
@@ -48,8 +49,26 @@ data class PlayerProfileState(
             fallbackDisplayName = displayName
         )
 
+    /**
+     * AUT-50-FULL-IDENTITY: identidad completa para el ranking público (nombres + paterno + materno),
+     * con fallback seguro a registros heredados.
+     */
+    val fullIdentityDisplayName: String
+        get() = formatFullIdentityDisplay(
+            givenNames = givenNames,
+            paternalSurname = paternalSurname,
+            maternalSurname = maternalSurname,
+            fallbackDisplayName = displayName
+        )
+
+    val validFideTitle: String
+        get() = sanitizeFideTitle(fideTitle, fideId)
+
     val hasCompleteSurnames: Boolean
         get() = hasValidBothSurnames(paternalSurname, maternalSurname)
+
+    val hasCompleteFullIdentity: Boolean
+        get() = hasValidFullIdentity(givenNames, paternalSurname, maternalSurname)
 
     /**
      * AUT-CHESSVOICE-29: iniciales compactas para el avatar circular en Inicio.
@@ -136,6 +155,36 @@ data class PlayerProfileState(
                 ?: return firstName
             return "$firstName $lastInitial."
         }
+
+        val ALLOWED_FIDE_TITLES: Set<String> = setOf(
+            "GM", "IM", "FM", "CM", "WGM", "WIM", "WFM", "WCM"
+        )
+
+        fun sanitizeFideTitle(rawTitle: String?, fideId: String?): String {
+            if (fideId.isNullOrBlank() || fideId.filter(Char::isDigit).length < 5) return ""
+            val clean = rawTitle?.trim()?.uppercase().orEmpty()
+            return if (clean in ALLOWED_FIDE_TITLES) clean else ""
+        }
+
+        fun formatFullIdentityDisplay(
+            givenNames: String,
+            paternalSurname: String,
+            maternalSurname: String,
+            fallbackDisplayName: String = ""
+        ): String {
+            val given = cleanNameToken(givenNames)
+            val pat = cleanNameToken(paternalSurname)
+            val mat = cleanNameToken(maternalSurname)
+            val parts = listOf(given, pat, mat).filter { it.isNotEmpty() }
+            return if (parts.isNotEmpty()) parts.joinToString(" ") else fallbackDisplayName.trim()
+        }
+
+        fun hasValidFullIdentity(
+            givenNames: String,
+            paternalSurname: String,
+            maternalSurname: String
+        ): Boolean = DinoLeaderboardGuards.isValidRankedName(givenNames) &&
+            hasValidBothSurnames(paternalSurname, maternalSurname)
 
         /**
          * AUT-50: formatea el nombre público del ranking mostrando **solo apellidos**.
