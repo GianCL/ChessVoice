@@ -99,10 +99,11 @@ fun BoardCoordinateLayer(
                             Text(
                                 text = sq.algebraic,
                                 color = coordColor,
-                                fontSize = 7.sp,
-                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 8.sp,
+                                lineHeight = 8.sp,
+                                fontWeight = FontWeight.Bold,
                                 maxLines = 1,
-                                modifier = Modifier.padding(start = 2.dp, bottom = 0.5.dp)
+                                modifier = Modifier.padding(start = 2.dp, bottom = 1.dp)
                             )
                         }
                     }

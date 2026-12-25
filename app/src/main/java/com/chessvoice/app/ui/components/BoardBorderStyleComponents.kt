@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,9 +27,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chessvoice.app.ui.theme.BoardPalette
@@ -38,7 +43,7 @@ import com.chessvoice.core.data.BoardCoordinateStyle
 import com.chessvoice.core.data.BoardThemeCatalog
 
 /**
- * Preferencias y acciones globales de borde exterior (`AUT-42` / `AUT-43`).
+ * Preferencias y acciones globales de borde exterior (`AUT-42`–`AUT-45`).
  */
 data class BoardBorderActions(
     val borderStyle: BoardBorderStyle,
@@ -48,6 +53,10 @@ data class BoardBorderActions(
 val LocalBoardBorderStyle = compositionLocalOf { BoardBorderStyle.SOLID }
 val LocalBoardBorderActions = compositionLocalOf<BoardBorderActions?> { null }
 
+private const val STRONG_WHITE_HEX = "#FFFFFF"
+private const val STRONG_DARK_HEX = "#0B1220"
+internal const val OUTER_COORD_MIN_CONTRAST = 4.5
+
 private fun Color.toHexRgbString(): String {
     val r = (red * 255f).toInt().coerceIn(0, 255)
     val g = (green * 255f).toInt().coerceIn(0, 255)
@@ -56,11 +65,20 @@ private fun Color.toHexRgbString(): String {
 }
 
 internal fun resolveOuterCoordTextColor(frameBg: Color): Color {
-    val hex = BoardThemeCatalog.adaptiveCoordinateColorHex(
-        squareHex = frameBg.toHexRgbString(),
-        preferredOppositeHex = "#F8FAFC"
-    )
-    return Color(BoardThemeCatalog.parseHexColorArgb(hex))
+    val bgHex = frameBg.toHexRgbString()
+    val whiteRatio = BoardThemeCatalog.contrastRatio(bgHex, STRONG_WHITE_HEX)
+    val darkRatio = BoardThemeCatalog.contrastRatio(bgHex, STRONG_DARK_HEX)
+    val chosen = if (whiteRatio >= darkRatio) STRONG_WHITE_HEX else STRONG_DARK_HEX
+    return Color(BoardThemeCatalog.parseHexColorArgb(chosen))
+}
+
+internal fun computeOuterCoordinateCellSize(boardSizeDp: Float): Float =
+    (boardSizeDp / 8f).coerceAtLeast(0f)
+
+internal fun outerCoordinateLabels(flipped: Boolean): Pair<List<Char>, List<Char>> {
+    val files = if (flipped) ('h' downTo 'a').toList() else ('a'..'h').toList()
+    val ranks = if (flipped) ('1'..'8').toList() else ('8' downTo '1').toList()
+    return files to ranks
 }
 
 internal fun shouldDrawOuterCoordinates(
@@ -70,8 +88,8 @@ internal fun shouldDrawOuterCoordinates(
 ): Boolean = showCoordinates && !compactPreview && coordinateStyle != BoardCoordinateStyle.INSIDE
 
 /**
- * AUT-43: cuando las coordenadas exteriores están activas, se dibujan **siempre en los 4 lados**
- * (`1–8` izquierda/derecha y `a–h` arriba/abajo) centradas con cada casilla.
+ * Cuando las coordenadas exteriores están activas, se dibujan **siempre en los 4 lados**
+ * (`1–8` izquierda/derecha y `a–h` arriba/abajo) centradas con `cellSize = boardSize / 8f`.
  */
 internal fun shouldDrawAllFourOuterSides(
     showCoordinates: Boolean,
@@ -81,8 +99,7 @@ internal fun shouldDrawAllFourOuterSides(
 
 /**
  * Marco exterior premium con 3 acabados (`SOLID`, `DOUBLE_BEVEL`, `SOFT_TACTILE`) y coordenadas
- * en los 4 lados (cuando `showCoordinates = true` y `coordinateStyle != INSIDE`), sin invadir
- * casillas y conservando exactitud al píxel en los hitboxes de toque/arrastre.
+ * en los 4 lados alineadas al centro exacto de cada casilla (`cellSize = innerBoardDp / 8f`).
  */
 @Composable
 fun BoardOuterFrameContainer(
@@ -100,14 +117,22 @@ fun BoardOuterFrameContainer(
     val resolvedFrameBorder = backdrop?.frameBorder ?: harmony.frameBorder
     val drawOuter = shouldDrawOuterCoordinates(showCoordinates, compactPreview = false, coordinateStyle = coordinateStyle)
     val kidsBold = coordinateStyle == BoardCoordinateStyle.KIDS_BOLD
-    val coordFg = backdrop?.coordOnFrame ?: resolveOuterCoordTextColor(resolvedFrameBg)
-    val coordFontSize = if (kidsBold) 11.sp else 9.5.sp
-    val coordWeight = if (kidsBold) FontWeight.ExtraBold else FontWeight.Bold
+    val coordFg = resolveOuterCoordTextColor(resolvedFrameBg)
+    val coordFontSize = if (kidsBold) 13.5.sp else 12.5.sp
+    val coordWeight = FontWeight.ExtraBold
     val gutterDp = when {
         !drawOuter -> 0.dp
-        kidsBold -> 17.dp
-        else -> 15.dp
+        kidsBold -> 24.dp
+        else -> 22.dp
     }
+    val coordTextStyle = TextStyle(
+        fontSize = coordFontSize,
+        fontWeight = coordWeight,
+        lineHeight = coordFontSize,
+        textAlign = TextAlign.Center,
+        color = coordFg,
+        platformStyle = PlatformTextStyle(includeFontPadding = false)
+    )
 
     val outerShape = when (borderStyle) {
         BoardBorderStyle.SOLID -> RoundedCornerShape(8.dp)
@@ -143,6 +168,7 @@ fun BoardOuterFrameContainer(
         BoardBorderStyle.DOUBLE_BEVEL -> lerp(resolvedFrameBorder, Color.White, 0.25f)
         BoardBorderStyle.SOFT_TACTILE -> resolvedFrameBorder.copy(alpha = 0.92f)
     }
+    val innerRimWidth = if (borderStyle == BoardBorderStyle.DOUBLE_BEVEL) 1.5.dp else 0.8.dp
     val innerRimColor = when (borderStyle) {
         BoardBorderStyle.SOLID -> resolvedFrameBorder.copy(alpha = 0.45f)
         BoardBorderStyle.DOUBLE_BEVEL -> lerp(resolvedFrameBorder, Color.White, 0.18f).copy(alpha = 0.92f)
@@ -154,8 +180,7 @@ fun BoardOuterFrameContainer(
         BoardBorderStyle.SOFT_TACTILE -> 5.dp
     }
 
-    val rankChars = if (flipped) ('1'..'8').toList() else ('8' downTo '1').toList()
-    val fileChars = if (flipped) ('h' downTo 'a').toList() else ('a'..'h').toList()
+    val (fileChars, rankChars) = outerCoordinateLabels(flipped)
 
     Box(modifier = modifier.fillMaxWidth()) {
         // Bisel 3D inferior profundo para SOFT_TACTILE
@@ -168,7 +193,7 @@ fun BoardOuterFrameContainer(
             )
         }
 
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(if (borderStyle == BoardBorderStyle.SOFT_TACTILE) Modifier.padding(bottom = 5.dp) else Modifier)
@@ -185,32 +210,26 @@ fun BoardOuterFrameContainer(
                 )
                 .padding(innerBorderPadding)
         ) {
-            // Tira superior: a–h
-            if (drawOuter) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(gutterDp)
-                        .padding(horizontal = gutterDp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    fileChars.forEach { ch ->
-                        Text(
-                            text = ch.toString(),
-                            fontSize = coordFontSize,
-                            fontWeight = coordWeight,
-                            color = coordFg,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
+            val sideGutter = if (drawOuter) gutterDp else 0.dp
+            // Mide exactamente el tablero interior 8×8 y deriva `cellSize = innerBoardDp / 8f`
+            val innerBoardDp = (maxWidth - sideGutter * 2).coerceAtLeast(8.dp)
+            val cellSizeDp = computeOuterCoordinateCellSize(innerBoardDp.value).dp
 
-            // Fila central: 1–8 izq | tablero 8×8 exacto | 1–8 der
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val sideGutter = if (drawOuter) gutterDp else 0.dp
-                val innerBoardDp = (maxWidth - sideGutter * 2).coerceAtLeast(1.dp)
+            Column(modifier = Modifier.fillMaxWidth()) {
+                // Tira superior: a–h alineadas exactamente al centro de cada columna
+                if (drawOuter) {
+                    OuterFileRow(
+                        fileChars = fileChars,
+                        sideGutterDp = sideGutter,
+                        gutterHeightDp = gutterDp,
+                        cellSizeDp = cellSizeDp,
+                        textStyle = coordTextStyle,
+                        kidsBold = kidsBold,
+                        coordFg = coordFg
+                    )
+                }
+
+                // Fila central: 1–8 izq | tablero 8×8 exacto | 1–8 der
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -218,11 +237,11 @@ fun BoardOuterFrameContainer(
                     if (drawOuter) {
                         OuterRankColumn(
                             rankChars = rankChars,
-                            gutterDp = gutterDp,
-                            boardHeightDp = innerBoardDp,
-                            fontSize = coordFontSize,
-                            fontWeight = coordWeight,
-                            color = coordFg
+                            gutterWidthDp = gutterDp,
+                            cellSizeDp = cellSizeDp,
+                            textStyle = coordTextStyle,
+                            kidsBold = kidsBold,
+                            coordFg = coordFg
                         )
                     }
 
@@ -230,11 +249,7 @@ fun BoardOuterFrameContainer(
                         modifier = Modifier
                             .size(innerBoardDp)
                             .clip(innerCornerShape)
-                            .border(
-                                width = if (borderStyle == BoardBorderStyle.DOUBLE_BEVEL) 1.5.dp else 0.8.dp,
-                                color = innerRimColor,
-                                shape = innerCornerShape
-                            )
+                            .border(width = innerRimWidth, color = innerRimColor, shape = innerCornerShape)
                     ) {
                         content()
                     }
@@ -242,35 +257,26 @@ fun BoardOuterFrameContainer(
                     if (drawOuter) {
                         OuterRankColumn(
                             rankChars = rankChars,
-                            gutterDp = gutterDp,
-                            boardHeightDp = innerBoardDp,
-                            fontSize = coordFontSize,
-                            fontWeight = coordWeight,
-                            color = coordFg
+                            gutterWidthDp = gutterDp,
+                            cellSizeDp = cellSizeDp,
+                            textStyle = coordTextStyle,
+                            kidsBold = kidsBold,
+                            coordFg = coordFg
                         )
                     }
                 }
-            }
 
-            // Tira inferior: a–h
-            if (drawOuter) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(gutterDp)
-                        .padding(horizontal = gutterDp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    fileChars.forEach { ch ->
-                        Text(
-                            text = ch.toString(),
-                            fontSize = coordFontSize,
-                            fontWeight = coordWeight,
-                            color = coordFg,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                // Tira inferior: a–h alineadas exactamente al centro de cada columna
+                if (drawOuter) {
+                    OuterFileRow(
+                        fileChars = fileChars,
+                        sideGutterDp = sideGutter,
+                        gutterHeightDp = gutterDp,
+                        cellSizeDp = cellSizeDp,
+                        textStyle = coordTextStyle,
+                        kidsBold = kidsBold,
+                        coordFg = coordFg
+                    )
                 }
             }
         }
@@ -278,41 +284,97 @@ fun BoardOuterFrameContainer(
 }
 
 @Composable
+private fun OuterFileRow(
+    fileChars: List<Char>,
+    sideGutterDp: Dp,
+    gutterHeightDp: Dp,
+    cellSizeDp: Dp,
+    textStyle: TextStyle,
+    kidsBold: Boolean,
+    coordFg: Color
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(gutterHeightDp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Spacer(modifier = Modifier.width(sideGutterDp))
+        fileChars.forEach { ch ->
+            Box(
+                modifier = Modifier
+                    .width(cellSizeDp)
+                    .height(gutterHeightDp),
+                contentAlignment = Alignment.Center
+            ) {
+                OuterCoordGlyph(
+                    label = ch.toString(),
+                    textStyle = textStyle,
+                    kidsBold = kidsBold,
+                    coordFg = coordFg
+                )
+            }
+        }
+        Spacer(modifier = Modifier.width(sideGutterDp))
+    }
+}
+
+@Composable
 private fun OuterRankColumn(
     rankChars: List<Char>,
-    gutterDp: androidx.compose.ui.unit.Dp,
-    boardHeightDp: androidx.compose.ui.unit.Dp,
-    fontSize: androidx.compose.ui.unit.TextUnit,
-    fontWeight: FontWeight,
-    color: Color
+    gutterWidthDp: Dp,
+    cellSizeDp: Dp,
+    textStyle: TextStyle,
+    kidsBold: Boolean,
+    coordFg: Color
 ) {
     Column(
-        modifier = Modifier
-            .width(gutterDp)
-            .height(boardHeightDp),
-        verticalArrangement = Arrangement.SpaceEvenly,
+        modifier = Modifier.width(gutterWidthDp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         rankChars.forEach { ch ->
             Box(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .width(gutterWidthDp)
+                    .height(cellSizeDp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = ch.toString(),
-                    fontSize = fontSize,
-                    fontWeight = fontWeight,
-                    color = color,
-                    textAlign = TextAlign.Center
+                OuterCoordGlyph(
+                    label = ch.toString(),
+                    textStyle = textStyle,
+                    kidsBold = kidsBold,
+                    coordFg = coordFg
                 )
             }
         }
     }
 }
 
+@Composable
+private fun OuterCoordGlyph(
+    label: String,
+    textStyle: TextStyle,
+    kidsBold: Boolean,
+    coordFg: Color
+) {
+    if (kidsBold) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(4.dp))
+                .background(coordFg.copy(alpha = 0.14f))
+                .padding(horizontal = 3.dp, vertical = 1.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(text = label, style = textStyle, maxLines = 1)
+        }
+    } else {
+        Text(text = label, style = textStyle, maxLines = 1)
+    }
+}
+
 /**
  * Selector visual de los 3 modelos de borde premium con **vista previa de 4 lados**
- * conectada al tema activo y contraste adaptativo de coordenadas.
+ * conectada al tema activo y contraste reforzado de coordenadas.
  */
 @Composable
 fun BoardBorderStylePickerSection(
@@ -380,7 +442,7 @@ fun BoardBorderStylePickerSection(
                                 )
                             )
                         }
-                        Box(modifier = Modifier.size(44.dp)) {
+                        Box(modifier = Modifier.size(46.dp)) {
                             if (style == BoardBorderStyle.SOFT_TACTILE) {
                                 Box(
                                     modifier = Modifier
@@ -400,7 +462,7 @@ fun BoardBorderStylePickerSection(
                                         color = harmony.frameBorder,
                                         shape = previewShape
                                     )
-                                    .padding(if (showCoordinates) 7.dp else 3.dp)
+                                    .padding(if (showCoordinates) 8.dp else 3.dp)
                             ) {
                                 Column(
                                     modifier = Modifier
@@ -423,12 +485,18 @@ fun BoardBorderStylePickerSection(
                                     }
                                 }
                             }
-                            // Vista previa de coordenadas en los 4 lados
                             if (showCoordinates) {
-                                Text("a", fontSize = 5.sp, fontWeight = FontWeight.ExtraBold, color = coordFg, modifier = Modifier.align(Alignment.TopCenter).padding(top = 0.5.dp))
-                                Text("a", fontSize = 5.sp, fontWeight = FontWeight.ExtraBold, color = coordFg, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (style == BoardBorderStyle.SOFT_TACTILE) 3.dp else 0.5.dp))
-                                Text("1", fontSize = 5.sp, fontWeight = FontWeight.ExtraBold, color = coordFg, modifier = Modifier.align(Alignment.CenterStart).padding(start = 2.dp))
-                                Text("1", fontSize = 5.sp, fontWeight = FontWeight.ExtraBold, color = coordFg, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 2.dp))
+                                val miniStyle = TextStyle(
+                                    fontSize = 6.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    lineHeight = 6.sp,
+                                    color = coordFg,
+                                    platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                )
+                                Text("a", style = miniStyle, modifier = Modifier.align(Alignment.TopCenter).padding(top = 1.dp))
+                                Text("a", style = miniStyle, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (style == BoardBorderStyle.SOFT_TACTILE) 4.dp else 1.dp))
+                                Text("1", style = miniStyle, modifier = Modifier.align(Alignment.CenterStart).padding(start = 2.dp))
+                                Text("1", style = miniStyle, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 2.dp))
                             }
                         }
                         Text(
