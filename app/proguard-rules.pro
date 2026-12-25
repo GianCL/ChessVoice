@@ -101,3 +101,6 @@
 -keep class com.chessvoice.core.engine.NnuePackState { *; }
 -keep class com.chessvoice.core.engine.NnuePackState$* { *; }
 -keep class com.chessvoice.app.ui.components.NnuePackCardKt { *; }
+-keep class com.chessvoice.core.data.BlindfoldTapPolicy { *; }
+-keep class com.chessvoice.core.data.BlindfoldTapResolution { *; }
+-keep class com.chessvoice.core.data.BlindfoldTapResolution$* { *; }

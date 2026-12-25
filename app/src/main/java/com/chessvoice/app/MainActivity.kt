@@ -766,7 +766,8 @@ class MainActivity : ComponentActivity() {
                                     onPauseOrResume = { controller.toggleGamePause() },
                                     onConfirmPending = { controller.confirmPendingVoiceAction() },
                                     onCancelPending = { controller.requestVoiceCorrectionFromButton() },
-                                    onResolveAmbiguous = { controller.resolveAmbiguousMove(it) }
+                                    onResolveAmbiguous = { controller.resolveAmbiguousMove(it) },
+                                    onBlindfoldBoardMove = { from, to -> controller.onGameMoveDragged(from, to) }
                                 )
                             }
 

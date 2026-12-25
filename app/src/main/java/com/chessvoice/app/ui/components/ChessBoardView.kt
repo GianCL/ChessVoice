@@ -287,8 +287,8 @@ fun ChessBoardView(
         label = "checkGlowAlpha"
     )
 
-    LaunchedEffect(lastMove, compactPreview, slideDurationMs) {
-        if (compactPreview || lastMove == null || slideDurationMs == 0) {
+    LaunchedEffect(lastMove, compactPreview, slideDurationMs, hidePieces) {
+        if (hidePieces || compactPreview || lastMove == null || slideDurationMs == 0) {
             animatedMove = null
             slideProgress.snapTo(1f)
             return@LaunchedEffect
@@ -342,7 +342,8 @@ fun ChessBoardView(
                     val startPos = down.position
                     val startSq = offsetToSquare(startPos, boardPx, latestFlipped) ?: return@awaitEachGesture
                     val startPiece = latestBoard.pieceAt(startSq)
-                    val canDrag = latestOnMoveDrag != null &&
+                    val canDrag = !hidePieces &&
+                        latestOnMoveDrag != null &&
                         startPiece != null &&
                         startPiece.color == latestBoard.sideToMove
 
@@ -411,8 +412,8 @@ fun ChessBoardView(
                         val file = if (flipped) 7 - col else col
                         val sq = Square.of(file, rank)
                         val isLight = sq.isLightSquare
-                        val isLastMove = lastMove != null && (sq == lastMove.from || sq == lastMove.to)
-                        val isSelected = selectedSquare == sq || draggingFrom == sq
+                        val isLastMove = !hidePieces && lastMove != null && (sq == lastMove.from || sq == lastMove.to)
+                        val isSelected = selectedSquare == sq || (!hidePieces && draggingFrom == sq)
                         val topLeft = Offset(col * sqSize, row * sqSize)
 
                         val baseColor = when {
@@ -446,15 +447,26 @@ fun ChessBoardView(
                         }
 
                         if (isSelected) {
-                            drawRect(color = palette.selectedSquare, topLeft = topLeft, size = Size(sqSize, sqSize))
+                            if (hidePieces) {
+                                // En modo a ciegas: solo un borde sutil sin revelar si hay pieza
+                                val borderW = (sqSize * 0.08f).coerceAtLeast(2.5f)
+                                drawRect(
+                                    color = palette.selectedSquare.copy(alpha = 0.85f),
+                                    topLeft = Offset(topLeft.x + borderW / 2f, topLeft.y + borderW / 2f),
+                                    size = Size(sqSize - borderW, sqSize - borderW),
+                                    style = Stroke(width = borderW)
+                                )
+                            } else {
+                                drawRect(color = palette.selectedSquare, topLeft = topLeft, size = Size(sqSize, sqSize))
+                            }
                         }
 
                         if (highlightSquare == sq && highlightSquareColor != null) {
                             drawRect(color = highlightSquareColor, topLeft = topLeft, size = Size(sqSize, sqSize))
                         }
 
-                        // Resaltado radial de jaque estilo Lichess chessground
-                        if (sq == checkedKingSquare) {
+                        // Resaltado radial de jaque estilo Lichess chessground (oculto en modo a ciegas)
+                        if (!hidePieces && sq == checkedKingSquare) {
                             val center = Offset(topLeft.x + sqSize / 2f, topLeft.y + sqSize / 2f)
                             drawRect(
                                 brush = Brush.radialGradient(
@@ -472,8 +484,8 @@ fun ChessBoardView(
                         }
 
                         // Indicadores de destino legal estilo chessground:
-                        // punto centrado para casilla vacía, 4 triángulos de esquina para captura
-                        if (showLegalHints && !compactPreview && sq in legalTargets) {
+                        // ocultos siempre en modo a ciegas (hidePieces == true) para no delatar piezas
+                        if (showLegalHints && !hidePieces && !compactPreview && sq in legalTargets) {
                             val hasPiece = board.pieceAt(sq) != null
                             if (hasPiece) {
                                 val tri = sqSize * 0.24f

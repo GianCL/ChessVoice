@@ -85,10 +85,13 @@ import com.chessvoice.app.ui.components.resolveVoiceDisplayPhase
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.app.ui.theme.toBoardPalette
 import com.chessvoice.core.chess.Move
+import com.chessvoice.core.chess.Square
 import com.chessvoice.core.data.AppPreferences
 import com.chessvoice.core.data.BlindfoldLeaderboard
 import com.chessvoice.core.data.BlindfoldOutcome
 import com.chessvoice.core.data.BlindfoldSessionState
+import com.chessvoice.core.data.BlindfoldTapPolicy
+import com.chessvoice.core.data.BlindfoldTapResolution
 import com.chessvoice.core.data.BlindfoldVisibilityMode
 import com.chessvoice.core.data.FileBlindfoldLeaderboardStore
 import com.chessvoice.core.voice.ChessMoveSpeechFormatter
@@ -126,7 +129,8 @@ fun BlindfoldGameScreen(
     onPauseOrResume: () -> Unit,
     onConfirmPending: () -> Unit,
     onCancelPending: () -> Unit,
-    onResolveAmbiguous: (Move) -> Unit
+    onResolveAmbiguous: (Move) -> Unit,
+    onBlindfoldBoardMove: (Square, Square) -> Unit = { _, _ -> }
 ) {
     var showNewGameDialog by remember { mutableStateOf(false) }
     var showLeaderboardDialog by remember { mutableStateOf(false) }
@@ -138,6 +142,8 @@ fun BlindfoldGameScreen(
     }
     var leaderboard by remember { mutableStateOf(leaderboardStore.load()) }
     var blindSession by remember { mutableStateOf(BlindfoldSessionState()) }
+    var blindSelectedSquare by remember { mutableStateOf<Square?>(null) }
+    var blindTapError by remember { mutableStateOf("") }
     var lastObservedMoveCount by remember { mutableIntStateOf(gameState.moveHistorySan.size) }
     var replayState by remember { mutableStateOf(GameReplayState()) }
     LaunchedEffect(gameState.moveHistorySan.size) {
@@ -704,6 +710,8 @@ fun BlindfoldGameScreen(
                             Button(
                                 onClick = {
                                     blindSession = blindSession.reset()
+                                    blindSelectedSquare = null
+                                    blindTapError = ""
                                     lastObservedMoveCount = 0
                                     lastObservedIllegals = 0
                                     onRestartSameConfig()
@@ -764,28 +772,75 @@ fun BlindfoldGameScreen(
                             color = ChessVoiceColors.TextSecondary
                         )
                     }
-                    if (blindSession.boardCurrentlyVisible || gameState.isGameOver || replayState.isReviewing) {
-                        val (displayBoard, displayLastMove) = remember(gameState.moveHistorySan, replayState.currentPly, gameState.board, gameState.lastMove) {
-                            if (replayState.isReviewing && gameState.moveHistorySan.isNotEmpty()) {
-                                SanReplayHelper.boardAndLastMoveAt(gameState.moveHistorySan, replayState.currentPly)
-                            } else {
-                                gameState.board to gameState.lastMove
-                            }
+                    val revealPiecesNow = blindSession.boardCurrentlyVisible ||
+                        gameState.isGameOver ||
+                        replayState.isReviewing ||
+                        blindSession.finished
+                    val (displayBoard, displayLastMove) = remember(gameState.moveHistorySan, replayState.currentPly, gameState.board, gameState.lastMove) {
+                        if (replayState.isReviewing && gameState.moveHistorySan.isNotEmpty()) {
+                            SanReplayHelper.boardAndLastMoveAt(gameState.moveHistorySan, replayState.currentPly)
+                        } else {
+                            gameState.board to gameState.lastMove
                         }
-                        ChessBoardView(
-                            board = displayBoard,
-                            palette = preferences.toBoardPalette(),
-                            pieceSet = preferences.pieceSet,
-                            flipped = gameState.flipped,
-                            selectedSquare = null,
-                            legalTargets = emptySet(),
-                            lastMove = displayLastMove,
-                            showCoordinates = preferences.showCoordinates,
-                            showLegalHints = false,
-                            enabled = false,
-                            edgeToEdge = false,
-                            onSquareClick = {},
-                            modifier = Modifier.padding(8.dp)
+                    }
+                    ChessBoardView(
+                        board = displayBoard,
+                        palette = preferences.toBoardPalette(),
+                        pieceSet = preferences.pieceSet,
+                        flipped = gameState.flipped,
+                        selectedSquare = if (revealPiecesNow || replayState.isReviewing) null else blindSelectedSquare,
+                        legalTargets = emptySet(),
+                        lastMove = if (revealPiecesNow) displayLastMove else null,
+                        showCoordinates = preferences.showCoordinates,
+                        showLegalHints = false,
+                        hidePieces = !revealPiecesNow,
+                        enabled = !gameState.isGameOver && !replayState.isReviewing && !blindSession.finished && gameState.isUserTurn,
+                        edgeToEdge = false,
+                        onSquareClick = { tapped ->
+                            if (gameState.isGameOver || replayState.isReviewing || blindSession.finished || !gameState.isUserTurn) return@ChessBoardView
+                            when (val res = BlindfoldTapPolicy.handleTap(gameState.board, blindSelectedSquare, tapped, allowOneTapWhenNonStrict = false)) {
+                                is BlindfoldTapResolution.Selected -> {
+                                    blindSelectedSquare = res.square
+                                    blindTapError = ""
+                                }
+                                BlindfoldTapResolution.Deselected -> {
+                                    blindSelectedSquare = null
+                                    blindTapError = ""
+                                }
+                                is BlindfoldTapResolution.LegalMove -> {
+                                    blindSelectedSquare = null
+                                    blindTapError = ""
+                                    onBlindfoldBoardMove(res.move.from, res.move.to)
+                                }
+                                is BlindfoldTapResolution.PromotionRequired -> {
+                                    blindSelectedSquare = null
+                                    blindTapError = ""
+                                    onBlindfoldBoardMove(res.moves.first().from, res.moves.first().to)
+                                }
+                                is BlindfoldTapResolution.IllegalAttempt -> {
+                                    blindSelectedSquare = null
+                                    blindTapError = res.reasonEs
+                                    triggerBlindfoldHaptic(context, illegal = true)
+                                    blindSession = blindSession.onIllegalMove(res.reasonEs, plyAtOccurrence = gameState.moveHistorySan.size)
+                                }
+                            }
+                        },
+                        modifier = Modifier.padding(8.dp)
+                    )
+                    if (blindTapError.isNotBlank() && !blindSession.finished && !gameState.isGameOver) {
+                        Text(
+                            text = blindTapError,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ChessVoiceColors.ErrorCoral,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                        )
+                    } else if (!revealPiecesNow && !gameState.isGameOver && !blindSession.finished) {
+                        Text(
+                            text = "Tablero invisible activo · Toca origen → destino o dicta tu jugada",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ChessVoiceColors.TextSecondary,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                         )
                     }
                     if (gameState.moveHistorySan.isNotEmpty()) {

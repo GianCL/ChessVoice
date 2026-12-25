@@ -1471,22 +1471,27 @@ data class ChallengeModeProposal(
     val blindfoldEnabled: Boolean = false,
     val officialTournament: Boolean = false,
     val epoch: Long = 1L,
-    val timeControl: TimeControlPreset = TimeControlPreset.DEFAULT
+    val timeControl: TimeControlPreset = TimeControlPreset.DEFAULT,
+    val blindfoldStrict: Boolean = false
 ) {
     fun encode(): String =
-        "MODE:${inputMode.name}|${if (blindfoldEnabled) 1 else 0}|${if (officialTournament) 1 else 0}|${epoch.coerceAtLeast(1L)}|${if (timeControl.isUnlimited) 1 else 0}|${timeControl.safeMinutes}|${timeControl.safeIncrementSeconds}"
+        "MODE:${inputMode.name}|${if (blindfoldEnabled || blindfoldStrict) 1 else 0}|${if (officialTournament) 1 else 0}|${epoch.coerceAtLeast(1L)}|${if (timeControl.isUnlimited) 1 else 0}|${timeControl.safeMinutes}|${timeControl.safeIncrementSeconds}|${if (blindfoldStrict) 1 else 0}"
 
     val labelEs: String
         get() = buildString {
             append(if (inputMode == TwoPlayerInputMode.VOICE) "Voz" else "Tablero")
-            if (blindfoldEnabled) append(" + A ciegas")
+            if (blindfoldStrict) {
+                append(" + A ciegas pactado")
+            } else if (blindfoldEnabled) {
+                append(" + A ciegas")
+            }
             append(if (officialTournament) " · Oficial (Torneo)" else " · Amistosa")
             if (timeControl != TimeControlPreset.DEFAULT) append(" · ${timeControl.labelEs}")
         }
 
     fun applyToState(state: TwoPlayerMatchState): TwoPlayerMatchState = state.copy(
         inputMode = inputMode,
-        blindfoldEnabled = blindfoldEnabled,
+        blindfoldEnabled = blindfoldEnabled || blindfoldStrict,
         lastFeedback = "Modo acordado: $labelEs",
         lastIsError = false
     )
@@ -1508,12 +1513,14 @@ data class ChallengeModeProposal(
             } else {
                 TimeControlPreset.DEFAULT
             }
+            val strict = parts.size >= 8 && (parts[7] == "1" || parts[7] == "true")
             return ChallengeModeProposal(
                 inputMode = mode,
-                blindfoldEnabled = blind,
+                blindfoldEnabled = blind || strict,
                 officialTournament = official,
                 epoch = ep,
-                timeControl = tc
+                timeControl = tc,
+                blindfoldStrict = strict
             )
         }
     }

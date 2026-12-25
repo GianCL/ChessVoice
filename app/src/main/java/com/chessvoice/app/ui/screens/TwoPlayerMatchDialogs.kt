@@ -598,8 +598,19 @@ internal fun TwoPlayerMultiLinkDialog(
                         Triple("Voz", chProposal.inputMode == com.chessvoice.core.data.TwoPlayerInputMode.VOICE) {
                             LiveMirrorSessionConfigState.challengeModeProposal = chProposal.copy(inputMode = com.chessvoice.core.data.TwoPlayerInputMode.VOICE)
                         },
-                        Triple("A ciegas", chProposal.blindfoldEnabled) {
-                            LiveMirrorSessionConfigState.challengeModeProposal = chProposal.copy(blindfoldEnabled = !chProposal.blindfoldEnabled)
+                        Triple("A ciegas", chProposal.blindfoldEnabled && !chProposal.blindfoldStrict) {
+                            val nextBlind = !(chProposal.blindfoldEnabled && !chProposal.blindfoldStrict)
+                            LiveMirrorSessionConfigState.challengeModeProposal = chProposal.copy(
+                                blindfoldEnabled = nextBlind,
+                                blindfoldStrict = false
+                            )
+                        },
+                        Triple("A ciegas pactado", chProposal.blindfoldStrict) {
+                            val nextStrict = !chProposal.blindfoldStrict
+                            LiveMirrorSessionConfigState.challengeModeProposal = chProposal.copy(
+                                blindfoldEnabled = nextStrict,
+                                blindfoldStrict = nextStrict
+                            )
                         },
                         Triple("Oficial", chProposal.officialTournament) {
                             val nextOff = !chProposal.officialTournament

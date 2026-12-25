@@ -333,6 +333,22 @@ object TwoPlayerMatchEngine {
                 TwoPlayerApplyOutcome.Illegal("Turno del par ($turnEs). Eres ${state.localSide.labelEs}.")
             )
         }
+        // En modo a ciegas (Online/Offline), nunca exponer legalTargets ni filtrar piezas al primer toque
+        if (state.blindfoldEnabled) {
+            return when (val res = BlindfoldTapPolicy.handleTap(board, selectedSquare, tappedSquare, allowOneTapWhenNonStrict = false)) {
+                is BlindfoldTapResolution.Selected -> TwoPlayerSquareTapOutcome.Selected(res.square, emptySet())
+                BlindfoldTapResolution.Deselected -> TwoPlayerSquareTapOutcome.Deselected
+                is BlindfoldTapResolution.LegalMove -> TwoPlayerSquareTapOutcome.MoveOutcome(
+                    applyResolvedMove(state, clock, board, res.move, nowMs)
+                )
+                is BlindfoldTapResolution.PromotionRequired -> TwoPlayerSquareTapOutcome.MoveOutcome(
+                    TwoPlayerApplyOutcome.PromotionRequired(res.moves, "${selectedSquare?.algebraic.orEmpty()}${tappedSquare.algebraic}")
+                )
+                is BlindfoldTapResolution.IllegalAttempt -> TwoPlayerSquareTapOutcome.MoveOutcome(
+                    TwoPlayerApplyOutcome.Illegal(res.reasonEs)
+                )
+            }
+        }
         val legalMoves = board.legalMoves()
         val tappedPiece = board.pieceAt(tappedSquare)
 
