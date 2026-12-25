@@ -402,28 +402,30 @@ fun MatchSetupScreen(
                     modifier = Modifier.padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Tiempo de respuesta", style = MaterialTheme.typography.titleMedium, color = ChessVoiceColors.TextPrimary)
-                        Text(
-                            text = "${config.thinkingTimeMs} ms",
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
-                            color = ChessVoiceColors.AccentBlue,
-                            fontSize = 13.sp
+                    if (BuildConfig.DEBUG) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Tiempo de respuesta", style = MaterialTheme.typography.titleMedium, color = ChessVoiceColors.TextPrimary)
+                            Text(
+                                text = "${config.thinkingTimeMs} ms",
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold,
+                                color = ChessVoiceColors.AccentBlue,
+                                fontSize = 13.sp
+                            )
+                        }
+                        Slider(
+                            value = config.thinkingTimeMs.toFloat(),
+                            onValueChange = { v ->
+                                val snapped = ((v / 50f).roundToInt() * 50L).coerceIn(200L, 3000L)
+                                onUpdateConfig { it.copy(thinkingTimeMs = snapped) }
+                            },
+                            valueRange = 200f..3000f
                         )
                     }
-                    Slider(
-                        value = config.thinkingTimeMs.toFloat(),
-                        onValueChange = { v ->
-                            val snapped = ((v / 50f).roundToInt() * 50L).coerceIn(200L, 3000L)
-                            onUpdateConfig { it.copy(thinkingTimeMs = snapped) }
-                        },
-                        valueRange = 200f..3000f
-                    )
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
