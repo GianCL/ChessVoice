@@ -73,11 +73,22 @@ import com.chessvoice.app.core.sync.BluetoothRfcommTransportAdapter
 import com.chessvoice.app.core.sync.HttpRelayTransportAdapter
 import com.chessvoice.app.core.sync.LanWifiTransportAdapter
 import com.chessvoice.app.core.voice.VoiceBridgeState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.filled.GridOn
+import androidx.compose.material.icons.filled.GridOff
+import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.Tune
+import com.chessvoice.app.ui.components.ChessBoardView
 import com.chessvoice.app.ui.components.rememberChessClockSoundPlayer
 import com.chessvoice.app.ui.theme.ChessVoiceColors
+import com.chessvoice.app.ui.theme.toBoardPalette
 import com.chessvoice.core.chess.ChessClockState
 import com.chessvoice.core.chess.Color as ChessColor
 import com.chessvoice.core.chess.Move
+import com.chessvoice.core.chess.Square
+import com.chessvoice.core.data.AppPreferences
+import com.chessvoice.core.data.TwoPlayerSquareTapOutcome
 import com.chessvoice.core.data.BroadcastOutbox
 import com.chessvoice.core.data.BroadcastSendOutcome
 import com.chessvoice.core.data.ClockSwitchMode
@@ -120,6 +131,7 @@ fun TwoPlayerMatchScreen(
     sharedClock: ChessClockState,
     onSharedClockChange: (ChessClockState) -> Unit,
     voiceState: VoiceBridgeState,
+    preferences: AppPreferences = AppPreferences(),
     onMicClick: () -> Unit,
     onSpeakMoveEcho: (String) -> Unit = {},
     onOpenFullClock: () -> Unit,
@@ -130,6 +142,11 @@ fun TwoPlayerMatchScreen(
     val context = LocalContext.current
     val clockSoundPlayer = rememberChessClockSoundPlayer()
     var matchState by remember { mutableStateOf(TwoPlayerMatchState()) }
+    var showBoard by remember { mutableStateOf(true) }
+    var boardFlipped by remember { mutableStateOf(false) }
+    var selectedSquare by remember { mutableStateOf<Square?>(null) }
+    var legalTargets by remember { mutableStateOf<Set<Square>>(emptySet()) }
+    var showTableOptions by remember { mutableStateOf(false) }
     var moveInput by remember { mutableStateOf("") }
     var pendingPromotions by remember { mutableStateOf<List<Move>>(emptyList()) }
     var pendingDisambiguation by remember { mutableStateOf<List<Move>>(emptyList()) }
@@ -334,6 +351,8 @@ fun TwoPlayerMatchScreen(
                     }
                 }
                 triggerTwoPlayerHaptic(context, illegal = false, enabled = sharedClock.settings.vibratorEnabled)
+                selectedSquare = null
+                legalTargets = emptySet()
                 moveInput = ""
                 pendingPromotions = emptyList()
                 pendingDisambiguation = emptyList()
@@ -788,22 +807,50 @@ fun TwoPlayerMatchScreen(
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Cabecera
+        // Cabecera compacta con controles de tablero digital (`Mostrar/Ocultar`, `Girar`, `Copiar PGN`)
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = ChessVoiceColors.TextPrimary)
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text("2 jugadores · Voz y PGN", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ChessVoiceColors.TextPrimary)
+                Text("2 jugadores · Voz y PGN", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ChessVoiceColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val turnLabel = if (matchState.sideToMove == ChessColor.WHITE) "Blancas" else "Negras"
                 Text(
                     text = if (matchState.isFinished) "Finalizada · ${matchState.result.labelEs}" else "Turno: $turnLabel · Jugada ${matchState.moveNumber}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = ChessVoiceColors.TextSecondary
+                    color = ChessVoiceColors.TextSecondary,
+                    maxLines = 1
                 )
+            }
+            IconButton(
+                onClick = { showBoard = !showBoard },
+                modifier = Modifier.size(34.dp)
+            ) {
+                Icon(
+                    imageVector = if (showBoard) Icons.Default.GridOn else Icons.Default.GridOff,
+                    contentDescription = if (showBoard) "Ocultar tablero" else "Mostrar tablero",
+                    tint = if (showBoard) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            if (showBoard) {
+                IconButton(
+                    onClick = {
+                        boardFlipped = !boardFlipped
+                        bannerText = if (boardFlipped) "Orientación: Negras abajo." else "Orientación: Blancas abajo."
+                    },
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.SwapVert,
+                        contentDescription = if (boardFlipped) "Negras abajo" else "Blancas abajo",
+                        tint = ChessVoiceColors.AccentCyan,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
             IconButton(
                 onClick = {
@@ -812,9 +859,9 @@ fun TwoPlayerMatchScreen(
                     cb?.setPrimaryClip(ClipData.newPlainText("PGN 2 jugadores", pgn))
                     bannerText = "PGN copiado al portapapeles."
                 },
-                modifier = Modifier.size(38.dp)
+                modifier = Modifier.size(34.dp)
             ) {
-                Icon(Icons.Default.ContentCopy, contentDescription = "Copiar PGN", tint = ChessVoiceColors.AccentGold, modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.ContentCopy, contentDescription = "Copiar PGN", tint = ChessVoiceColors.AccentGold, modifier = Modifier.size(17.dp))
             }
         }
 
@@ -834,35 +881,72 @@ fun TwoPlayerMatchScreen(
             onSwitchTurn = switchClockTurnManually
         )
 
-        // Selector en vivo: AUTO_ON_VOICE_MOVE vs MANUAL_TAP + toggle Eco TTS
+        // Estado compacto multi-enlace siempre visible (`Local / Wi-Fi / BT / Cola N / En vivo + ⚑ N`)
+        val linkBadge = broadcastOutbox.statusBadge(linkStatus)
+        val isReconnectingOrQueued = outboxPendingCount > 0 || linkStatus == MatchActiveLinkStatus.RECONNECTING
+        Surface(
+            color = if (isReconnectingOrQueued) ChessVoiceColors.AccentGoldSoft else ChessVoiceColors.SurfaceElevated,
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(
+                    1.dp,
+                    if (isReconnectingOrQueued) ChessVoiceColors.AccentGold else ChessVoiceColors.Divider,
+                    RoundedCornerShape(10.dp)
+                )
+                .clickable { showMultiLinkDialog = true }
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.QrCode2, contentDescription = "Enlace QR", tint = ChessVoiceColors.AccentCyan, modifier = Modifier.size(15.dp))
+                    Text(
+                        text = "$linkBadge · ${transportMode.labelEs}${if (linkConflictCount > 0) " · ⚑$linkConflictCount" else ""}" +
+                            if (isReconnectingOrQueued) " · Reconectando" else "",
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isReconnectingOrQueued) ChessVoiceColors.AccentGold else ChessVoiceColors.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text("Enlace / QR", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = ChessVoiceColors.AccentCyan)
+            }
+        }
+
+        // Fila única compacta: Modo de reloj (Auto/Manual) + TTS + desplegable `Mesa` (Ruido + Editar PGN)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ClockSwitchMode.entries.forEach { mode ->
-                val sel = matchState.clockSwitchMode == mode
-                Surface(
-                    color = if (sel) ChessVoiceColors.AccentEmerald else ChessVoiceColors.SurfaceElevated,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .border(1.dp, if (sel) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider, RoundedCornerShape(10.dp))
-                        .clickable {
-                            matchState = matchState.copy(clockSwitchMode = mode)
-                            bannerText = "Modo de reloj: ${mode.labelEs}"
+            Surface(
+                color = if (matchState.clockSwitchMode == ClockSwitchMode.AUTO_ON_VOICE_MOVE) ChessVoiceColors.AccentEmerald else ChessVoiceColors.AccentBlue,
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable {
+                        val nextMode = if (matchState.clockSwitchMode == ClockSwitchMode.AUTO_ON_VOICE_MOVE) {
+                            ClockSwitchMode.MANUAL_TAP
+                        } else {
+                            ClockSwitchMode.AUTO_ON_VOICE_MOVE
                         }
-                ) {
-                    Text(
-                        text = mode.labelEs,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (sel) ChessVoiceColors.OnEmerald else ChessVoiceColors.TextSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp)
-                    )
-                }
+                        matchState = matchState.copy(clockSwitchMode = nextMode)
+                        bannerText = "Modo de reloj: ${nextMode.labelEs}"
+                    }
+            ) {
+                Text(
+                    text = "Reloj: ${if (matchState.clockSwitchMode == ClockSwitchMode.AUTO_ON_VOICE_MOVE) "Auto" else "Manual"}",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (matchState.clockSwitchMode == ClockSwitchMode.AUTO_ON_VOICE_MOVE) ChessVoiceColors.OnEmerald else Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                )
             }
             Surface(
                 color = if (voiceEchoEnabled) ChessVoiceColors.AccentCyan.copy(alpha = 0.22f) else ChessVoiceColors.SurfaceElevated,
@@ -879,7 +963,7 @@ fun TwoPlayerMatchScreen(
                     }
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
@@ -897,15 +981,152 @@ fun TwoPlayerMatchScreen(
                     )
                 }
             }
+            Surface(
+                color = if (showTableOptions) ChessVoiceColors.AccentGoldSoft else ChessVoiceColors.SurfaceElevated,
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier
+                    .border(1.dp, if (showTableOptions) ChessVoiceColors.AccentGold else ChessVoiceColors.Divider, RoundedCornerShape(10.dp))
+                    .clickable { showTableOptions = !showTableOptions }
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Icon(Icons.Default.Tune, contentDescription = "Opciones de mesa", tint = ChessVoiceColors.AccentGold, modifier = Modifier.size(14.dp))
+                    Text("Mesa", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = ChessVoiceColors.AccentGold)
+                }
+            }
         }
+
+        // Panel desplegable compacto: Ruido, Modo de reloj y Perfiles PGN
+        if (showTableOptions) {
+            Surface(
+                color = ChessVoiceColors.Surface.copy(alpha = 0.94f),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(10.dp))
+            ) {
+                Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Ruido:", fontSize = 10.5.sp, color = ChessVoiceColors.TextSecondary)
+                        TableVoiceSensitivity.entries.forEach { sens ->
+                            val sel = matchState.voiceSensitivity == sens
+                            Surface(
+                                color = if (sel) ChessVoiceColors.AccentCyan.copy(alpha = 0.24f) else ChessVoiceColors.SurfaceElevated,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .border(1.dp, if (sel) ChessVoiceColors.AccentCyan else ChessVoiceColors.Divider, RoundedCornerShape(8.dp))
+                                    .clickable {
+                                        matchState = matchState.copy(voiceSensitivity = sens)
+                                        bannerText = "${sens.labelEs}: ${sens.descriptionEs}"
+                                    }
+                            ) {
+                                Text(
+                                    text = sens.labelEs,
+                                    fontSize = 10.sp,
+                                    fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (sel) ChessVoiceColors.AccentCyan else ChessVoiceColors.TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "${matchState.whiteName} vs ${matchState.blackName} · ${matchState.eventName}",
+                            fontSize = 10.5.sp,
+                            color = ChessVoiceColors.TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = "Editar PGN",
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ChessVoiceColors.AccentGold,
+                            modifier = Modifier.clickable {
+                                draftWhite = matchState.whiteName
+                                draftBlack = matchState.blackName
+                                draftEvent = matchState.eventName
+                                showHeadersDialog = true
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
         if (matchState.clockSwitchMode == ClockSwitchMode.MANUAL_TAP) {
             Button(
                 onClick = switchClockTurnManually,
                 colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentBlue),
                 shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth().height(34.dp)
+                modifier = Modifier.fillMaxWidth().height(32.dp)
             ) {
-                Text("Cambiar turno de reloj manualmente", fontSize = 11.5.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                Text("Cambiar turno de reloj manualmente", fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        // Tablero digital interactivo y colapsable (mismo motor, validación, reloj, sonido y BroadcastOutbox)
+        if (showBoard) {
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                val curBoard = remember(matchState.moves, matchState.initialFen) { matchState.currentBoard }
+                val curLastMove = remember(matchState.moves, matchState.initialFen) { matchState.lastMove }
+                ChessBoardView(
+                    board = curBoard,
+                    palette = preferences.toBoardPalette(),
+                    pieceSet = preferences.pieceSet,
+                    flipped = boardFlipped,
+                    selectedSquare = selectedSquare,
+                    legalTargets = legalTargets,
+                    lastMove = curLastMove,
+                    showCoordinates = preferences.showCoordinates,
+                    showLegalHints = true,
+                    enabled = !matchState.isFinished,
+                    edgeToEdge = false,
+                    onSquareClick = { tapped ->
+                        val tapOut = TwoPlayerMatchEngine.handleSquareTap(
+                            state = matchState,
+                            clock = sharedClock,
+                            selectedSquare = selectedSquare,
+                            tappedSquare = tapped,
+                            nowMs = SystemClock.elapsedRealtime()
+                        )
+                        when (tapOut) {
+                            is TwoPlayerSquareTapOutcome.Selected -> {
+                                selectedSquare = tapOut.square
+                                legalTargets = tapOut.legalTargets
+                            }
+                            is TwoPlayerSquareTapOutcome.Deselected -> {
+                                selectedSquare = null
+                                legalTargets = emptySet()
+                            }
+                            is TwoPlayerSquareTapOutcome.MoveOutcome -> {
+                                selectedSquare = null
+                                legalTargets = emptySet()
+                                handleApplyOutcome(tapOut.outcome, curBoard)
+                            }
+                        }
+                    },
+                    modifier = Modifier.widthIn(max = 280.dp)
+                )
             }
         }
 
@@ -973,110 +1194,12 @@ fun TwoPlayerMatchScreen(
             ) {
                 Text(
                     text = msg,
-                    fontSize = 11.5.sp,
-                    color = ChessVoiceColors.TextPrimary,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                )
-            }
-        }
-
-        // Chip compacto de perfiles/evento PGN + calibración de sensibilidad/ruido de mesa
-        Surface(
-            color = ChessVoiceColors.Surface.copy(alpha = 0.90f),
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(10.dp))
-                .clickable {
-                    draftWhite = matchState.whiteName
-                    draftBlack = matchState.blackName
-                    draftEvent = matchState.eventName
-                    showHeadersDialog = true
-                }
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "${matchState.whiteName} vs ${matchState.blackName} · ${matchState.eventName}",
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
                     color = ChessVoiceColors.TextPrimary,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                 )
-                Text("Editar PGN", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = ChessVoiceColors.AccentGold)
-            }
-        }
-
-        // Estado compacto multi-enlace (`Local / Wi-Fi / BT / Cola N / En vivo`) + botón QR/Relay
-        val linkBadge = broadcastOutbox.statusBadge(linkStatus)
-        val isReconnectingOrQueued = outboxPendingCount > 0 || linkStatus == MatchActiveLinkStatus.RECONNECTING
-        Surface(
-            color = if (isReconnectingOrQueued) ChessVoiceColors.AccentGoldSoft else ChessVoiceColors.SurfaceElevated,
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(
-                    1.dp,
-                    if (isReconnectingOrQueued) ChessVoiceColors.AccentGold else ChessVoiceColors.Divider,
-                    RoundedCornerShape(10.dp)
-                )
-                .clickable { showMultiLinkDialog = true }
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Default.QrCode2, contentDescription = "Enlace QR", tint = ChessVoiceColors.AccentCyan, modifier = Modifier.size(16.dp))
-                    Text(
-                        text = "$linkBadge · ${transportMode.labelEs}${if (linkConflictCount > 0) " · ⚑$linkConflictCount" else ""}" +
-                            if (isReconnectingOrQueued) " · Reconectando" else "",
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isReconnectingOrQueued) ChessVoiceColors.AccentGold else ChessVoiceColors.TextPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Text("Enlace / QR", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = ChessVoiceColors.AccentCyan)
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("Ruido:", fontSize = 10.5.sp, color = ChessVoiceColors.TextSecondary)
-            TableVoiceSensitivity.entries.forEach { sens ->
-                val sel = matchState.voiceSensitivity == sens
-                Surface(
-                    color = if (sel) ChessVoiceColors.AccentCyan.copy(alpha = 0.24f) else ChessVoiceColors.SurfaceElevated,
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .border(1.dp, if (sel) ChessVoiceColors.AccentCyan else ChessVoiceColors.Divider, RoundedCornerShape(8.dp))
-                        .clickable {
-                            matchState = matchState.copy(voiceSensitivity = sens)
-                            bannerText = "${sens.labelEs}: ${sens.descriptionEs}"
-                        }
-                ) {
-                    Text(
-                        text = sens.labelEs,
-                        fontSize = 10.sp,
-                        fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
-                        color = if (sel) ChessVoiceColors.AccentCyan else ChessVoiceColors.TextSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
-                    )
-                }
             }
         }
 
@@ -1137,6 +1260,7 @@ fun TwoPlayerMatchScreen(
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier
                 .weight(1f)
+                .heightIn(min = 84.dp)
                 .fillMaxWidth()
                 .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(12.dp))
         ) {
@@ -1222,6 +1346,8 @@ fun TwoPlayerMatchScreen(
             OutlinedButton(
                 onClick = {
                     matchState = TwoPlayerMatchEngine.undoLastMove(matchState)
+                    selectedSquare = null
+                    legalTargets = emptySet()
                     bannerText = matchState.lastFeedback
                 },
                 enabled = matchState.moves.isNotEmpty(),

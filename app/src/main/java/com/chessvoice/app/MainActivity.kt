@@ -648,6 +648,7 @@ class MainActivity : ComponentActivity() {
                                     sharedClock = sharedOtbClock,
                                     onSharedClockChange = { sharedOtbClock = it },
                                     voiceState = voiceState,
+                                    preferences = preferences,
                                     onMicClick = handleMicClick,
                                     onSpeakMoveEcho = { spoken ->
                                         controller.voiceBridge.speak(spoken, forceEvenIfDisabled = true)

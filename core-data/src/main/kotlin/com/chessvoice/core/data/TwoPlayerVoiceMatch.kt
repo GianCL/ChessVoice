@@ -8,6 +8,7 @@ import com.chessvoice.core.chess.Move
 import com.chessvoice.core.chess.MoveResolution
 import com.chessvoice.core.chess.PieceType
 import com.chessvoice.core.chess.SanCodec
+import com.chessvoice.core.chess.Square
 import com.chessvoice.core.voice.SpanishChessVoiceParser
 import com.chessvoice.core.voice.VoiceUtteranceOutcome
 import java.text.SimpleDateFormat
@@ -114,6 +115,12 @@ data class TwoPlayerMatchState(
     }
 
     val flaggedMoveCount: Int get() = moves.count { it.flaggedForReview }
+    val lastMove: Move?
+        get() {
+            val last = moves.lastOrNull() ?: return null
+            val before = boardAtPly(moves.size - 1)
+            return before.legalMoves().firstOrNull { it.toUci().equals(last.uci, ignoreCase = true) }
+        }
     val sideToMove: Color get() = currentBoard.sideToMove
     val activeClockSide: ClockSide get() = if (sideToMove == Color.WHITE) ClockSide.WHITE else ClockSide.BLACK
     val moveNumber: Int get() = (moves.size / 2) + 1
@@ -142,6 +149,19 @@ sealed interface TwoPlayerApplyOutcome {
     data class Illegal(
         val reason: String
     ) : TwoPlayerApplyOutcome
+}
+
+sealed interface TwoPlayerSquareTapOutcome {
+    data class Selected(
+        val square: Square,
+        val legalTargets: Set<Square>
+    ) : TwoPlayerSquareTapOutcome
+
+    data object Deselected : TwoPlayerSquareTapOutcome
+
+    data class MoveOutcome(
+        val outcome: TwoPlayerApplyOutcome
+    ) : TwoPlayerSquareTapOutcome
 }
 
 object TwoPlayerMatchEngine {
@@ -238,6 +258,62 @@ object TwoPlayerMatchEngine {
             }
             is MoveResolution.Resolved -> applyResolvedMove(state, clock, board, res.move, nowMs)
         }
+    }
+
+    /**
+     * Flujo táctil origen → destino para el tablero digital de 2 jugadores (`AUT-26`).
+     * Reutiliza la misma validación legal, reloj, coronación y `TwoPlayerApplyOutcome`.
+     */
+    fun handleSquareTap(
+        state: TwoPlayerMatchState,
+        clock: ChessClockState,
+        selectedSquare: Square?,
+        tappedSquare: Square,
+        nowMs: Long
+    ): TwoPlayerSquareTapOutcome {
+        if (state.isFinished) {
+            return TwoPlayerSquareTapOutcome.MoveOutcome(
+                TwoPlayerApplyOutcome.Illegal("La partida ya finalizó (${state.result.pgnValue}).")
+            )
+        }
+        val board = state.currentBoard
+        val legalMoves = board.legalMoves()
+        val tappedPiece = board.pieceAt(tappedSquare)
+
+        if (selectedSquare == null) {
+            if (tappedPiece != null && tappedPiece.color == board.sideToMove) {
+                val targets = legalMoves.filter { it.from == tappedSquare }.map { it.to }.toSet()
+                if (targets.isNotEmpty()) {
+                    return TwoPlayerSquareTapOutcome.Selected(tappedSquare, targets)
+                }
+            }
+            return TwoPlayerSquareTapOutcome.Deselected
+        }
+
+        if (tappedSquare == selectedSquare) {
+            return TwoPlayerSquareTapOutcome.Deselected
+        }
+
+        val matching = legalMoves.filter { it.from == selectedSquare && it.to == tappedSquare }
+        if (matching.size == 1) {
+            return TwoPlayerSquareTapOutcome.MoveOutcome(
+                applyResolvedMove(state, clock, board, matching.first(), nowMs)
+            )
+        }
+        if (matching.size > 1) {
+            return TwoPlayerSquareTapOutcome.MoveOutcome(
+                TwoPlayerApplyOutcome.PromotionRequired(matching, "${selectedSquare.algebraic}${tappedSquare.algebraic}")
+            )
+        }
+
+        // Si toca otra pieza propia con jugadas legales, cambia la selección limpiamente.
+        if (tappedPiece != null && tappedPiece.color == board.sideToMove) {
+            val targets = legalMoves.filter { it.from == tappedSquare }.map { it.to }.toSet()
+            if (targets.isNotEmpty()) {
+                return TwoPlayerSquareTapOutcome.Selected(tappedSquare, targets)
+            }
+        }
+        return TwoPlayerSquareTapOutcome.Deselected
     }
 
     fun applyResolvedMove(
