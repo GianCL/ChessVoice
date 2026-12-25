@@ -55,3 +55,8 @@
 # 5. Google AI Edge LiteRT (AUT-20-LITERT-INT8-CANDIDATE)
 -keep class org.tensorflow.lite.** { *; }
 -dontwarn org.tensorflow.lite.**
+
+# 6. Prevent R8 from re-inlining large Compose dialogs into TwoPlayerMatchScreen
+# (keeps method register count strictly < 256 to avoid ART VerifyError in HOTFIX-AUT32-REGRESSION).
+-keep class com.chessvoice.app.ui.screens.TwoPlayerMatchDialogsKt { *; }
+-keep class com.chessvoice.app.ui.screens.TwoPlayerMatchScreenKt { *; }

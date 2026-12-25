@@ -193,7 +193,6 @@ fun TwoPlayerMatchScreen(
     var showUnlinkConfirm by remember { mutableStateOf(false) }
     var showResignConfirm by remember { mutableStateOf(false) }
     var showMultiLinkDialog by remember { mutableStateOf(false) }
-    var showAdvancedDiagnostics by remember { mutableStateOf(false) }
     var isAppPaused by remember { mutableStateOf(false) }
     val turnMicTracker = remember { AutoTurnMicTurnTracker() }
     var capturedListeningEpoch by remember { mutableLongStateOf(turnMicTracker.currentEpoch) }
@@ -244,42 +243,29 @@ fun TwoPlayerMatchScreen(
     var localEchoBlocking by remember { mutableStateOf(false) }
     var bannerText by remember { mutableStateOf<String?>(null) }
 
-    // Estado multi-enlace LAN / Internet / Lichess (cero Bluetooth, cero tokens en APK, sin código obligatorio)
+    // Estado multi-enlace agrupado en un solo holder (< 256 registros Dalvik, HOTFIX-AUT32-REGRESSION)
     val challengeCoordinator = remember { TwoPlayerChallengeCoordinator() }
-    var pairingInfo by remember { mutableStateOf(challengeCoordinator.pairingInfo) }
-    var challengeStatus by remember { mutableStateOf(MatchChallengeStatus.IDLE) }
-    var pendingChallenge by remember { mutableStateOf<PendingChallenge?>(null) }
-    var linkedPeerName by remember { mutableStateOf("") }
-    var discoveredPeers by remember { mutableStateOf<List<DiscoveredLanPeer>>(emptyList()) }
-    var peerSearchQuery by remember { mutableStateOf("") }
-    var transportMode by remember { mutableStateOf(MatchTransportMode.AUTO) }
-    var deviceRole by remember { mutableStateOf(MatchDeviceRole.PLAYER) }
-    var linkStatus by remember { mutableStateOf(MatchActiveLinkStatus.LOCAL) }
-    var lanPeerInput by remember { mutableStateOf("") }
-    var relayUrlInput by remember { mutableStateOf("") }
-    var joinCodeInput by remember { mutableStateOf("") }
-    var lastSyncLabel by remember { mutableStateOf("") }
-    var multiLinkHint by remember { mutableStateOf<String?>(null) }
+    val linkUi = remember { TwoPlayerLinkUiHolder(challengeCoordinator.pairingInfo) }
 
-    val eventJournal = remember(pairingInfo.sessionId) {
-        MatchEventJournal(pairingInfo.sessionId, pairingInfo.round, pairingInfo.board)
+    val eventJournal = remember(linkUi.pairingInfo.sessionId) {
+        MatchEventJournal(linkUi.pairingInfo.sessionId, linkUi.pairingInfo.round, linkUi.pairingInfo.board)
     }
-    val broadcastOutbox = remember(pairingInfo.sessionId) { BroadcastOutbox() }
-    var outboxPendingCount by remember(pairingInfo.sessionId) { mutableIntStateOf(0) }
-    var linkConflictCount by remember(pairingInfo.sessionId) { mutableIntStateOf(0) }
+    val broadcastOutbox = remember(linkUi.pairingInfo.sessionId) { BroadcastOutbox() }
+    var outboxPendingCount by remember(linkUi.pairingInfo.sessionId) { mutableIntStateOf(0) }
+    var linkConflictCount by remember(linkUi.pairingInfo.sessionId) { mutableIntStateOf(0) }
 
     val latestMatchState by rememberUpdatedState(matchState)
     val latestSharedClock by rememberUpdatedState(sharedClock)
     val latestEventJournal by rememberUpdatedState(eventJournal)
     val latestOutbox by rememberUpdatedState(broadcastOutbox)
     val latestLocalName by rememberUpdatedState(localDisplayName.ifBlank { "Jugador" })
-    val latestTransportMode by rememberUpdatedState(transportMode)
+    val latestTransportMode by rememberUpdatedState(linkUi.transportMode)
     val latestTtsSpeakingOrBlocked by rememberUpdatedState(
         voiceState.pipelineState == VoicePipelineState.SPEAKING_TTS || localEchoBlocking
     )
 
     fun markSyncedNow() {
-        lastSyncLabel = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())
+        linkUi.lastSyncLabel = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())
     }
 
     fun applyUnlinkLocal(notifyPeer: Boolean, sendFn: (String, MatchSyncEvent) -> Unit, reasonMsg: String? = null) {
@@ -292,20 +278,20 @@ fun TwoPlayerMatchScreen(
             val target = result.previousPeerEndpoint
             ioScope.launch(Dispatchers.IO) { sendFn(target, ev) }
         }
-        pairingInfo = result.newPairingInfo
-        challengeStatus = MatchChallengeStatus.IDLE
-        pendingChallenge = null
-        linkedPeerName = ""
-        lanPeerInput = ""
-        linkStatus = MatchActiveLinkStatus.LOCAL
+        linkUi.pairingInfo = result.newPairingInfo
+        linkUi.challengeStatus = MatchChallengeStatus.IDLE
+        linkUi.pendingChallenge = null
+        linkUi.linkedPeerName = ""
+        linkUi.lanPeerInput = ""
+        linkUi.linkStatus = MatchActiveLinkStatus.LOCAL
         outboxPendingCount = 0
         linkConflictCount = 0
-        lastSyncLabel = ""
+        linkUi.lastSyncLabel = ""
         matchState = latestMatchState.copy(localSide = LocalPlayerSide.BOTH)
         selectedSquare = null
         legalTargets = emptySet()
         bannerText = reasonMsg ?: "Desvinculado. Sincronización detenida."
-        multiLinkHint = "Listo para desafiar a otro jugador sin código."
+        linkUi.multiLinkHint = "Listo para desafiar a otro jugador sin código."
     }
 
     val lanAdapter = remember(context) {
@@ -331,40 +317,40 @@ fun TwoPlayerMatchScreen(
                             }
                             return@launch
                         }
-                        challengeStatus = challengeCoordinator.status
-                        pendingChallenge = challengeCoordinator.pendingChallenge
+                        linkUi.challengeStatus = challengeCoordinator.status
+                        linkUi.pendingChallenge = challengeCoordinator.pendingChallenge
                         bannerText = decision.messageEs
-                        multiLinkHint = decision.messageEs
+                        linkUi.multiLinkHint = decision.messageEs
                         return@launch
                     }
                     MatchSyncEvent.EVENT_TYPE_CHALLENGE_ACCEPT,
                     MatchSyncEvent.EVENT_TYPE_CHALLENGE_REJECT,
                     MatchSyncEvent.EVENT_TYPE_CHALLENGE_BUSY -> {
                         val decision = challengeCoordinator.onChallengeResponse(incoming)
-                        challengeStatus = challengeCoordinator.status
-                        pendingChallenge = challengeCoordinator.pendingChallenge
+                        linkUi.challengeStatus = challengeCoordinator.status
+                        linkUi.pendingChallenge = challengeCoordinator.pendingChallenge
                         if (decision.status == MatchChallengeStatus.ACCEPTED && decision.acceptedSessionId != null) {
                             val sid = decision.acceptedSessionId!!
-                            pairingInfo = challengeCoordinator.pairingInfo.copy(
+                            linkUi.pairingInfo = challengeCoordinator.pairingInfo.copy(
                                 sessionId = sid,
-                                shortCode = sid.substringAfterLast('_', pairingInfo.shortCode).take(8),
+                                shortCode = sid.substringAfterLast('_', linkUi.pairingInfo.shortCode).take(8),
                                 transportMode = latestTransportMode,
                                 hostHint = decision.peerEndpoint.orEmpty()
                             )
-                            lanPeerInput = decision.peerEndpoint.orEmpty()
-                            linkedPeerName = decision.peerDisplayName.orEmpty()
+                            linkUi.lanPeerInput = decision.peerEndpoint.orEmpty()
+                            linkUi.linkedPeerName = decision.peerDisplayName.orEmpty()
                             val mySide = LocalPlayerSide.entries.firstOrNull { it.name == decision.assignedLocalSideName } ?: LocalPlayerSide.WHITE
                             matchState = latestMatchState.copy(localSide = mySide, lastFeedback = decision.messageEs, lastIsError = false)
                             if (mySide == LocalPlayerSide.BLACK) boardFlipped = true
                             else if (mySide == LocalPlayerSide.WHITE) boardFlipped = false
-                            linkStatus = MatchActiveLinkStatus.WIFI_LAN
+                            linkUi.linkStatus = MatchActiveLinkStatus.WIFI_LAN
                             markSyncedNow()
                         } else if (decision.status == MatchChallengeStatus.REJECTED || decision.status == MatchChallengeStatus.BUSY) {
-                            lanPeerInput = ""
-                            linkStatus = MatchActiveLinkStatus.LOCAL
+                            linkUi.lanPeerInput = ""
+                            linkUi.linkStatus = MatchActiveLinkStatus.LOCAL
                         }
                         bannerText = decision.messageEs
-                        multiLinkHint = decision.messageEs
+                        linkUi.multiLinkHint = decision.messageEs
                         return@launch
                     }
                     MatchSyncEvent.EVENT_TYPE_UNLINK -> {
@@ -383,7 +369,7 @@ fun TwoPlayerMatchScreen(
                         val peerSide = LocalPlayerSide.entries.firstOrNull { it.name == incoming.moveSan }
                             ?: latestMatchState.localSide.opposite()
                         matchState = TwoPlayerMatchEngine.resign(latestMatchState, peerSide)
-                        linkStatus = MatchActiveLinkStatus.WIFI_LAN
+                        linkUi.linkStatus = MatchActiveLinkStatus.WIFI_LAN
                         markSyncedNow()
                         bannerText = matchState.lastFeedback
                         return@launch
@@ -400,7 +386,7 @@ fun TwoPlayerMatchScreen(
                     MatchSyncEvent.EVENT_TYPE_REMATCH_ACCEPT -> {
                         stopMicAndInvalidate()
                         challengeCoordinator.onRematchAcceptedFromPeer(incoming)
-                        pairingInfo = challengeCoordinator.pairingInfo
+                        linkUi.pairingInfo = challengeCoordinator.pairingInfo
                         rematchStatus = MatchRematchStatus.IDLE
                         incomingRematchFrom = ""
                         val nextState = TwoPlayerMatchEngine.startRematchSwapColors(latestMatchState)
@@ -416,7 +402,7 @@ fun TwoPlayerMatchScreen(
                         moveInput = ""
                         outboxPendingCount = 0
                         linkConflictCount = 0
-                        linkStatus = MatchActiveLinkStatus.WIFI_LAN
+                        linkUi.linkStatus = MatchActiveLinkStatus.WIFI_LAN
                         markSyncedNow()
                         bannerText = nextState.lastFeedback
                         return@launch
@@ -443,7 +429,7 @@ fun TwoPlayerMatchScreen(
                     else if (myNewSide == LocalPlayerSide.WHITE) boardFlipped = false
                     selectedSquare = null
                     legalTargets = emptySet()
-                    linkStatus = MatchActiveLinkStatus.WIFI_LAN
+                    linkUi.linkStatus = MatchActiveLinkStatus.WIFI_LAN
                     markSyncedNow()
                     bannerText = matchState.lastFeedback
                     return@launch
@@ -462,19 +448,19 @@ fun TwoPlayerMatchScreen(
                     moveInput = ""
                     outboxPendingCount = 0
                     linkConflictCount = 0
-                    linkStatus = MatchActiveLinkStatus.WIFI_LAN
+                    linkUi.linkStatus = MatchActiveLinkStatus.WIFI_LAN
                     markSyncedNow()
                     bannerText = "Partida reiniciada desde el celular par."
                     return@launch
                 }
                 val res = journalNow.ingest(incoming)
                 linkConflictCount = journalNow.discrepancyCount()
-                linkStatus = MatchActiveLinkStatus.WIFI_LAN
+                linkUi.linkStatus = MatchActiveLinkStatus.WIFI_LAN
                 markSyncedNow()
                 if (res.duplicate) return@launch
                 if (res.conflictDetected) {
                     matchState = TwoPlayerMatchEngine.toggleMoveFlag(latestMatchState, incoming.ply, res.event.discrepancyReason)
-                    multiLinkHint = res.event.discrepancyReason
+                    linkUi.multiLinkHint = res.event.discrepancyReason
                     bannerText = res.event.discrepancyReason
                     return@launch
                 }
@@ -515,14 +501,14 @@ fun TwoPlayerMatchScreen(
     val discoveryService = remember {
         LanPeerDiscoveryService(tcpPort = LanWifiTransportAdapter.DEFAULT_PORT) { peers ->
             ioScope.launch(Dispatchers.Main) {
-                discoveredPeers = peers
+                linkUi.discoveredPeers = peers
             }
         }
     }
-    LaunchedEffect(localDisplayName, localAccountHash, linkStatus, challengeStatus) {
+    LaunchedEffect(localDisplayName, localAccountHash, linkUi.linkStatus, linkUi.challengeStatus) {
         discoveryService.localDisplayName = localDisplayName.ifBlank { "Jugador" }
         discoveryService.localAccountHash = localAccountHash
-        discoveryService.localBusy = linkStatus == MatchActiveLinkStatus.WIFI_LAN || challengeStatus == MatchChallengeStatus.PENDING
+        discoveryService.localBusy = linkUi.linkStatus == MatchActiveLinkStatus.WIFI_LAN || linkUi.challengeStatus == MatchChallengeStatus.PENDING
     }
     val relayAdapter = remember { HttpRelayTransportAdapter() }
     val transportRouter = remember(lanAdapter, relayAdapter) {
@@ -573,24 +559,24 @@ fun TwoPlayerMatchScreen(
             senderDisplayName = latestLocalName,
             senderEndpoint = localEp,
             challengerSide = "WHITE",
-            round = pairingInfo.round,
-            board = pairingInfo.board
+            round = linkUi.pairingInfo.round,
+            board = linkUi.pairingInfo.board
         )
-        pairingInfo = challengeCoordinator.pairingInfo
-        challengeStatus = challengeCoordinator.status
-        pendingChallenge = challengeCoordinator.pendingChallenge
-        linkStatus = MatchActiveLinkStatus.RECONNECTING
-        multiLinkHint = "Desafío enviado a ${peer.safeDisplayName} (Pendiente)…"
-        bannerText = multiLinkHint
+        linkUi.pairingInfo = challengeCoordinator.pairingInfo
+        linkUi.challengeStatus = challengeCoordinator.status
+        linkUi.pendingChallenge = challengeCoordinator.pendingChallenge
+        linkUi.linkStatus = MatchActiveLinkStatus.RECONNECTING
+        linkUi.multiLinkHint = "Desafío enviado a ${peer.safeDisplayName} (Pendiente)…"
+        bannerText = linkUi.multiLinkHint
         ioScope.launch(Dispatchers.IO) {
             val sent = lanAdapter.sendDirect(peer.endpoint, inviteEv)
             if (!sent) {
                 withContext(Dispatchers.Main) {
                     if (challengeCoordinator.status == MatchChallengeStatus.PENDING) {
-                        challengeStatus = MatchChallengeStatus.IDLE
-                        linkStatus = MatchActiveLinkStatus.LOCAL
-                        multiLinkHint = "No se pudo contactar a ${peer.safeDisplayName} en LAN."
-                        bannerText = multiLinkHint
+                        linkUi.challengeStatus = MatchChallengeStatus.IDLE
+                        linkUi.linkStatus = MatchActiveLinkStatus.LOCAL
+                        linkUi.multiLinkHint = "No se pudo contactar a ${peer.safeDisplayName} en LAN."
+                        bannerText = linkUi.multiLinkHint
                     }
                 }
             }
@@ -618,7 +604,7 @@ fun TwoPlayerMatchScreen(
     val anyModalOpen = showTableModal || showHeadersDialog || showNewGameConfirm || showUnlinkConfirm ||
         showResignConfirm || showMultiLinkDialog || editingEntry != null ||
         rematchStatus == MatchRematchStatus.PENDING_INCOMING ||
-        (pendingChallenge?.incoming == true && pendingChallenge?.status == MatchChallengeStatus.PENDING)
+        (linkUi.pendingChallenge?.incoming == true && linkUi.pendingChallenge?.status == MatchChallengeStatus.PENDING)
     val micBlockedByTts = !isVoiceMode ||
         voiceState.pipelineState == VoicePipelineState.SPEAKING_TTS ||
         voiceState.pipelineState == VoicePipelineState.ECHO_GUARD_COOLDOWN ||
@@ -666,32 +652,32 @@ fun TwoPlayerMatchScreen(
         val resigned = TwoPlayerMatchEngine.resign(matchState, resigningSide)
         matchState = resigned
         bannerText = resigned.lastFeedback
-        if (lanPeerInput.isNotBlank()) {
+        if (linkUi.lanPeerInput.isNotBlank()) {
             val ev = MatchSyncEvent(
                 seq = 0L,
-                sessionId = pairingInfo.sessionId,
-                round = pairingInfo.round,
-                board = pairingInfo.board,
+                sessionId = linkUi.pairingInfo.sessionId,
+                round = linkUi.pairingInfo.round,
+                board = linkUi.pairingInfo.board,
                 moveSan = resigningSide.name,
                 moveUci = "",
                 ply = matchState.moves.size,
                 whiteClockMs = sharedClock.whiteRemainingMs,
                 blackClockMs = sharedClock.blackRemainingMs,
-                senderRole = deviceRole,
+                senderRole = linkUi.deviceRole,
                 eventType = MatchSyncEvent.EVENT_TYPE_RESIGN
             )
-            val target = lanPeerInput
+            val target = linkUi.lanPeerInput
             ioScope.launch(Dispatchers.IO) { lanAdapter.sendDirect(target, ev) }
         }
     }
 
     fun performRematchAction() {
         stopMicAndInvalidate()
-        if (linkStatus == MatchActiveLinkStatus.WIFI_LAN && lanPeerInput.isNotBlank()) {
+        if (linkUi.linkStatus == MatchActiveLinkStatus.WIFI_LAN && linkUi.lanPeerInput.isNotBlank()) {
             val ev = challengeCoordinator.startRematchRequest(latestLocalName)
             rematchStatus = MatchRematchStatus.PENDING_OUTGOING
             bannerText = "Solicitud de revancha enviada al par…"
-            val target = lanPeerInput
+            val target = linkUi.lanPeerInput
             ioScope.launch(Dispatchers.IO) { lanAdapter.sendDirect(target, ev) }
         } else {
             val nextState = TwoPlayerMatchEngine.startRematchSwapColors(matchState)
@@ -718,13 +704,13 @@ fun TwoPlayerMatchScreen(
     }
 
     fun dispatchEventAsync(ev: MatchSyncEvent, pgnSnap: String, requireSend: Boolean) {
-        lanAdapter.peerEndpoint = lanPeerInput
-        relayAdapter.relayBaseUrl = relayUrlInput
-        relayAdapter.role = deviceRole
-        val reqMode = transportMode
-        val curRole = deviceRole
-        val curRelayUrl = relayUrlInput
-        val hasTarget = lanPeerInput.isNotBlank() || (curRole == MatchDeviceRole.ARBITER_BROADCASTER && LichessRelayContract.isValidRelayUrl(curRelayUrl))
+        lanAdapter.peerEndpoint = linkUi.lanPeerInput
+        relayAdapter.relayBaseUrl = linkUi.relayUrlInput
+        relayAdapter.role = linkUi.deviceRole
+        val reqMode = linkUi.transportMode
+        val curRole = linkUi.deviceRole
+        val curRelayUrl = linkUi.relayUrlInput
+        val hasTarget = linkUi.lanPeerInput.isNotBlank() || (curRole == MatchDeviceRole.ARBITER_BROADCASTER && LichessRelayContract.isValidRelayUrl(curRelayUrl))
         if (!hasTarget && !requireSend) return
 
         ioScope.launch(Dispatchers.IO) {
@@ -748,10 +734,10 @@ fun TwoPlayerMatchScreen(
                 }
             }
             withContext(Dispatchers.Main) {
-                linkStatus = route.status
+                linkUi.linkStatus = route.status
                 outboxPendingCount = broadcastOutbox.pendingCount()
                 if (!route.queuedForOutbox) markSyncedNow()
-                multiLinkHint = route.detailEs
+                linkUi.multiLinkHint = route.detailEs
             }
         }
     }
@@ -770,16 +756,16 @@ fun TwoPlayerMatchScreen(
         if (notifyPeer) {
             val sideEv = MatchSyncEvent(
                 seq = 0L,
-                sessionId = pairingInfo.sessionId,
-                round = pairingInfo.round,
-                board = pairingInfo.board,
+                sessionId = linkUi.pairingInfo.sessionId,
+                round = linkUi.pairingInfo.round,
+                board = linkUi.pairingInfo.board,
                 moveSan = side.name,
                 moveUci = "",
                 ply = 0,
                 whiteClockMs = sharedClock.whiteRemainingMs,
                 blackClockMs = sharedClock.blackRemainingMs,
                 clockSwitchMode = matchState.clockSwitchMode.name,
-                senderRole = deviceRole,
+                senderRole = linkUi.deviceRole,
                 eventType = MatchSyncEvent.EVENT_TYPE_SIDE_ASSIGNMENT
             )
             dispatchEventAsync(sideEv, pgnSnap = "", requireSend = false)
@@ -806,16 +792,16 @@ fun TwoPlayerMatchScreen(
 
         val resetEv = MatchSyncEvent(
             seq = resetSeq,
-            sessionId = pairingInfo.sessionId,
-            round = pairingInfo.round,
-            board = pairingInfo.board,
+            sessionId = linkUi.pairingInfo.sessionId,
+            round = linkUi.pairingInfo.round,
+            board = linkUi.pairingInfo.board,
             moveSan = "RESET",
             moveUci = "",
             ply = 0,
             whiteClockMs = resetClock.whiteRemainingMs,
             blackClockMs = resetClock.blackRemainingMs,
             clockSwitchMode = matchState.clockSwitchMode.name,
-            senderRole = deviceRole,
+            senderRole = linkUi.deviceRole,
             eventType = MatchSyncEvent.EVENT_TYPE_RESET
         )
         dispatchEventAsync(resetEv, pgnSnap = "", requireSend = false)
@@ -849,16 +835,16 @@ fun TwoPlayerMatchScreen(
                 if (lastMove != null) {
                     val ev = MatchSyncEvent(
                         seq = eventJournal.nextLocalSeq(),
-                        sessionId = pairingInfo.sessionId,
-                        round = pairingInfo.round,
-                        board = pairingInfo.board,
+                        sessionId = linkUi.pairingInfo.sessionId,
+                        round = linkUi.pairingInfo.round,
+                        board = linkUi.pairingInfo.board,
                         moveSan = lastMove.san,
                         moveUci = lastMove.uci,
                         ply = lastMove.ply,
                         whiteClockMs = outcome.clock.whiteRemainingMs,
                         blackClockMs = outcome.clock.blackRemainingMs,
                         clockSwitchMode = outcome.state.clockSwitchMode.name,
-                        senderRole = deviceRole
+                        senderRole = linkUi.deviceRole
                     )
                     val ingested = eventJournal.ingest(ev)
                     linkConflictCount = eventJournal.discrepancyCount()
@@ -1000,7 +986,7 @@ fun TwoPlayerMatchScreen(
                 Button(
                     onClick = {
                         val (nextPairing, acceptEv) = challengeCoordinator.acceptRematch(latestLocalName)
-                        pairingInfo = nextPairing
+                        linkUi.pairingInfo = nextPairing
                         rematchStatus = MatchRematchStatus.IDLE
                         incomingRematchFrom = ""
                         val nextState = TwoPlayerMatchEngine.startRematchSwapColors(latestMatchState)
@@ -1014,7 +1000,7 @@ fun TwoPlayerMatchScreen(
                         outboxPendingCount = 0
                         linkConflictCount = 0
                         bannerText = nextState.lastFeedback
-                        val target = lanPeerInput
+                        val target = linkUi.lanPeerInput
                         if (target.isNotBlank()) {
                             ioScope.launch(Dispatchers.IO) { lanAdapter.sendDirect(target, acceptEv) }
                         }
@@ -1027,7 +1013,7 @@ fun TwoPlayerMatchScreen(
                     val decEv = challengeCoordinator.declineRematch(latestLocalName)
                     rematchStatus = MatchRematchStatus.IDLE
                     incomingRematchFrom = ""
-                    val target = lanPeerInput
+                    val target = linkUi.lanPeerInput
                     if (target.isNotBlank()) {
                         ioScope.launch(Dispatchers.IO) { lanAdapter.sendDirect(target, decEv) }
                     }
@@ -1060,7 +1046,7 @@ fun TwoPlayerMatchScreen(
         )
     }
 
-    pendingChallenge?.takeIf { it.incoming && it.status == MatchChallengeStatus.PENDING }?.let { incomingCh ->
+    linkUi.pendingChallenge?.takeIf { it.incoming && it.status == MatchChallengeStatus.PENDING }?.let { incomingCh ->
         AlertDialog(
             onDismissRequest = { },
             containerColor = ChessVoiceColors.Surface,
@@ -1080,23 +1066,23 @@ fun TwoPlayerMatchScreen(
                         val decision = challengeCoordinator.acceptIncomingChallenge(latestLocalName, localEp)
                         if (decision != null) {
                             val sid = decision.acceptedSessionId.orEmpty()
-                            pairingInfo = challengeCoordinator.pairingInfo.copy(
+                            linkUi.pairingInfo = challengeCoordinator.pairingInfo.copy(
                                 sessionId = sid,
-                                transportMode = transportMode,
+                                transportMode = linkUi.transportMode,
                                 hostHint = decision.peerEndpoint.orEmpty()
                             )
-                            lanPeerInput = decision.peerEndpoint.orEmpty()
-                            linkedPeerName = decision.peerDisplayName.orEmpty()
-                            challengeStatus = MatchChallengeStatus.ACCEPTED
-                            pendingChallenge = challengeCoordinator.pendingChallenge
+                            linkUi.lanPeerInput = decision.peerEndpoint.orEmpty()
+                            linkUi.linkedPeerName = decision.peerDisplayName.orEmpty()
+                            linkUi.challengeStatus = MatchChallengeStatus.ACCEPTED
+                            linkUi.pendingChallenge = challengeCoordinator.pendingChallenge
                             val mySide = LocalPlayerSide.entries.firstOrNull { it.name == decision.assignedLocalSideName } ?: LocalPlayerSide.BLACK
                             matchState = latestMatchState.copy(localSide = mySide, lastFeedback = decision.messageEs, lastIsError = false)
                             if (mySide == LocalPlayerSide.BLACK) boardFlipped = true
                             else if (mySide == LocalPlayerSide.WHITE) boardFlipped = false
-                            linkStatus = MatchActiveLinkStatus.WIFI_LAN
+                            linkUi.linkStatus = MatchActiveLinkStatus.WIFI_LAN
                             markSyncedNow()
                             bannerText = decision.messageEs
-                            multiLinkHint = decision.messageEs
+                            linkUi.multiLinkHint = decision.messageEs
                             decision.replyEvent?.let { reply ->
                                 val ep = decision.peerEndpoint.orEmpty()
                                 ioScope.launch(Dispatchers.IO) { lanAdapter.sendDirect(ep, reply) }
@@ -1112,8 +1098,8 @@ fun TwoPlayerMatchScreen(
                         val localIp = LanPeerDiscoveryService.localSiteIpv4()
                         val localEp = if (localIp.isBlank()) "" else "$localIp:${LanWifiTransportAdapter.DEFAULT_PORT}"
                         val dec = challengeCoordinator.rejectIncomingChallenge(latestLocalName, localEp, busy = true)
-                        challengeStatus = MatchChallengeStatus.IDLE
-                        pendingChallenge = null
+                        linkUi.challengeStatus = MatchChallengeStatus.IDLE
+                        linkUi.pendingChallenge = null
                         dec?.replyEvent?.let { reply ->
                             val ep = dec.peerEndpoint.orEmpty()
                             ioScope.launch(Dispatchers.IO) { lanAdapter.sendDirect(ep, reply) }
@@ -1124,8 +1110,8 @@ fun TwoPlayerMatchScreen(
                         val localIp = LanPeerDiscoveryService.localSiteIpv4()
                         val localEp = if (localIp.isBlank()) "" else "$localIp:${LanWifiTransportAdapter.DEFAULT_PORT}"
                         val dec = challengeCoordinator.rejectIncomingChallenge(latestLocalName, localEp, busy = false)
-                        challengeStatus = MatchChallengeStatus.IDLE
-                        pendingChallenge = null
+                        linkUi.challengeStatus = MatchChallengeStatus.IDLE
+                        linkUi.pendingChallenge = null
                         dec?.replyEvent?.let { reply ->
                             val ep = dec.peerEndpoint.orEmpty()
                             ioScope.launch(Dispatchers.IO) { lanAdapter.sendDirect(ep, reply) }
@@ -1162,159 +1148,41 @@ fun TwoPlayerMatchScreen(
     }
 
     if (showTableModal) {
-        AlertDialog(
-            onDismissRequest = { showTableModal = false },
-            containerColor = ChessVoiceColors.Surface,
-            title = { Text("Opciones de mesa", color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Modo de cambio de reloj:", fontSize = 11.5.sp, color = ChessVoiceColors.TextSecondary)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                        ClockSwitchMode.entries.forEach { mode ->
-                            val sel = matchState.clockSwitchMode == mode
-                            Surface(
-                                color = if (sel) ChessVoiceColors.AccentEmerald else ChessVoiceColors.SurfaceElevated,
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .border(1.dp, if (sel) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider, RoundedCornerShape(8.dp))
-                                    .clickable {
-                                        matchState = matchState.copy(clockSwitchMode = mode)
-                                        bannerText = "Modo de reloj: ${mode.labelEs}"
-                                    }
-                            ) {
-                                Text(
-                                    text = if (mode == ClockSwitchMode.AUTO_ON_VOICE_MOVE) "Auto" else "Manual",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    textAlign = TextAlign.Center,
-                                    color = if (sel) ChessVoiceColors.OnEmerald else ChessVoiceColors.TextSecondary,
-                                    modifier = Modifier.padding(vertical = 7.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    Text("Sensibilidad / ruido en mesa (Voz):", fontSize = 11.5.sp, color = ChessVoiceColors.TextSecondary)
-                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
-                        TableVoiceSensitivity.entries.forEach { sens ->
-                            val sel = matchState.voiceSensitivity == sens
-                            Surface(
-                                color = if (sel) ChessVoiceColors.AccentCyan.copy(alpha = 0.24f) else ChessVoiceColors.SurfaceElevated,
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .border(1.dp, if (sel) ChessVoiceColors.AccentCyan else ChessVoiceColors.Divider, RoundedCornerShape(8.dp))
-                                    .clickable { matchState = matchState.copy(voiceSensitivity = sens) }
-                            ) {
-                                Text(
-                                    text = sens.labelEs,
-                                    fontSize = 10.sp,
-                                    fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
-                                    textAlign = TextAlign.Center,
-                                    color = if (sel) ChessVoiceColors.AccentCyan else ChessVoiceColors.TextSecondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    OutlinedButton(
-                        onClick = {
-                            val nextReveal = !matchState.revealBoardOnGameOver
-                            matchState = matchState.copy(revealBoardOnGameOver = nextReveal)
-                            bannerText = if (nextReveal) "A ciegas: revelará el tablero al terminar." else "A ciegas estricto: tablero oculto al terminar."
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Icon(
-                            if (matchState.revealBoardOnGameOver) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            if (matchState.revealBoardOnGameOver) "Revelar al terminar: Sí" else "Revelar al terminar: Estricto",
-                            fontSize = 12.sp
-                        )
-                    }
-
-                    OutlinedButton(
-                        onClick = {
-                            val nextAuto = !matchState.autoMicOnTurn
-                            matchState = matchState.copy(autoMicOnTurn = nextAuto)
-                            if (!nextAuto) stopMicAndInvalidate()
-                            bannerText = if (nextAuto) "Auto-mic por turno activado." else "Auto-mic desactivado (solo botón manual)."
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Icon(
-                            if (matchState.autoMicOnTurn) Icons.Default.Mic else Icons.Default.MicOff,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(if (matchState.autoMicOnTurn) "Auto-mic por turno: Activado" else "Auto-mic por turno: Manual", fontSize = 12.sp)
-                    }
-
-                    OutlinedButton(
-                        onClick = {
-                            val nextEnabled = !matchState.clockSoundEnabled
-                            matchState = matchState.copy(clockSoundEnabled = nextEnabled)
-                            bannerText = if (nextEnabled) "Sonido de reloj activado." else "Sonido de reloj silenciado."
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Icon(
-                            if (matchState.clockSoundEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(if (matchState.clockSoundEnabled) "Sonido de reloj: Activado" else "Sonido de reloj: Silenciado", fontSize = 12.sp)
-                    }
-
-                    OutlinedButton(
-                        onClick = { voiceEchoEnabled = !voiceEchoEnabled },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Icon(
-                            if (voiceEchoEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(if (voiceEchoEnabled) "Eco TTS: Activado" else "Eco TTS: Silenciado", fontSize = 12.sp)
-                    }
-
-                    OutlinedButton(
-                        onClick = {
-                            showTableModal = false
-                            draftWhite = matchState.whiteName
-                            draftBlack = matchState.blackName
-                            draftEvent = matchState.eventName
-                            showHeadersDialog = true
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Editar cabeceras PGN (${matchState.whiteName} vs ${matchState.blackName})", fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
+        TwoPlayerTableOptionsDialog(
+            matchState = matchState,
+            voiceEchoEnabled = voiceEchoEnabled,
+            onSelectClockSwitchMode = { mode ->
+                matchState = matchState.copy(clockSwitchMode = mode)
+                bannerText = "Modo de reloj: ${mode.labelEs}"
             },
-            confirmButton = {
-                TextButton(onClick = { showTableModal = false }) {
-                    Text("Listo", color = ChessVoiceColors.AccentEmerald, fontWeight = FontWeight.Bold)
-                }
-            }
+            onSelectVoiceSensitivity = { sens ->
+                matchState = matchState.copy(voiceSensitivity = sens)
+            },
+            onToggleRevealOnGameOver = {
+                val nextReveal = !matchState.revealBoardOnGameOver
+                matchState = matchState.copy(revealBoardOnGameOver = nextReveal)
+                bannerText = if (nextReveal) "A ciegas: revelará el tablero al terminar." else "A ciegas estricto: tablero oculto al terminar."
+            },
+            onToggleAutoMicOnTurn = {
+                val nextAuto = !matchState.autoMicOnTurn
+                matchState = matchState.copy(autoMicOnTurn = nextAuto)
+                if (!nextAuto) stopMicAndInvalidate()
+                bannerText = if (nextAuto) "Auto-mic por turno activado." else "Auto-mic desactivado (solo botón manual)."
+            },
+            onToggleClockSound = {
+                val nextEnabled = !matchState.clockSoundEnabled
+                matchState = matchState.copy(clockSoundEnabled = nextEnabled)
+                bannerText = if (nextEnabled) "Sonido de reloj activado." else "Sonido de reloj silenciado."
+            },
+            onToggleVoiceEcho = { voiceEchoEnabled = !voiceEchoEnabled },
+            onOpenHeadersDialog = {
+                showTableModal = false
+                draftWhite = matchState.whiteName
+                draftBlack = matchState.blackName
+                draftEvent = matchState.eventName
+                showHeadersDialog = true
+            },
+            onDismiss = { showTableModal = false }
         )
     }
 
@@ -1345,325 +1213,26 @@ fun TwoPlayerMatchScreen(
     }
 
     if (showMultiLinkDialog) {
-        val qrPayload = pairingInfo.copy(transportMode = transportMode, hostHint = lanPeerInput.trim()).toQrPayload()
-        val isLichess = relayUrlInput.contains("lichess", ignoreCase = true)
-        val filteredPeers = MatchPeerDiscoveryCodec.findMatchingPeers(discoveredPeers, peerSearchQuery)
-        val canUnlink = linkStatus != MatchActiveLinkStatus.LOCAL || lanPeerInput.isNotBlank() || pendingChallenge != null
-        AlertDialog(
-            onDismissRequest = { showMultiLinkDialog = false },
-            containerColor = ChessVoiceColors.Surface,
-            title = { Text("Desafiar y enlazar (LAN / Internet)", color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.Bold) },
-            text = {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // Estado principal + botón Desvincular
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = formatTwoPhoneConnectionBadge(linkStatus, outboxPendingCount, lastSyncLabel, isLichess),
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (linkStatus == MatchActiveLinkStatus.WIFI_LAN || linkStatus == MatchActiveLinkStatus.RELAY_LIVE) {
-                                    ChessVoiceColors.AccentEmerald
-                                } else {
-                                    ChessVoiceColors.AccentGold
-                                }
-                            )
-                            if (challengeStatus != MatchChallengeStatus.IDLE || linkedPeerName.isNotBlank()) {
-                                Text(
-                                    text = if (linkedPeerName.isNotBlank()) "Par: $linkedPeerName · ${challengeStatus.labelEs}" else "Estado desafío: ${challengeStatus.labelEs}",
-                                    fontSize = 10.sp,
-                                    color = ChessVoiceColors.TextSecondary
-                                )
-                            }
-                        }
-                        if (canUnlink) {
-                            OutlinedButton(
-                                onClick = { requestUnlinkWithConfirm() },
-                                shape = RoundedCornerShape(8.dp),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                modifier = Modifier.height(30.dp)
-                            ) {
-                                Text("Desvincular", fontSize = 10.5.sp, color = ChessVoiceColors.ErrorCoral, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-
-                    // Flujo primario SIN código obligatorio: buscar por cuenta/correo y desafiar
-                    OutlinedTextField(
-                        value = peerSearchQuery,
-                        onValueChange = { peerSearchQuery = it },
-                        label = { Text("Buscar por cuenta o correo", fontSize = 11.sp) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Text(
-                        text = "Conectados en Wi-Fi / LAN (${filteredPeers.size}):",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = ChessVoiceColors.TextPrimary
-                    )
-                    if (filteredPeers.isEmpty()) {
-                        Surface(color = ChessVoiceColors.SurfaceElevated, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            Text(
-                                text = "Buscando celulares en tu Wi-Fi o Hotspot local… Abre «2 jugadores» en el otro equipo (sin internet ni código).",
-                                fontSize = 10.5.sp,
-                                color = ChessVoiceColors.TextSecondary,
-                                modifier = Modifier.padding(8.dp)
-                            )
-                        }
-                    } else {
-                        filteredPeers.take(6).forEach { peer ->
-                            Surface(
-                                color = ChessVoiceColors.SurfaceElevated,
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(8.dp))
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(peer.safeDisplayName, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = ChessVoiceColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(
-                                            text = "${peer.hostOnly}${if (peer.busy) " · Ocupado" else " · Disponible"}",
-                                            fontSize = 9.5.sp,
-                                            color = if (peer.busy) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentEmerald
-                                        )
-                                    }
-                                    Button(
-                                        onClick = { sendChallengeToPeer(peer) },
-                                        enabled = !peer.busy,
-                                        colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
-                                        shape = RoundedCornerShape(8.dp),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                                        modifier = Modifier.height(30.dp)
-                                    ) {
-                                        Text("Desafiar", fontSize = 10.5.sp, color = ChessVoiceColors.OnEmerald, fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Fix 720 px: FlowRow evita recorte del 3.er chip (Internet / Lichess)
-                    Text("Canal de transporte (sin Bluetooth):", fontSize = 11.sp, color = ChessVoiceColors.TextSecondary)
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        MatchTransportMode.entries.forEach { mode ->
-                            val sel = transportMode == mode
-                            Surface(
-                                color = if (sel) ChessVoiceColors.AccentEmerald else ChessVoiceColors.SurfaceElevated,
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier
-                                    .border(1.dp, if (sel) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider, RoundedCornerShape(8.dp))
-                                    .clickable {
-                                        transportMode = mode
-                                        pairingInfo = pairingInfo.copy(transportMode = mode)
-                                        multiLinkHint = "Canal seleccionado: ${mode.labelEs}"
-                                    }
-                            ) {
-                                Text(
-                                    text = mode.labelEs,
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (sel) ChessVoiceColors.OnEmerald else ChessVoiceColors.TextSecondary,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    Text("Tu bando en mesa (se sincroniza con el par):", fontSize = 11.sp, color = ChessVoiceColors.TextSecondary)
-                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
-                        LocalPlayerSide.entries.forEach { side ->
-                            val sel = matchState.localSide == side
-                            Surface(
-                                color = if (sel) ChessVoiceColors.AccentGold else ChessVoiceColors.SurfaceElevated,
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .border(1.dp, if (sel) ChessVoiceColors.AccentGold else ChessVoiceColors.Divider, RoundedCornerShape(8.dp))
-                                    .clickable { assignLocalSide(side, notifyPeer = true) }
-                            ) {
-                                Text(
-                                    text = if (side == LocalPlayerSide.BOTH) "Ambos" else side.labelEs,
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    textAlign = TextAlign.Center,
-                                    color = if (sel) Color(0xFF1A1E20) else ChessVoiceColors.TextSecondary,
-                                    modifier = Modifier.padding(vertical = 5.dp)
-                                )
-                            }
-                        }
-                    }
-                    OutlinedButton(
-                        onClick = { assignLocalSide(TwoPlayerMatchEngine.swapLocalSide(matchState).localSide, notifyPeer = true) },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp)
-                    ) { Text("Cambiar colores (Blancas ↔ Negras)", fontSize = 11.sp) }
-
-                    Text("Rol de este celular:", fontSize = 11.sp, color = ChessVoiceColors.TextSecondary)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                        MatchDeviceRole.entries.forEach { role ->
-                            val sel = deviceRole == role
-                            Surface(
-                                color = if (sel) ChessVoiceColors.AccentBlue else ChessVoiceColors.SurfaceElevated,
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .border(1.dp, if (sel) ChessVoiceColors.AccentBlue else ChessVoiceColors.Divider, RoundedCornerShape(8.dp))
-                                    .clickable { deviceRole = role }
-                            ) {
-                                Text(
-                                    text = role.labelEs,
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (sel) Color.White else ChessVoiceColors.TextSecondary,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.padding(vertical = 5.dp)
-                                )
-                            }
-                        }
-                    }
-                    if (deviceRole == MatchDeviceRole.ARBITER_BROADCASTER) {
-                        OutlinedTextField(
-                            value = relayUrlInput,
-                            onValueChange = { relayUrlInput = it },
-                            label = { Text("URL Relay / Lichess Broadcast (HTTPS, sin token)", fontSize = 11.sp) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-
-                    multiLinkHint?.let { Text(it, fontSize = 10.5.sp, color = ChessVoiceColors.TextSecondary) }
-                    val conflicts = eventJournal.allConflicts()
-                    if (conflicts.isNotEmpty()) {
-                        Text("Resolver conflictos ⚑:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ChessVoiceColors.ErrorCoral)
-                        conflicts.take(3).forEach { c ->
-                            val primary = eventJournal.orderedEvents().firstOrNull { it.seq == c.seq }
-                            Surface(color = ChessVoiceColors.SurfaceElevated, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                Column(modifier = Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(c.discrepancyReason, fontSize = 10.sp, color = ChessVoiceColors.AccentGold)
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                                        if (primary != null) {
-                                            OutlinedButton(
-                                                onClick = {
-                                                    eventJournal.resolveConflict(c.seq, primary.moveSan, primary.moveUci)
-                                                    linkConflictCount = eventJournal.discrepancyCount()
-                                                },
-                                                modifier = Modifier.weight(1f),
-                                                shape = RoundedCornerShape(6.dp)
-                                            ) { Text("Usar ${primary.moveSan}", fontSize = 10.sp) }
-                                        }
-                                        OutlinedButton(
-                                            onClick = {
-                                                eventJournal.resolveConflict(c.seq, c.moveSan, c.moveUci)
-                                                linkConflictCount = eventJournal.discrepancyCount()
-                                            },
-                                            modifier = Modifier.weight(1f),
-                                            shape = RoundedCornerShape(6.dp)
-                                        ) { Text("Usar ${c.moveSan}", fontSize = 10.sp) }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Nota breve de uso sin internet (Hotspot LAN, sin Bluetooth)
-                    Surface(
-                        color = ChessVoiceColors.SurfaceElevated,
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = "Hotspot sin internet: activa Zona Wi-Fi en un celular y conecta el otro a esa red. UDP 48788 y TCP 48787 funcionan offline (sin Bluetooth).",
-                            fontSize = 10.sp,
-                            color = ChessVoiceColors.TextSecondary,
-                            modifier = Modifier.padding(8.dp)
-                        )
-                    }
-
-                    // Sección secundaria/diagnóstico (el código ya NO es obligatorio para unirse)
-                    Surface(
-                        color = ChessVoiceColors.SurfaceElevated,
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showAdvancedDiagnostics = !showAdvancedDiagnostics }
-                    ) {
-                        Text(
-                            text = if (showAdvancedDiagnostics) "Avanzado / Diagnóstico ▾" else "Avanzado / Diagnóstico ▸",
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = ChessVoiceColors.TextSecondary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
-                        )
-                    }
-                    if (showAdvancedDiagnostics) {
-                        Text(
-                            text = "ID sesión (diagnóstico): ${pairingInfo.shortCode} · R${pairingInfo.round} · M${pairingInfo.board}",
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 10.sp,
-                            color = ChessVoiceColors.TextSecondary
-                        )
-                        OutlinedTextField(
-                            value = lanPeerInput,
-                            onValueChange = { lanPeerInput = it },
-                            label = { Text("IP:puerto manual (opcional)", fontSize = 11.sp) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        OutlinedTextField(
-                            value = joinCodeInput,
-                            onValueChange = { joinCodeInput = it },
-                            label = { Text("Código o URI QR (opcional)", fontSize = 11.sp) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                            OutlinedButton(
-                                onClick = {
-                                    val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                    cb?.setPrimaryClip(ClipData.newPlainText("QR Mesa Reyes", qrPayload))
-                                    bannerText = "URI QR copiado (${pairingInfo.shortCode})."
-                                },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(8.dp)
-                            ) { Text("Copiar QR", fontSize = 11.sp) }
-                            OutlinedButton(
-                                onClick = {
-                                    val parsed = MatchPairingInfo.parseQrPayload(joinCodeInput)
-                                    if (parsed != null) {
-                                        pairingInfo = parsed
-                                        transportMode = parsed.transportMode
-                                        if (parsed.hostHint.isNotBlank()) lanPeerInput = parsed.hostHint
-                                        joinCodeInput = ""
-                                        linkStatus = MatchActiveLinkStatus.RECONNECTING
-                                        bannerText = "Sesión vinculada manualmente (R${parsed.round}/M${parsed.board})."
-                                    } else {
-                                        bannerText = "Código o URI QR no válido."
-                                    }
-                                },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(8.dp)
-                            ) { Text("Vincular", fontSize = 11.sp) }
-                        }
-                    }
-                }
+        TwoPlayerMultiLinkDialog(
+            context = context,
+            matchState = matchState,
+            linkUi = linkUi,
+            outboxPendingCount = outboxPendingCount,
+            eventJournal = eventJournal,
+            onAssignLocalSide = { side -> assignLocalSide(side, notifyPeer = true) },
+            onChallengePeer = { peer -> sendChallengeToPeer(peer) },
+            onRequestUnlink = { requestUnlinkWithConfirm() },
+            onConflictResolved = { linkConflictCount = eventJournal.discrepancyCount() },
+            onManualLinkParsed = { parsed ->
+                linkUi.pairingInfo = parsed
+                linkUi.transportMode = parsed.transportMode
+                if (parsed.hostHint.isNotBlank()) linkUi.lanPeerInput = parsed.hostHint
+                linkUi.joinCodeInput = ""
+                linkUi.linkStatus = MatchActiveLinkStatus.RECONNECTING
+                bannerText = "Sesión vinculada manualmente (R${parsed.round}/M${parsed.board})."
             },
-            confirmButton = {
-                TextButton(onClick = { showMultiLinkDialog = false }) { Text("Listo", color = ChessVoiceColors.AccentEmerald, fontWeight = FontWeight.Bold) }
-            }
+            onBannerMessage = { msg -> bannerText = msg },
+            onDismiss = { showMultiLinkDialog = false }
         )
     }
 
@@ -1739,8 +1308,8 @@ fun TwoPlayerMatchScreen(
 
     // === UI PRINCIPAL (prioriza Tablero máximo + Reloj + Planilla) ===
     val scrollState = rememberScrollState()
-    val isLichess = relayUrlInput.contains("lichess", ignoreCase = true)
-    val connectionBadge = formatTwoPhoneConnectionBadge(linkStatus, outboxPendingCount, lastSyncLabel, isLichess)
+    val isLichess = linkUi.relayUrlInput.contains("lichess", ignoreCase = true)
+    val connectionBadge = formatTwoPhoneConnectionBadge(linkUi.linkStatus, outboxPendingCount, linkUi.lastSyncLabel, isLichess)
     val switchClockTurnManually: () -> Unit = {
         val next = sharedClock.tapSide(matchState.activeClockSide, SystemClock.elapsedRealtime())
         if (next != sharedClock) {
@@ -1801,57 +1370,15 @@ fun TwoPlayerMatchScreen(
         }
 
         // Badge explícito de conexión de los 2 celulares + acceso Enlace / QR
-        Surface(
-            color = if (linkStatus == MatchActiveLinkStatus.WIFI_LAN || linkStatus == MatchActiveLinkStatus.RELAY_LIVE) {
-                ChessVoiceColors.AccentEmeraldSoft
-            } else {
-                ChessVoiceColors.SurfaceElevated
-            },
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(
-                    1.dp,
-                    if (linkStatus == MatchActiveLinkStatus.WIFI_LAN || linkStatus == MatchActiveLinkStatus.RELAY_LIVE) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider,
-                    RoundedCornerShape(10.dp)
-                )
-                .clickable { showMultiLinkDialog = true }
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Default.QrCode2, contentDescription = "Enlace QR", tint = ChessVoiceColors.AccentCyan, modifier = Modifier.size(15.dp))
-                    Text(
-                        text = "$connectionBadge${if (linkConflictCount > 0) " · ⚑$linkConflictCount" else ""}",
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (linkStatus == MatchActiveLinkStatus.RECONNECTING) ChessVoiceColors.AccentGold else ChessVoiceColors.TextPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (linkStatus == MatchActiveLinkStatus.WIFI_LAN || linkStatus == MatchActiveLinkStatus.RELAY_LIVE || lanPeerInput.isNotBlank()) {
-                        Text(
-                            text = "Desvincular",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = ChessVoiceColors.ErrorCoral,
-                            modifier = Modifier.clickable { requestUnlinkWithConfirm() }
-                        )
-                    }
-                    Text(
-                        text = if (discoveredPeers.isNotEmpty() && linkStatus == MatchActiveLinkStatus.LOCAL) "Desafiar (${discoveredPeers.size})" else "Enlace / QR",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = ChessVoiceColors.AccentCyan
-                    )
-                }
-            }
-        }
+        TwoPlayerConnectionBadgeBar(
+            connectionBadge = connectionBadge,
+            linkStatus = linkUi.linkStatus,
+            linkConflictCount = linkConflictCount,
+            canUnlink = linkUi.linkStatus == MatchActiveLinkStatus.WIFI_LAN || linkUi.linkStatus == MatchActiveLinkStatus.RELAY_LIVE || linkUi.lanPeerInput.isNotBlank(),
+            discoveredCount = linkUi.discoveredPeers.size,
+            onOpenMultiLink = { showMultiLinkDialog = true },
+            onRequestUnlink = { requestUnlinkWithConfirm() }
+        )
 
         // Reloj compacto compartido
         OtbMiniClockStrip(
@@ -1861,78 +1388,30 @@ fun TwoPlayerMatchScreen(
             onSwitchTurn = switchClockTurnManually
         )
 
-        // Selector explícito: Voz | Anotar / Tablero | A ciegas (`AUT-32`)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            TwoPlayerInputMode.entries.forEach { mode ->
-                val sel = matchState.inputMode == mode
-                Surface(
-                    color = if (sel) ChessVoiceColors.AccentBlue else ChessVoiceColors.SurfaceElevated,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .border(1.dp, if (sel) ChessVoiceColors.AccentBlue else ChessVoiceColors.Divider, RoundedCornerShape(10.dp))
-                        .clickable {
-                            matchState = matchState.copy(inputMode = mode)
-                            bannerText = if (mode == TwoPlayerInputMode.VOICE) {
-                                "Modo Voz activo: micrófono y eco TTS habilitados."
-                            } else {
-                                "Modo Anotar / Tablero activo: voz pausada para evitar duplicados."
-                            }
-                        }
-                ) {
-                    Text(
-                        text = if (mode == TwoPlayerInputMode.VOICE) "Voz" else "Tablero",
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                        color = if (sel) Color.White else ChessVoiceColors.TextSecondary,
-                        modifier = Modifier.padding(vertical = 6.dp)
-                    )
+        // Selector explícito: Voz | Tablero | A ciegas (`AUT-32`)
+        TwoPlayerModeToggleRow(
+            inputMode = matchState.inputMode,
+            blindfoldEnabled = matchState.blindfoldEnabled,
+            onSelectInputMode = { mode ->
+                matchState = matchState.copy(inputMode = mode)
+                bannerText = if (mode == TwoPlayerInputMode.VOICE) {
+                    "Modo Voz activo: micrófono y eco TTS habilitados."
+                } else {
+                    "Modo Anotar / Tablero activo: voz pausada para evitar duplicados."
+                }
+            },
+            onToggleBlindfold = {
+                val nextBlind = !matchState.blindfoldEnabled
+                matchState = matchState.copy(blindfoldEnabled = nextBlind)
+                if (nextBlind) {
+                    selectedSquare = null
+                    legalTargets = emptySet()
+                    bannerText = "A ciegas activo: piezas ocultas localmente (la sincronización sigue igual)."
+                } else {
+                    bannerText = "Tablero visible restaurado."
                 }
             }
-            Surface(
-                color = if (matchState.blindfoldEnabled) ChessVoiceColors.AccentGold else ChessVoiceColors.SurfaceElevated,
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .border(1.dp, if (matchState.blindfoldEnabled) ChessVoiceColors.AccentGold else ChessVoiceColors.Divider, RoundedCornerShape(10.dp))
-                    .clickable {
-                        val nextBlind = !matchState.blindfoldEnabled
-                        matchState = matchState.copy(blindfoldEnabled = nextBlind)
-                        if (nextBlind) {
-                            selectedSquare = null
-                            legalTargets = emptySet()
-                            bannerText = "A ciegas activo: piezas ocultas localmente (la sincronización sigue igual)."
-                        } else {
-                            bannerText = "Tablero visible restaurado."
-                        }
-                    }
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp)
-                ) {
-                    Icon(
-                        imageVector = if (matchState.blindfoldEnabled) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                        contentDescription = "A ciegas",
-                        tint = if (matchState.blindfoldEnabled) Color(0xFF1A1E20) else ChessVoiceColors.TextSecondary,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(modifier = Modifier.width(3.dp))
-                    Text(
-                        text = "A ciegas",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (matchState.blindfoldEnabled) Color(0xFF1A1E20) else ChessVoiceColors.TextSecondary,
-                        maxLines = 1
-                    )
-                }
-            }
-        }
+        )
 
         // Tablero digital a ANCHO COMPLETO (muestra siempre la última jugada y soporta reproducción PGN)
         if (showBoard) {
@@ -2089,197 +1568,49 @@ fun TwoPlayerMatchScreen(
             }
         }
 
-        // Planilla numerada en vivo (tocar jugada para editar o marcar ⚑)
-        Surface(
-            color = ChessVoiceColors.Surface.copy(alpha = 0.94f),
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 96.dp, max = 220.dp)
-                .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(12.dp))
-        ) {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Planilla (${matchState.moves.size} semijug.)", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = ChessVoiceColors.AccentGold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (matchState.flaggedMoveCount > 0) {
-                            Text("⚑ ${matchState.flaggedMoveCount}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ChessVoiceColors.ErrorCoral)
-                        }
-                        Text(
-                            text = "Copiar PGN",
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = ChessVoiceColors.AccentCyan,
-                            modifier = Modifier.clickable {
-                                val pgn = TwoPlayerMatchEngine.exportPgn(matchState, sharedClock.preset.label)
-                                val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                cb?.setPrimaryClip(ClipData.newPlainText("PGN 2 jugadores", pgn))
-                                bannerText = "PGN copiado al portapapeles."
-                            }
-                        )
-                    }
-                }
-                if (matchState.moves.isEmpty()) {
-                    Text("Sin jugadas todavía.", fontSize = 12.sp, color = ChessVoiceColors.TextSecondary)
-                } else {
-                    matchState.moves.chunked(2).forEach { pair ->
-                        val w = pair[0]
-                        val b = pair.getOrNull(1)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("${w.moveNumber}.", fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = ChessVoiceColors.TextSecondary)
-                            val wActive = replayState.currentPly == w.ply
-                            Surface(
-                                color = when {
-                                    wActive -> ChessVoiceColors.AccentBlueSoft
-                                    w.flaggedForReview -> ChessVoiceColors.AccentGoldSoft
-                                    else -> Color.Transparent
-                                },
-                                shape = RoundedCornerShape(6.dp),
-                                modifier = Modifier.clickable {
-                                    stopMicAndInvalidate()
-                                    replayState = replayState.jumpTo(w.ply)
-                                }
-                            ) {
-                                Text(
-                                    "${w.san}${if (w.flaggedForReview) " ⚑" else ""}",
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 13.sp,
-                                    fontWeight = if (wActive) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (w.flaggedForReview) ChessVoiceColors.AccentGold else if (wActive) ChessVoiceColors.AccentCyan else ChessVoiceColors.TextPrimary,
-                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
-                                )
-                            }
-                            if (b != null) {
-                                val bActive = replayState.currentPly == b.ply
-                                Surface(
-                                    color = when {
-                                        bActive -> ChessVoiceColors.AccentBlueSoft
-                                        b.flaggedForReview -> ChessVoiceColors.AccentGoldSoft
-                                        else -> Color.Transparent
-                                    },
-                                    shape = RoundedCornerShape(6.dp),
-                                    modifier = Modifier.clickable {
-                                        stopMicAndInvalidate()
-                                        replayState = replayState.jumpTo(b.ply)
-                                    }
-                                ) {
-                                    Text(
-                                        "${b.san}${if (b.flaggedForReview) " ⚑" else ""}",
-                                        fontFamily = FontFamily.Monospace,
-                                        fontSize = 13.sp,
-                                        fontWeight = if (bActive) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (b.flaggedForReview) ChessVoiceColors.AccentGold else if (bActive) ChessVoiceColors.AccentCyan else ChessVoiceColors.TextPrimary,
-                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        // Planilla numerada + controles post-partida (`AUT-32`)
+        TwoPlayerScoresheetCard(
+            context = context,
+            matchState = matchState,
+            sharedClockLabel = sharedClock.preset.label,
+            replayState = replayState,
+            onJumpToPly = { ply ->
+                stopMicAndInvalidate()
+                replayState = replayState.jumpTo(ply)
+            },
+            onPgnCopied = { bannerText = "PGN copiado al portapapeles." }
+        )
 
-        // Controles de corrección y cierre
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedButton(
-                onClick = {
-                    matchState = TwoPlayerMatchEngine.undoLastMove(matchState)
-                    selectedSquare = null
-                    legalTargets = emptySet()
-                    bannerText = matchState.lastFeedback
-                },
-                enabled = matchState.moves.isNotEmpty(),
-                modifier = Modifier.weight(1f).height(36.dp),
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null, modifier = Modifier.size(15.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Deshacer", fontSize = 11.sp)
+        TwoPlayerActionFooter(
+            matchState = matchState,
+            rematchStatus = rematchStatus,
+            onUndo = {
+                matchState = TwoPlayerMatchEngine.undoLastMove(matchState)
+                selectedSquare = null
+                legalTargets = emptySet()
+                bannerText = matchState.lastFeedback
+            },
+            onEditLast = {
+                val last = matchState.moves.lastOrNull() ?: return@TwoPlayerActionFooter
+                editMoveText = last.san; editMoveNote = last.note; editingEntry = last
+            },
+            onSelectResult = { r ->
+                matchState = TwoPlayerMatchEngine.closeWithResult(matchState, r)
+                bannerText = matchState.lastFeedback
+            },
+            onResignClick = {
+                stopMicAndInvalidate()
+                showResignConfirm = true
+            },
+            onRematchClick = { performRematchAction() },
+            onSavePgn = {
+                onSaveToLibrary(TwoPlayerMatchEngine.toSavedGameRecord(matchState, sharedClock))
+                bannerText = "Partida guardada en Historial."
+            },
+            onOpenAnalysis = {
+                onSaveAndOpenAnalysis(TwoPlayerMatchEngine.toSavedGameRecord(matchState, sharedClock))
             }
-            OutlinedButton(
-                onClick = {
-                    val last = matchState.moves.lastOrNull() ?: return@OutlinedButton
-                    editMoveText = last.san; editMoveNote = last.note; editingEntry = last
-                },
-                enabled = matchState.moves.isNotEmpty(),
-                modifier = Modifier.weight(1f).height(36.dp),
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(15.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Editar última", fontSize = 11.sp)
-            }
-        }
-
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(TwoPlayerMatchResult.WHITE_WIN, TwoPlayerMatchResult.DRAW, TwoPlayerMatchResult.BLACK_WIN).forEach { r ->
-                OutlinedButton(
-                    onClick = { matchState = TwoPlayerMatchEngine.closeWithResult(matchState, r); bannerText = matchState.lastFeedback },
-                    modifier = Modifier.weight(1f).height(32.dp),
-                    shape = RoundedCornerShape(8.dp),
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
-                ) { Text(r.pgnValue, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
-            }
-        }
-
-        if (!matchState.isFinished) {
-            OutlinedButton(
-                onClick = {
-                    stopMicAndInvalidate()
-                    showResignConfirm = true
-                },
-                modifier = Modifier.fillMaxWidth().height(34.dp),
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Icon(Icons.Default.Flag, contentDescription = null, tint = ChessVoiceColors.ErrorCoral, modifier = Modifier.size(15.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Abandonar partida", fontSize = 11.5.sp, color = ChessVoiceColors.ErrorCoral, fontWeight = FontWeight.Bold)
-            }
-        } else {
-            Button(
-                onClick = { performRematchAction() },
-                enabled = rematchStatus != MatchRematchStatus.PENDING_OUTGOING,
-                colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentGold),
-                modifier = Modifier.fillMaxWidth().height(36.dp),
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Icon(Icons.Default.Refresh, contentDescription = null, tint = Color(0xFF1A1E20), modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = if (rematchStatus == MatchRematchStatus.PENDING_OUTGOING) "Revancha enviada…" else "Revancha (invertir colores)",
-                    fontSize = 11.5.sp,
-                    color = Color(0xFF1A1E20),
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedButton(
-                onClick = {
-                    onSaveToLibrary(TwoPlayerMatchEngine.toSavedGameRecord(matchState, sharedClock))
-                    bannerText = "Partida guardada en Historial."
-                },
-                enabled = matchState.moves.isNotEmpty(),
-                modifier = Modifier.weight(1f).height(38.dp),
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(15.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Guardar PGN", fontSize = 11.sp)
-            }
-            Button(
-                onClick = { onSaveAndOpenAnalysis(TwoPlayerMatchEngine.toSavedGameRecord(matchState, sharedClock)) },
-                enabled = matchState.moves.isNotEmpty(),
-                colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
-                modifier = Modifier.weight(1.2f).height(38.dp),
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Icon(Icons.Default.Analytics, contentDescription = null, tint = ChessVoiceColors.OnEmerald, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Análisis", color = ChessVoiceColors.OnEmerald, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-            }
-        }
+        )
         Spacer(modifier = Modifier.height(6.dp))
     }
 }
