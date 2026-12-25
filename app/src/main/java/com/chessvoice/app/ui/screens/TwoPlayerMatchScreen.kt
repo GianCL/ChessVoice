@@ -49,6 +49,8 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -88,6 +90,7 @@ import com.chessvoice.app.core.sync.HttpRelayTransportAdapter
 import com.chessvoice.app.core.sync.LanPeerDiscoveryService
 import com.chessvoice.app.core.sync.LanWifiTransportAdapter
 import com.chessvoice.app.core.voice.VoiceBridgeState
+import com.chessvoice.app.ui.components.AnnotationReplayBar
 import com.chessvoice.app.ui.components.ChessBoardView
 import com.chessvoice.app.ui.components.rememberChessClockSoundPlayer
 import com.chessvoice.app.ui.theme.ChessVoiceColors
@@ -102,6 +105,7 @@ import com.chessvoice.core.data.BroadcastOutbox
 import com.chessvoice.core.data.BroadcastSendOutcome
 import com.chessvoice.core.data.ClockSwitchMode
 import com.chessvoice.core.data.DiscoveredLanPeer
+import com.chessvoice.core.data.GameReplayState
 import com.chessvoice.core.data.LichessRelayContract
 import com.chessvoice.core.data.LichessRelayPublishPayload
 import com.chessvoice.core.data.LocalPlayerSide
@@ -195,7 +199,18 @@ fun TwoPlayerMatchScreen(
     var capturedListeningEpoch by remember { mutableLongStateOf(turnMicTracker.currentEpoch) }
     var rematchStatus by remember { mutableStateOf(MatchRematchStatus.IDLE) }
     var incomingRematchFrom by remember { mutableStateOf("") }
+    var replayState by remember { mutableStateOf(GameReplayState()) }
     val lifecycleOwner = LocalLifecycleOwner.current
+
+    LaunchedEffect(matchState.moves.size) {
+        replayState = replayState.syncToTotal(matchState.moves.size)
+    }
+    LaunchedEffect(replayState.isPlaying, replayState.currentPly, replayState.totalPlies) {
+        if (replayState.isPlaying) {
+            delay(900L)
+            replayState = replayState.tickAdvance()
+        }
+    }
 
     fun stopMicAndInvalidate() {
         turnMicTracker.invalidateAndAdvance()
@@ -609,7 +624,7 @@ fun TwoPlayerMatchScreen(
         voiceState.pipelineState == VoicePipelineState.ECHO_GUARD_COOLDOWN ||
         localEchoBlocking
 
-    // Auto-mic por turno (`AUT-31`): solo en modo Voz, turno local, partida activa, sin TTS ni modales ni onPause
+    // Auto-mic por turno (`AUT-31`): solo en modo Voz, turno local, partida activa, sin TTS ni modales ni onPause ni replay
     LaunchedEffect(
         isVoiceMode,
         matchState.autoMicOnTurn,
@@ -618,6 +633,7 @@ fun TwoPlayerMatchScreen(
         micBlockedByTts,
         anyModalOpen,
         isAppPaused,
+        replayState.isReviewing,
         voiceState.pipelineState,
         pendingDisambiguation.size,
         pendingPromotions.size
@@ -626,7 +642,7 @@ fun TwoPlayerMatchScreen(
             isVoiceMode = isVoiceMode,
             autoMicOnTurn = matchState.autoMicOnTurn,
             isMyTurn = isMyTurnLocal,
-            isGameActive = !matchState.isFinished,
+            isGameActive = !matchState.isFinished && !replayState.isReviewing,
             isTtsSpeakingOrEchoBlocked = micBlockedByTts,
             isModalOpen = anyModalOpen,
             isAppPaused = isAppPaused,
@@ -638,7 +654,7 @@ fun TwoPlayerMatchScreen(
             onAutoStartListening()
         } else if (
             (voiceState.pipelineState == VoicePipelineState.LISTENING_USER || voiceState.pipelineState == VoicePipelineState.PREPARING_MIC) &&
-            (!isVoiceMode || !isMyTurnLocal || matchState.isFinished || anyModalOpen || isAppPaused)
+            (!isVoiceMode || !isMyTurnLocal || matchState.isFinished || replayState.isReviewing || anyModalOpen || isAppPaused)
         ) {
             stopMicAndInvalidate()
         }
@@ -930,7 +946,7 @@ fun TwoPlayerMatchScreen(
                 }
                 VoiceGameCommand.NONE -> Unit
             }
-            if (!isMyTurnLocal || matchState.isFinished) return@LaunchedEffect
+            if (!isMyTurnLocal || matchState.isFinished || replayState.isReviewing) return@LaunchedEffect
             if (!matchState.voiceSensitivity.acceptsTranscript(t)) {
                 bannerText = "Ruido breve descartado (${matchState.voiceSensitivity.labelEs}): «$t»"
                 return@LaunchedEffect
@@ -1203,6 +1219,27 @@ fun TwoPlayerMatchScreen(
                                 )
                             }
                         }
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            val nextReveal = !matchState.revealBoardOnGameOver
+                            matchState = matchState.copy(revealBoardOnGameOver = nextReveal)
+                            bannerText = if (nextReveal) "A ciegas: revelará el tablero al terminar." else "A ciegas estricto: tablero oculto al terminar."
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Icon(
+                            if (matchState.revealBoardOnGameOver) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            if (matchState.revealBoardOnGameOver) "Revelar al terminar: Sí" else "Revelar al terminar: Estricto",
+                            fontSize = 12.sp
+                        )
                     }
 
                     OutlinedButton(
@@ -1824,10 +1861,10 @@ fun TwoPlayerMatchScreen(
             onSwitchTurn = switchClockTurnManually
         )
 
-        // Selector explícito: Voz | Anotar / Tablero
+        // Selector explícito: Voz | Anotar / Tablero | A ciegas (`AUT-32`)
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             TwoPlayerInputMode.entries.forEach { mode ->
                 val sel = matchState.inputMode == mode
@@ -1847,7 +1884,7 @@ fun TwoPlayerMatchScreen(
                         }
                 ) {
                     Text(
-                        text = mode.labelEs,
+                        text = if (mode == TwoPlayerInputMode.VOICE) "Voz" else "Tablero",
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
@@ -1856,25 +1893,68 @@ fun TwoPlayerMatchScreen(
                     )
                 }
             }
+            Surface(
+                color = if (matchState.blindfoldEnabled) ChessVoiceColors.AccentGold else ChessVoiceColors.SurfaceElevated,
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .border(1.dp, if (matchState.blindfoldEnabled) ChessVoiceColors.AccentGold else ChessVoiceColors.Divider, RoundedCornerShape(10.dp))
+                    .clickable {
+                        val nextBlind = !matchState.blindfoldEnabled
+                        matchState = matchState.copy(blindfoldEnabled = nextBlind)
+                        if (nextBlind) {
+                            selectedSquare = null
+                            legalTargets = emptySet()
+                            bannerText = "A ciegas activo: piezas ocultas localmente (la sincronización sigue igual)."
+                        } else {
+                            bannerText = "Tablero visible restaurado."
+                        }
+                    }
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp)
+                ) {
+                    Icon(
+                        imageVector = if (matchState.blindfoldEnabled) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                        contentDescription = "A ciegas",
+                        tint = if (matchState.blindfoldEnabled) Color(0xFF1A1E20) else ChessVoiceColors.TextSecondary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(3.dp))
+                    Text(
+                        text = "A ciegas",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (matchState.blindfoldEnabled) Color(0xFF1A1E20) else ChessVoiceColors.TextSecondary,
+                        maxLines = 1
+                    )
+                }
+            }
         }
 
-        // Tablero digital a ANCHO COMPLETO (lo más grande posible)
+        // Tablero digital a ANCHO COMPLETO (muestra siempre la última jugada y soporta reproducción PGN)
         if (showBoard) {
-            val curBoard = remember(matchState.moves, matchState.initialFen) { matchState.currentBoard }
-            val curLastMove = remember(matchState.moves, matchState.initialFen) { matchState.lastMove }
+            val displayPly = replayState.currentPly.coerceIn(0, matchState.moves.size)
+            val curBoard = remember(matchState.moves, matchState.initialFen, displayPly) { matchState.boardAtPly(displayPly) }
+            val curLastMove = remember(matchState.moves, matchState.initialFen, displayPly) { matchState.lastMoveAtPly(displayPly) }
+            val hidePiecesNow = TwoPlayerMatchEngine.shouldHideBoardPieces(matchState, isReviewingHistory = replayState.isReviewing)
             ChessBoardView(
                 board = curBoard,
                 palette = preferences.toBoardPalette(),
                 pieceSet = preferences.pieceSet,
                 flipped = boardFlipped,
-                selectedSquare = selectedSquare,
-                legalTargets = legalTargets,
-                lastMove = curLastMove,
+                selectedSquare = if (replayState.isReviewing) null else selectedSquare,
+                legalTargets = if (replayState.isReviewing) emptySet() else legalTargets,
+                lastMove = if (hidePiecesNow) null else curLastMove,
                 showCoordinates = preferences.showCoordinates,
-                showLegalHints = true,
-                enabled = !matchState.isFinished,
+                showLegalHints = !hidePiecesNow && !replayState.isReviewing,
+                hidePieces = hidePiecesNow,
+                enabled = !matchState.isFinished && !replayState.isReviewing,
                 edgeToEdge = true,
                 onSquareClick = { tapped ->
+                    if (replayState.isReviewing || matchState.isFinished) return@ChessBoardView
                     when (val tapOut = TwoPlayerMatchEngine.handleSquareTap(matchState, sharedClock, selectedSquare, tapped, SystemClock.elapsedRealtime())) {
                         is TwoPlayerSquareTapOutcome.Selected -> {
                             selectedSquare = tapOut.square
@@ -1892,6 +1972,17 @@ fun TwoPlayerMatchScreen(
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        if (matchState.moves.isNotEmpty()) {
+            AnnotationReplayBar(
+                replayState = replayState,
+                onStart = { stopMicAndInvalidate(); replayState = replayState.stepStart() },
+                onBack = { stopMicAndInvalidate(); replayState = replayState.stepBack() },
+                onTogglePlay = { stopMicAndInvalidate(); replayState = replayState.togglePlay() },
+                onForward = { stopMicAndInvalidate(); replayState = replayState.stepForward() },
+                onEnd = { replayState = replayState.stepEnd() }
             )
         }
 
@@ -1930,12 +2021,14 @@ fun TwoPlayerMatchScreen(
             }
             IconButton(
                 onClick = {
+                    if (matchState.isFinished || replayState.isReviewing) return@IconButton
                     val boardBefore = matchState.currentBoard
                     handleApplyOutcome(TwoPlayerMatchEngine.applyMoveInput(matchState, sharedClock, moveInput, SystemClock.elapsedRealtime()), boardBefore)
                 },
+                enabled = !matchState.isFinished && !replayState.isReviewing,
                 modifier = Modifier
                     .size(44.dp)
-                    .background(ChessVoiceColors.AccentBlue, RoundedCornerShape(10.dp))
+                    .background(if (matchState.isFinished || replayState.isReviewing) ChessVoiceColors.SurfaceElevated else ChessVoiceColors.AccentBlue, RoundedCornerShape(10.dp))
             ) {
                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Confirmar jugada", tint = Color.White)
             }
@@ -2034,17 +2127,51 @@ fun TwoPlayerMatchScreen(
                         val b = pair.getOrNull(1)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("${w.moveNumber}.", fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = ChessVoiceColors.TextSecondary)
+                            val wActive = replayState.currentPly == w.ply
                             Surface(
-                                color = if (w.flaggedForReview) ChessVoiceColors.AccentGoldSoft else Color.Transparent,
+                                color = when {
+                                    wActive -> ChessVoiceColors.AccentBlueSoft
+                                    w.flaggedForReview -> ChessVoiceColors.AccentGoldSoft
+                                    else -> Color.Transparent
+                                },
                                 shape = RoundedCornerShape(6.dp),
-                                modifier = Modifier.clickable { editMoveText = w.san; editMoveNote = w.note; editingEntry = w }
-                            ) { Text("${w.san}${if (w.flaggedForReview) " ⚑" else ""}", fontFamily = FontFamily.Monospace, fontSize = 13.sp, color = if (w.flaggedForReview) ChessVoiceColors.AccentGold else ChessVoiceColors.TextPrimary, modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)) }
+                                modifier = Modifier.clickable {
+                                    stopMicAndInvalidate()
+                                    replayState = replayState.jumpTo(w.ply)
+                                }
+                            ) {
+                                Text(
+                                    "${w.san}${if (w.flaggedForReview) " ⚑" else ""}",
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 13.sp,
+                                    fontWeight = if (wActive) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (w.flaggedForReview) ChessVoiceColors.AccentGold else if (wActive) ChessVoiceColors.AccentCyan else ChessVoiceColors.TextPrimary,
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                                )
+                            }
                             if (b != null) {
+                                val bActive = replayState.currentPly == b.ply
                                 Surface(
-                                    color = if (b.flaggedForReview) ChessVoiceColors.AccentGoldSoft else Color.Transparent,
+                                    color = when {
+                                        bActive -> ChessVoiceColors.AccentBlueSoft
+                                        b.flaggedForReview -> ChessVoiceColors.AccentGoldSoft
+                                        else -> Color.Transparent
+                                    },
                                     shape = RoundedCornerShape(6.dp),
-                                    modifier = Modifier.clickable { editMoveText = b.san; editMoveNote = b.note; editingEntry = b }
-                                ) { Text("${b.san}${if (b.flaggedForReview) " ⚑" else ""}", fontFamily = FontFamily.Monospace, fontSize = 13.sp, color = if (b.flaggedForReview) ChessVoiceColors.AccentGold else ChessVoiceColors.TextPrimary, modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)) }
+                                    modifier = Modifier.clickable {
+                                        stopMicAndInvalidate()
+                                        replayState = replayState.jumpTo(b.ply)
+                                    }
+                                ) {
+                                    Text(
+                                        "${b.san}${if (b.flaggedForReview) " ⚑" else ""}",
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 13.sp,
+                                        fontWeight = if (bActive) FontWeight.Bold else FontWeight.Normal,
+                                        color = if (b.flaggedForReview) ChessVoiceColors.AccentGold else if (bActive) ChessVoiceColors.AccentCyan else ChessVoiceColors.TextPrimary,
+                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                                    )
+                                }
                             }
                         }
                     }

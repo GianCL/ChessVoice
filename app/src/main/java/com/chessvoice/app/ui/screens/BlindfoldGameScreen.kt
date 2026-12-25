@@ -74,7 +74,10 @@ import com.chessvoice.app.ui.ClockUiState
 import com.chessvoice.app.ui.GameUiState
 import com.chessvoice.app.ui.components.BackgroundContinuityCard
 import com.chessvoice.app.ui.components.KeepScreenOnEffect
+import com.chessvoice.app.ui.components.AnnotationReplayBar
 import com.chessvoice.app.ui.components.ChessBoardView
+import com.chessvoice.core.data.GameReplayState
+import com.chessvoice.core.data.SanReplayHelper
 import com.chessvoice.app.ui.components.NewGameProtectionDialog
 import com.chessvoice.app.ui.components.OpponentPortrait
 import com.chessvoice.app.ui.components.VoiceDisplayPhase
@@ -136,6 +139,16 @@ fun BlindfoldGameScreen(
     var leaderboard by remember { mutableStateOf(leaderboardStore.load()) }
     var blindSession by remember { mutableStateOf(BlindfoldSessionState()) }
     var lastObservedMoveCount by remember { mutableIntStateOf(gameState.moveHistorySan.size) }
+    var replayState by remember { mutableStateOf(GameReplayState()) }
+    LaunchedEffect(gameState.moveHistorySan.size) {
+        replayState = replayState.syncToTotal(gameState.moveHistorySan.size)
+    }
+    LaunchedEffect(replayState.isPlaying, replayState.currentPly, replayState.totalPlies) {
+        if (replayState.isPlaying) {
+            kotlinx.coroutines.delay(900L)
+            replayState = replayState.tickAdvance()
+        }
+    }
     var lastObservedIllegals by remember { mutableIntStateOf(gameState.sessionChessErrors) }
 
     // Sincroniza jugadas legales (vibración fuerte) e ilegales (alerta doble pulso + límite 3/5)
@@ -254,15 +267,8 @@ fun BlindfoldGameScreen(
     if (showFirstIllegalDialog) {
         val firstErr = blindSession.firstIllegalEvent
         if (firstErr != null) {
-            val replayBoard = remember(gameState.moveHistorySan, firstErr.ply) {
-                val b = com.chessvoice.core.chess.ChessBoard.initial()
-                for (san in gameState.moveHistorySan.take(firstErr.ply)) {
-                    val res = com.chessvoice.core.chess.SanCodec.parseSan(b, san)
-                    if (res is com.chessvoice.core.chess.MoveResolution.Resolved) {
-                        b.makeMove(res.move)
-                    } else break
-                }
-                b
+            val (replayBoard, replayLastMove) = remember(gameState.moveHistorySan, firstErr.ply) {
+                SanReplayHelper.boardAndLastMoveAt(gameState.moveHistorySan, firstErr.ply)
             }
             AlertDialog(
                 onDismissRequest = { showFirstIllegalDialog = false },
@@ -284,7 +290,7 @@ fun BlindfoldGameScreen(
                             flipped = gameState.flipped,
                             selectedSquare = null,
                             legalTargets = emptySet(),
-                            lastMove = null,
+                            lastMove = replayLastMove,
                             showCoordinates = preferences.showCoordinates,
                             showLegalHints = false,
                             enabled = false,
@@ -758,21 +764,39 @@ fun BlindfoldGameScreen(
                             color = ChessVoiceColors.TextSecondary
                         )
                     }
-                    if (blindSession.boardCurrentlyVisible) {
+                    if (blindSession.boardCurrentlyVisible || gameState.isGameOver || replayState.isReviewing) {
+                        val (displayBoard, displayLastMove) = remember(gameState.moveHistorySan, replayState.currentPly, gameState.board, gameState.lastMove) {
+                            if (replayState.isReviewing && gameState.moveHistorySan.isNotEmpty()) {
+                                SanReplayHelper.boardAndLastMoveAt(gameState.moveHistorySan, replayState.currentPly)
+                            } else {
+                                gameState.board to gameState.lastMove
+                            }
+                        }
                         ChessBoardView(
-                            board = gameState.board,
+                            board = displayBoard,
                             palette = preferences.toBoardPalette(),
                             pieceSet = preferences.pieceSet,
                             flipped = gameState.flipped,
                             selectedSquare = null,
                             legalTargets = emptySet(),
-                            lastMove = gameState.lastMove,
+                            lastMove = displayLastMove,
                             showCoordinates = preferences.showCoordinates,
                             showLegalHints = false,
                             enabled = false,
                             edgeToEdge = false,
                             onSquareClick = {},
                             modifier = Modifier.padding(8.dp)
+                        )
+                    }
+                    if (gameState.moveHistorySan.isNotEmpty()) {
+                        AnnotationReplayBar(
+                            replayState = replayState,
+                            onStart = { replayState = replayState.stepStart() },
+                            onBack = { replayState = replayState.stepBack() },
+                            onTogglePlay = { replayState = replayState.togglePlay() },
+                            onForward = { replayState = replayState.stepForward() },
+                            onEnd = { replayState = replayState.stepEnd() },
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
                 }

@@ -238,6 +238,7 @@ fun ChessBoardView(
     classificationBadgeColor: Color? = null,
     showCoordinates: Boolean = true,
     showLegalHints: Boolean = true,
+    hidePieces: Boolean = false,
     enabled: Boolean = true,
     edgeToEdge: Boolean = true,
     compactPreview: Boolean = false,
@@ -578,6 +579,7 @@ fun ChessBoardView(
             val t = slideProgress.value
 
             for (idx in 0..63) {
+                if (hidePieces) break
                 val sq = Square(idx)
                 val piece = board.pieceAt(sq) ?: continue
                 if (sq == draggingFrom) continue

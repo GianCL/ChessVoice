@@ -126,6 +126,8 @@ data class TwoPlayerMatchState(
     val voiceSensitivity: TableVoiceSensitivity = TableVoiceSensitivity.BALANCED,
     val clockSoundEnabled: Boolean = true,
     val autoMicOnTurn: Boolean = true,
+    val blindfoldEnabled: Boolean = false,
+    val revealBoardOnGameOver: Boolean = true,
     val lastFeedback: String = "",
     val lastIsError: Boolean = false
 ) {
@@ -145,11 +147,15 @@ data class TwoPlayerMatchState(
 
     val flaggedMoveCount: Int get() = moves.count { it.flaggedForReview }
     val lastMove: Move?
-        get() {
-            val last = moves.lastOrNull() ?: return null
-            val before = boardAtPly(moves.size - 1)
-            return before.legalMoves().firstOrNull { it.toUci().equals(last.uci, ignoreCase = true) }
-        }
+        get() = lastMoveAtPly(moves.size)
+
+    fun lastMoveAtPly(ply: Int): Move? {
+        val limit = ply.coerceIn(0, moves.size)
+        if (limit == 0) return null
+        val target = moves[limit - 1]
+        val before = boardAtPly(limit - 1)
+        return before.legalMoves().firstOrNull { it.toUci().equals(target.uci, ignoreCase = true) }
+    }
     val sideToMove: Color get() = currentBoard.sideToMove
     val activeClockSide: ClockSide get() = if (sideToMove == Color.WHITE) ClockSide.WHITE else ClockSide.BLACK
     val moveNumber: Int get() = (moves.size / 2) + 1
@@ -537,6 +543,21 @@ object TwoPlayerMatchEngine {
             lastFeedback = "Revancha iniciada (colores invertidos: ${state.localSide.opposite().labelEs}).",
             lastIsError = false
         )
+
+    /**
+     * Determina si deben ocultarse las piezas en el tablero local de 2 jugadores (`AUT-32`):
+     * - Si `blindfoldEnabled == false`, nunca oculta piezas.
+     * - Al reproducir historial o al terminar con `revealBoardOnGameOver == true`, revela piezas y `lastMove`.
+     */
+    fun shouldHideBoardPieces(
+        state: TwoPlayerMatchState,
+        isReviewingHistory: Boolean = false
+    ): Boolean = when {
+        !state.blindfoldEnabled -> false
+        isReviewingHistory -> false
+        state.isFinished && state.revealBoardOnGameOver -> false
+        else -> true
+    }
 
     fun updateHeaders(
         state: TwoPlayerMatchState,

@@ -43,6 +43,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,7 +65,10 @@ import com.chessvoice.app.ui.ClockUiState
 import com.chessvoice.app.ui.GameUiState
 import com.chessvoice.app.ui.components.BackgroundContinuityCard
 import com.chessvoice.app.ui.components.KeepScreenOnEffect
+import com.chessvoice.app.ui.components.AnnotationReplayBar
 import com.chessvoice.app.ui.components.ChessBoardView
+import com.chessvoice.core.data.GameReplayState
+import com.chessvoice.core.data.SanReplayHelper
 import com.chessvoice.app.ui.components.NewGameProtectionDialog
 import com.chessvoice.app.ui.components.OpponentPortrait
 import com.chessvoice.app.ui.components.VoiceDisplayPhase
@@ -116,7 +120,17 @@ fun PhysicalBoardScreen(
     onOpenFullClock: () -> Unit = {},
     onToggleClockPause: () -> Unit = {}
 ) {
-    val showVerifyBoard = gameState.showPositionOverlay
+    val showVerifyBoard = gameState.showPositionOverlay || gameState.isGameOver
+    var replayState by remember { mutableStateOf(GameReplayState()) }
+    LaunchedEffect(gameState.moveHistorySan.size) {
+        replayState = replayState.syncToTotal(gameState.moveHistorySan.size)
+    }
+    LaunchedEffect(replayState.isPlaying, replayState.currentPly, replayState.totalPlies) {
+        if (replayState.isPlaying) {
+            kotlinx.coroutines.delay(900L)
+            replayState = replayState.tickAdvance()
+        }
+    }
     var showNewGameDialog by remember { mutableStateOf(false) }
     KeepScreenOnEffect()
 
@@ -409,25 +423,43 @@ fun PhysicalBoardScreen(
                             tint = ChessVoiceColors.TextSecondary
                         )
                     }
-                    if (showVerifyBoard) {
+                    if (showVerifyBoard || replayState.isReviewing) {
+                        val (displayBoard, displayLastMove) = remember(gameState.moveHistorySan, replayState.currentPly, gameState.board, gameState.lastMove) {
+                            if (replayState.isReviewing && gameState.moveHistorySan.isNotEmpty()) {
+                                SanReplayHelper.boardAndLastMoveAt(gameState.moveHistorySan, replayState.currentPly)
+                            } else {
+                                gameState.board to gameState.lastMove
+                            }
+                        }
                         ChessBoardView(
-                            board = gameState.board,
+                            board = displayBoard,
                             palette = preferences.toBoardPalette(),
                             pieceSet = preferences.pieceSet,
                             flipped = gameState.flipped,
-                            selectedSquare = gameState.selectedSquare,
-                            legalTargets = gameState.legalTargets,
-                            lastMove = gameState.lastMove,
+                            selectedSquare = if (replayState.isReviewing) null else gameState.selectedSquare,
+                            legalTargets = if (replayState.isReviewing) emptySet() else gameState.legalTargets,
+                            lastMove = displayLastMove,
                             showCoordinates = preferences.showCoordinates,
-                            showLegalHints = preferences.showLegalMoveHints,
-                            enabled = gameState.isUserTurn && !gameState.isGameOver,
+                            showLegalHints = preferences.showLegalMoveHints && !replayState.isReviewing,
+                            enabled = gameState.isUserTurn && !gameState.isGameOver && !replayState.isReviewing,
                             edgeToEdge = false,
-                            pendingPromotionMoves = gameState.pendingPromotionMoves,
+                            pendingPromotionMoves = if (replayState.isReviewing) emptyList() else gameState.pendingPromotionMoves,
                             onPromotionSelected = onPromotionSelected,
                             onDismissPromotion = onDismissPromotion,
                             onMoveDrag = onMoveDrag,
                             onSquareClick = onSquareClick,
                             modifier = Modifier.padding(8.dp)
+                        )
+                    }
+                    if (gameState.moveHistorySan.isNotEmpty()) {
+                        AnnotationReplayBar(
+                            replayState = replayState,
+                            onStart = { replayState = replayState.stepStart() },
+                            onBack = { replayState = replayState.stepBack() },
+                            onTogglePlay = { replayState = replayState.togglePlay() },
+                            onForward = { replayState = replayState.stepForward() },
+                            onEnd = { replayState = replayState.stepEnd() },
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
                 }

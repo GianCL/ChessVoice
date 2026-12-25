@@ -64,8 +64,11 @@ import androidx.compose.ui.unit.sp
 import com.chessvoice.app.core.voice.VoiceBridgeState
 import com.chessvoice.app.ui.ClockUiState
 import com.chessvoice.app.ui.GameUiState
+import com.chessvoice.app.ui.components.AnnotationReplayBar
 import com.chessvoice.app.ui.components.BoardThemeQuickDialog
 import com.chessvoice.app.ui.components.ChessBoardView
+import com.chessvoice.core.data.GameReplayState
+import com.chessvoice.core.data.SanReplayHelper
 import com.chessvoice.app.ui.components.KeepScreenOnEffect
 import com.chessvoice.app.ui.components.DinosaurAvatar
 import com.chessvoice.app.ui.components.NewGameProtectionDialog
@@ -126,6 +129,24 @@ fun GameScreen(
     var showHistoryDialog by remember { mutableStateOf(false) }
     var showNewGameDialog by remember { mutableStateOf(false) }
     var showBoardThemeDialog by remember { mutableStateOf(false) }
+    var replayState by remember { mutableStateOf(GameReplayState()) }
+
+    LaunchedEffect(gameState.moveHistorySan.size) {
+        replayState = replayState.syncToTotal(gameState.moveHistorySan.size)
+    }
+    LaunchedEffect(replayState.isPlaying, replayState.currentPly, replayState.totalPlies) {
+        if (replayState.isPlaying) {
+            kotlinx.coroutines.delay(900L)
+            replayState = replayState.tickAdvance()
+        }
+    }
+    val (displayBoard, displayLastMove) = remember(gameState.moveHistorySan, replayState.currentPly, gameState.board, gameState.lastMove) {
+        if (replayState.isReviewing && gameState.moveHistorySan.isNotEmpty()) {
+            SanReplayHelper.boardAndLastMoveAt(gameState.moveHistorySan, replayState.currentPly)
+        } else {
+            gameState.board to gameState.lastMove
+        }
+    }
 
     val voicePhase = resolveVoiceDisplayPhase(
         pipelineState = voiceState.pipelineState,
@@ -216,14 +237,26 @@ fun GameScreen(
                     )
                 } else {
                     movePairs.forEachIndexed { idx, pair ->
-                        val isLatestPair = (idx == movePairs.lastIndex)
+                        val whitePly = idx * 2 + 1
+                        val blackPly = idx * 2 + 2
                         Text(
-                            text = "${idx + 1}. ${pair.joinToString(" ")}",
+                            text = "${idx + 1}.",
                             style = MaterialTheme.typography.labelMedium,
                             fontFamily = FontFamily.Monospace,
-                            fontWeight = if (isLatestPair) FontWeight.Bold else FontWeight.Normal,
-                            color = if (isLatestPair) ChessVoiceColors.TextPrimary else ChessVoiceColors.TextSecondary
+                            color = ChessVoiceColors.TextSecondary
                         )
+                        pair.forEachIndexed { sideIdx, san ->
+                            val ply = if (sideIdx == 0) whitePly else blackPly
+                            val isActive = replayState.currentPly == ply
+                            Text(
+                                text = san,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
+                                color = if (isActive) ChessVoiceColors.AccentCyan else ChessVoiceColors.TextSecondary,
+                                modifier = Modifier.clickable { replayState = replayState.jumpTo(ply) }
+                            )
+                        }
                     }
                 }
             }
@@ -262,27 +295,39 @@ fun GameScreen(
                 )
             }
 
-            // 4. TABLERO PROFESIONAL EDGE-TO-EDGE (ancho completo de pantalla)
+            // 4. TABLERO PROFESIONAL EDGE-TO-EDGE (ancho completo de pantalla, conserva última jugada y replay)
             ChessBoardView(
-                board = gameState.board,
+                board = displayBoard,
                 palette = boardPalette,
                 pieceSet = preferences.pieceSet,
                 flipped = gameState.flipped,
-                selectedSquare = gameState.selectedSquare,
-                legalTargets = gameState.legalTargets,
-                lastMove = gameState.lastMove,
-                hintFromSquare = gameState.hintFromSquare,
-                hintToSquare = gameState.hintToSquare,
+                selectedSquare = if (replayState.isReviewing) null else gameState.selectedSquare,
+                legalTargets = if (replayState.isReviewing) emptySet() else gameState.legalTargets,
+                lastMove = displayLastMove,
+                hintFromSquare = if (replayState.isReviewing) null else gameState.hintFromSquare,
+                hintToSquare = if (replayState.isReviewing) null else gameState.hintToSquare,
                 showCoordinates = preferences.showCoordinates,
-                showLegalHints = preferences.showLegalMoveHints,
-                enabled = gameState.isUserTurn && !gameState.isGameOver,
+                showLegalHints = preferences.showLegalMoveHints && !replayState.isReviewing,
+                enabled = gameState.isUserTurn && !gameState.isGameOver && !replayState.isReviewing,
                 edgeToEdge = true,
-                pendingPromotionMoves = gameState.pendingPromotionMoves,
+                pendingPromotionMoves = if (replayState.isReviewing) emptyList() else gameState.pendingPromotionMoves,
                 onPromotionSelected = onPromotionSelected,
                 onDismissPromotion = onDismissPromotion,
                 onMoveDrag = onMoveDrag,
                 onSquareClick = onSquareClick
             )
+
+            if (gameState.moveHistorySan.isNotEmpty()) {
+                AnnotationReplayBar(
+                    replayState = replayState,
+                    onStart = { replayState = replayState.stepStart() },
+                    onBack = { replayState = replayState.stepBack() },
+                    onTogglePlay = { replayState = replayState.togglePlay() },
+                    onForward = { replayState = replayState.stepForward() },
+                    onEnd = { replayState = replayState.stepEnd() },
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                )
+            }
 
             // 5. Franja inferior de jugador (reloj aislado para evitar recomposiciones del tablero)
             if (topIsMachine) {
