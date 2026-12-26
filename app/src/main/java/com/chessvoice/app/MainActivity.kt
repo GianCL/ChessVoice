@@ -403,6 +403,9 @@ class MainActivity : ComponentActivity() {
                                     backgroundMusicEnabled = preferences.backgroundMusicEnabled,
                                     backgroundMusicTrackId = preferences.backgroundMusicTrackId,
                                     backgroundMusicOrder = com.chessvoice.core.data.MusicPlaybackOrder.fromKey(preferences.backgroundMusicOrder),
+                                    musicSourceMode = com.chessvoice.core.data.MusicSourceMode.fromKey(preferences.musicSourceMode),
+                                    customMusicFolderUri = preferences.customMusicFolderUri,
+                                    customMusicFolderLabel = preferences.customMusicFolderLabel,
                                     academyCompletedLessons = homeAcademy.completedLessonIds.size,
                                     academyTotalLessons = com.chessvoice.core.data.AcademyCatalog.allLessons.size,
                                     dinoSession = homeDinoState.session,
@@ -436,6 +439,25 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onSelectMusicOrder = { order ->
                                         controller.updatePreferences { it.copy(backgroundMusicOrder = order.name) }
+                                    },
+                                    onSelectCustomMusicFolder = { uri, label ->
+                                        controller.updatePreferences {
+                                            it.copy(
+                                                musicSourceMode = com.chessvoice.core.data.MusicSourceMode.CUSTOM_FOLDER.name,
+                                                customMusicFolderUri = uri,
+                                                customMusicFolderLabel = label,
+                                                backgroundMusicEnabled = true
+                                            )
+                                        }
+                                    },
+                                    onClearCustomMusicFolder = {
+                                        controller.updatePreferences {
+                                            it.copy(
+                                                musicSourceMode = com.chessvoice.core.data.MusicSourceMode.APP_CATALOG.name,
+                                                customMusicFolderUri = null,
+                                                customMusicFolderLabel = ""
+                                            )
+                                        }
                                     },
                                     onToggleMusic = { controller.toggleBackgroundMusic() },
                                     onToggleTheme = { controller.toggleThemeMode() },

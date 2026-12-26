@@ -4,9 +4,11 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import androidx.annotation.RawRes
+import androidx.core.net.toUri
 import com.chessvoice.app.R
 import com.chessvoice.core.data.ClassicalMusicCatalog
 import com.chessvoice.core.data.MusicPlaybackOrder
+import com.chessvoice.core.data.MusicSourceMode
 import com.chessvoice.core.voice.VoicePipelineState
 import kotlin.random.Random
 
@@ -19,11 +21,12 @@ enum class MusicPlaybackMode {
 }
 
 /**
- * Reproductor inteligente de la playlist clásica (5 Mozart + 5 Beethoven, Dominio Público / CC0).
- *
+ * Reproductor inteligente de música de fondo (`AUT-74`):
+ * - 10 pistas motivadoras **CC0** integradas (`APP_CATALOG`) + soporte de carpeta propia vía
+ *   **Storage Access Framework (`CUSTOM_FOLDER`, sin permisos invasivos)**.
  * - Volumen suave (`0.22f`), ducking (`0.06f`) cuando habla Reina (Supertonic 3 / TTS).
  * - Pausa automática en segundo plano (`ON_PAUSE`/`ON_STOP`) y mientras escucha Vosk.
- * - Soporta selección de pista, modo `En orden`, `Aleatorio` y `Bucle pista`.
+ * - Fallback seguro a `APP_CATALOG` si la carpeta propia fue borrada, movida o quedó vacía.
  */
 class BackgroundMusicManager(
     private val context: Context,
@@ -50,28 +53,43 @@ class BackgroundMusicManager(
 
         @RawRes
         fun rawResForTrack(rawName: String): Int = when (rawName) {
-            "bg_mozart_k545" -> R.raw.bg_mozart_k545
-            "bg_mozart_k525" -> R.raw.bg_mozart_k525
-            "bg_mozart_k545_andante" -> R.raw.bg_mozart_k545_andante
-            "bg_mozart_k331" -> R.raw.bg_mozart_k331
-            "bg_mozart_k511" -> R.raw.bg_mozart_k511
-            "bg_beethoven_fur_elise" -> R.raw.bg_beethoven_fur_elise
-            "bg_beethoven_moonlight" -> R.raw.bg_beethoven_moonlight
-            "bg_beethoven_pathetique" -> R.raw.bg_beethoven_pathetique
-            "bg_beethoven_minuet" -> R.raw.bg_beethoven_minuet
-            "bg_beethoven_ode" -> R.raw.bg_beethoven_ode
-            else -> R.raw.bg_mozart_k545
+            "bg_mot_01_amanecer" -> R.raw.bg_mot_01_amanecer
+            "bg_mot_02_valle_verde" -> R.raw.bg_mot_02_valle_verde
+            "bg_mot_03_torre_dorada" -> R.raw.bg_mot_03_torre_dorada
+            "bg_mot_04_brisa_real" -> R.raw.bg_mot_04_brisa_real
+            "bg_mot_05_caballo_agil" -> R.raw.bg_mot_05_caballo_agil
+            "bg_mot_06_camino_maestro" -> R.raw.bg_mot_06_camino_maestro
+            "bg_mot_07_chispas_tacticas" -> R.raw.bg_mot_07_chispas_tacticas
+            "bg_mot_08_horarios_de_sol" -> R.raw.bg_mot_08_horarios_de_sol
+            "bg_mot_09_dino_aventura" -> R.raw.bg_mot_09_dino_aventura
+            "bg_mot_10_marcha_final" -> R.raw.bg_mot_10_marcha_final
+            else -> R.raw.bg_mot_01_amanecer
         }
     }
 
     private var player: MediaPlayer? = null
-    private var loadedTrackId: String? = null
+    private var loadedSourceKey: String? = null
     private var enabled: Boolean = false
     private var appInForeground: Boolean = true
     private var voiceState: VoicePipelineState = VoicePipelineState.IDLE
     private var trackId: String = ClassicalMusicCatalog.DEFAULT_TRACK_ID
     private var playbackOrder: MusicPlaybackOrder = MusicPlaybackOrder.PLAYLIST_LOOP
+    private var sourceMode: MusicSourceMode = MusicSourceMode.APP_CATALOG
+    private var customTracks: List<CustomMusicTrack> = emptyList()
+    private var customTrackIndex: Int = 0
     private var lastMode: MusicPlaybackMode = MusicPlaybackMode.STOPPED
+
+    @Synchronized
+    fun setCustomFolderTracks(tracks: List<CustomMusicTrack>) {
+        customTracks = tracks
+        if (customTrackIndex >= tracks.size) customTrackIndex = 0
+        if (sourceMode == MusicSourceMode.CUSTOM_FOLDER) {
+            releasePlayerLocked()
+            val target = resolvePlaybackMode(enabled, appInForeground, voiceState)
+            applyMode(target)
+            lastMode = target
+        }
+    }
 
     @Synchronized
     fun updateState(
@@ -79,28 +97,44 @@ class BackgroundMusicManager(
         appInForeground: Boolean = this.appInForeground,
         voicePipelineState: VoicePipelineState = this.voiceState,
         trackId: String = this.trackId,
-        order: MusicPlaybackOrder = this.playbackOrder
+        order: MusicPlaybackOrder = this.playbackOrder,
+        sourceMode: MusicSourceMode = this.sourceMode
     ) {
         val resolvedTrack = ClassicalMusicCatalog.resolve(trackId)
         val trackChanged = resolvedTrack.id != this.trackId
         val orderChanged = order != this.playbackOrder
+        val sourceChanged = sourceMode != this.sourceMode
         this.enabled = enabled
         this.appInForeground = appInForeground
         this.voiceState = voicePipelineState
         this.trackId = resolvedTrack.id
         this.playbackOrder = order
+        this.sourceMode = sourceMode
 
         val target = resolvePlaybackMode(enabled, appInForeground, voicePipelineState)
-        if (!trackChanged && !orderChanged && target == lastMode &&
+        if (!trackChanged && !orderChanged && !sourceChanged && target == lastMode &&
             target != MusicPlaybackMode.PLAYING_NORMAL && target != MusicPlaybackMode.PLAYING_DUCKED
         ) {
             return
         }
-        if (trackChanged && target != MusicPlaybackMode.STOPPED) {
+        if ((trackChanged || sourceChanged) && target != MusicPlaybackMode.STOPPED) {
             releasePlayerLocked()
         }
         applyMode(target)
         lastMode = target
+    }
+
+    private fun currentSourceKey(): String {
+        val effective = if (sourceMode == MusicSourceMode.CUSTOM_FOLDER && customTracks.isNotEmpty()) {
+            MusicSourceMode.CUSTOM_FOLDER
+        } else {
+            MusicSourceMode.APP_CATALOG
+        }
+        return if (effective == MusicSourceMode.CUSTOM_FOLDER) {
+            "custom:${customTracks.getOrNull(customTrackIndex)?.uriString.orEmpty()}"
+        } else {
+            "app:$trackId"
+        }
     }
 
     private fun applyMode(mode: MusicPlaybackMode) {
@@ -121,11 +155,12 @@ class BackgroundMusicManager(
 
     private fun startOrResumeLocked(volume: Float) {
         runCatching {
-            val mp = if (player != null && loadedTrackId == trackId) {
+            val wantKey = currentSourceKey()
+            val mp = if (player != null && loadedSourceKey == wantKey) {
                 player!!
             } else {
                 releasePlayerLocked()
-                createPlayerLocked(trackId) ?: return
+                createPlayerLocked(wantKey) ?: return
             }
             mp.isLooping = (playbackOrder == MusicPlaybackOrder.SINGLE_LOOP)
             mp.setVolume(volume, volume)
@@ -135,29 +170,65 @@ class BackgroundMusicManager(
         }
     }
 
-    private fun createPlayerLocked(targetTrackId: String): MediaPlayer? = runCatching {
-        val track = ClassicalMusicCatalog.resolve(targetTrackId)
-        val resId = rawResForTrack(track.rawName)
+    private fun createPlayerLocked(sourceKey: String): MediaPlayer? {
         val attrs = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
             .build()
-        MediaPlayer.create(context.applicationContext, resId)?.apply {
-            setAudioAttributes(attrs)
-            isLooping = (playbackOrder == MusicPlaybackOrder.SINGLE_LOOP)
-            setVolume(NORMAL_VOLUME, NORMAL_VOLUME)
-            setOnCompletionListener {
-                handleTrackCompleted()
+
+        if (sourceKey.startsWith("custom:")) {
+            val uriStr = sourceKey.removePrefix("custom:")
+            val customMp = runCatching {
+                MediaPlayer().apply {
+                    setAudioAttributes(attrs)
+                    setDataSource(context.applicationContext, uriStr.toUri())
+                    isLooping = (playbackOrder == MusicPlaybackOrder.SINGLE_LOOP)
+                    setVolume(NORMAL_VOLUME, NORMAL_VOLUME)
+                    setOnCompletionListener { handleTrackCompleted() }
+                    prepare()
+                }
+            }.getOrNull()
+            if (customMp != null) {
+                player = customMp
+                loadedSourceKey = sourceKey
+                return customMp
             }
-        }?.also {
-            player = it
-            loadedTrackId = track.id
+            // Fallback seguro al catálogo de la app si la URI personal dejó de existir
         }
-    }.getOrNull()
+
+        return runCatching {
+            val track = ClassicalMusicCatalog.resolve(trackId)
+            val resId = rawResForTrack(track.rawName)
+            MediaPlayer.create(context.applicationContext, resId)?.apply {
+                setAudioAttributes(attrs)
+                isLooping = (playbackOrder == MusicPlaybackOrder.SINGLE_LOOP)
+                setVolume(NORMAL_VOLUME, NORMAL_VOLUME)
+                setOnCompletionListener { handleTrackCompleted() }
+            }?.also {
+                player = it
+                loadedSourceKey = "app:${track.id}"
+            }
+        }.getOrNull()
+    }
 
     @Synchronized
     private fun handleTrackCompleted() {
         if (!enabled || !appInForeground || playbackOrder == MusicPlaybackOrder.SINGLE_LOOP) return
+        if (sourceMode == MusicSourceMode.CUSTOM_FOLDER && customTracks.isNotEmpty()) {
+            customTrackIndex = when (playbackOrder) {
+                MusicPlaybackOrder.SHUFFLE -> if (customTracks.size <= 1) 0 else {
+                    val cand = Random.nextInt(customTracks.size)
+                    if (cand == customTrackIndex) (customTrackIndex + 1) % customTracks.size else cand
+                }
+                else -> (customTrackIndex + 1) % customTracks.size
+            }
+            releasePlayerLocked()
+            val targetMode = resolvePlaybackMode(enabled, appInForeground, voiceState)
+            if (targetMode == MusicPlaybackMode.PLAYING_NORMAL || targetMode == MusicPlaybackMode.PLAYING_DUCKED) {
+                startOrResumeLocked(if (targetMode == MusicPlaybackMode.PLAYING_DUCKED) DUCKED_VOLUME else NORMAL_VOLUME)
+            }
+            return
+        }
         val next = ClassicalMusicCatalog.nextTrack(
             currentId = trackId,
             order = playbackOrder,
@@ -186,6 +257,6 @@ class BackgroundMusicManager(
             }
         }
         player = null
-        loadedTrackId = null
+        loadedSourceKey = null
     }
 }

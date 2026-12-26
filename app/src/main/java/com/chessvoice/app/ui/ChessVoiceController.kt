@@ -671,12 +671,21 @@ class ChessVoiceController(
 
     init {
         applyPreferencesToVoice(_preferences.value)
+        val initSourceMode = com.chessvoice.core.data.MusicSourceMode.fromKey(_preferences.value.musicSourceMode)
+        val initFolderUri = _preferences.value.customMusicFolderUri
+        if (!initFolderUri.isNullOrBlank()) {
+            scope.launch {
+                val scan = com.chessvoice.app.core.audio.CustomMusicFolderManager.scanFolder(appContext, initFolderUri)
+                backgroundMusicManager.setCustomFolderTracks(scan.tracks)
+            }
+        }
         backgroundMusicManager.updateState(
             enabled = _preferences.value.backgroundMusicEnabled,
             appInForeground = true,
             voicePipelineState = voiceBridge.state.value.pipelineState,
             trackId = _preferences.value.backgroundMusicTrackId,
-            order = com.chessvoice.core.data.MusicPlaybackOrder.fromKey(_preferences.value.backgroundMusicOrder)
+            order = com.chessvoice.core.data.MusicPlaybackOrder.fromKey(_preferences.value.backgroundMusicOrder),
+            sourceMode = initSourceMode
         )
         scope.launch {
             voiceBridge.state.collect { st ->
@@ -685,7 +694,8 @@ class ChessVoiceController(
                     appInForeground = appInForegroundForMusic,
                     voicePipelineState = st.pipelineState,
                     trackId = _preferences.value.backgroundMusicTrackId,
-                    order = com.chessvoice.core.data.MusicPlaybackOrder.fromKey(_preferences.value.backgroundMusicOrder)
+                    order = com.chessvoice.core.data.MusicPlaybackOrder.fromKey(_preferences.value.backgroundMusicOrder),
+                    sourceMode = com.chessvoice.core.data.MusicSourceMode.fromKey(_preferences.value.musicSourceMode)
                 )
             }
         }
@@ -3531,14 +3541,31 @@ class ChessVoiceController(
         applyPreferencesToVoice(updated)
         if (prev.backgroundMusicEnabled != updated.backgroundMusicEnabled ||
             prev.backgroundMusicTrackId != updated.backgroundMusicTrackId ||
-            prev.backgroundMusicOrder != updated.backgroundMusicOrder
+            prev.backgroundMusicOrder != updated.backgroundMusicOrder ||
+            prev.musicSourceMode != updated.musicSourceMode ||
+            prev.customMusicFolderUri != updated.customMusicFolderUri
         ) {
+            val requestedMode = com.chessvoice.core.data.MusicSourceMode.fromKey(updated.musicSourceMode)
+            if (prev.customMusicFolderUri != updated.customMusicFolderUri) {
+                if (updated.customMusicFolderUri.isNullOrBlank()) {
+                    backgroundMusicManager.setCustomFolderTracks(emptyList())
+                } else {
+                    scope.launch {
+                        val scan = com.chessvoice.app.core.audio.CustomMusicFolderManager.scanFolder(
+                            appContext,
+                            updated.customMusicFolderUri
+                        )
+                        backgroundMusicManager.setCustomFolderTracks(scan.tracks)
+                    }
+                }
+            }
             backgroundMusicManager.updateState(
                 enabled = updated.backgroundMusicEnabled,
                 appInForeground = appInForegroundForMusic,
                 voicePipelineState = voiceBridge.state.value.pipelineState,
                 trackId = updated.backgroundMusicTrackId,
-                order = com.chessvoice.core.data.MusicPlaybackOrder.fromKey(updated.backgroundMusicOrder)
+                order = com.chessvoice.core.data.MusicPlaybackOrder.fromKey(updated.backgroundMusicOrder),
+                sourceMode = requestedMode
             )
         }
         resourceManager.updatePerformanceSettings(

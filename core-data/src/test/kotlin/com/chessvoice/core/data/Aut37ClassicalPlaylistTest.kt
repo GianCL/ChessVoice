@@ -10,11 +10,9 @@ import org.junit.Test
 class Aut37ClassicalPlaylistTest {
 
     @Test
-    fun playlistHasFiveMozartAndFiveBeethovenPublicDomainTracks() {
+    fun playlistHasTenUniqueCc0MotivatingTracks() {
         val tracks = ClassicalMusicCatalog.all
         assertEquals(10, tracks.size)
-        assertEquals(5, tracks.count { it.composer == "Mozart" })
-        assertEquals(5, tracks.count { it.composer == "Beethoven" })
 
         val ids = tracks.map { it.id }.toSet()
         assertEquals(10, ids.size)
@@ -32,29 +30,29 @@ class Aut37ClassicalPlaylistTest {
     @Test
     fun nextTrackModesAndPreferencesRoundTrip() {
         assertEquals(
-            "mozart_k545",
-            ClassicalMusicCatalog.nextTrack("mozart_k545", MusicPlaybackOrder.SINGLE_LOOP).id
+            "mot_01_amanecer",
+            ClassicalMusicCatalog.nextTrack("mot_01_amanecer", MusicPlaybackOrder.SINGLE_LOOP).id
         )
         assertEquals(
-            "mozart_k525",
-            ClassicalMusicCatalog.nextTrack("mozart_k545", MusicPlaybackOrder.PLAYLIST_LOOP).id
+            "mot_02_valle_verde",
+            ClassicalMusicCatalog.nextTrack("mot_01_amanecer", MusicPlaybackOrder.PLAYLIST_LOOP).id
         )
         assertEquals(
-            "mozart_k545",
-            ClassicalMusicCatalog.nextTrack("beethoven_ode", MusicPlaybackOrder.PLAYLIST_LOOP).id
+            "mot_01_amanecer",
+            ClassicalMusicCatalog.nextTrack("mot_10_marcha_final", MusicPlaybackOrder.PLAYLIST_LOOP).id
         )
-        val shuffled = ClassicalMusicCatalog.nextTrack("mozart_k545", MusicPlaybackOrder.SHUFFLE) { 0 }
-        assertFalse(shuffled.id == "mozart_k545")
+        val shuffled = ClassicalMusicCatalog.nextTrack("mot_01_amanecer", MusicPlaybackOrder.SHUFFLE) { 0 }
+        assertFalse(shuffled.id == "mot_01_amanecer")
 
         val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
         val prefs = AppPreferences(
             backgroundMusicEnabled = true,
-            backgroundMusicTrackId = "beethoven_moonlight",
+            backgroundMusicTrackId = "mot_06_camino_maestro",
             backgroundMusicOrder = MusicPlaybackOrder.SHUFFLE.name
         )
         val decoded = json.decodeFromString<AppPreferences>(json.encodeToString(prefs))
         assertTrue(decoded.backgroundMusicEnabled)
-        assertEquals("beethoven_moonlight", decoded.backgroundMusicTrackId)
+        assertEquals("mot_06_camino_maestro", decoded.backgroundMusicTrackId)
         assertEquals(MusicPlaybackOrder.SHUFFLE, MusicPlaybackOrder.fromKey(decoded.backgroundMusicOrder))
     }
 }

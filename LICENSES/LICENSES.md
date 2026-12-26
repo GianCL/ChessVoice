@@ -72,21 +72,23 @@ Todos los conjuntos integrados en Reyes del Ajedrez permiten uso comercial y dis
 - El paquete de repertorios SQLite (`app/src/main/assets/openings/repertoires_v1.db`, generado por `scripts/build_opening_repertoires_db.py`) contiene únicamente teoría clásica abierta y preferencias propias de Chess Voice con códigos ECO estándar; no incorpora libros ni parámetros propietarios de Chessmaster.
 - El sistema visual y la interacción del tablero en Kotlin / Jetpack Compose de Chess Voice v1.1+ toman como referencia de calidad y ergonomía los proyectos abiertos **Lichess Mobile** (`https://github.com/lichess-org/mobile`, GNU GPLv3) y **flutter-chessground** (`https://github.com/lichess-org/flutter-chessground`, GNU GPLv3), implementados desde cero en código nativo Android Kotlin/Compose.
 
-## 6. Playlist clásica de fondo opcional (5 Mozart + 5 Beethoven — Dominio Público / CC0)
+## 6. Playlist motivadora de fondo opcional (10 pistas originales CC0 1.0 — reemplazando clásicas)
 
-Todas las pistas están codificadas en `.ogg` mono `22050 Hz` `48 kbps` (extractos suaves de hasta `105–115 s` con *fade-in* `1.2 s` / *fade-out* `2.5 s`, **`5.25 MiB` totales**) y cuentan con licencia **Dominio Público (`pd`)** o **CC0** verificada en Wikimedia Commons (`AttributionRequired: false`), 100 % aptas para distribución comercial en Google Play:
+En **`AUT-74`**, las 10 pistas clásicas anteriores (`5 Mozart + 5 Beethoven`, `5.25 MiB`) fueron reemplazadas por **10 pistas instrumentales alegres y motivadoras 100 % originales de Reyes del Ajedrez** generadas de forma reproducible con `scripts/generate_motivating_music.py` (`.ogg` mono `22,050 Hz` `48 kbps`, `44 s` con *fade-in* `1.2 s` / *fade-out* `2.0 s` para bucle limpio, peak `-4 dBFS` sin *clipping*, **`1.83 MiB` totales**, `-3.42 MiB` en el APK).
 
-| # | Archivo (`res/raw/`) | Compositor y obra | Tamaño | Fuente Wikimedia Commons | Licencia |
-|---:|---|---|---:|---|---|
-| 1 | `bg_mozart_k545.ogg` | Mozart — *Sonata K. 545, I. Allegro* | `622.2 KiB` | Musopen / `File:Wolfgang Amadeus Mozart - sonata no. 16 in c major, k.545 'sonata facile' - i. allegro.ogg` | **Public domain** |
-| 2 | `bg_mozart_k525.ogg` | Mozart — *Serenata K. 525, I. Allegro* | `570.1 KiB` | `File:Mozart K525 Serenade in G Major 1 - Allegro.ogg` | **Public domain** |
-| 3 | `bg_mozart_k545_andante.ogg` | Mozart — *Sonata K. 545, II. Andante* | `683.0 KiB` | `File:K545 andante.ogg` | **Public domain** |
-| 4 | `bg_mozart_k331.ogg` | Mozart — *Sonata K. 331, III. Alla Turca* | `669.4 KiB` | `File:Rondo Alla Turka.ogg` | **Public domain** |
-| 5 | `bg_mozart_k511.ogg` | Mozart — *Rondó en La menor, K. 511* | `556.5 KiB` | Musopen / `File:Wolfgang Amadeus Mozart - rondo no. 3 in a minor, k. 511.ogg` | **Public domain** |
-| 6 | `bg_beethoven_fur_elise.ogg` | Beethoven — *Para Elisa (WoO 59)* | `588.7 KiB` | `File:FurElise.ogg` | **Public domain** |
-| 7 | `bg_beethoven_moonlight.ogg` | Beethoven — *Claro de Luna, Op. 27 N.º 2, I. Adagio* | `495.4 KiB` | Musopen / `File:Ludwig van Beethoven - sonata no. 14 ... - i. adagio sostenuto.ogg` | **Public domain** |
-| 8 | `bg_beethoven_pathetique.ogg` | Beethoven — *Patética, Op. 13, II. Adagio cantabile* | `536.4 KiB` | Musopen / `File:Beethoven, Sonata No. 8 ... Op. 13 - II. Adagio cantabile.ogg` | **CC0** |
-| 9 | `bg_beethoven_minuet.ogg` | Beethoven — *Minueto en Sol mayor (WoO 10, N.º 2)* | `452.2 KiB` | `File:Minuet in G (Beethoven), piano.ogg` | **Public domain** |
-| 10 | `bg_beethoven_ode.ogg` | Beethoven — *Oda a la Alegría (Op. 125)* | `204.5 KiB` | `File:Odetojoy.ogg` | **CC0** |
+Todas se publican bajo **Creative Commons CC0 1.0 Universal (Dominio Público)** — https://creativecommons.org/publicdomain/zero/1.0/ — sin derechos de terceros, sin cláusulas `NC` ni `SA`, 100 % aptas para distribución comercial en Google Play Store. Además, el usuario puede elegir una carpeta propia de audio mediante **Storage Access Framework (`OpenDocumentTree`)**, sin permisos `READ_MEDIA_AUDIO` ni `READ_EXTERNAL_STORAGE`.
 
-*Notas de selección legal:* se reemplazaron las versiones `CC BY-SA` de K. 265 / K. 331 y el FLAC histórico de 117 MB de K. 467 por grabaciones puras `Public domain` (K. 545 II. Andante y Rondó K. 511) para mantener cero obligaciones copyleft (`SA`/`NC`) y audio ligero de alta claridad.
+| # | Archivo (`res/raw/`) | Título | BPM / Ánimo | Tamaño | SHA-256 (prefijo) | Licencia |
+|---:|---|---|---|---:|---|---|
+| 1 | `bg_mot_01_amanecer.ogg` | *Amanecer en e4* | 108 BPM · Alegre | `184.6 KiB` | `81d9994c78fafc92` | **CC0 1.0** |
+| 2 | `bg_mot_02_valle_verde.ogg` | *Valle Verde* | 102 BPM · Optimista | `184.4 KiB` | `4c3c051b2ca0a9cc` | **CC0 1.0** |
+| 3 | `bg_mot_03_torre_dorada.ogg` | *Torre Dorada* | 116 BPM · Energía | `189.6 KiB` | `e3403c4bf7eba159` | **CC0 1.0** |
+| 4 | `bg_mot_04_brisa_real.ogg` | *Brisa Real* | 96 BPM · Enfoque | `172.6 KiB` | `8b902b66de1008fb` | **CC0 1.0** |
+| 5 | `bg_mot_05_caballo_agil.ogg` | *Caballo Ágil* | 122 BPM · Dinámica | `194.8 KiB` | `c34fc385fe308518` | **CC0 1.0** |
+| 6 | `bg_mot_06_camino_maestro.ogg` | *Camino al Maestro* | 112 BPM · Motivadora | `188.8 KiB` | `02dc1e42757480c1` | **CC0 1.0** |
+| 7 | `bg_mot_07_chispas_tacticas.ogg` | *Chispas Tácticas* | 126 BPM · Victoria | `195.9 KiB` | `11bdfc6a18494fea` | **CC0 1.0** |
+| 8 | `bg_mot_08_horarios_de_sol.ogg` | *Horizonte de Sol* | 100 BPM · Calma feliz | `176.3 KiB` | `e7758668a27c8c7e` | **CC0 1.0** |
+| 9 | `bg_mot_09_dino_aventura.ogg` | *Dino Aventura* | 118 BPM · Juguetona | `190.5 KiB` | `a337dfc3a431e640` | **CC0 1.0** |
+| 10 | `bg_mot_10_marcha_final.ogg` | *Marcha de Campeones* | 120 BPM · Triunfal | `193.8 KiB` | `5069950837a8fa84` | **CC0 1.0** |
+
+*Nota honesta de entorno:* al no realizarse descargas de audio externas sin verificación manual de derechos en este entorno, se generaron estas 10 pistas instrumentales propias bajo **CC0 1.0**. El catálogo queda preparado para reemplazar cualquiera de ellas por grabaciones externas verificadas (`CC0` / Dominio Público / `MIT`) si el propietario lo desea en el futuro.

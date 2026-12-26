@@ -121,5 +121,10 @@
 -keep class com.chessvoice.core.data.CombinedPresenceEntry { *; }
 -keep class com.chessvoice.core.data.PresenceSummary { *; }
 -keep class com.chessvoice.app.ui.components.LivePresenceSheetKt { *; }
+-keep class com.chessvoice.app.core.audio.CustomMusicFolderManager { *; }
+-keep class com.chessvoice.app.core.audio.CustomMusicFolderPolicy { *; }
+-keep class com.chessvoice.app.core.audio.CustomMusicTrack { *; }
+-keep class com.chessvoice.app.core.audio.CustomMusicFolderScan { *; }
+-keep class com.chessvoice.app.ui.components.MusicPickerDialogKt { *; }
 -keep class com.chessvoice.app.core.tactics.LivePresenceClient { *; }
 -keep class com.chessvoice.app.core.tactics.LocalPresenceIdentity { *; }

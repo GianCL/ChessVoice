@@ -981,9 +981,33 @@ fun SettingsScreen(
                     onCheckedChange = { on -> onUpdatePreferences { it.copy(hapticFeedbackEnabled = on) } }
                 )
                 SettingSwitchRow(
-                    title = "Música clásica de fondo (5 Mozart + 5 Beethoven · Dominio Público / CC0)",
+                    title = "Música motivadora de fondo (10 pistas CC0 / carpeta propia)",
                     checked = preferences.backgroundMusicEnabled,
                     onCheckedChange = { on -> onUpdatePreferences { it.copy(backgroundMusicEnabled = on) } }
+                )
+                com.chessvoice.app.ui.components.CustomMusicFolderControls(
+                    sourceMode = com.chessvoice.core.data.MusicSourceMode.fromKey(preferences.musicSourceMode),
+                    folderUri = preferences.customMusicFolderUri,
+                    folderLabel = preferences.customMusicFolderLabel,
+                    onFolderSelected = { uri, label ->
+                        onUpdatePreferences {
+                            it.copy(
+                                musicSourceMode = com.chessvoice.core.data.MusicSourceMode.CUSTOM_FOLDER.name,
+                                customMusicFolderUri = uri,
+                                customMusicFolderLabel = label,
+                                backgroundMusicEnabled = true
+                            )
+                        }
+                    },
+                    onClearFolder = {
+                        onUpdatePreferences {
+                            it.copy(
+                                musicSourceMode = com.chessvoice.core.data.MusicSourceMode.APP_CATALOG.name,
+                                customMusicFolderUri = null,
+                                customMusicFolderLabel = ""
+                            )
+                        }
+                    }
                 )
                 val currentTrack = com.chessvoice.core.data.ClassicalMusicCatalog.resolve(preferences.backgroundMusicTrackId)
                 val currentOrder = com.chessvoice.core.data.MusicPlaybackOrder.fromKey(preferences.backgroundMusicOrder)

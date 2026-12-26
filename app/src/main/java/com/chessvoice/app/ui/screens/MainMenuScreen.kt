@@ -120,6 +120,9 @@ fun MainMenuScreen(
     backgroundMusicEnabled: Boolean = false,
     backgroundMusicTrackId: String = ClassicalMusicCatalog.DEFAULT_TRACK_ID,
     backgroundMusicOrder: MusicPlaybackOrder = MusicPlaybackOrder.PLAYLIST_LOOP,
+    musicSourceMode: com.chessvoice.core.data.MusicSourceMode = com.chessvoice.core.data.MusicSourceMode.APP_CATALOG,
+    customMusicFolderUri: String? = null,
+    customMusicFolderLabel: String = "",
     academyCompletedLessons: Int = 0,
     academyTotalLessons: Int = 21,
     dinoSession: DinoTacticsSessionState? = null,
@@ -139,6 +142,8 @@ fun MainMenuScreen(
     onToggleMusicEnabled: (Boolean) -> Unit = {},
     onSelectMusicTrack: (String) -> Unit = {},
     onSelectMusicOrder: (MusicPlaybackOrder) -> Unit = {},
+    onSelectCustomMusicFolder: (String, String) -> Unit = { _, _ -> },
+    onClearCustomMusicFolder: () -> Unit = {},
     onToggleMusic: () -> Unit = {},
     onToggleTheme: () -> Unit,
     onResumeActiveGame: () -> Unit,
@@ -277,9 +282,14 @@ fun MainMenuScreen(
             enabled = backgroundMusicEnabled,
             selectedTrackId = backgroundMusicTrackId,
             playbackOrder = backgroundMusicOrder,
+            musicSourceMode = musicSourceMode,
+            customMusicFolderUri = customMusicFolderUri,
+            customMusicFolderLabel = customMusicFolderLabel,
             onToggleEnabled = onToggleMusicEnabled,
             onSelectTrack = onSelectMusicTrack,
             onSelectOrder = onSelectMusicOrder,
+            onSelectCustomFolder = onSelectCustomMusicFolder,
+            onClearCustomFolder = onClearCustomMusicFolder,
             onDismiss = { showMusicPickerDialog = false }
         )
     }

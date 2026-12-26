@@ -11,6 +11,30 @@ enum class MusicPlaybackOrder(val displayName: String) {
     }
 }
 
+enum class MusicSourceMode(val displayNameEs: String) {
+    APP_CATALOG("Música de la app"),
+    CUSTOM_FOLDER("Carpeta propia");
+
+    companion object {
+        fun fromKey(key: String?): MusicSourceMode =
+            entries.firstOrNull { it.name.equals(key?.trim(), ignoreCase = true) } ?: APP_CATALOG
+
+        /**
+         * Fallback seguro a `APP_CATALOG` si la carpeta elegida fue borrada, revocada o quedó vacía.
+         */
+        fun resolveEffective(
+            requested: MusicSourceMode,
+            folderUri: String?,
+            discoveredTrackCount: Int
+        ): MusicSourceMode =
+            if (requested == CUSTOM_FOLDER && !folderUri.isNullOrBlank() && discoveredTrackCount > 0) {
+                CUSTOM_FOLDER
+            } else {
+                APP_CATALOG
+            }
+    }
+}
+
 data class ClassicalTrack(
     val id: String,
     val composer: String,
@@ -21,93 +45,94 @@ data class ClassicalTrack(
 )
 
 /**
- * Playlist clásica verificada: 5 Mozart + 5 Beethoven (100 % Dominio Público / CC0).
- * Todas las pistas provienen de Wikimedia Commons / Musopen con `AttributionRequired: false`.
+ * Playlist motivadora (`AUT-74`): 10 pistas instrumentales alegres y ligeras (`.ogg` mono 22.05 kHz
+ * 48 kbps), 100 % originales de Reyes del Ajedrez bajo **CC0 1.0 Universal** (aptas para uso comercial
+ * en Google Play, cero cláusulas `NC`/`SA`, con fade-in/fade-out limpio para bucle).
+ *
+ * Se conserva el nombre `ClassicalMusicCatalog` para mantener compatibilidad con los llamadores existentes.
  */
 object ClassicalMusicCatalog {
-    const val DEFAULT_TRACK_ID = "mozart_k545"
+    const val DEFAULT_TRACK_ID = "mot_01_amanecer"
 
     val all: List<ClassicalTrack> = listOf(
-        // === MOZART (5) ===
         ClassicalTrack(
-            id = "mozart_k545",
-            composer = "Mozart",
-            title = "Sonata K. 545, I. Allegro",
-            subtitle = "Sonata facile",
-            rawName = "bg_mozart_k545",
-            licenseTag = "Public domain"
-        ),
-        ClassicalTrack(
-            id = "mozart_k525",
-            composer = "Mozart",
-            title = "Serenata K. 525, I. Allegro",
-            subtitle = "Eine kleine Nachtmusik",
-            rawName = "bg_mozart_k525",
-            licenseTag = "Public domain"
-        ),
-        ClassicalTrack(
-            id = "mozart_k545_andante",
-            composer = "Mozart",
-            title = "Sonata K. 545, II. Andante",
-            subtitle = "Piano clásico sereno",
-            rawName = "bg_mozart_k545_andante",
-            licenseTag = "Public domain"
-        ),
-        ClassicalTrack(
-            id = "mozart_k331",
-            composer = "Mozart",
-            title = "Sonata K. 331, III. Alla Turca",
-            subtitle = "Marcha Turca",
-            rawName = "bg_mozart_k331",
-            licenseTag = "Public domain"
-        ),
-        ClassicalTrack(
-            id = "mozart_k511",
-            composer = "Mozart",
-            title = "Rondó en La menor, K. 511",
-            subtitle = "Pieza lírica de piano",
-            rawName = "bg_mozart_k511",
-            licenseTag = "Public domain"
-        ),
-        // === BEETHOVEN (5) ===
-        ClassicalTrack(
-            id = "beethoven_fur_elise",
-            composer = "Beethoven",
-            title = "Para Elisa (WoO 59)",
-            subtitle = "Bagatela en La menor",
-            rawName = "bg_beethoven_fur_elise",
-            licenseTag = "Public domain"
-        ),
-        ClassicalTrack(
-            id = "beethoven_moonlight",
-            composer = "Beethoven",
-            title = "Claro de Luna, Op. 27 N.º 2",
-            subtitle = "I. Adagio sostenuto",
-            rawName = "bg_beethoven_moonlight",
-            licenseTag = "Public domain"
-        ),
-        ClassicalTrack(
-            id = "beethoven_pathetique",
-            composer = "Beethoven",
-            title = "Patética, Op. 13, II. Adagio",
-            subtitle = "Adagio cantabile",
-            rawName = "bg_beethoven_pathetique",
+            id = "mot_01_amanecer",
+            composer = "Alegres",
+            title = "Amanecer en e4",
+            subtitle = "Marimba luminosa · 108 BPM",
+            rawName = "bg_mot_01_amanecer",
             licenseTag = "CC0"
         ),
         ClassicalTrack(
-            id = "beethoven_minuet",
-            composer = "Beethoven",
-            title = "Minueto en Sol mayor",
-            subtitle = "WoO 10, N.º 2",
-            rawName = "bg_beethoven_minuet",
-            licenseTag = "Public domain"
+            id = "mot_02_valle_verde",
+            composer = "Alegres",
+            title = "Valle Verde",
+            subtitle = "Optimista y serena · 102 BPM",
+            rawName = "bg_mot_02_valle_verde",
+            licenseTag = "CC0"
         ),
         ClassicalTrack(
-            id = "beethoven_ode",
-            composer = "Beethoven",
-            title = "Oda a la Alegría",
-            subtitle = "Sinfonía N.º 9, Op. 125",
-            rawName = "bg_beethoven_ode",
+            id = "mot_03_torre_dorada",
+            composer = "Alegres",
+            title = "Torre Dorada",
+            subtitle = "Energía positiva · 116 BPM",
+            rawName = "bg_mot_03_torre_dorada",
+            licenseTag = "CC0"
+        ),
+        ClassicalTrack(
+            id = "mot_04_brisa_real",
+            composer = "Enfoque",
+            title = "Brisa Real",
+            subtitle = "Calma y concentración · 96 BPM",
+            rawName = "bg_mot_04_brisa_real",
+            licenseTag = "CC0"
+        ),
+        ClassicalTrack(
+            id = "mot_05_caballo_agil",
+            composer = "Energía",
+            title = "Caballo Ágil",
+            subtitle = "Ritmo ágil · 122 BPM",
+            rawName = "bg_mot_05_caballo_agil",
+            licenseTag = "CC0"
+        ),
+        ClassicalTrack(
+            id = "mot_06_camino_maestro",
+            composer = "Enfoque",
+            title = "Camino al Maestro",
+            subtitle = "Progresión motivadora · 112 BPM",
+            rawName = "bg_mot_06_camino_maestro",
+            licenseTag = "CC0"
+        ),
+        ClassicalTrack(
+            id = "mot_07_chispas_tacticas",
+            composer = "Energía",
+            title = "Chispas Tácticas",
+            subtitle = "Pulso de victoria · 126 BPM",
+            rawName = "bg_mot_07_chispas_tacticas",
+            licenseTag = "CC0"
+        ),
+        ClassicalTrack(
+            id = "mot_08_horarios_de_sol",
+            composer = "Enfoque",
+            title = "Horizonte de Sol",
+            subtitle = "Ambiente feliz · 100 BPM",
+            rawName = "bg_mot_08_horarios_de_sol",
+            licenseTag = "CC0"
+        ),
+        ClassicalTrack(
+            id = "mot_09_dino_aventura",
+            composer = "Alegres",
+            title = "Dino Aventura",
+            subtitle = "Melodía juguetona · 118 BPM",
+            rawName = "bg_mot_09_dino_aventura",
+            licenseTag = "CC0"
+        ),
+        ClassicalTrack(
+            id = "mot_10_marcha_final",
+            composer = "Energía",
+            title = "Marcha de Campeones",
+            subtitle = "Cierre triunfal · 120 BPM",
+            rawName = "bg_mot_10_marcha_final",
             licenseTag = "CC0"
         )
     )

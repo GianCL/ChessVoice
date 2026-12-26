@@ -148,6 +148,13 @@ data class AppPreferences(
     val backgroundMusicTrackId: String = ClassicalMusicCatalog.DEFAULT_TRACK_ID,
     val backgroundMusicOrder: String = MusicPlaybackOrder.PLAYLIST_LOOP.name,
     /**
+     * AUT-74: fuente de música (`APP_CATALOG` o `CUSTOM_FOLDER` vía SAF `OpenDocumentTree`).
+     * Sin `READ_MEDIA_AUDIO` ni `READ_EXTERNAL_STORAGE`.
+     */
+    val musicSourceMode: String = MusicSourceMode.APP_CATALOG.name,
+    val customMusicFolderUri: String? = null,
+    val customMusicFolderLabel: String = "",
+    /**
      * AUT-CHESSVOICE-12N: usar sonido corto personalizado (`R.raw.voice_repeat_cue`, 163 ms)
      * en lugar de TTS «Repite.» ante jugada no entendida en modo directo.
      */
