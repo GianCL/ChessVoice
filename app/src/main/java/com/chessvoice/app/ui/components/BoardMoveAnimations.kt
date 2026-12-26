@@ -71,7 +71,15 @@ object BoardAnimationPolicy {
     const val CHECK_SHAKE_MS: Int = 260
     const val TACTIC_SHAKE_MS: Int = 150
     const val TACTIC_BURST_MS: Int = 420
+    const val STORM_MOVE_PULSE_MS: Int = 260
     const val CONFETTI_DURATION_MS: Int = 1800
+
+    /**
+     * Pulso radial unificado estilo Puzzle Storm (`AUT-78`) en cada jugada:
+     * jamás se dispara cuando `hidePieces == true` (modo A ciegas) ni con `OFF`.
+     */
+    fun shouldTriggerStormMovePulse(style: BoardAnimationStyle, hidePieces: Boolean): Boolean =
+        !hidePieces && style == BoardAnimationStyle.PLAYFUL
 
     fun resolveFlags(style: BoardAnimationStyle, hidePieces: Boolean): BoardAnimationFlags {
         if (hidePieces || style == BoardAnimationStyle.OFF) {
@@ -253,9 +261,30 @@ fun BoardEffectsOverlayCanvas(
     successBurstProgress: Float,
     confettiProgress: Float,
     squarePx: Float,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    movePulseCenterPx: Offset? = null,
+    movePulseProgress: Float = 1f
 ) {
     Canvas(modifier = modifier.fillMaxSize()) {
+        // Pulso radial unificado estilo Puzzle Storm en la casilla de llegada (AUT-78)
+        if (movePulseCenterPx != null && movePulseProgress in 0.001f..0.999f) {
+            val alpha = (1f - movePulseProgress).coerceIn(0f, 1f)
+            val radius = squarePx * (0.34f + movePulseProgress * 0.42f)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color(0xFF69F0AE).copy(alpha = 0.42f * alpha),
+                        Color(0xFFFFD54F).copy(alpha = 0.24f * alpha),
+                        Color.Transparent
+                    ),
+                    center = movePulseCenterPx,
+                    radius = radius
+                ),
+                radius = radius,
+                center = movePulseCenterPx
+            )
+        }
+
         // Destello radial dorado en coronación
         if (promotionCenterPx != null && promotionProgress in 0.001f..0.999f) {
             val alpha = (1f - promotionProgress).coerceIn(0f, 1f)

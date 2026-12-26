@@ -375,6 +375,11 @@ fun SettingsScreen(
                     onSelectStyle = { style -> onUpdatePreferences { it.withAnimationStyle(style) } }
                 )
                 SettingSwitchRow(
+                    title = "Marco exterior del tablero",
+                    checked = preferences.showBoardFrame,
+                    onCheckedChange = { on -> onUpdatePreferences { it.copy(showBoardFrame = on) } }
+                )
+                SettingSwitchRow(
                     title = "Mostrar destinos legales al seleccionar pieza",
                     checked = preferences.showLegalMoveHints,
                     onCheckedChange = { on -> onUpdatePreferences { it.copy(showLegalMoveHints = on) } }

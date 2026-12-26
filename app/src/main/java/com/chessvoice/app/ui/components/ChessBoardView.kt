@@ -314,10 +314,12 @@ fun ChessBoardView(
     val captureProgress = remember { Animatable(1f) }
     val promotionProgress = remember { Animatable(1f) }
     val checkShakeProgress = remember { Animatable(1f) }
+    val stormPulseProgress = remember { Animatable(1f) }
     val tacticBurstProgress = remember { Animatable(1f) }
     val tacticShakeProgress = remember { Animatable(1f) }
     val confettiProgress = remember { Animatable(1f) }
     var animatedMove by remember { mutableStateOf<Move?>(null) }
+    var stormPulseSquare by remember { mutableStateOf<Square?>(null) }
     var captureSquare by remember { mutableStateOf<Square?>(null) }
     var capturedPieceFade by remember { mutableStateOf<Piece?>(null) }
     var promotionSquare by remember { mutableStateOf<Square?>(null) }
@@ -342,10 +344,19 @@ fun ChessBoardView(
             captureSquare = null
             capturedPieceFade = null
             promotionSquare = null
+            stormPulseSquare = null
             slideProgress.snapTo(1f)
             captureProgress.snapTo(1f)
             promotionProgress.snapTo(1f)
+            stormPulseProgress.snapTo(1f)
             return@LaunchedEffect
+        }
+        val enableStormPulse = BoardAnimationPolicy.shouldTriggerStormMovePulse(animStyle, hidePieces)
+        if (enableStormPulse) {
+            stormPulseSquare = lastMove.to
+            stormPulseProgress.snapTo(0f)
+        } else {
+            stormPulseSquare = null
         }
         val captureEffect = if (animFlags.enableCaptureParticles) {
             BoardAnimationPolicy.resolveCaptureEffect(prev, board, lastMove)
@@ -407,6 +418,13 @@ fun ChessBoardView(
             )
             promotionSquare = null
         }
+        if (stormPulseSquare != null) {
+            stormPulseProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = BoardAnimationPolicy.STORM_MOVE_PULSE_MS, easing = FastOutSlowInEasing)
+            )
+            stormPulseSquare = null
+        }
     }
 
     LaunchedEffect(checkedKingSquare, animFlags.enableCheckShake) {
@@ -460,7 +478,9 @@ fun ChessBoardView(
     val latestOnMoveDrag by rememberUpdatedState(onMoveDrag)
     val latestHasPromotion by rememberUpdatedState(pendingPromotionMoves.isNotEmpty())
 
-    val boardShape = if (edgeToEdge && compactPreview) RoundedCornerShape(0.dp) else RoundedCornerShape(4.dp)
+    val showFrame = BoardFramePolicy.resolveShouldDrawFrame(LocalShowBoardFrame.current, compactPreview)
+    val boardCornerDp = BoardFramePolicy.resolveBoardCornerDp(showFrame, edgeToEdge, compactPreview)
+    val boardShape = RoundedCornerShape(boardCornerDp.dp)
     val density = LocalDensity.current
     val coordinateStyle = LocalBoardCoordinateStyle.current
     val borderStyle = LocalBoardBorderStyle.current
@@ -712,7 +732,7 @@ fun ChessBoardView(
             }
 
             // 2. Coordenadas interiores solo cuando se elige `INSIDE` (en el resto van en el borde exterior)
-            if (showCoordinates && !compactPreview && coordinateStyle == com.chessvoice.core.data.BoardCoordinateStyle.INSIDE) {
+            if (showCoordinates && !compactPreview && (coordinateStyle == com.chessvoice.core.data.BoardCoordinateStyle.INSIDE || !showFrame)) {
                 BoardCoordinateLayer(
                     palette = palette,
                     flipped = flipped,
@@ -822,6 +842,10 @@ fun ChessBoardView(
                     val (c, r) = squareToGrid(sq, flipped)
                     Offset((c + 0.5f) * squarePx, (r + 0.5f) * squarePx)
                 }
+                val pulseCenter = stormPulseSquare?.let { sq ->
+                    val (c, r) = squareToGrid(sq, flipped)
+                    Offset((c + 0.5f) * squarePx, (r + 0.5f) * squarePx)
+                }
                 BoardEffectsOverlayCanvas(
                     captureCenterPx = capCenter,
                     captureProgress = captureProgress.value,
@@ -829,7 +853,9 @@ fun ChessBoardView(
                     promotionProgress = promotionProgress.value,
                     successBurstProgress = tacticBurstProgress.value,
                     confettiProgress = confettiProgress.value,
-                    squarePx = squarePx
+                    squarePx = squarePx,
+                    movePulseCenterPx = pulseCenter,
+                    movePulseProgress = stormPulseProgress.value
                 )
             }
 
@@ -938,7 +964,7 @@ fun ChessBoardView(
     }
     }
 
-    if (!compactPreview) {
+    if (showFrame) {
         BoardOuterFrameContainer(
             palette = palette,
             flipped = flipped,

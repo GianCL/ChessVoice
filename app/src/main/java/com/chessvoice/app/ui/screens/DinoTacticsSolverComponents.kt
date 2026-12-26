@@ -432,6 +432,10 @@ internal fun DinoSolverBoardFrame(
     boardPalette: com.chessvoice.app.ui.theme.BoardPalette? = null,
     content: @Composable () -> Unit
 ) {
+    if (!com.chessvoice.app.ui.components.LocalShowBoardFrame.current) {
+        Box(modifier = modifier.fillMaxWidth()) { content() }
+        return
+    }
     // Acompaña el halo ambiental del tema de tablero activo sin duplicar el marco exterior
     val ambientGlow = com.chessvoice.app.ui.components.LocalBoardBackdropPalette.current?.ambientGlow
         ?: boardPalette?.hintHighlight?.copy(alpha = 0.18f)

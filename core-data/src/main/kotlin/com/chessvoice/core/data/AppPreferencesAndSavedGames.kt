@@ -101,6 +101,11 @@ data class AppPreferences(
     val pieceSet: PieceSetId = PieceSetId.CBURNETT,
     val showCoordinates: Boolean = true,
     /**
+     * AUT-78: interruptor global de marco exterior del tablero.
+     * Al desactivarlo, TODOS los tableros se dibujan borde a borde sin marco ni padding extra.
+     */
+    val showBoardFrame: Boolean = true,
+    /**
      * AUT-40: estilo global de coordenadas del tablero (`EDGES`, `INSIDE`, `KIDS_BOLD`, `ALL_SIDES`).
      */
     val coordinateStyleName: String = BoardCoordinateStyle.EDGES.name,

@@ -52,6 +52,22 @@ data class BoardBorderActions(
 
 val LocalBoardBorderStyle = compositionLocalOf { BoardBorderStyle.SOLID }
 val LocalBoardBorderActions = compositionLocalOf<BoardBorderActions?> { null }
+val LocalShowBoardFrame = compositionLocalOf { true }
+
+/**
+ * Política global de marco exterior del tablero (`AUT-78`):
+ * cuando `showBoardFrame == false`, ninguna pantalla dibuja borde/marco ni padding extra.
+ */
+object BoardFramePolicy {
+    fun resolveShouldDrawFrame(showBoardFrame: Boolean, compactPreview: Boolean): Boolean =
+        showBoardFrame && !compactPreview
+
+    fun resolveBoardEdgePaddingDp(showBoardFrame: Boolean): Int =
+        if (showBoardFrame) 4 else 0
+
+    fun resolveBoardCornerDp(showBoardFrame: Boolean, edgeToEdge: Boolean, compactPreview: Boolean): Int =
+        if ((!showBoardFrame && edgeToEdge) || (edgeToEdge && compactPreview)) 0 else 4
+}
 
 private const val STRONG_WHITE_HEX = "#FFFFFF"
 private const val STRONG_DARK_HEX = "#0B1220"

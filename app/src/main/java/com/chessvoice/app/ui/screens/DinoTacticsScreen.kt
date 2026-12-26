@@ -372,11 +372,12 @@ private fun DinoActiveTaskView(
             onOpenLeaderboard = onOpenLeaderboard
         )
 
+        val boardSidePad = com.chessvoice.app.ui.components.BoardFramePolicy.resolveBoardEdgePaddingDp(preferences.showBoardFrame).dp
         Column(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 4.dp, vertical = 2.dp),
+                .padding(horizontal = boardSidePad, vertical = 2.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             val isWhiteTurn = state.board.sideToMove == com.chessvoice.core.chess.Color.WHITE

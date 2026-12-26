@@ -137,3 +137,4 @@
 -keep class com.chessvoice.core.data.LiveSpectatorPolicy { *; }
 -keep class com.chessvoice.app.core.tactics.LiveMatchBroadcastClient { *; }
 -keep class com.chessvoice.app.ui.components.LiveSpectatorDialogKt { *; }
+-keep class com.chessvoice.app.ui.components.BoardFramePolicy { *; }

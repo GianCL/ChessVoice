@@ -70,6 +70,8 @@ import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.app.ui.theme.toBoardPalette
 import com.chessvoice.core.chess.Color as ChessColor
 import com.chessvoice.core.chess.Move
+import com.chessvoice.core.chess.OneTapMoveResolver
+import com.chessvoice.core.chess.OneTapMoveResult
 import com.chessvoice.core.chess.Square
 import com.chessvoice.core.data.AppPreferences
 import com.chessvoice.core.engine.FilePuzzleStormStatsStore
@@ -134,6 +136,7 @@ fun PuzzleStormScreen(
         mutableStateOf(PuzzleStormEngine.startRound(initialLoaded.first))
     }
     var selectedSquare by remember { mutableStateOf<Square?>(null) }
+    var pendingPromotionMoves by remember { mutableStateOf<List<Move>>(emptyList()) }
     var appPaused by remember { mutableStateOf(false) }
     var successBurstKey by remember { mutableIntStateOf(0) }
     var errorShakeKey by remember { mutableIntStateOf(0) }
@@ -196,6 +199,7 @@ fun PuzzleStormScreen(
 
     fun applyMoveAttempt(move: Move) {
         selectedSquare = null
+        pendingPromotionMoves = emptyList()
         when (val outcome = PuzzleStormEngine.submitMove(state, move)) {
             is StormMoveOutcome.StepCorrect -> {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -217,6 +221,7 @@ fun PuzzleStormScreen(
 
     fun restartRound() {
         selectedSquare = null
+        pendingPromotionMoves = emptyList()
         roundId += 1
         val reloaded = loadRoundPool()
         initialLoaded = reloaded
@@ -233,11 +238,12 @@ fun PuzzleStormScreen(
         ?: PuzzlePackCatalog.fallbackEntries.firstOrNull { it.id == "storm_basic" }
         ?: PuzzlePackCatalog.fallbackEntries.first()
 
+    val outerSidePad = com.chessvoice.app.ui.components.BoardFramePolicy.resolveBoardEdgePaddingDp(preferences.showBoardFrame).dp
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Transparent)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = outerSidePad, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         // Barra superior compacta: volver, título, nivel y cronómetro 03:00
@@ -472,26 +478,61 @@ fun PuzzleStormScreen(
                         showCoordinates = preferences.showCoordinates,
                         showLegalHints = preferences.showLegalMoveHints,
                         enabled = state.phase == StormPhase.RUNNING,
+                        edgeToEdge = true,
+                        pendingPromotionMoves = pendingPromotionMoves,
+                        onPromotionSelected = { role ->
+                            pendingPromotionMoves.firstOrNull { it.promotion == role }?.let { applyMoveAttempt(it) }
+                        },
+                        onDismissPromotion = { pendingPromotionMoves = emptyList() },
                         tacticSuccessBurstKey = successBurstKey,
                         tacticErrorShakeKey = errorShakeKey,
                         onMoveDrag = { from, to ->
-                            val match = state.currentBoard.legalMoves()
+                            val matches = state.currentBoard.legalMoves()
                                 .filter { it.from == from && it.to == to }
-                                .let { list -> list.firstOrNull { it.promotion?.name == "QUEEN" } ?: list.firstOrNull() }
-                            if (match != null) {
-                                applyMoveAttempt(match)
+                            when {
+                                matches.size == 1 -> applyMoveAttempt(matches.first())
+                                matches.size > 1 -> pendingPromotionMoves = matches
                             }
                         },
                         onSquareClick = { tapped ->
-                            val (nextSel, move) = PuzzleStormEngine.resolveOneTap(
-                                board = state.currentBoard,
-                                selectedSquare = selectedSquare,
-                                tappedSquare = tapped
-                            )
-                            if (move != null) {
-                                applyMoveAttempt(move)
+                            val board = state.currentBoard
+                            val sel = selectedSquare
+                            if (sel != null) {
+                                val direct = board.legalMoves().filter { it.from == sel && it.to == tapped }
+                                when {
+                                    direct.size == 1 -> {
+                                        applyMoveAttempt(direct.first())
+                                        return@ChessBoardView
+                                    }
+                                    direct.size > 1 -> {
+                                        pendingPromotionMoves = direct
+                                        return@ChessBoardView
+                                    }
+                                }
+                            }
+                            if (preferences.oneTapSmartMove) {
+                                when (val res = OneTapMoveResolver.resolve(board, tapped, selectedSquare = null)) {
+                                    is OneTapMoveResult.SingleMove -> {
+                                        if (sel == null) {
+                                            applyMoveAttempt(res.move)
+                                            return@ChessBoardView
+                                        }
+                                    }
+                                    is OneTapMoveResult.Promotion -> {
+                                        if (sel == null) {
+                                            pendingPromotionMoves = res.moves
+                                            return@ChessBoardView
+                                        }
+                                    }
+                                    is OneTapMoveResult.Ambiguous -> Unit
+                                    OneTapMoveResult.None -> Unit
+                                }
+                            }
+                            val piece = board.pieceAt(tapped)
+                            selectedSquare = if (piece != null && piece.color == board.sideToMove) {
+                                if (sel == tapped) null else tapped
                             } else {
-                                selectedSquare = nextSel
+                                null
                             }
                         }
                     )
@@ -520,7 +561,11 @@ fun PuzzleStormScreen(
                     }
                 } else {
                     Text(
-                        text = "Toca una pieza (One-Tap) o arrastra · Error: -10 s",
+                        text = if (preferences.oneTapSmartMove) {
+                            "Toque directo activo o arrastra · Error: -10 s"
+                        } else {
+                            "Toca origen y destino o arrastra · Error: -10 s"
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = ChessVoiceColors.TextSecondary
                     )
