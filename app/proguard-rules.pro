@@ -119,5 +119,7 @@
 -keep class com.chessvoice.core.data.UserPresenceStatus { *; }
 -keep class com.chessvoice.core.data.PresenceListFilter { *; }
 -keep class com.chessvoice.core.data.CombinedPresenceEntry { *; }
+-keep class com.chessvoice.core.data.PresenceSummary { *; }
+-keep class com.chessvoice.app.ui.components.LivePresenceSheetKt { *; }
 -keep class com.chessvoice.app.core.tactics.LivePresenceClient { *; }
 -keep class com.chessvoice.app.core.tactics.LocalPresenceIdentity { *; }

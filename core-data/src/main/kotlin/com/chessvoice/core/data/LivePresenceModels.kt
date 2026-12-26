@@ -34,6 +34,11 @@ data class CombinedPresenceEntry(
     val busy: Boolean = false
 )
 
+data class PresenceSummary(
+    val onlineCount: Int = 0,
+    val activeTodayCount: Int = 0
+)
+
 /**
  * Política pura de presencia en vivo (`AUT-70-BLINDFOLD-LASTMOVE-AND-LIVE-PRESENCE`):
  * - Umbral `ONLINE`: `<= 60_000 ms` desde el último latido (`ping` cada ~30 s en primer plano).
@@ -43,8 +48,36 @@ data class CombinedPresenceEntry(
 object LivePresencePolicy {
 
     const val ONLINE_WINDOW_MS: Long = 60_000L
+    const val ACTIVE_TODAY_WINDOW_MS: Long = 86_400_000L
+    const val HOME_POLL_INTERVAL_MS: Long = 60_000L
     const val PING_INTERVAL_MS: Long = 30_000L
     const val MAX_LIST_LIMIT: Int = 50
+
+    /**
+     * Calcula el resumen compacto para la tarjeta del Menú Principal (`AUT-73`):
+     * - `onlineCount`: usuarios actualmente `ONLINE` (`<= 60 s`).
+     * - `activeTodayCount`: usuarios vistos en las últimas 24 h (`<= 86_400_000 ms`, incl. online).
+     */
+    fun computeSummary(
+        entries: List<CombinedPresenceEntry>,
+        nowMs: Long
+    ): PresenceSummary {
+        var online = 0
+        var activeToday = 0
+        for (e in entries) {
+            val isOnline = e.status == UserPresenceStatus.ONLINE
+            if (isOnline) {
+                online++
+                activeToday++
+            } else if (e.lastSeenMs > 0L) {
+                val diff = nowMs - e.lastSeenMs
+                if (diff in 0L..ACTIVE_TODAY_WINDOW_MS) {
+                    activeToday++
+                }
+            }
+        }
+        return PresenceSummary(onlineCount = online, activeTodayCount = activeToday)
+    }
 
     private val EMAIL_REGEX = Regex("""[^\s@]+@[^\s@]+\.[^\s@]+""")
     private val UNSAFE_CHARS_REGEX = Regex("""[\r\n"\[\]<>]+""")

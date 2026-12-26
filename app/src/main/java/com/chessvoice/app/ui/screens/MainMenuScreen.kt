@@ -44,10 +44,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -153,12 +162,89 @@ fun MainMenuScreen(
     var showAppThemeDialog by remember { mutableStateOf(false) }
     var showMusicPickerDialog by remember { mutableStateOf(false) }
     var showTwoPlayerEntryDialog by remember { mutableStateOf(false) }
+    var showAcademyPresenceDialog by remember { mutableStateOf(false) }
+    var presenceFilter by remember { mutableStateOf(com.chessvoice.core.data.PresenceListFilter.ALL) }
+    var remotePresenceUsers by remember { mutableStateOf<List<com.chessvoice.core.data.PresenceUser>>(emptyList()) }
+    var presenceLoaded by remember { mutableStateOf(false) }
+    var presenceOffline by remember { mutableStateOf(false) }
+    var presenceRefreshing by remember { mutableStateOf(false) }
+    var presenceNowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val presenceScope = rememberCoroutineScope()
+    val localPresenceIdentity = remember(context, playerProfile.playerId, playerProfile.offlineOnly) {
+        com.chessvoice.app.core.tactics.LivePresenceClient.loadLocalIdentity(context)
+    }
+    val refreshPresenceOnce: suspend () -> Unit = {
+        presenceRefreshing = true
+        localPresenceIdentity?.let { com.chessvoice.app.core.tactics.LivePresenceClient.shared.sendPing(it) }
+        val fetched = com.chessvoice.app.core.tactics.LivePresenceClient.shared.fetchPresenceList(
+            localPresenceIdentity?.playerId.orEmpty()
+        )
+        presenceNowMs = System.currentTimeMillis()
+        if (fetched != null) {
+            remotePresenceUsers = fetched
+            presenceOffline = false
+        } else {
+            presenceOffline = true
+        }
+        presenceLoaded = true
+        presenceRefreshing = false
+    }
+    LaunchedEffect(lifecycleOwner, localPresenceIdentity) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                refreshPresenceOnce()
+                delay(com.chessvoice.core.data.LivePresencePolicy.HOME_POLL_INTERVAL_MS)
+            }
+        }
+    }
+    val allPresenceEntries = remember(remotePresenceUsers, presenceNowMs, localPresenceIdentity) {
+        com.chessvoice.core.data.LivePresencePolicy.mergeLanAndRemote(
+            lanPeers = emptyList(),
+            remoteUsers = remotePresenceUsers,
+            nowMs = presenceNowMs,
+            filter = com.chessvoice.core.data.PresenceListFilter.ALL,
+            excludePlayerId = localPresenceIdentity?.playerId.orEmpty()
+        )
+    }
+    val filteredPresenceEntries = remember(allPresenceEntries, presenceFilter) {
+        if (presenceFilter == com.chessvoice.core.data.PresenceListFilter.ONLINE) {
+            allPresenceEntries.filter { it.status == com.chessvoice.core.data.UserPresenceStatus.ONLINE }
+        } else {
+            allPresenceEntries
+        }
+    }
+    val presenceSummary = remember(allPresenceEntries, presenceNowMs, presenceLoaded) {
+        if (!presenceLoaded) null else com.chessvoice.core.data.LivePresencePolicy.computeSummary(allPresenceEntries, presenceNowMs)
+    }
     val bubblePlayer = com.chessvoice.app.ui.components.LocalMenuBubblePlayer.current
     val tapBubble: (() -> Unit) -> (() -> Unit) = { action ->
         {
             bubblePlayer?.playBubble()
             action()
         }
+    }
+
+    if (showAcademyPresenceDialog) {
+        com.chessvoice.app.ui.components.AcademyLivePresenceDialog(
+            entries = filteredPresenceEntries,
+            nowMs = presenceNowMs,
+            filter = presenceFilter,
+            isRefreshing = presenceRefreshing,
+            isOffline = presenceOffline,
+            onSelectFilter = { presenceFilter = it },
+            onRefresh = {
+                bubblePlayer?.playBubble()
+                presenceScope.launch { refreshPresenceOnce() }
+            },
+            onChallengeLanPeer = {
+                bubblePlayer?.playBubble()
+                showAcademyPresenceDialog = false
+                onOpenTwoPlayerOnline()
+            },
+            onDismiss = { showAcademyPresenceDialog = false }
+        )
     }
 
     if (showTwoPlayerEntryDialog) {
@@ -569,6 +655,17 @@ fun MainMenuScreen(
                         modifier = Modifier.weight(1f)
                     )
                 }
+
+                // Tarjeta compacta de presencia en vivo estilo Academia (AUT-73)
+                com.chessvoice.app.ui.components.AcademyPresenceSummaryCard(
+                    summary = presenceSummary,
+                    isOffline = presenceOffline,
+                    onClick = {
+                        bubblePlayer?.playBubble()
+                        showAcademyPresenceDialog = true
+                        presenceScope.launch { refreshPresenceOnce() }
+                    }
+                )
 
                 // Tarjeta «Continuar partida» si existe una partida activa real
                 if (gameState.hasActiveGame && !gameState.isGameOver) {
