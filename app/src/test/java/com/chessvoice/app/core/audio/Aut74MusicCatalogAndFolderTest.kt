@@ -20,9 +20,9 @@ class Aut74MusicCatalogAndFolderTest {
         assertEquals(10, tracks.map { it.id }.toSet().size)
         assertEquals(10, tracks.map { it.title }.toSet().size)
         assertEquals(10, tracks.map { it.rawName }.toSet().size)
-        assertTrue(tracks.all { it.rawName.startsWith("bg_v82_") })
+        assertTrue(tracks.all { it.rawName.startsWith("bg_v90_") })
         assertTrue(tracks.all { it.licenseTag == "CC0" })
-        assertEquals("v82_01_starlight_synth", ClassicalMusicCatalog.DEFAULT_TRACK_ID)
+        assertEquals("v90_01_rock_champion", ClassicalMusicCatalog.DEFAULT_TRACK_ID)
     }
 
     @Test

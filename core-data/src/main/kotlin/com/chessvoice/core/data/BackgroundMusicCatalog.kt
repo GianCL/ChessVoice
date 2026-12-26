@@ -45,26 +45,26 @@ data class ClassicalTrack(
 )
 
 /**
- * Playlist moderna (`AUT-82`): 10 pistas instrumentales alegres y modernas (`.ogg` mono 22.05 kHz
- * 48 kbps), 100 % originales de Reyes del Ajedrez bajo **CC0 1.0 Universal** (aptas para uso comercial
- * en Google Play, cero cláusulas `NC`/`SA`, con fade-in/fade-out limpio para bucle).
+ * Playlist moderna y enérgica (`AUT-90`): 10 grabaciones reales verificadas bajo **CC0 1.0 Universal**
+ * (OpenGameArt, `.ogg` mono 22.05 kHz, Vorbis ~48 kbps, 64–72 s, `loudnorm`, fade-in 1.0 s / fade-out 2.2 s).
+ * Aptas para distribución comercial en Google Play Store (cero cláusulas `NC`/`SA`/`BY`).
  *
  * Se conserva el nombre `ClassicalMusicCatalog` para mantener compatibilidad con los llamadores existentes.
  */
 object ClassicalMusicCatalog {
-    const val DEFAULT_TRACK_ID = "v82_01_starlight_synth"
+    const val DEFAULT_TRACK_ID = "v90_01_rock_champion"
 
     val all: List<ClassicalTrack> = listOf(
-        ClassicalTrack("v82_01_starlight_synth", "Synth & Pop", "Pulso Estelar", "Synthwave · 118 BPM", "bg_v82_01_starlight_synth", "CC0"),
-        ClassicalTrack("v82_02_solar_pop", "Synth & Pop", "Brillo Solar", "Electropop · 122 BPM", "bg_v82_02_solar_pop", "CC0"),
-        ClassicalTrack("v82_03_pixel_knight", "Arcade", "Caballo Pixel", "Arcade / Chiptune · 130 BPM", "bg_v82_03_pixel_knight", "CC0"),
-        ClassicalTrack("v82_04_turbo_bishop", "Arcade", "Alfil Turbo", "Chiptune melódico · 126 BPM", "bg_v82_04_turbo_bishop", "CC0"),
-        ClassicalTrack("v82_05_velvet_lofi", "Enfoque", "Lo-Fi de Estudio", "Lo-fi enfoque · 92 BPM", "bg_v82_05_velvet_lofi", "CC0"),
-        ClassicalTrack("v82_06_modern_piano", "Enfoque", "Piano Moderno", "Piano contemporáneo · 104 BPM", "bg_v82_06_modern_piano", "CC0"),
-        ClassicalTrack("v82_07_glass_strings", "Épico & Cuerdas", "Cuerdas de Cristal", "Cuerdas modernas · 108 BPM", "bg_v82_07_glass_strings", "CC0"),
-        ClassicalTrack("v82_08_royal_horizon", "Épico & Cuerdas", "Horizonte Real", "Ambient épico suave · 98 BPM", "bg_v82_08_royal_horizon", "CC0"),
-        ClassicalTrack("v82_09_island_breeze", "Ritmo", "Brisa Tropical", "Tropical ligero · 114 BPM", "bg_v82_09_island_breeze", "CC0"),
-        ClassicalTrack("v82_10_digital_groove", "Ritmo", "Groove Digital", "Funk electrónico · 116 BPM", "bg_v82_10_digital_groove", "CC0")
+        ClassicalTrack("v90_01_rock_champion", "Rock & Energía", "Riff de Campeón", "Rock instrumental · 132 BPM", "bg_v90_01_rock_champion", "CC0"),
+        ClassicalTrack("v90_02_steel_tower", "Rock & Energía", "Torre de Acero", "Hard Rock / Power Chords · 140 BPM", "bg_v90_02_steel_tower", "CC0"),
+        ClassicalTrack("v90_03_golden_pulse", "Electrónica & Synth", "Pulso Dorado", "Electrónica / EDM · 128 BPM", "bg_v90_03_golden_pulse", "CC0"),
+        ClassicalTrack("v90_04_neon_64", "Electrónica & Synth", "Neón 64", "Synthwave Retro · 124 BPM", "bg_v90_04_neon_64", "CC0"),
+        ClassicalTrack("v90_05_lightning_dnb", "Ritmo & Groove", "Ataque Relámpago", "Drum & Bass / Breakbeat · 160 BPM", "bg_v90_05_lightning_dnb", "CC0"),
+        ClassicalTrack("v90_06_gambit_funk", "Ritmo & Groove", "Gambito Funk", "Electro-Funk · 118 BPM", "bg_v90_06_gambit_funk", "CC0"),
+        ClassicalTrack("v90_07_urban_check", "Urbano & Arcade", "Jaque Urbano", "Trap / Hip-Hop motivacional · 135 BPM", "bg_v90_07_urban_check", "CC0"),
+        ClassicalTrack("v90_08_turbo_knight", "Urbano & Arcade", "Caballo Turbo", "Arcade Rock / Chiptune · 144 BPM", "bg_v90_08_turbo_knight", "CC0"),
+        ClassicalTrack("v90_09_flow_house", "Flujo & Épico", "Mente en Flujo", "House progresivo · 126 BPM", "bg_v90_09_flow_house", "CC0"),
+        ClassicalTrack("v90_10_legend_finale", "Flujo & Épico", "Final de Leyenda", "Épico híbrido / Tráiler · 130 BPM", "bg_v90_10_legend_finale", "CC0")
     )
 
     private val byId: Map<String, ClassicalTrack> = all.associateBy { it.id }
