@@ -128,3 +128,12 @@
 -keep class com.chessvoice.app.ui.components.MusicPickerDialogKt { *; }
 -keep class com.chessvoice.app.core.tactics.LivePresenceClient { *; }
 -keep class com.chessvoice.app.core.tactics.LocalPresenceIdentity { *; }
+-keep class com.chessvoice.core.data.LiveActivityType { *; }
+-keep class com.chessvoice.core.data.ChallengeGameMode { *; }
+-keep class com.chessvoice.core.data.ChallengeSideOption { *; }
+-keep class com.chessvoice.core.data.LiveChallengeStatus { *; }
+-keep class com.chessvoice.core.data.LiveChallengePayload { *; }
+-keep class com.chessvoice.core.data.LiveMatchSnapshot { *; }
+-keep class com.chessvoice.core.data.LiveSpectatorPolicy { *; }
+-keep class com.chessvoice.app.core.tactics.LiveMatchBroadcastClient { *; }
+-keep class com.chessvoice.app.ui.components.LiveSpectatorDialogKt { *; }

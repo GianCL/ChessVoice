@@ -4,6 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.core.content.edit
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -26,9 +27,9 @@ class SecureGoogleTokenStore(context: Context) {
         if (clean.isEmpty()) return
         val encrypted = encrypt(clean)
         if (encrypted != null) {
-            prefs.edit()
-                .putString(KEY_TOKEN_ENC, encrypted)
-                .apply()
+            prefs.edit {
+                putString(KEY_TOKEN_ENC, encrypted)
+            }
         }
     }
 
@@ -43,13 +44,13 @@ class SecureGoogleTokenStore(context: Context) {
 
     @Synchronized
     fun clearToken() {
-        prefs.edit().remove(KEY_TOKEN_ENC).apply()
+        prefs.edit { remove(KEY_TOKEN_ENC) }
     }
 
     @Synchronized
     fun saveLastSyncEpochMs(epochMs: Long) {
         if (epochMs > 0L) {
-            prefs.edit().putLong(KEY_LAST_SYNC_MS, epochMs).apply()
+            prefs.edit { putLong(KEY_LAST_SYNC_MS, epochMs) }
         }
     }
 
@@ -58,7 +59,7 @@ class SecureGoogleTokenStore(context: Context) {
 
     @Synchronized
     fun clearLastSyncEpochMs() {
-        prefs.edit().remove(KEY_LAST_SYNC_MS).apply()
+        prefs.edit { remove(KEY_LAST_SYNC_MS) }
     }
 
     /**
@@ -70,7 +71,7 @@ class SecureGoogleTokenStore(context: Context) {
         val existing = prefs.getString(KEY_SESSION_DEVICE_ID, null)?.trim().orEmpty()
         if (existing.length >= 8) return existing
         val created = java.util.UUID.randomUUID().toString()
-        prefs.edit().putString(KEY_SESSION_DEVICE_ID, created).apply()
+        prefs.edit { putString(KEY_SESSION_DEVICE_ID, created) }
         return created
     }
 

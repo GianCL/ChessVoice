@@ -10,12 +10,30 @@ enum class UserPresenceStatus(val labelEs: String) {
 }
 
 @Serializable
+enum class LiveActivityType(val labelEs: String) {
+    IDLE("Disponible"),
+    PLAYING_BLINDFOLD("Jugando a ciegas"),
+    PLAYING_2P("Partida 2 jugadores"),
+    PLAYING_BOT("Jugando vs motor"),
+    DINO_TACTICS("Dino Tácticas"),
+    ACADEMY("Academia");
+
+    companion object {
+        fun fromKey(key: String?): LiveActivityType =
+            entries.firstOrNull { it.name.equals(key?.trim(), ignoreCase = true) } ?: IDLE
+    }
+}
+
+@Serializable
 data class PresenceUser(
     val playerId: String,
     val displayName: String,
     val countryCode: String = "",
     val status: UserPresenceStatus = UserPresenceStatus.OFFLINE,
-    val lastSeenMs: Long = 0L
+    val lastSeenMs: Long = 0L,
+    val activityType: LiveActivityType = LiveActivityType.IDLE,
+    val activityLabel: String = "",
+    val activeMatchId: String? = null
 )
 
 enum class PresenceListFilter(val labelEs: String) {
@@ -31,7 +49,10 @@ data class CombinedPresenceEntry(
     val lastSeenMs: Long,
     val isLanLocal: Boolean = false,
     val lanPeer: DiscoveredLanPeer? = null,
-    val busy: Boolean = false
+    val busy: Boolean = false,
+    val activityType: LiveActivityType = LiveActivityType.IDLE,
+    val activityLabel: String = "",
+    val activeMatchId: String? = null
 )
 
 data class PresenceSummary(
@@ -115,6 +136,40 @@ object LivePresencePolicy {
             .trim()
             .take(40)
 
+    fun sanitizeActivityLabel(raw: String): String =
+        raw
+            .replace(EMAIL_REGEX, "")
+            .replace(UNSAFE_CHARS_REGEX, " ")
+            .replace(MULTI_SPACE_REGEX, " ")
+            .trim()
+            .take(48)
+
+    fun sanitizeMatchId(raw: String?): String? {
+        val clean = raw?.trim().orEmpty()
+        return if (clean.matches(Regex("^[A-Za-z0-9_-]{4,64}$"))) clean else null
+    }
+
+    fun formatActivitySubtitle(
+        status: UserPresenceStatus,
+        activityType: LiveActivityType,
+        activityLabel: String,
+        lastSeenMs: Long,
+        nowMs: Long,
+        isLanLocal: Boolean = false
+    ): String {
+        if (status != UserPresenceStatus.ONLINE) {
+            return formatRelativeLastSeen(lastSeenMs, nowMs)
+        }
+        val cleanLabel = sanitizeActivityLabel(activityLabel)
+        val actText = when {
+            cleanLabel.isNotEmpty() -> cleanLabel
+            activityType != LiveActivityType.IDLE -> activityType.labelEs
+            else -> ""
+        }
+        val prefix = if (isLanLocal) "En línea · Wi-Fi" else "En línea"
+        return if (actText.isNotEmpty()) "$prefix · $actText" else prefix
+    }
+
     fun isValidPresenceName(raw: String): Boolean {
         val cleaned = sanitizeDisplayName(raw)
         val norm = normalize(cleaned)
@@ -172,7 +227,10 @@ object LivePresencePolicy {
                 displayName = name,
                 countryCode = cc,
                 status = resolveStatus(u.lastSeenMs, nowMs),
-                lastSeenMs = u.lastSeenMs
+                lastSeenMs = u.lastSeenMs,
+                activityType = u.activityType,
+                activityLabel = sanitizeActivityLabel(u.activityLabel),
+                activeMatchId = sanitizeMatchId(u.activeMatchId)
             )
         }
         return cleaned
@@ -236,7 +294,10 @@ object LivePresencePolicy {
                 lastSeenMs = u.lastSeenMs,
                 isLanLocal = false,
                 lanPeer = null,
-                busy = false
+                busy = u.activeMatchId != null,
+                activityType = u.activityType,
+                activityLabel = u.activityLabel,
+                activeMatchId = u.activeMatchId
             )
         }
 

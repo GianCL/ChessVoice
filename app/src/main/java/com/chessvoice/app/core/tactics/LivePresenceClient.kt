@@ -2,6 +2,7 @@ package com.chessvoice.app.core.tactics
 
 import android.content.Context
 import com.chessvoice.core.data.FilePlayerProfileStore
+import com.chessvoice.core.data.LiveActivityType
 import com.chessvoice.core.data.LivePresencePolicy
 import com.chessvoice.core.data.PresenceUser
 import kotlinx.coroutines.Dispatchers
@@ -18,7 +19,10 @@ import java.net.URLEncoder
 private data class PresencePingPayload(
     val playerId: String,
     val displayName: String,
-    val countryCode: String = ""
+    val countryCode: String = "",
+    val activityType: String = LiveActivityType.IDLE.name,
+    val activityLabel: String = "",
+    val activeMatchId: String? = null
 )
 
 @Serializable
@@ -49,7 +53,12 @@ class LivePresenceClient(
     val isConfigured: Boolean
         get() = baseUrl.isNotBlank()
 
-    suspend fun sendPing(identity: LocalPresenceIdentity): Boolean = withContext(Dispatchers.IO) {
+    suspend fun sendPing(
+        identity: LocalPresenceIdentity,
+        activityType: LiveActivityType = LiveActivityType.IDLE,
+        activityLabel: String = "",
+        activeMatchId: String? = null
+    ): Boolean = withContext(Dispatchers.IO) {
         if (!isConfigured) return@withContext false
         val safeName = LivePresencePolicy.sanitizeDisplayName(identity.displayName)
         if (identity.playerId.isBlank() || !LivePresencePolicy.isValidPresenceName(safeName)) {
@@ -61,7 +70,10 @@ class LivePresenceClient(
                 PresencePingPayload(
                     playerId = identity.playerId.trim(),
                     displayName = safeName,
-                    countryCode = identity.countryCode.trim().uppercase().take(2)
+                    countryCode = identity.countryCode.trim().uppercase().take(2),
+                    activityType = activityType.name,
+                    activityLabel = LivePresencePolicy.sanitizeActivityLabel(activityLabel),
+                    activeMatchId = LivePresencePolicy.sanitizeMatchId(activeMatchId)
                 )
             )
             val conn = (URI(endpoint).toURL().openConnection() as HttpURLConnection).apply {

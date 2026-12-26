@@ -1294,21 +1294,46 @@ ${fairPlayLocked ? `<p>🔒 Fair play: mejores jugadas disponibles al finalizar 
         return json({ ok: false, error: "Identidad válida requerida (sin invitados ni genéricos)" }, 400);
       }
       const countryCode = cleanCountryCode(body.countryCode) ?? "";
+      const ALLOWED_ACTIVITIES = new Set([
+        "IDLE",
+        "PLAYING_BLINDFOLD",
+        "PLAYING_2P",
+        "PLAYING_BOT",
+        "DINO_TACTICS",
+        "ACADEMY",
+      ]);
+      const rawActivityType = typeof body.activityType === "string" ? body.activityType.trim().toUpperCase() : "IDLE";
+      const activityType = ALLOWED_ACTIVITIES.has(rawActivityType) ? rawActivityType : "IDLE";
+      const rawActivityLabel = typeof body.activityLabel === "string" ? body.activityLabel : "";
+      const activityLabel = rawActivityLabel
+        .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "")
+        .replace(/[\r\n"[\]<>]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 48);
+      const rawMatchId = typeof body.activeMatchId === "string" ? body.activeMatchId.trim() : "";
+      const activeMatchId = /^[A-Za-z0-9_-]{4,64}$/.test(rawMatchId) ? rawMatchId : null;
       const now = Date.now();
       await env.DB.prepare(
-        `INSERT INTO user_presence (player_id, display_name, country_code, last_seen_ms)
-         VALUES (?, ?, ?, ?)
+        `INSERT INTO user_presence (player_id, display_name, country_code, last_seen_ms, activity_type, activity_label, active_match_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(player_id) DO UPDATE SET
            display_name = excluded.display_name,
            country_code = excluded.country_code,
-           last_seen_ms = excluded.last_seen_ms`
+           last_seen_ms = excluded.last_seen_ms,
+           activity_type = excluded.activity_type,
+           activity_label = excluded.activity_label,
+           active_match_id = excluded.active_match_id`
       )
-        .bind(playerId, displayName, countryCode, now)
+        .bind(playerId, displayName, countryCode, now, activityType, activityLabel, activeMatchId)
         .run();
       return json({
         ok: true,
         status: "ONLINE",
         lastSeenMs: now,
+        activityType,
+        activityLabel,
+        activeMatchId,
       });
     }
 
@@ -1316,7 +1341,7 @@ ${fairPlayLocked ? `<p>🔒 Fair play: mejores jugadas disponibles al finalizar 
       const excludeId = (url.searchParams.get("excludePlayerId") ?? "").trim();
       const now = Date.now();
       const res = await env.DB.prepare(
-        `SELECT player_id, display_name, country_code, last_seen_ms
+        `SELECT player_id, display_name, country_code, last_seen_ms, activity_type, activity_label, active_match_id
          FROM user_presence
          ORDER BY last_seen_ms DESC
          LIMIT 100`
@@ -1325,6 +1350,9 @@ ${fairPlayLocked ? `<p>🔒 Fair play: mejores jugadas disponibles al finalizar 
         display_name: string;
         country_code: string;
         last_seen_ms: number;
+        activity_type?: string;
+        activity_label?: string;
+        active_match_id?: string | null;
       }>();
 
       const sanitized = (res.results ?? [])
@@ -1335,11 +1363,22 @@ ${fairPlayLocked ? `<p>🔒 Fair play: mejores jugadas disponibles al finalizar 
             .replace(/\s+/g, " ")
             .trim()
             .slice(0, 40);
+          const cleanLabel = (r.activity_label ?? "")
+            .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "")
+            .replace(/[\r\n"[\]<>]+/g, " ")
+            .replace(/\s+/g, " ")
+            .trim()
+            .slice(0, 48);
+          const rawMid = (r.active_match_id ?? "").trim();
+          const safeMid = /^[A-Za-z0-9_-]{4,64}$/.test(rawMid) ? rawMid : null;
           return {
             playerId: r.player_id,
             displayName: cleanName,
             countryCode: cleanCountryCode(r.country_code) ?? "",
             lastSeenMs: Number(r.last_seen_ms ?? 0),
+            activityType: (r.activity_type ?? "IDLE").trim().toUpperCase() || "IDLE",
+            activityLabel: cleanLabel,
+            activeMatchId: safeMid,
           };
         })
         .filter((u) => {
@@ -1367,6 +1406,248 @@ ${fairPlayLocked ? `<p>🔒 Fair play: mejores jugadas disponibles al finalizar 
         nowMs: now,
         onlineWindowMs: PRESENCE_ONLINE_WINDOW_MS,
         users: sanitized.slice(0, PRESENCE_LIST_LIMIT),
+      });
+    }
+
+    // === AUT-77: Transmisión ligera (Ver en vivo) y desafíos entre alumnos ===
+    const cleanSafeText = (v: unknown, maxLen: number): string =>
+      (typeof v === "string" ? v : "")
+        .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "")
+        .replace(/[\r\n"[\]<>]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, maxLen);
+
+    if (request.method === "POST" && url.pathname === "/api/live/update") {
+      let body: Record<string, unknown>;
+      try {
+        body = (await request.json()) as Record<string, unknown>;
+      } catch {
+        return json({ ok: false, error: "JSON inválido" }, 400);
+      }
+      const matchId = typeof body.matchId === "string" ? body.matchId.trim() : "";
+      if (!/^[A-Za-z0-9_-]{4,64}$/.test(matchId)) {
+        return json({ ok: false, error: "matchId inválido" }, 400);
+      }
+      const whiteName = cleanSafeText(body.whiteName, 40) || "Blancas";
+      const blackName = cleanSafeText(body.blackName, 40) || "Negras";
+      const mode = cleanSafeText(body.mode, 24).toUpperCase() || "STANDARD";
+      const fen = cleanSafeText(body.fen, 120);
+      if (!fen) {
+        return json({ ok: false, error: "FEN requerido" }, 400);
+      }
+      const rawLast = typeof body.lastMoveUci === "string" ? body.lastMoveUci.trim().toLowerCase() : "";
+      const lastMoveUci = /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(rawLast) ? rawLast : "";
+      const status = body.status === "finished" ? "finished" : "active";
+      const now = Date.now();
+      await env.DB.prepare(
+        `INSERT INTO live_matches (match_id, white_name, black_name, mode, fen, last_move_uci, status, updated_at_ms)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(match_id) DO UPDATE SET
+           white_name = excluded.white_name,
+           black_name = excluded.black_name,
+           mode = excluded.mode,
+           fen = excluded.fen,
+           last_move_uci = excluded.last_move_uci,
+           status = excluded.status,
+           updated_at_ms = excluded.updated_at_ms`
+      )
+        .bind(matchId, whiteName, blackName, mode, fen, lastMoveUci, status, now)
+        .run();
+      return json({ ok: true, matchId, updatedAtMs: now });
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/live/state") {
+      const matchId = (url.searchParams.get("matchId") ?? "").trim();
+      if (!/^[A-Za-z0-9_-]{4,64}$/.test(matchId)) {
+        return json({ ok: false, error: "matchId inválido" }, 400);
+      }
+      const row = await env.DB.prepare(
+        `SELECT match_id, white_name, black_name, mode, fen, last_move_uci, status, updated_at_ms
+         FROM live_matches WHERE match_id = ?`
+      )
+        .bind(matchId)
+        .first<{
+          match_id: string;
+          white_name: string;
+          black_name: string;
+          mode: string;
+          fen: string;
+          last_move_uci: string;
+          status: string;
+          updated_at_ms: number;
+        }>();
+      if (!row) {
+        return json({ ok: false, error: "Partida no encontrada" }, 404);
+      }
+      return json({
+        ok: true,
+        match: {
+          matchId: row.match_id,
+          whiteName: cleanSafeText(row.white_name, 40) || "Blancas",
+          blackName: cleanSafeText(row.black_name, 40) || "Negras",
+          mode: row.mode,
+          fen: row.fen,
+          lastMoveUci: row.last_move_uci,
+          status: row.status,
+          updatedAtMs: Number(row.updated_at_ms ?? 0),
+        },
+      });
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/challenges/send") {
+      let body: Record<string, unknown>;
+      try {
+        body = (await request.json()) as Record<string, unknown>;
+      } catch {
+        return json({ ok: false, error: "JSON inválido" }, 400);
+      }
+      const fromPlayerId = cleanPlayerId(body.fromPlayerId);
+      const toPlayerId = cleanPlayerId(body.toPlayerId);
+      const fromName = cleanSafeText(body.fromName, 40);
+      if (!fromPlayerId || !toPlayerId || !isValidRankedName(fromName)) {
+        return json({ ok: false, error: "Identidad válida requerida para desafiar" }, 400);
+      }
+      const rawCid = typeof body.challengeId === "string" ? body.challengeId.trim() : "";
+      const challengeId = /^[A-Za-z0-9_-]{4,64}$/.test(rawCid)
+        ? rawCid
+        : `ch_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
+      const ALLOWED_MODES = new Set(["TWO_PLAYER_STANDARD", "TWO_PLAYER_BLINDFOLD", "DINO_TACTICS_DUEL"]);
+      const rawMode = typeof body.gameMode === "string" ? body.gameMode.trim().toUpperCase() : "TWO_PLAYER_STANDARD";
+      const gameMode = ALLOWED_MODES.has(rawMode) ? rawMode : "TWO_PLAYER_STANDARD";
+      const timeControl = cleanSafeText(body.timeControl, 16) || "5+0";
+      const ALLOWED_SIDES = new Set(["WHITE", "BLACK", "RANDOM"]);
+      const rawSide = typeof body.suggestedSide === "string" ? body.suggestedSide.trim().toUpperCase() : "RANDOM";
+      const suggestedSide = ALLOWED_SIDES.has(rawSide) ? rawSide : "RANDOM";
+      const rawTaskId = typeof body.taskId === "string" ? body.taskId.trim() : "";
+      const taskId = /^[A-Za-z0-9_-]{2,48}$/.test(rawTaskId) ? rawTaskId : null;
+      const now = Date.now();
+      await env.DB.prepare(
+        `INSERT INTO live_challenges (challenge_id, from_player_id, from_name, to_player_id, game_mode, time_control, suggested_side, task_id, status, active_match_id, created_at_ms)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', NULL, ?)`
+      )
+        .bind(challengeId, fromPlayerId, fromName, toPlayerId, gameMode, timeControl, suggestedSide, taskId, now)
+        .run();
+      return json({
+        ok: true,
+        challenge: {
+          challengeId,
+          fromPlayerId,
+          fromName,
+          toPlayerId,
+          gameMode,
+          timeControl,
+          suggestedSide,
+          taskId,
+          status: "PENDING",
+          activeMatchId: null,
+          createdAtMs: now,
+        },
+      });
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/challenges/inbox") {
+      const playerId = cleanPlayerId(url.searchParams.get("playerId"));
+      if (!playerId) {
+        return json({ ok: false, error: "playerId inválido" }, 400);
+      }
+      const res = await env.DB.prepare(
+        `SELECT challenge_id, from_player_id, from_name, to_player_id, game_mode, time_control, suggested_side, task_id, status, active_match_id, created_at_ms
+         FROM live_challenges
+         WHERE to_player_id = ? AND status = 'pending'
+         ORDER BY created_at_ms DESC
+         LIMIT 20`
+      )
+        .bind(playerId)
+        .all<{
+          challenge_id: string;
+          from_player_id: string;
+          from_name: string;
+          to_player_id: string;
+          game_mode: string;
+          time_control: string;
+          suggested_side: string;
+          task_id: string | null;
+          status: string;
+          active_match_id: string | null;
+          created_at_ms: number;
+        }>();
+      const challenges = (res.results ?? []).map((r) => ({
+        challengeId: r.challenge_id,
+        fromPlayerId: r.from_player_id,
+        fromName: cleanSafeText(r.from_name, 40),
+        toPlayerId: r.to_player_id,
+        gameMode: r.game_mode,
+        timeControl: r.time_control,
+        suggestedSide: r.suggested_side,
+        taskId: r.task_id,
+        status: (r.status ?? "pending").toUpperCase(),
+        activeMatchId: r.active_match_id,
+        createdAtMs: Number(r.created_at_ms ?? 0),
+      }));
+      return json({ ok: true, challenges });
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/challenges/respond") {
+      let body: Record<string, unknown>;
+      try {
+        body = (await request.json()) as Record<string, unknown>;
+      } catch {
+        return json({ ok: false, error: "JSON inválido" }, 400);
+      }
+      const challengeId = typeof body.challengeId === "string" ? body.challengeId.trim() : "";
+      const playerId = cleanPlayerId(body.playerId);
+      const rawStatus = typeof body.status === "string" ? body.status.trim().toLowerCase() : "";
+      if (!/^[A-Za-z0-9_-]{4,64}$/.test(challengeId) || !playerId) {
+        return json({ ok: false, error: "Parámetros inválidos" }, 400);
+      }
+      if (rawStatus !== "accepted" && rawStatus !== "declined" && rawStatus !== "busy") {
+        return json({ ok: false, error: "Estado de respuesta inválido" }, 400);
+      }
+      const activeMatchId = rawStatus === "accepted"
+        ? `live_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`
+        : null;
+      await env.DB.prepare(
+        `UPDATE live_challenges
+         SET status = ?, active_match_id = ?
+         WHERE challenge_id = ? AND to_player_id = ?`
+      )
+        .bind(rawStatus, activeMatchId, challengeId, playerId)
+        .run();
+      const updated = await env.DB.prepare(
+        `SELECT challenge_id, from_player_id, from_name, to_player_id, game_mode, time_control, suggested_side, task_id, status, active_match_id, created_at_ms
+         FROM live_challenges WHERE challenge_id = ?`
+      )
+        .bind(challengeId)
+        .first<{
+          challenge_id: string;
+          from_player_id: string;
+          from_name: string;
+          to_player_id: string;
+          game_mode: string;
+          time_control: string;
+          suggested_side: string;
+          task_id: string | null;
+          status: string;
+          active_match_id: string | null;
+          created_at_ms: number;
+        }>();
+      if (!updated) return json({ ok: false, error: "Desafío no encontrado" }, 404);
+      return json({
+        ok: true,
+        challenge: {
+          challengeId: updated.challenge_id,
+          fromPlayerId: updated.from_player_id,
+          fromName: cleanSafeText(updated.from_name, 40),
+          toPlayerId: updated.to_player_id,
+          gameMode: updated.game_mode,
+          timeControl: updated.time_control,
+          suggestedSide: updated.suggested_side,
+          taskId: updated.task_id,
+          status: (updated.status ?? "pending").toUpperCase(),
+          activeMatchId: updated.active_match_id,
+          createdAtMs: Number(updated.created_at_ms ?? 0),
+        },
       });
     }
 

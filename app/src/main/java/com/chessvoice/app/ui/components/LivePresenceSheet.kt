@@ -26,6 +26,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -161,7 +162,9 @@ fun AcademyLivePresenceDialog(
     onSelectFilter: (PresenceListFilter) -> Unit,
     onRefresh: () -> Unit,
     onChallengeLanPeer: (DiscoveredLanPeer) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onChallengeRemote: (CombinedPresenceEntry) -> Unit = {},
+    onWatchLive: (CombinedPresenceEntry) -> Unit = {}
 ) {
     val bubble = LocalMenuBubblePlayer.current
     AlertDialog(
@@ -254,11 +257,14 @@ fun AcademyLivePresenceDialog(
                             val lanPeer = entry.lanPeer
                             val dotColor = if (isOnline) ChessVoiceColors.AccentEmerald else Color(0xFF7B8794)
                             val flag = DinoLeaderboardGuards.countryFlagEmoji(entry.countryCode)
-                            val statusText = if (isOnline) {
-                                if (entry.isLanLocal) "En línea · Wi-Fi" else "En línea"
-                            } else {
-                                LivePresencePolicy.formatRelativeLastSeen(entry.lastSeenMs, nowMs)
-                            }
+                            val statusText = LivePresencePolicy.formatActivitySubtitle(
+                                status = entry.status,
+                                activityType = entry.activityType,
+                                activityLabel = entry.activityLabel,
+                                lastSeenMs = entry.lastSeenMs,
+                                nowMs = nowMs,
+                                isLanLocal = entry.isLanLocal
+                            )
                             Surface(
                                 color = ChessVoiceColors.SurfaceElevated,
                                 shape = RoundedCornerShape(10.dp),
@@ -302,23 +308,62 @@ fun AcademyLivePresenceDialog(
                                             )
                                         }
                                     }
-                                    if (isOnline && lanPeer != null && !entry.busy) {
-                                        Button(
-                                            onClick = {
-                                                bubble?.playBubble()
-                                                onChallengeLanPeer(lanPeer)
-                                            },
-                                            colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
-                                            shape = RoundedCornerShape(8.dp),
-                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                                            modifier = Modifier.height(30.dp)
-                                        ) {
-                                            Text(
-                                                text = "Desafiar",
-                                                fontSize = 10.5.sp,
-                                                color = ChessVoiceColors.OnEmerald,
-                                                fontWeight = FontWeight.Bold
-                                            )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        if (entry.activeMatchId != null) {
+                                            Button(
+                                                onClick = rememberBubbleClick { onWatchLive(entry) },
+                                                colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentBlue),
+                                                shape = RoundedCornerShape(8.dp),
+                                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                                modifier = Modifier.height(30.dp)
+                                            ) {
+                                                Text(
+                                                    text = "Ver en vivo",
+                                                    fontSize = 10.sp,
+                                                    color = MaterialTheme.colorScheme.onPrimary,
+                                                    fontWeight = FontWeight.Bold,
+                                                    maxLines = 1
+                                                )
+                                            }
+                                        }
+                                        if (isOnline && lanPeer != null && !entry.busy) {
+                                            Button(
+                                                onClick = {
+                                                    bubble?.playBubble()
+                                                    onChallengeLanPeer(lanPeer)
+                                                },
+                                                colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
+                                                shape = RoundedCornerShape(8.dp),
+                                                contentPadding = PaddingValues(horizontal = 9.dp, vertical = 2.dp),
+                                                modifier = Modifier.height(30.dp)
+                                            ) {
+                                                Text(
+                                                    text = "Desafiar",
+                                                    fontSize = 10.sp,
+                                                    color = ChessVoiceColors.OnEmerald,
+                                                    fontWeight = FontWeight.Bold,
+                                                    maxLines = 1
+                                                )
+                                            }
+                                        } else if (isOnline && lanPeer == null) {
+                                            Button(
+                                                onClick = rememberBubbleClick { onChallengeRemote(entry) },
+                                                colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
+                                                shape = RoundedCornerShape(8.dp),
+                                                contentPadding = PaddingValues(horizontal = 9.dp, vertical = 2.dp),
+                                                modifier = Modifier.height(30.dp)
+                                            ) {
+                                                Text(
+                                                    text = "Desafiar",
+                                                    fontSize = 10.sp,
+                                                    color = ChessVoiceColors.OnEmerald,
+                                                    fontWeight = FontWeight.Bold,
+                                                    maxLines = 1
+                                                )
+                                            }
                                         }
                                     }
                                 }

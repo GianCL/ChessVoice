@@ -168,6 +168,9 @@ fun MainMenuScreen(
     var showMusicPickerDialog by remember { mutableStateOf(false) }
     var showTwoPlayerEntryDialog by remember { mutableStateOf(false) }
     var showAcademyPresenceDialog by remember { mutableStateOf(false) }
+    var spectatorTarget by remember { mutableStateOf<com.chessvoice.core.data.CombinedPresenceEntry?>(null) }
+    var challengeTarget by remember { mutableStateOf<com.chessvoice.core.data.CombinedPresenceEntry?>(null) }
+    var incomingChallenge by remember { mutableStateOf<com.chessvoice.core.data.LiveChallengePayload?>(null) }
     var presenceFilter by remember { mutableStateOf(com.chessvoice.core.data.PresenceListFilter.ALL) }
     var remotePresenceUsers by remember { mutableStateOf<List<com.chessvoice.core.data.PresenceUser>>(emptyList()) }
     var presenceLoaded by remember { mutableStateOf(false) }
@@ -192,6 +195,12 @@ fun MainMenuScreen(
             presenceOffline = false
         } else {
             presenceOffline = true
+        }
+        localPresenceIdentity?.let { id ->
+            val inbox = com.chessvoice.app.core.tactics.LiveMatchBroadcastClient.shared.fetchChallengeInbox(id.playerId)
+            if (!inbox.isNullOrEmpty() && incomingChallenge == null) {
+                incomingChallenge = inbox.first()
+            }
         }
         presenceLoaded = true
         presenceRefreshing = false
@@ -248,7 +257,82 @@ fun MainMenuScreen(
                 showAcademyPresenceDialog = false
                 onOpenTwoPlayerOnline()
             },
+            onChallengeRemote = { entry ->
+                challengeTarget = entry
+            },
+            onWatchLive = { entry ->
+                spectatorTarget = entry
+            },
             onDismiss = { showAcademyPresenceDialog = false }
+        )
+    }
+
+    spectatorTarget?.let { target ->
+        val matchId = target.activeMatchId
+        if (matchId != null) {
+            com.chessvoice.app.ui.components.LiveSpectatorDialog(
+                matchId = matchId,
+                fallbackTitle = target.displayName,
+                boardPalette = com.chessvoice.app.ui.theme.LocalBoardPalette.current,
+                pieceSet = com.chessvoice.core.data.PieceSetId.CBURNETT,
+                onDismiss = { spectatorTarget = null }
+            )
+        }
+    }
+
+    challengeTarget?.let { target ->
+        com.chessvoice.app.ui.components.ChallengeGamePickerDialog(
+            targetPlayerName = target.displayName,
+            onSendChallenge = { mode, timeControl, side, taskId ->
+                val toId = target.id.removePrefix("rem:").removePrefix("lan:")
+                val me = localPresenceIdentity
+                if (me != null) {
+                    val ch = com.chessvoice.core.data.LiveSpectatorPolicy.createOutgoingChallenge(
+                        fromPlayerId = me.playerId,
+                        fromName = me.displayName,
+                        toPlayerId = toId,
+                        gameMode = mode,
+                        timeControl = timeControl,
+                        suggestedSide = side,
+                        taskId = taskId
+                    )
+                    if (ch != null) {
+                        presenceScope.launch {
+                            com.chessvoice.app.core.tactics.LiveMatchBroadcastClient.shared.sendChallenge(ch)
+                        }
+                    }
+                }
+                challengeTarget = null
+            },
+            onDismiss = { challengeTarget = null }
+        )
+    }
+
+    incomingChallenge?.let { ch ->
+        com.chessvoice.app.ui.components.IncomingChallengeBannerDialog(
+            challenge = ch,
+            onRespond = { status ->
+                val me = localPresenceIdentity
+                incomingChallenge = null
+                if (me != null) {
+                    presenceScope.launch {
+                        com.chessvoice.app.core.tactics.LiveMatchBroadcastClient.shared.respondToChallenge(
+                            challengeId = ch.challengeId,
+                            playerId = me.playerId,
+                            status = status
+                        )
+                    }
+                }
+                if (status == com.chessvoice.core.data.LiveChallengeStatus.ACCEPTED) {
+                    showAcademyPresenceDialog = false
+                    if (ch.gameMode == com.chessvoice.core.data.ChallengeGameMode.DINO_TACTICS_DUEL) {
+                        onOpenDinoTactics()
+                    } else {
+                        onOpenTwoPlayerOnline()
+                    }
+                }
+            },
+            onDismiss = { incomingChallenge = null }
         )
     }
 
