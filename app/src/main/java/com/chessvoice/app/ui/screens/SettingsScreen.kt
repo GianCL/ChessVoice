@@ -41,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -1099,6 +1100,32 @@ fun SettingsScreen(
                     onCancel = onCancelNnue,
                     onDelete = onDeleteNnue
                 )
+                HorizontalDivider(color = ChessVoiceColors.Divider)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text(
+                            text = "Asistencia online (Cloud Eval + Syzygy)",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = ChessVoiceColors.TextPrimary
+                        )
+                        Text(
+                            text = "Envía solo el FEN público a Lichess (timeout 2.5 s; Syzygy ≤ 7 piezas). Si está apagado o sin red, usa Stockfish 19 100 % offline.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                    }
+                    Switch(
+                        checked = preferences.useOnlineAnalysisAssist,
+                        onCheckedChange = { enabled ->
+                            onUpdatePreferences { it.copy(useOnlineAnalysisAssist = enabled) }
+                        }
+                    )
+                }
             }
 
             // === 3B. RENDIMIENTO, BATERÍA Y PROTECCIÓN TÉRMICA ===

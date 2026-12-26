@@ -1347,7 +1347,16 @@ class ChessVoiceController(
             }
 
             ensureActive()
-            val summary = GameReviewAnalyzer.summarizeReview(entries)
+            val detectedOpening = runCatching {
+                com.chessvoice.app.core.personalities.LichessOpeningStore
+                    .get(appContext)
+                    .detectBySan(_analysisState.value.sanMoves)
+            }.getOrNull()
+            val summary = GameReviewAnalyzer.summarizeReview(
+                rawEntries = entries,
+                openingEco = detectedOpening?.eco.orEmpty(),
+                openingName = detectedOpening?.name.orEmpty()
+            )
             _analysisState.value = _analysisState.value.copy(
                 reviewing = false,
                 reviewProgressCurrent = total,

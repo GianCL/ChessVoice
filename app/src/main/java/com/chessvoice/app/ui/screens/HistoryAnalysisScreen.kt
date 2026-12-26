@@ -45,10 +45,14 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -96,9 +100,15 @@ fun HistoryAnalysisScreen(
     onSpeakCoachExplanation: () -> Unit = {},
     onShareAnnotatedPgn: () -> Unit = {},
     onSharePgn: (String, String) -> Unit,
-    onNavigateTab: (AppScreen) -> Unit
+    onNavigateTab: (AppScreen) -> Unit,
+    linkedLichessUsername: String = "",
+    linkedChessComUsername: String = "",
+    onImportExternalGame: (SavedGameRecord) -> Unit = {}
 ) {
     var selectedTab by remember { mutableIntStateOf(if (analysisState.record != null) 1 else 0) }
+    var importStatusMsg by remember { mutableStateOf<String?>(null) }
+    var isImportingExternal by remember { mutableStateOf(false) }
+    val importScope = rememberCoroutineScope()
 
     Column(
         modifier = Modifier
@@ -156,6 +166,87 @@ fun HistoryAnalysisScreen(
                 .padding(horizontal = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (selectedTab == 0 && (linkedLichessUsername.isNotBlank() || linkedChessComUsername.isNotBlank())) {
+                Surface(
+                    color = ChessVoiceColors.Surface,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(12.dp))
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "Analizar últimas partidas (solo lectura)",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ChessVoiceColors.TextPrimary
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            if (linkedLichessUsername.isNotBlank()) {
+                                OutlinedButton(
+                                    onClick = {
+                                        if (isImportingExternal) return@OutlinedButton
+                                        isImportingExternal = true
+                                        importStatusMsg = "Importando de Lichess…"
+                                        importScope.launch {
+                                            val res = com.chessvoice.app.core.auth.ExternalChessClient
+                                                .fetchRecentGamePgn(com.chessvoice.core.data.ExternalPlatform.LICHESS, linkedLichessUsername)
+                                            isImportingExternal = false
+                                            res.onSuccess { rec ->
+                                                importStatusMsg = null
+                                                onImportExternalGame(rec)
+                                                selectedTab = 1
+                                            }.onFailure {
+                                                importStatusMsg = "No se pudo importar de Lichess."
+                                            }
+                                        }
+                                    },
+                                    enabled = !isImportingExternal,
+                                    shape = RoundedCornerShape(8.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("Lichess", fontSize = 11.sp, maxLines = 1)
+                                }
+                            }
+                            if (linkedChessComUsername.isNotBlank()) {
+                                OutlinedButton(
+                                    onClick = {
+                                        if (isImportingExternal) return@OutlinedButton
+                                        isImportingExternal = true
+                                        importStatusMsg = "Importando de Chess.com…"
+                                        importScope.launch {
+                                            val res = com.chessvoice.app.core.auth.ExternalChessClient
+                                                .fetchRecentGamePgn(com.chessvoice.core.data.ExternalPlatform.CHESS_COM, linkedChessComUsername)
+                                            isImportingExternal = false
+                                            res.onSuccess { rec ->
+                                                importStatusMsg = null
+                                                onImportExternalGame(rec)
+                                                selectedTab = 1
+                                            }.onFailure {
+                                                importStatusMsg = "No se pudo importar de Chess.com."
+                                            }
+                                        }
+                                    },
+                                    enabled = !isImportingExternal,
+                                    shape = RoundedCornerShape(8.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("Chess.com", fontSize = 11.sp, maxLines = 1)
+                                }
+                            }
+                        }
+                        importStatusMsg?.let { msg ->
+                            Text(msg, fontSize = 10.5.sp, color = ChessVoiceColors.TextSecondary)
+                        }
+                    }
+                }
+            }
             if (savedGames.isEmpty()) {
                 // Estado vacío honesto (cero datos ficticios)
                 Card(
@@ -227,8 +318,63 @@ fun HistoryAnalysisScreen(
                         val analysisOpening = remember(analysisOpeningDb, analysisState.sanMoves) {
                             analysisOpeningDb.detectBySan(analysisState.sanMoves)
                         }
-                        analysisOpening?.let { op ->
-                            com.chessvoice.app.core.personalities.CompactOpeningBadgeChip(match = op)
+                        var cloudEvalLabel by remember { mutableStateOf<String?>(null) }
+                        var tablebaseLabel by remember { mutableStateOf<String?>(null) }
+                        LaunchedEffect(preferences.useOnlineAnalysisAssist, analysisState.board.toFen()) {
+                            if (!preferences.useOnlineAnalysisAssist) {
+                                cloudEvalLabel = null
+                                tablebaseLabel = null
+                                return@LaunchedEffect
+                            }
+                            val fen = analysisState.board.toFen()
+                            cloudEvalLabel = com.chessvoice.app.core.engine.LichessAnalysisAssistClient
+                                .fetchCloudEval(fen)
+                                ?.formatCompactLabel()
+                            tablebaseLabel = com.chessvoice.app.core.engine.LichessAnalysisAssistClient
+                                .fetchTablebase(analysisState.board)
+                                ?.labelEs
+                        }
+                        if (analysisOpening != null || cloudEvalLabel != null || tablebaseLabel != null) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                analysisOpening?.let { op ->
+                                    com.chessvoice.app.core.personalities.CompactOpeningBadgeChip(match = op)
+                                }
+                                cloudEvalLabel?.let { lbl ->
+                                    Surface(
+                                        color = ChessVoiceColors.AccentEmeraldSoft,
+                                        shape = RoundedCornerShape(8.dp)
+                                    ) {
+                                        Text(
+                                            text = "☁ $lbl",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = ChessVoiceColors.AccentEmerald,
+                                            maxLines = 1,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                }
+                                tablebaseLabel?.let { lbl ->
+                                    Surface(
+                                        color = ChessVoiceColors.AccentGoldSoft,
+                                        shape = RoundedCornerShape(8.dp)
+                                    ) {
+                                        Text(
+                                            text = lbl,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = ChessVoiceColors.AccentGold,
+                                            maxLines = 1,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                }
+                            }
                         }
 
                         if (analysisState.reviewing) {

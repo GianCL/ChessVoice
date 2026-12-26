@@ -163,4 +163,7 @@
 -keep class com.chessvoice.core.data.LichessOpeningEntry { *; }
 -keep class com.chessvoice.core.data.LichessOpeningMatch { *; }
 -keep class com.chessvoice.app.core.personalities.LichessOpeningStore { *; }
+-keep class com.chessvoice.app.core.engine.LichessAnalysisAssistClient { *; }
+-keep class com.chessvoice.app.core.engine.CloudEvalResult { *; }
+-keep class com.chessvoice.app.core.engine.TablebaseResult { *; }
 -dontwarn org.tensorflow.lite.**

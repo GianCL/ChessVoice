@@ -876,6 +876,7 @@ class MainActivity : ComponentActivity() {
                             AppScreen.HISTORY -> {
                                 val savedGames by controller.savedGames.collectAsState()
                                 val analysisState by controller.analysisState.collectAsState()
+                                val historyProfile by controller.playerProfile.collectAsState()
                                 HistoryAnalysisScreen(
                                     savedGames = savedGames,
                                     analysisState = analysisState,
@@ -899,7 +900,10 @@ class MainActivity : ComponentActivity() {
                                     onSharePgn = { pgn, title ->
                                         startActivity(Intent.createChooser(controller.buildSharePgnIntent(pgn, title), "Exportar PGN"))
                                     },
-                                    onNavigateTab = { controller.navigateTo(it) }
+                                    onNavigateTab = { controller.navigateTo(it) },
+                                    linkedLichessUsername = historyProfile.lichessUsername,
+                                    linkedChessComUsername = historyProfile.chessComUsername,
+                                    onImportExternalGame = { controller.openCustomRecordForAnalysis(it) }
                                 )
                             }
 

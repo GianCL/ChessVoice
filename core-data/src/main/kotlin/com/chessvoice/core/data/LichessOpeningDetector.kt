@@ -122,6 +122,56 @@ class LichessOpeningDatabase(
         }
         return out
     }
+
+    /**
+     * Respaldo ligero de libro de aperturas para motores (`AUT-88`): devuelve continuaciones UCI
+     * únicamente a partir de `lichess_eco.tsv` cuando `rodent.bin`/`gm2001.bin`/`repertoires_v1.db`
+     * no contienen la posición actual.
+     */
+    fun findContinuationsByUci(uciMoves: List<String>, maxCandidates: Int = 4): List<Pair<String, String>> {
+        if (entries.isEmpty() || maxPlies == 0) return emptyList()
+        val board = ChessBoard.initial()
+        val playedSans = ArrayList<String>(minOf(uciMoves.size, maxPlies))
+        for (raw in uciMoves.take(maxPlies)) {
+            val clean = raw.trim().lowercase()
+            if (clean.length < 4) return emptyList()
+            val from = Square.parse(clean.substring(0, 2)) ?: return emptyList()
+            val to = Square.parse(clean.substring(2, 4)) ?: return emptyList()
+            val promo = when (clean.getOrNull(4)) {
+                'q' -> PieceType.QUEEN
+                'r' -> PieceType.ROOK
+                'b' -> PieceType.BISHOP
+                'n' -> PieceType.KNIGHT
+                else -> null
+            }
+            val move = Move(from = from, to = to, promotion = promo)
+            val san = runCatching { SanCodec.toSan(board, move) }.getOrNull() ?: return emptyList()
+            if (!board.makeMove(move)) return emptyList()
+            playedSans.add(LichessOpeningCatalog.normalizeSanToken(san))
+        }
+        val depth = playedSans.size
+        val nextMap = LinkedHashMap<String, String>()
+        for (e in entries) {
+            if (e.sanTokens.size <= depth) continue
+            var match = true
+            for (i in 0 until depth) {
+                if (e.sanTokens[i] != playedSans[i]) {
+                    match = false
+                    break
+                }
+            }
+            if (!match) continue
+            val nextSan = e.sanTokens[depth]
+            val res = runCatching { SanCodec.parseSan(board, nextSan) }.getOrNull()
+            val mv = (res as? com.chessvoice.core.chess.MoveResolution.Resolved)?.move ?: continue
+            val uci = mv.toUci()
+            if (uci !in nextMap) {
+                nextMap[uci] = e.eco
+                if (nextMap.size >= maxCandidates) break
+            }
+        }
+        return nextMap.entries.map { it.key to it.value }
+    }
 }
 
 object LichessOpeningCatalog {

@@ -250,6 +250,13 @@ class AndroidSqliteOpeningRepository(
             }
         }
 
+        if (merged.isEmpty()) {
+            val ecoFallbacks = LichessOpeningStore.get(appContext).findContinuationsByUci(uciHistory, maxCandidates = 4)
+            for ((uci, eco) in ecoFallbacks) {
+                merged[uci] = WeightedOpeningMove(uci, weight = 10, eco = eco, bookId = "lichess_eco_cc0")
+            }
+        }
+
         return merged.values.toList()
     }
 

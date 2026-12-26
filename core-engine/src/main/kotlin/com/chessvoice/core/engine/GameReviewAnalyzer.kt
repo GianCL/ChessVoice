@@ -76,7 +76,9 @@ data class GameReviewSummary(
     val whiteCounts: Map<MoveClassification, Int>,
     val blackCounts: Map<MoveClassification, Int>,
     val evalPointsWhiteCp: List<Int>,
-    val criticalMoments: List<CriticalMoment>
+    val criticalMoments: List<CriticalMoment>,
+    val openingEco: String = "",
+    val openingName: String = ""
 ) {
     fun entryForPly(ply: Int): MoveReviewEntry? = entries.firstOrNull { it.ply == ply }
 }
@@ -210,7 +212,11 @@ object GameReviewAnalyzer {
     /**
      * Construye el resumen global (precisión %, contadores por categoría, curva de evaluación y momentos críticos).
      */
-    fun summarizeReview(rawEntries: List<MoveReviewEntry>): GameReviewSummary {
+    fun summarizeReview(
+        rawEntries: List<MoveReviewEntry>,
+        openingEco: String = "",
+        openingName: String = ""
+    ): GameReviewSummary {
         val numbered = rawEntries.mapIndexed { idx, entry ->
             entry.copy(ply = idx + 1, moveNumber = (idx / 2) + 1)
         }
@@ -263,7 +269,9 @@ object GameReviewAnalyzer {
             whiteCounts = whiteCounts,
             blackCounts = blackCounts,
             evalPointsWhiteCp = evalPoints,
-            criticalMoments = critical
+            criticalMoments = critical,
+            openingEco = openingEco.trim().uppercase(),
+            openingName = openingName.trim()
         )
     }
 
@@ -282,6 +290,8 @@ object GameReviewAnalyzer {
         sb.appendLine("[White \"$whiteName\"]")
         sb.appendLine("[Black \"$blackName\"]")
         sb.appendLine("[Result \"$resultTag\"]")
+        if (summary.openingEco.isNotBlank()) sb.appendLine("[ECO \"${summary.openingEco}\"]")
+        if (summary.openingName.isNotBlank()) sb.appendLine("[Opening \"${summary.openingName}\"]")
         sb.appendLine(String.format(Locale.US, "[WhiteAccuracy \"%.1f%%\"]", summary.whiteAccuracy))
         sb.appendLine(String.format(Locale.US, "[BlackAccuracy \"%.1f%%\"]", summary.blackAccuracy))
         sb.appendLine()
@@ -324,7 +334,14 @@ object GameReviewAnalyzer {
         } else {
             " No hubo errores graves en la partida."
         }
-        return "Resumen de la partida. Precisión de blancas: $wAcc por ciento, con $wBlunders errores graves. " +
+        val openingIntro = when {
+            summary.openingName.isNotBlank() && summary.openingEco.isNotBlank() ->
+                "Apertura: ${summary.openingName} (${summary.openingEco}). "
+            summary.openingName.isNotBlank() ->
+                "Apertura: ${summary.openingName}. "
+            else -> ""
+        }
+        return "${openingIntro}Resumen de la partida. Precisión de blancas: $wAcc por ciento, con $wBlunders errores graves. " +
             "Negras: $bAcc por ciento, con $bBlunders errores graves.$critText"
     }
 

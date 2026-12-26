@@ -188,6 +188,11 @@ data class AppPreferences(
     val customPerformanceLimits: CustomPerformanceLimits = CustomPerformanceLimits(),
     val autoCheckUpdates: Boolean = true,
     val includePrereleaseUpdates: Boolean = false,
+    /**
+     * AUT-88: aceleración opcional de análisis con Lichess Cloud Eval y Syzygy Tablebase (<= 7 piezas).
+     * Solo se activa con consentimiento del usuario (envía únicamente el FEN público; fallback 100 % offline).
+     */
+    val useOnlineAnalysisAssist: Boolean = false,
     val lastUpdateCheckEpochMs: Long = 0L,
     val updateRepoOwner: String = "GianCL",
     val updateRepoName: String = "ChessVoice",
