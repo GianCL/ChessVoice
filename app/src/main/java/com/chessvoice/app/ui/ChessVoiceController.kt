@@ -166,7 +166,8 @@ enum class AppScreen {
     VOICE_LAB,
     OTB_CAMERA_LAB,
     SIMPLE_CLOCK,
-    TWO_PLAYER_MATCH
+    TWO_PLAYER_MATCH,
+    ONLINE_CHALLENGE_MATCH
 }
 
 data class VoiceLabUiState(
@@ -805,6 +806,7 @@ class ChessVoiceController(
                 AppScreen.MATCH_SETUP,
                 AppScreen.PHYSICAL_BOARD,
                 AppScreen.TWO_PLAYER_MATCH,
+                AppScreen.ONLINE_CHALLENGE_MATCH,
                 AppScreen.BLINDFOLD,
                 AppScreen.DINO_TACTICS,
                 AppScreen.TACTICS,

@@ -236,7 +236,8 @@ class MainActivity : ComponentActivity() {
                     AppScreen.HISTORY,
                     AppScreen.PHYSICAL_BOARD,
                     AppScreen.COORDINATES,
-                    AppScreen.TWO_PLAYER_MATCH
+                    AppScreen.TWO_PLAYER_MATCH,
+                    AppScreen.ONLINE_CHALLENGE_MATCH
                 )
                 val isUnifiedThemeScreen = screen in setOf(
                     AppScreen.MENU,
@@ -256,7 +257,8 @@ class MainActivity : ComponentActivity() {
                     AppScreen.HISTORY,
                     AppScreen.PHYSICAL_BOARD,
                     AppScreen.COORDINATES,
-                    AppScreen.TWO_PLAYER_MATCH
+                    AppScreen.TWO_PLAYER_MATCH,
+                    AppScreen.ONLINE_CHALLENGE_MATCH
                 )
                 val activeBgId = remember(
                     preferences.selectedBackgroundId,
@@ -505,26 +507,7 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onLaunchAcceptedChallenge = { ch ->
                                         com.chessvoice.app.ui.components.AcceptedChallengeLaunchState.setAccepted(ch)
-                                        com.chessvoice.app.ui.screens.LiveMirrorSessionConfigState.selectEntryMode(
-                                            com.chessvoice.core.data.TwoPlayerEntryMode.ONLINE_TWO_DEVICES
-                                        )
-                                        com.chessvoice.app.ui.components.AcceptedChallengeLaunchState
-                                            .parseTimeControlPreset(ch.timeControl)
-                                            ?.let { preset ->
-                                                com.chessvoice.app.ui.screens.LiveMirrorSessionConfigState
-                                                    .selectTimeControl(preset, isLocked = false)
-                                            }
-                                        when (ch.gameMode) {
-                                            com.chessvoice.core.data.ChallengeGameMode.DINO_TACTICS_DUEL -> {
-                                                controller.openDinoTacticsHub()
-                                            }
-                                            com.chessvoice.core.data.ChallengeGameMode.TWO_PLAYER_BLINDFOLD -> {
-                                                controller.openMatchSetup(physicalBoardMode = false, blindfoldMode = true)
-                                            }
-                                            else -> {
-                                                controller.navigateTo(AppScreen.TWO_PLAYER_MATCH)
-                                            }
-                                        }
+                                        controller.navigateTo(AppScreen.ONLINE_CHALLENGE_MATCH)
                                     },
                                     onOpenOtbCameraLab = { controller.navigateTo(AppScreen.OTB_CAMERA_LAB) },
                                     onOpenAcademy = { controller.navigateTo(AppScreen.LEARN) },
@@ -998,6 +981,28 @@ class MainActivity : ComponentActivity() {
                                     onSaveAndOpenAnalysis = { controller.openCustomRecordForAnalysis(it) },
                                     onBack = { controller.navigateTo(AppScreen.MENU) }
                                 )
+                            }
+
+                            AppScreen.ONLINE_CHALLENGE_MATCH -> {
+                                val onlineChallenge = com.chessvoice.app.ui.components.AcceptedChallengeLaunchState.activeChallenge
+                                val onlineProfile by controller.playerProfile.collectAsState()
+                                val onlineIdentity = remember(this@MainActivity, onlineProfile.playerId, onlineProfile.offlineOnly) {
+                                    com.chessvoice.app.core.tactics.LivePresenceClient.loadLocalIdentity(this@MainActivity)
+                                }
+                                if (onlineChallenge != null) {
+                                    com.chessvoice.app.ui.screens.OnlineChallengeMatchScreen(
+                                        challenge = onlineChallenge,
+                                        localPlayerId = onlineIdentity?.playerId ?: onlineProfile.playerId,
+                                        localDisplayName = onlineIdentity?.displayName ?: onlineProfile.displayName.ifBlank { "Jugador" },
+                                        preferences = preferences,
+                                        onBack = {
+                                            com.chessvoice.app.ui.components.AcceptedChallengeLaunchState.clear()
+                                            controller.navigateTo(AppScreen.MENU)
+                                        }
+                                    )
+                                } else {
+                                    LaunchedEffect(Unit) { controller.navigateTo(AppScreen.MENU) }
+                                }
                             }
 
                             AppScreen.SETTINGS -> {

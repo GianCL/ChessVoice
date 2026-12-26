@@ -1,0 +1,830 @@
+package com.chessvoice.app.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.Handshake
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import com.chessvoice.app.core.audio.BoardSoundEffect
+import com.chessvoice.app.core.audio.BoardSoundManager
+import com.chessvoice.app.core.tactics.LiveMatchBroadcastClient
+import com.chessvoice.app.ui.components.ChessBoardView
+import com.chessvoice.app.ui.components.KeepScreenOnEffect
+import com.chessvoice.app.ui.components.rememberBubbleClick
+import com.chessvoice.app.ui.theme.ChessVoiceColors
+import com.chessvoice.app.ui.theme.toBoardPalette
+import com.chessvoice.core.chess.ChessBoard
+import com.chessvoice.core.chess.Color as ChessColor
+import com.chessvoice.core.chess.GameStatus
+import com.chessvoice.core.chess.Move
+import com.chessvoice.core.chess.PieceType
+import com.chessvoice.core.chess.Square
+import com.chessvoice.core.data.AppPreferences
+import com.chessvoice.core.data.BlindfoldIllegalLossPolicy
+import com.chessvoice.core.data.BlindfoldTapPolicy
+import com.chessvoice.core.data.BlindfoldTapResolution
+import com.chessvoice.core.data.ChallengeGameMode
+import com.chessvoice.core.data.LiveChallengePayload
+import com.chessvoice.core.data.LiveMatchSnapshot
+import com.chessvoice.core.data.OnlineChallengePvpPolicy
+import com.chessvoice.core.data.OnlineChallengeWireEvent
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * Pantalla dedicada de partida **Online PvP real persona vs. persona (`AUT-85`)**:
+ * - Sincronizada vía Cloudflare Worker (`POST /api/live/update` + `GET /api/live/state` cada `1_800 ms` en `RESUMED`).
+ * - **Cero bot / Stockfish / Rodent**: ambos jugadores mueven en su turno validando con `:core-chess`.
+ * - Soporta `TWO_PLAYER_STANDARD`, `TWO_PLAYER_BLINDFOLD` (`hidePieces = true`, `2 ilegales = derrota`)
+ *   y `DINO_TACTICS_DUEL` (duelo PvP sincronizado).
+ * - Aislada fuera de `TwoPlayerMatchScreen.kt` y `TwoPlayerMatchDialogs.kt` para no elevar `MAX_DEX_REGISTERS_2P`.
+ */
+@Composable
+fun OnlineChallengeMatchScreen(
+    challenge: LiveChallengePayload,
+    localPlayerId: String,
+    localDisplayName: String,
+    preferences: AppPreferences,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
+    KeepScreenOnEffect()
+
+    val initialSides = remember(challenge.challengeId, localPlayerId, localDisplayName) {
+        OnlineChallengePvpPolicy.resolveSides(challenge, localPlayerId, localDisplayName)
+    }
+    val initialMatchId = remember(challenge.activeMatchId, challenge.challengeId) {
+        challenge.activeMatchId?.takeIf { it.isNotBlank() }
+            ?: OnlineChallengePvpPolicy.nextRematchMatchId(challenge.challengeId)
+    }
+    val (baseClockMs, incrementMs) = remember(challenge.timeControl) {
+        OnlineChallengePvpPolicy.parseTimeControlMs(challenge.timeControl)
+    }
+    val isBlindfold = challenge.gameMode == ChallengeGameMode.TWO_PLAYER_BLINDFOLD
+
+    var matchId by remember(initialMatchId) { mutableStateOf(initialMatchId) }
+    var mySide by remember(initialSides.mySide) { mutableStateOf(initialSides.mySide) }
+    var whiteName by remember(initialSides.whiteName) { mutableStateOf(initialSides.whiteName) }
+    var blackName by remember(initialSides.blackName) { mutableStateOf(initialSides.blackName) }
+    val opponentSide = mySide.opposite
+    val opponentShortName = if (mySide == ChessColor.WHITE) blackName else whiteName
+
+    var board by remember { mutableStateOf(ChessBoard.initial()) }
+    var boardFen by remember { mutableStateOf(ChessBoard.initial().toFen()) }
+    var lastMove by remember { mutableStateOf<Move?>(null) }
+    var lastMoveUci by remember { mutableStateOf("") }
+    var selectedSquare by remember { mutableStateOf<Square?>(null) }
+    var pendingPromotions by remember { mutableStateOf<List<Move>>(emptyList()) }
+    var whiteClockMs by remember { mutableLongStateOf(baseClockMs) }
+    var blackClockMs by remember { mutableLongStateOf(baseClockMs) }
+    var timedOutSide by remember { mutableStateOf<ChessColor?>(null) }
+    var illegalCount by remember { mutableIntStateOf(0) }
+    var wireEvent by remember { mutableStateOf(OnlineChallengeWireEvent(isBlindfold = isBlindfold)) }
+    var isFinished by remember { mutableStateOf(false) }
+    var statusMessage by remember { mutableStateOf("") }
+    var isSyncOnline by remember { mutableStateOf(true) }
+    var showResignDialog by remember { mutableStateOf(false) }
+    var moveBurstKey by remember { mutableIntStateOf(0) }
+    var errorShakeKey by remember { mutableIntStateOf(0) }
+    var hasMovedAny by remember { mutableStateOf(false) }
+
+    val soundManager = remember(context) { BoardSoundManager(context) }
+    DisposableEffect(soundManager) {
+        onDispose { soundManager.release() }
+    }
+    LaunchedEffect(preferences.boardSoundsEnabled, preferences.soundEffectsVolume, preferences.hapticFeedbackEnabled) {
+        soundManager.configure(
+            soundsEnabled = preferences.boardSoundsEnabled,
+            volume = preferences.soundEffectsVolume,
+            hapticEnabled = preferences.hapticFeedbackEnabled
+        )
+        soundManager.ensurePreloadedAsync()
+    }
+
+    val isMyTurn = OnlineChallengePvpPolicy.isMyTurn(board, mySide, isFinished)
+
+    val moveToUci: (Move) -> String = { mv ->
+        val promo = when (mv.promotion) {
+            PieceType.QUEEN -> "q"
+            PieceType.ROOK -> "r"
+            PieceType.BISHOP -> "b"
+            PieceType.KNIGHT -> "n"
+            else -> ""
+        }
+        "${mv.from.algebraic}${mv.to.algebraic}$promo"
+    }
+
+    val pushSnapshot: (String, String, String, Boolean) -> Unit = { fen, uci, modeWire, finished ->
+        val snap = LiveMatchSnapshot(
+            matchId = matchId,
+            whiteName = whiteName,
+            blackName = blackName,
+            mode = modeWire,
+            fen = fen,
+            lastMoveUci = uci,
+            status = if (finished) "finished" else "active",
+            updatedAtMs = System.currentTimeMillis()
+        )
+        scope.launch {
+            val ok = LiveMatchBroadcastClient.shared.updateLiveMatch(snap)
+            isSyncOnline = ok
+        }
+    }
+
+    // Publicación inicial para que el rival y los espectadores encuentren la sala inmediatamente
+    LaunchedEffect(matchId, mySide) {
+        if (mySide == ChessColor.WHITE) {
+            pushSnapshot(
+                boardFen,
+                "",
+                OnlineChallengePvpPolicy.encodeWireMode(challenge.gameMode),
+                false
+            )
+        }
+    }
+
+    // Sondeo real del estado remoto exclusivamente en RESUMED (1_800 ms)
+    LaunchedEffect(lifecycleOwner, matchId) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                val snap = LiveMatchBroadcastClient.shared.fetchLiveMatchState(matchId)
+                if (snap != null) {
+                    isSyncOnline = true
+                    val sync = OnlineChallengePvpPolicy.reconcileRemoteSnapshot(
+                        localBoard = board,
+                        localFen = boardFen,
+                        localLastMoveUci = lastMoveUci,
+                        localFinished = isFinished,
+                        snapshot = snap
+                    )
+                    if (sync.applied) {
+                        val beforeBoard = board.copy()
+                        board = sync.board
+                        boardFen = sync.board.toFen()
+                        lastMove = sync.lastMove
+                        lastMoveUci = sync.lastMoveUci
+                        wireEvent = sync.event
+                        selectedSquare = null
+                        pendingPromotions = emptyList()
+                        if (sync.isNewMove) {
+                            hasMovedAny = true
+                            val movedSide = sync.board.sideToMove.opposite
+                            if (movedSide == ChessColor.WHITE) {
+                                whiteClockMs = (whiteClockMs + incrementMs).coerceAtLeast(0L)
+                            } else {
+                                blackClockMs = (blackClockMs + incrementMs).coerceAtLeast(0L)
+                            }
+                            sync.lastMove?.let { mv ->
+                                soundManager.playForAppliedMove(beforeBoard, mv, sync.board.gameStatus())
+                            } ?: soundManager.play(BoardSoundEffect.MOVE)
+                            if (!isBlindfold) moveBurstKey++
+                        }
+                        if (sync.isRemoteFinished && !isFinished) {
+                            isFinished = true
+                            val banner = OnlineChallengePvpPolicy.formatResultBanner(
+                                board = sync.board,
+                                mySide = mySide,
+                                event = sync.event,
+                                timedOutSide = timedOutSide
+                            )
+                            statusMessage = banner ?: "Partida finalizada"
+                            val st = sync.board.gameStatus()
+                            when {
+                                sync.event.drawAgreed -> soundManager.play(BoardSoundEffect.DRAW)
+                                sync.event.resignedBy == mySide || sync.event.illegalsLossBy == mySide ->
+                                    soundManager.play(BoardSoundEffect.DEFEAT)
+                                sync.event.resignedBy == opponentSide || sync.event.illegalsLossBy == opponentSide ->
+                                    soundManager.play(BoardSoundEffect.VICTORY)
+                                st is GameStatus.Checkmate && st.winner == mySide ->
+                                    soundManager.play(BoardSoundEffect.VICTORY)
+                                st is GameStatus.Checkmate ->
+                                    soundManager.play(BoardSoundEffect.DEFEAT)
+                                else -> soundManager.play(BoardSoundEffect.DRAW)
+                            }
+                        }
+                    }
+                }
+                delay(OnlineChallengePvpPolicy.POLL_INTERVAL_MS)
+            }
+        }
+    }
+
+    // Reloj en tiempo real (descuenta solo después de la primera jugada y mientras esté en curso)
+    LaunchedEffect(lifecycleOwner, isFinished, hasMovedAny, board.sideToMove) {
+        if (isFinished || !hasMovedAny) return@LaunchedEffect
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (!isFinished) {
+                delay(1_000L)
+                if (board.sideToMove == ChessColor.WHITE) {
+                    whiteClockMs = (whiteClockMs - 1_000L).coerceAtLeast(0L)
+                    if (whiteClockMs == 0L) {
+                        timedOutSide = ChessColor.WHITE
+                        isFinished = true
+                        statusMessage = OnlineChallengePvpPolicy.formatResultBanner(
+                            board, mySide, wireEvent, ChessColor.WHITE
+                        ).orEmpty()
+                        soundManager.play(if (mySide == ChessColor.WHITE) BoardSoundEffect.DEFEAT else BoardSoundEffect.VICTORY)
+                        if (mySide == ChessColor.WHITE) {
+                            pushSnapshot(
+                                boardFen,
+                                lastMoveUci,
+                                OnlineChallengePvpPolicy.encodeWireMode(challenge.gameMode, resignedBy = ChessColor.WHITE),
+                                true
+                            )
+                        }
+                    }
+                } else {
+                    blackClockMs = (blackClockMs - 1_000L).coerceAtLeast(0L)
+                    if (blackClockMs == 0L) {
+                        timedOutSide = ChessColor.BLACK
+                        isFinished = true
+                        statusMessage = OnlineChallengePvpPolicy.formatResultBanner(
+                            board, mySide, wireEvent, ChessColor.BLACK
+                        ).orEmpty()
+                        soundManager.play(if (mySide == ChessColor.BLACK) BoardSoundEffect.DEFEAT else BoardSoundEffect.VICTORY)
+                        if (mySide == ChessColor.BLACK) {
+                            pushSnapshot(
+                                boardFen,
+                                lastMoveUci,
+                                OnlineChallengePvpPolicy.encodeWireMode(challenge.gameMode, resignedBy = ChessColor.BLACK),
+                                true
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    val applyLocalMove: (Move) -> Unit = { move ->
+        val before = board.copy()
+        val next = board.copy()
+        if (next.makeMove(move)) {
+            val uci = moveToUci(move)
+            val nextFen = next.toFen()
+            val statusAfter = next.gameStatus()
+            val endedNow = statusAfter !is GameStatus.Ongoing
+            board = next
+            boardFen = nextFen
+            lastMove = move
+            lastMoveUci = uci
+            selectedSquare = null
+            pendingPromotions = emptyList()
+            hasMovedAny = true
+            statusMessage = ""
+            if (mySide == ChessColor.WHITE) {
+                whiteClockMs = (whiteClockMs + incrementMs).coerceAtLeast(0L)
+            } else {
+                blackClockMs = (blackClockMs + incrementMs).coerceAtLeast(0L)
+            }
+            wireEvent = OnlineChallengeWireEvent(isBlindfold = isBlindfold)
+            soundManager.playForAppliedMove(before, move, statusAfter)
+            if (!isBlindfold) moveBurstKey++
+            if (endedNow) {
+                isFinished = true
+                statusMessage = OnlineChallengePvpPolicy.formatResultBanner(next, mySide, wireEvent).orEmpty()
+            }
+            pushSnapshot(
+                nextFen,
+                uci,
+                OnlineChallengePvpPolicy.encodeWireMode(challenge.gameMode),
+                endedNow
+            )
+        } else {
+            selectedSquare = null
+            soundManager.playIllegalMove()
+            if (!isBlindfold) errorShakeKey++
+        }
+    }
+
+    val handleIllegalInBlindfold: () -> Unit = {
+        val eval = BlindfoldIllegalLossPolicy.evaluate(illegalCount, OnlineChallengePvpPolicy.MAX_BLINDFOLD_ILLEGALS)
+        illegalCount = eval.illegalCount
+        statusMessage = eval.messageEs
+        soundManager.playIllegalMove()
+        if (eval.isDefeat) {
+            isFinished = true
+            val ev = OnlineChallengeWireEvent(isBlindfold = true, illegalsLossBy = mySide)
+            wireEvent = ev
+            statusMessage = eval.messageEs
+            soundManager.play(BoardSoundEffect.DEFEAT)
+            pushSnapshot(
+                boardFen,
+                lastMoveUci,
+                OnlineChallengePvpPolicy.encodeWireMode(challenge.gameMode, illegalsLossBy = mySide),
+                true
+            )
+        }
+    }
+
+    val startRematch: () -> Unit = {
+        val nextSide = OnlineChallengePvpPolicy.flipSide(mySide)
+        val oldWhite = whiteName
+        val oldBlack = blackName
+        val nextMatchId = OnlineChallengePvpPolicy.nextRematchMatchId()
+        mySide = nextSide
+        whiteName = oldBlack
+        blackName = oldWhite
+        matchId = nextMatchId
+        val fresh = ChessBoard.initial()
+        board = fresh
+        boardFen = fresh.toFen()
+        lastMove = null
+        lastMoveUci = ""
+        selectedSquare = null
+        pendingPromotions = emptyList()
+        whiteClockMs = baseClockMs
+        blackClockMs = baseClockMs
+        timedOutSide = null
+        illegalCount = 0
+        wireEvent = OnlineChallengeWireEvent(isBlindfold = isBlindfold)
+        isFinished = false
+        hasMovedAny = false
+        statusMessage = "Revancha iniciada · Juegas con ${if (nextSide == ChessColor.WHITE) "Blancas" else "Negras"}"
+        pushSnapshot(
+            fresh.toFen(),
+            "",
+            OnlineChallengePvpPolicy.encodeWireMode(challenge.gameMode),
+            false
+        )
+    }
+
+    if (showResignDialog) {
+        AlertDialog(
+            onDismissRequest = { showResignDialog = false },
+            containerColor = ChessVoiceColors.Surface,
+            title = { Text("¿Abandonar la partida?", color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    "Se enviará la derrota al rival (${opponentShortName}).",
+                    color = ChessVoiceColors.TextSecondary,
+                    fontSize = 13.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = rememberBubbleClick {
+                        showResignDialog = false
+                        isFinished = true
+                        val ev = OnlineChallengeWireEvent(isBlindfold = isBlindfold, resignedBy = mySide)
+                        wireEvent = ev
+                        statusMessage = OnlineChallengePvpPolicy.formatResultBanner(board, mySide, ev).orEmpty()
+                        soundManager.play(BoardSoundEffect.DEFEAT)
+                        pushSnapshot(
+                            boardFen,
+                            lastMoveUci,
+                            OnlineChallengePvpPolicy.encodeWireMode(challenge.gameMode, resignedBy = mySide),
+                            true
+                        )
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.ErrorCoral)
+                ) {
+                    Text("Abandonar", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = rememberBubbleClick { showResignDialog = false }) {
+                    Text("Cancelar", color = ChessVoiceColors.TextSecondary)
+                }
+            }
+        )
+    }
+
+    if (pendingPromotions.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { pendingPromotions = emptyList() },
+            containerColor = ChessVoiceColors.Surface,
+            title = { Text("Elige coronación", color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val labels = mapOf(
+                        PieceType.QUEEN to "Dama",
+                        PieceType.ROOK to "Torre",
+                        PieceType.BISHOP to "Alfil",
+                        PieceType.KNIGHT to "Caballo"
+                    )
+                    pendingPromotions.forEach { pm ->
+                        val pType = pm.promotion ?: return@forEach
+                        Button(
+                            onClick = rememberBubbleClick { applyLocalMove(pm) },
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(labels[pType] ?: pType.name, fontSize = 11.sp, maxLines = 1)
+                        }
+                    }
+                }
+            },
+            confirmButton = {}
+        )
+    }
+
+    val legalTargets = remember(board, selectedSquare, isBlindfold, isMyTurn) {
+        if (isBlindfold || !isMyTurn || selectedSquare == null) {
+            emptySet()
+        } else {
+            board.legalMovesFrom(selectedSquare!!).map { it.to }.toSet()
+        }
+    }
+    val modeLabel = when (challenge.gameMode) {
+        ChallengeGameMode.TWO_PLAYER_BLINDFOLD -> "A ciegas Online"
+        ChallengeGameMode.DINO_TACTICS_DUEL -> "Duelo PvP Online"
+        ChallengeGameMode.TWO_PLAYER_STANDARD -> "Online PvP"
+    }
+    val rivalClockMs = if (mySide == ChessColor.WHITE) blackClockMs else whiteClockMs
+    val myClockMs = if (mySide == ChessColor.WHITE) whiteClockMs else blackClockMs
+    val rivalOffersDraw = !isFinished && wireEvent.drawOfferBy == opponentSide
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Transparent)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        // Cabecera compacta
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = rememberBubbleClick(onBack)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = ChessVoiceColors.TextPrimary)
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(if (isSyncOnline) ChessVoiceColors.AccentEmerald else ChessVoiceColors.AccentGold)
+                    )
+                    Text(
+                        text = "$modeLabel · ${challenge.timeControl}",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ChessVoiceColors.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text(
+                    text = "Sala ${matchId.takeLast(8)} · Sin motor",
+                    fontSize = 11.sp,
+                    color = ChessVoiceColors.TextSecondary,
+                    maxLines = 1
+                )
+            }
+            if (isBlindfold) {
+                Surface(
+                    color = ChessVoiceColors.AccentGoldSoft,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.border(1.dp, ChessVoiceColors.AccentGold, RoundedCornerShape(8.dp))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(Icons.Default.VisibilityOff, contentDescription = null, tint = ChessVoiceColors.AccentGold, modifier = Modifier.size(13.dp))
+                        Text(
+                            text = "Il. $illegalCount/${OnlineChallengePvpPolicy.MAX_BLINDFOLD_ILLEGALS}",
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ChessVoiceColors.AccentGold
+                        )
+                    }
+                }
+            }
+        }
+
+        // Reloj del rival
+        OnlinePlayerClockStrip(
+            name = opponentShortName,
+            sideLabel = if (opponentSide == ChessColor.WHITE) "Blancas" else "Negras",
+            clockMs = rivalClockMs,
+            active = !isFinished && board.sideToMove == opponentSide
+        )
+
+        // Banner de turno o resultado
+        val bannerText = when {
+            isFinished -> statusMessage.ifBlank {
+                OnlineChallengePvpPolicy.formatResultBanner(board, mySide, wireEvent, timedOutSide) ?: "Partida finalizada"
+            }
+            rivalOffersDraw -> "$opponentShortName ofrece tablas"
+            statusMessage.isNotBlank() -> statusMessage
+            isMyTurn -> "Tu turno (${if (mySide == ChessColor.WHITE) "Blancas" else "Negras"})"
+            else -> "Turno de $opponentShortName"
+        }
+        Surface(
+            color = when {
+                isFinished -> ChessVoiceColors.AccentBlueSoft
+                rivalOffersDraw -> ChessVoiceColors.AccentGoldSoft
+                isMyTurn -> ChessVoiceColors.AccentEmeraldSoft
+                else -> ChessVoiceColors.SurfaceElevated
+            },
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(
+                    1.dp,
+                    when {
+                        isFinished -> ChessVoiceColors.AccentBlue
+                        rivalOffersDraw -> ChessVoiceColors.AccentGold
+                        isMyTurn -> ChessVoiceColors.AccentEmerald
+                        else -> ChessVoiceColors.Divider
+                    },
+                    RoundedCornerShape(10.dp)
+                )
+        ) {
+            Text(
+                text = bannerText,
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = ChessVoiceColors.TextPrimary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        // Tablero sincronizado Online PvP
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            contentAlignment = Alignment.Center
+        ) {
+            ChessBoardView(
+                board = board,
+                palette = preferences.toBoardPalette(),
+                pieceSet = preferences.pieceSet,
+                flipped = mySide == ChessColor.BLACK,
+                selectedSquare = selectedSquare,
+                legalTargets = legalTargets,
+                lastMove = lastMove,
+                showCoordinates = preferences.showCoordinates,
+                showLegalHints = !isBlindfold && preferences.showLegalMoveHints,
+                hidePieces = isBlindfold,
+                enabled = !isFinished,
+                edgeToEdge = !preferences.showBoardFrame,
+                tacticSuccessBurstKey = moveBurstKey,
+                tacticErrorShakeKey = errorShakeKey,
+                onMoveDrag = if (isBlindfold) null else { from, to ->
+                    if (!isMyTurn) {
+                        statusMessage = "Turno de $opponentShortName"
+                        return@ChessBoardView
+                    }
+                    val matching = board.legalMoves().filter { it.from == from && it.to == to }
+                    when {
+                        matching.size == 1 -> applyLocalMove(matching.first())
+                        matching.size > 1 -> pendingPromotions = matching
+                        else -> {
+                            soundManager.playIllegalMove()
+                            errorShakeKey++
+                        }
+                    }
+                },
+                onSquareClick = { tapped ->
+                    if (isFinished) return@ChessBoardView
+                    if (!isMyTurn) {
+                        statusMessage = "Turno de $opponentShortName"
+                        return@ChessBoardView
+                    }
+                    val allowOneTap = !isBlindfold && preferences.oneTapSmartMove
+                    when (val res = BlindfoldTapPolicy.handleTap(board, selectedSquare, tapped, allowOneTapWhenNonStrict = allowOneTap)) {
+                        is BlindfoldTapResolution.Selected -> selectedSquare = res.square
+                        BlindfoldTapResolution.Deselected -> selectedSquare = null
+                        is BlindfoldTapResolution.LegalMove -> applyLocalMove(res.move)
+                        is BlindfoldTapResolution.PromotionRequired -> pendingPromotions = res.moves
+                        is BlindfoldTapResolution.IllegalAttempt -> {
+                            selectedSquare = null
+                            if (isBlindfold) {
+                                handleIllegalInBlindfold()
+                            } else {
+                                statusMessage = res.reasonEs
+                                soundManager.playIllegalMove()
+                                errorShakeKey++
+                            }
+                        }
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+            )
+        }
+
+        // Mi reloj
+        OnlinePlayerClockStrip(
+            name = localDisplayName,
+            sideLabel = if (mySide == ChessColor.WHITE) "Blancas" else "Negras",
+            clockMs = myClockMs,
+            active = !isFinished && isMyTurn
+        )
+
+        // Barra inferior de acciones
+        if (isFinished) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = rememberBubbleClick(onBack),
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text("Inicio", fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                }
+                Button(
+                    onClick = rememberBubbleClick(startRematch),
+                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp), tint = ChessVoiceColors.OnEmerald)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Revancha", color = ChessVoiceColors.OnEmerald, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (rivalOffersDraw) {
+                    Button(
+                        onClick = rememberBubbleClick {
+                            isFinished = true
+                            val ev = OnlineChallengeWireEvent(isBlindfold = isBlindfold, drawAgreed = true)
+                            wireEvent = ev
+                            statusMessage = OnlineChallengePvpPolicy.formatResultBanner(board, mySide, ev).orEmpty()
+                            soundManager.play(BoardSoundEffect.DRAW)
+                            pushSnapshot(
+                                boardFen,
+                                lastMoveUci,
+                                OnlineChallengePvpPolicy.encodeWireMode(challenge.gameMode, drawAgreed = true),
+                                true
+                            )
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentGold),
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Icon(Icons.Default.Handshake, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFF1F1600))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Aceptar tablas", color = Color(0xFF1F1600), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                } else {
+                    OutlinedButton(
+                        onClick = rememberBubbleClick {
+                            wireEvent = OnlineChallengeWireEvent(isBlindfold = isBlindfold, drawOfferBy = mySide)
+                            statusMessage = "Tablas ofrecidas a $opponentShortName"
+                            pushSnapshot(
+                                boardFen,
+                                lastMoveUci,
+                                OnlineChallengePvpPolicy.encodeWireMode(challenge.gameMode, drawOfferBy = mySide),
+                                false
+                            )
+                        },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Icon(Icons.Default.Handshake, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Tablas", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                OutlinedButton(
+                    onClick = rememberBubbleClick { showResignDialog = true },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Icon(Icons.Default.Flag, contentDescription = null, tint = ChessVoiceColors.ErrorCoral, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Abandonar", color = ChessVoiceColors.ErrorCoral, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(2.dp))
+    }
+}
+
+@Composable
+private fun OnlinePlayerClockStrip(
+    name: String,
+    sideLabel: String,
+    clockMs: Long,
+    active: Boolean
+) {
+    val sec = (clockMs / 1000L).coerceAtLeast(0L)
+    val clockStr = "%02d:%02d".format(sec / 60L, sec % 60L)
+    Surface(
+        color = if (active) ChessVoiceColors.SurfaceElevated else ChessVoiceColors.Surface,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(
+                width = if (active) 1.5.dp else 1.dp,
+                color = if (active) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider,
+                shape = RoundedCornerShape(12.dp)
+            )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = name,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = ChessVoiceColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = sideLabel,
+                    fontSize = 10.5.sp,
+                    color = if (active) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary
+                )
+            }
+            Surface(
+                color = if (active) ChessVoiceColors.AccentEmerald else ChessVoiceColors.SurfaceElevated,
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Text(
+                    text = clockStr,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 16.sp,
+                    color = if (active) ChessVoiceColors.OnEmerald else ChessVoiceColors.TextPrimary,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
+        }
+    }
+}

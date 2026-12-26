@@ -153,4 +153,9 @@
 -keep class com.chessvoice.core.data.BlindfoldIllegalLossPolicy { *; }
 -keep class com.chessvoice.core.data.BlindfoldIllegalResolution { *; }
 -keep class com.chessvoice.app.ui.components.AcceptedChallengeLaunchState { *; }
+-keep class com.chessvoice.core.data.OnlineChallengePvpPolicy { *; }
+-keep class com.chessvoice.core.data.OnlineChallengeSides { *; }
+-keep class com.chessvoice.core.data.OnlineChallengeWireEvent { *; }
+-keep class com.chessvoice.core.data.RemoteSyncResult { *; }
+-keep class com.chessvoice.app.ui.screens.OnlineChallengeMatchScreenKt { *; }
 -dontwarn org.tensorflow.lite.**
