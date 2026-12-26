@@ -330,12 +330,15 @@ fun MainMenuScreen(
                                     color = if (backgroundMusicEnabled) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider,
                                     shape = RoundedCornerShape(12.dp)
                                 )
-                                .clickable { showMusicPickerDialog = true }
+                                .clickable {
+                                    bubblePlayer?.playBubble()
+                                    showMusicPickerDialog = true
+                                }
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = if (backgroundMusicEnabled) Icons.Default.MusicNote else Icons.Default.MusicOff,
-                                    contentDescription = "Playlist clásica de Mozart y Beethoven",
+                                    contentDescription = "Playlist electrónica",
                                     tint = if (backgroundMusicEnabled) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -347,7 +350,10 @@ fun MainMenuScreen(
                             modifier = Modifier
                                 .size(40.dp)
                                 .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(12.dp))
-                                .clickable { showAppThemeDialog = true }
+                                .clickable {
+                                    bubblePlayer?.playBubble()
+                                    showAppThemeDialog = true
+                                }
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
@@ -402,6 +408,7 @@ fun MainMenuScreen(
                         .shadow(if (isDark) 0.dp else 2.dp, RoundedCornerShape(16.dp))
                         .border(1.dp, ChessVoiceColors.Divider.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
                         .clickable {
+                            bubblePlayer?.playBubble()
                             if (isGoogleSignedIn) onOpenAccountSettings() else onOpenGoogleSignIn()
                         }
                 ) {
@@ -476,7 +483,7 @@ fun MainMenuScreen(
                             Surface(
                                 color = ChessVoiceColors.AccentBlue,
                                 shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.clickable(onClick = onOpenGoogleSignIn)
+                                modifier = Modifier.clickable(onClick = tapBubble(onOpenGoogleSignIn))
                             ) {
                                 Text(
                                     text = "Iniciar sesión",
@@ -515,7 +522,7 @@ fun MainMenuScreen(
                         .shadow(if (isDark) 0.dp else 3.dp, RoundedCornerShape(20.dp))
                         .background(bannerBrush, RoundedCornerShape(20.dp))
                         .border(1.dp, ChessVoiceColors.AccentBlue.copy(alpha = 0.40f), RoundedCornerShape(20.dp))
-                        .clickable(onClick = onOpenDinoTactics)
+                        .clickable(onClick = tapBubble(onOpenDinoTactics))
                 ) {
                     Column(
                         modifier = Modifier
@@ -564,7 +571,7 @@ fun MainMenuScreen(
                                 Surface(
                                     color = ChessVoiceColors.AccentBlue,
                                     shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.clickable(onClick = onOpenDinoTactics)
+                                    modifier = Modifier.clickable(onClick = tapBubble(onOpenDinoTactics))
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
@@ -685,7 +692,7 @@ fun MainMenuScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .border(1.dp, ChessVoiceColors.AccentEmerald.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
-                            .clickable(onClick = onResumeActiveGame)
+                            .clickable(onClick = tapBubble(onResumeActiveGame))
                     ) {
                         Row(
                             modifier = Modifier
@@ -720,7 +727,7 @@ fun MainMenuScreen(
                                 )
                             }
                             Button(
-                                onClick = onResumeActiveGame,
+                                onClick = tapBubble(onResumeActiveGame),
                                 shape = RoundedCornerShape(10.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 6.dp)

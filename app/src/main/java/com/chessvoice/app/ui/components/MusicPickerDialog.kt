@@ -72,6 +72,7 @@ fun CustomMusicFolderControls(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val bubble = LocalMenuBubblePlayer.current
     var scannedCount by remember(folderUri) { mutableIntStateOf(-1) }
     var folderAccessible by remember(folderUri) { mutableStateOf(true) }
     var statusNote by remember { mutableStateOf("") }
@@ -112,7 +113,10 @@ fun CustomMusicFolderControls(
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedButton(
-            onClick = { folderLauncher.launch(null) },
+            onClick = {
+                bubble?.playBubble()
+                folderLauncher.launch(null)
+            },
             modifier = Modifier.fillMaxWidth().height(38.dp),
             shape = RoundedCornerShape(10.dp),
             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
@@ -144,6 +148,7 @@ fun CustomMusicFolderControls(
                     )
                     OutlinedButton(
                         onClick = {
+                            bubble?.playBubble()
                             CustomMusicFolderManager.revokeReadPermissionSafely(context, folderUri)
                             onClearFolder()
                         },
@@ -161,7 +166,7 @@ fun CustomMusicFolderControls(
 }
 
 /**
- * Selector rápido de la playlist motivadora (10 pistas CC0 originales) y carpeta propia (`OpenDocumentTree`).
+ * Selector rápido de la playlist electrónica (5 pistas CC0 originales) y carpeta propia (`OpenDocumentTree`).
  */
 @Composable
 fun ClassicalMusicPickerDialog(
@@ -178,6 +183,7 @@ fun ClassicalMusicPickerDialog(
     onClearCustomFolder: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
+    val bubble = LocalMenuBubblePlayer.current
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -192,7 +198,7 @@ fun ClassicalMusicPickerDialog(
                     modifier = Modifier.size(22.dp)
                 )
                 Text(
-                    text = "Música motivadora",
+                    text = "Música electrónica",
                     style = MaterialTheme.typography.titleLarge,
                     color = ChessVoiceColors.TextPrimary
                 )
@@ -215,7 +221,10 @@ fun ClassicalMusicPickerDialog(
                         Text("Activar música de fondo", style = MaterialTheme.typography.titleMedium, color = ChessVoiceColors.TextPrimary)
                         Text("Se pausa con el micrófono y baja al hablar Reina.", style = MaterialTheme.typography.bodySmall, color = ChessVoiceColors.TextSecondary)
                     }
-                    Switch(checked = enabled, onCheckedChange = onToggleEnabled)
+                    Switch(checked = enabled, onCheckedChange = {
+                        bubble?.playBubble()
+                        onToggleEnabled(it)
+                    })
                 }
 
                 CustomMusicFolderControls(
@@ -240,7 +249,10 @@ fun ClassicalMusicPickerDialog(
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .clickable { onSelectOrder(mode) }
+                                .clickable {
+                                    bubble?.playBubble()
+                                    onSelectOrder(mode)
+                                }
                         ) {
                             Text(
                                 text = mode.displayName,
@@ -256,7 +268,7 @@ fun ClassicalMusicPickerDialog(
                     }
                 }
 
-                listOf("Alegres", "Enfoque", "Energía").forEach { group ->
+                ClassicalMusicCatalog.all.map { it.composer }.distinct().forEach { group ->
                     Text(
                         text = group,
                         fontSize = 13.sp,
@@ -277,6 +289,7 @@ fun ClassicalMusicPickerDialog(
                                     shape = RoundedCornerShape(10.dp)
                                 )
                                 .clickable {
+                                    bubble?.playBubble()
                                     if (musicSourceMode == MusicSourceMode.CUSTOM_FOLDER) onClearCustomFolder()
                                     onSelectTrack(track.id)
                                     if (!enabled) onToggleEnabled(true)
@@ -325,7 +338,10 @@ fun ClassicalMusicPickerDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = {
+                bubble?.playBubble()
+                onDismiss()
+            }) {
                 Text("Listo", color = ChessVoiceColors.AccentEmerald, fontWeight = FontWeight.Bold)
             }
         },

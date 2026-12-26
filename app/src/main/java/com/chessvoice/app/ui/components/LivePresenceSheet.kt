@@ -82,7 +82,7 @@ fun AcademyPresenceSummaryCard(
                 shape = RoundedCornerShape(16.dp)
             )
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
+            .clickableWithBubble(onClick = onClick)
     ) {
         Row(
             modifier = Modifier
@@ -163,6 +163,7 @@ fun AcademyLivePresenceDialog(
     onChallengeLanPeer: (DiscoveredLanPeer) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val bubble = LocalMenuBubblePlayer.current
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = ChessVoiceColors.Surface,
@@ -180,7 +181,10 @@ fun AcademyLivePresenceDialog(
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(
-                    onClick = onRefresh,
+                    onClick = {
+                        bubble?.playBubble()
+                        onRefresh()
+                    },
                     enabled = !isRefreshing,
                     modifier = Modifier.size(34.dp)
                 ) {
@@ -207,7 +211,7 @@ fun AcademyLivePresenceDialog(
                                     if (sel) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider,
                                     RoundedCornerShape(8.dp)
                                 )
-                                .clickable { onSelectFilter(f) }
+                                .clickableWithBubble { onSelectFilter(f) }
                         ) {
                             Text(
                                 text = f.labelEs,
@@ -300,7 +304,10 @@ fun AcademyLivePresenceDialog(
                                     }
                                     if (isOnline && lanPeer != null && !entry.busy) {
                                         Button(
-                                            onClick = { onChallengeLanPeer(lanPeer) },
+                                            onClick = {
+                                                bubble?.playBubble()
+                                                onChallengeLanPeer(lanPeer)
+                                            },
                                             colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
                                             shape = RoundedCornerShape(8.dp),
                                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
@@ -322,7 +329,10 @@ fun AcademyLivePresenceDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = {
+                bubble?.playBubble()
+                onDismiss()
+            }) {
                 Text("Cerrar", color = ChessVoiceColors.AccentBlue, fontWeight = FontWeight.Bold)
             }
         }

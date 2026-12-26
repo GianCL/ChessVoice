@@ -158,6 +158,7 @@ fun SettingsScreen(
     onDeleteNnue: () -> Unit = {}
 ) {
     var showSignOutConfirmDialog by remember { mutableStateOf(false) }
+    val bubble = com.chessvoice.app.ui.components.LocalMenuBubblePlayer.current
 
     if (showSignOutConfirmDialog) {
         AlertDialog(
@@ -172,17 +173,14 @@ fun SettingsScreen(
             },
             confirmButton = {
                 Button(
-                    onClick = {
-                        showSignOutConfirmDialog = false
-                        onSignOutGoogle()
-                    },
+                    onClick = { bubble?.playBubble(); showSignOutConfirmDialog = false; onSignOutGoogle() },
                     colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.ErrorCoral)
                 ) {
                     Text("Cerrar sesión", color = Color.White, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showSignOutConfirmDialog = false }) {
+                TextButton(onClick = { bubble?.playBubble(); showSignOutConfirmDialog = false }) {
                     Text("Cancelar", color = ChessVoiceColors.TextSecondary)
                 }
             },
@@ -201,7 +199,7 @@ fun SettingsScreen(
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = { bubble?.playBubble(); onBack() }, modifier = Modifier.size(40.dp)) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = ChessVoiceColors.TextPrimary)
             }
             Column {
@@ -247,7 +245,7 @@ fun SettingsScreen(
                             color = ChessVoiceColors.TextSecondary
                         )
                     }
-                    OutlinedButton(onClick = onOpenPlayerProfile, shape = RoundedCornerShape(8.dp)) {
+                    OutlinedButton(onClick = { bubble?.playBubble(); onOpenPlayerProfile() }, shape = RoundedCornerShape(8.dp)) {
                         Text("Editar", fontSize = 11.sp)
                     }
                 }
@@ -258,7 +256,7 @@ fun SettingsScreen(
                 )
                 if (isGoogleSignedIn) {
                     OutlinedButton(
-                        onClick = { showSignOutConfirmDialog = true },
+                        onClick = { bubble?.playBubble(); showSignOutConfirmDialog = true },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp)
                     ) {
@@ -271,7 +269,7 @@ fun SettingsScreen(
                     }
                 } else {
                     Button(
-                        onClick = onOpenPlayerProfile,
+                        onClick = { bubble?.playBubble(); onOpenPlayerProfile() },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentBlue)
@@ -450,7 +448,7 @@ fun SettingsScreen(
                     for (mode in VoiceConfirmationMode.entries) {
                         FilterChip(
                             selected = preferences.voiceConfirmationMode == mode,
-                            onClick = { onUpdatePreferences { it.copy(voiceConfirmationMode = mode) } },
+                            onClick = { bubble?.playBubble(); onUpdatePreferences { it.copy(voiceConfirmationMode = mode) } },
                             label = { Text(mode.displayName, fontSize = 11.sp) }
                         )
                     }
@@ -477,6 +475,7 @@ fun SettingsScreen(
                     FilterChip(
                         selected = preferences.useSoundCueForRepeat,
                         onClick = {
+                            bubble?.playBubble()
                             onUpdatePreferences { it.copy(useSoundCueForRepeat = true) }
                             onTestRepeatCue()
                         },
@@ -484,7 +483,7 @@ fun SettingsScreen(
                     )
                     FilterChip(
                         selected = !preferences.useSoundCueForRepeat,
-                        onClick = { onUpdatePreferences { it.copy(useSoundCueForRepeat = false) } },
+                        onClick = { bubble?.playBubble(); onUpdatePreferences { it.copy(useSoundCueForRepeat = false) } },
                         label = { Text("Voz «Repite»", fontSize = 11.sp) }
                     )
                 }
@@ -522,7 +521,7 @@ fun SettingsScreen(
                     for (mode in ReinaSpeechEngineMode.entries) {
                         FilterChip(
                             selected = preferences.reinaSpeechEngineModeKey == mode.key,
-                            onClick = { onUpdatePreferences { it.copy(reinaSpeechEngineModeKey = mode.key) } },
+                            onClick = { bubble?.playBubble(); onUpdatePreferences { it.copy(reinaSpeechEngineModeKey = mode.key) } },
                             label = { Text(mode.displayName, fontSize = 11.sp) }
                         )
                     }
@@ -601,7 +600,7 @@ fun SettingsScreen(
                                 when (vState) {
                                     is NeuralVoicePackState.Downloading -> {
                                         OutlinedButton(
-                                            onClick = { onCancelNeuralDownload(spec.id) },
+                                            onClick = { bubble?.playBubble(); onCancelNeuralDownload(spec.id) },
                                             modifier = Modifier.weight(1f).height(34.dp),
                                             shape = RoundedCornerShape(8.dp)
                                         ) { Text("Cancelar", fontSize = 10.sp) }
@@ -609,30 +608,30 @@ fun SettingsScreen(
                                     is NeuralVoicePackState.Ready -> {
                                         if (!isActive) {
                                             OutlinedButton(
-                                                onClick = { onSelectNeuralVoice(spec.id) },
+                                                onClick = { bubble?.playBubble(); onSelectNeuralVoice(spec.id) },
                                                 modifier = Modifier.height(34.dp),
                                                 shape = RoundedCornerShape(8.dp)
                                             ) { Text("Usar", fontSize = 10.sp) }
                                         }
                                         OutlinedButton(
-                                            onClick = { onTestNeuralVoice(spec.id) },
+                                            onClick = { bubble?.playBubble(); onTestNeuralVoice(spec.id) },
                                             modifier = Modifier.weight(1f).height(34.dp),
                                             shape = RoundedCornerShape(8.dp)
                                         ) { Text("Probar voz", fontSize = 10.sp) }
                                         OutlinedButton(
-                                            onClick = { onDeleteNeuralPack(spec.id) },
+                                            onClick = { bubble?.playBubble(); onDeleteNeuralPack(spec.id) },
                                             modifier = Modifier.height(34.dp),
                                             shape = RoundedCornerShape(8.dp)
                                         ) { Text("Eliminar", fontSize = 10.sp) }
                                     }
                                     else -> {
                                         OutlinedButton(
-                                            onClick = { onStartNeuralDownload(spec.id) },
+                                            onClick = { bubble?.playBubble(); onStartNeuralDownload(spec.id) },
                                             modifier = Modifier.weight(1f).height(34.dp),
                                             shape = RoundedCornerShape(8.dp)
                                         ) { Text("Descargar", fontSize = 10.sp) }
                                         OutlinedButton(
-                                            onClick = { onTestNeuralVoice(spec.id) },
+                                            onClick = { bubble?.playBubble(); onTestNeuralVoice(spec.id) },
                                             modifier = Modifier.height(34.dp),
                                             shape = RoundedCornerShape(8.dp)
                                         ) { Text("Probar voz", fontSize = 10.sp) }
@@ -671,13 +670,13 @@ fun SettingsScreen(
                     ) {
                         FilterChip(
                             selected = preferences.ttsVoiceName == null,
-                            onClick = { onUpdatePreferences { it.copy(ttsVoiceName = null) } },
+                            onClick = { bubble?.playBubble(); onUpdatePreferences { it.copy(ttsVoiceName = null) } },
                             label = { Text("Predeterminada", fontSize = 11.sp) }
                         )
                         for (voiceName in voiceState.availableSpanishVoices.take(8)) {
                             FilterChip(
                                 selected = preferences.ttsVoiceName == voiceName,
-                                onClick = { onUpdatePreferences { it.copy(ttsVoiceName = voiceName) } },
+                                onClick = { bubble?.playBubble(); onUpdatePreferences { it.copy(ttsVoiceName = voiceName) } },
                                 label = { Text(voiceName.substringAfterLast('-').take(16), fontSize = 11.sp) }
                             )
                         }
@@ -685,7 +684,7 @@ fun SettingsScreen(
                 }
 
                 OutlinedButton(
-                    onClick = onTestVoice,
+                    onClick = { bubble?.playBubble(); onTestVoice() },
                     modifier = Modifier.fillMaxWidth().height(46.dp),
                     shape = RoundedCornerShape(12.dp)
                 ) {
@@ -695,7 +694,7 @@ fun SettingsScreen(
                 }
 
                 Button(
-                    onClick = onOpenVoiceCalibration,
+                    onClick = { bubble?.playBubble(); onOpenVoiceCalibration() },
                     modifier = Modifier.fillMaxWidth().height(46.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentBlue)
@@ -719,7 +718,7 @@ fun SettingsScreen(
                     }
                     if (learnedPronunciationsCount > 0) {
                         OutlinedButton(
-                            onClick = onClearLearnedPronunciations,
+                            onClick = { bubble?.playBubble(); onClearLearnedPronunciations() },
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Text("Reiniciar", fontSize = 11.sp)
@@ -775,7 +774,7 @@ fun SettingsScreen(
                                         )
                                     }
                                     IconButton(
-                                        onClick = { onDeleteLearnedPronunciation(entry.heardNormalized) },
+                                        onClick = { bubble?.playBubble(); onDeleteLearnedPronunciation(entry.heardNormalized) },
                                         modifier = Modifier.size(28.dp)
                                     ) {
                                         Icon(
@@ -863,7 +862,7 @@ fun SettingsScreen(
                     }
                 }
                 OutlinedButton(
-                    onClick = onRefreshPermissions,
+                    onClick = { bubble?.playBubble(); onRefreshPermissions() },
                     modifier = Modifier.fillMaxWidth().height(38.dp),
                     shape = RoundedCornerShape(10.dp)
                 ) {
@@ -871,7 +870,7 @@ fun SettingsScreen(
                 }
                 if (BuildConfig.DEBUG) {
                     OutlinedButton(
-                        onClick = onOpenVoiceLab,
+                        onClick = { bubble?.playBubble(); onOpenVoiceLab() },
                         modifier = Modifier.fillMaxWidth().height(42.dp),
                         shape = RoundedCornerShape(10.dp)
                     ) {
@@ -901,14 +900,14 @@ fun SettingsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 OutlinedButton(
-                                    onClick = onExportLastSessionReport,
+                                    onClick = { bubble?.playBubble(); onExportLastSessionReport() },
                                     modifier = Modifier.weight(1f).height(36.dp),
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
                                     Text("Exportar última partida (.txt)", fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                                 OutlinedButton(
-                                    onClick = onExportFailureReport,
+                                    onClick = { bubble?.playBubble(); onExportFailureReport() },
                                     modifier = Modifier.weight(1f).height(36.dp),
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
@@ -916,7 +915,7 @@ fun SettingsScreen(
                                 }
                             }
                             OutlinedButton(
-                                onClick = onClearFailureReport,
+                                onClick = { bubble?.playBubble(); onClearFailureReport() },
                                 modifier = Modifier.fillMaxWidth().height(34.dp),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
@@ -935,14 +934,14 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             OutlinedButton(
-                                onClick = onOpenGuidedCalibration,
+                                onClick = { bubble?.playBubble(); onOpenGuidedCalibration() },
                                 modifier = Modifier.weight(1f).height(36.dp),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
                                 Text("Calibrar mi voz (30 s)", fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             OutlinedButton(
-                                onClick = onResetGuidedCalibration,
+                                onClick = { bubble?.playBubble(); onResetGuidedCalibration() },
                                 modifier = Modifier.height(36.dp),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
@@ -981,7 +980,7 @@ fun SettingsScreen(
                     onCheckedChange = { on -> onUpdatePreferences { it.copy(hapticFeedbackEnabled = on) } }
                 )
                 SettingSwitchRow(
-                    title = "Música motivadora de fondo (10 pistas CC0 / carpeta propia)",
+                    title = "Música electrónica de fondo (5 pistas CC0 / carpeta propia)",
                     checked = preferences.backgroundMusicEnabled,
                     onCheckedChange = { on -> onUpdatePreferences { it.copy(backgroundMusicEnabled = on) } }
                 )
@@ -1027,7 +1026,10 @@ fun SettingsScreen(
                             shape = RoundedCornerShape(8.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .clickable { onUpdatePreferences { it.copy(backgroundMusicOrder = mode.name) } }
+                                .clickable {
+                                    bubble?.playBubble()
+                                    onUpdatePreferences { it.copy(backgroundMusicOrder = mode.name) }
+                                }
                         ) {
                             Text(
                                 text = mode.displayName,
@@ -1041,7 +1043,7 @@ fun SettingsScreen(
                     }
                 }
                 OutlinedButton(
-                    onClick = onTestBoardSound,
+                    onClick = { bubble?.playBubble(); onTestBoardSound() },
                     modifier = Modifier.fillMaxWidth().height(42.dp),
                     shape = RoundedCornerShape(10.dp),
                     enabled = preferences.boardSoundsEnabled
@@ -1152,7 +1154,7 @@ fun SettingsScreen(
                     for (mode in PerformanceMode.entries) {
                         FilterChip(
                             selected = preferences.performanceMode == mode,
-                            onClick = { onUpdatePreferences { it.copy(performanceMode = mode) } },
+                            onClick = { bubble?.playBubble(); onUpdatePreferences { it.copy(performanceMode = mode) } },
                             label = { Text(mode.displayName, fontSize = 11.sp) }
                         )
                     }
@@ -1300,7 +1302,7 @@ fun SettingsScreen(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
-                        onClick = onCheckUpdates,
+                        onClick = { bubble?.playBubble(); onCheckUpdates() },
                         enabled = !updaterState.checking && !updaterState.downloading,
                         modifier = Modifier.weight(1f).height(46.dp),
                         shape = RoundedCornerShape(12.dp),
@@ -1312,7 +1314,7 @@ fun SettingsScreen(
                     }
                     if (updaterState.availableRelease != null) {
                         Button(
-                            onClick = onDownloadUpdate,
+                            onClick = { bubble?.playBubble(); onDownloadUpdate() },
                             enabled = !updaterState.downloading,
                             modifier = Modifier.weight(1f).height(46.dp),
                             shape = RoundedCornerShape(12.dp),
@@ -1326,7 +1328,7 @@ fun SettingsScreen(
                 }
 
                 if (updaterState.needsUnknownSourcesPermission) {
-                    OutlinedButton(onClick = onOpenUnknownSourcesSettings, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = { bubble?.playBubble(); onOpenUnknownSourcesSettings() }, modifier = Modifier.fillMaxWidth()) {
                         Text("Abrir permiso de instalación de aplicaciones")
                     }
                 }
@@ -1364,6 +1366,7 @@ private fun ThemeModeOption(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val bubble = com.chessvoice.app.ui.components.LocalMenuBubblePlayer.current
     Surface(
         color = if (selected) ChessVoiceColors.AccentGoldSoft else ChessVoiceColors.SurfaceElevated,
         shape = RoundedCornerShape(12.dp),
@@ -1374,7 +1377,10 @@ private fun ThemeModeOption(
                 if (selected) ChessVoiceColors.AccentGold else ChessVoiceColors.Divider,
                 RoundedCornerShape(12.dp)
             )
-            .clickable { onClick() }
+            .clickable {
+                bubble?.playBubble()
+                onClick()
+            }
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp),
@@ -1411,7 +1417,7 @@ private fun PermissionDiagnosticRow(
         }
         if (actionLabel != null) {
             OutlinedButton(
-                onClick = onAction,
+                onClick = com.chessvoice.app.ui.components.rememberBubbleClick(onAction),
                 shape = RoundedCornerShape(8.dp)
             ) {
                 Text(actionLabel, fontSize = 11.sp)
@@ -1464,6 +1470,9 @@ private fun SettingSwitchRow(
             color = ChessVoiceColors.TextPrimary,
             modifier = Modifier.weight(1f).padding(end = 8.dp)
         )
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(
+            checked = checked,
+            onCheckedChange = com.chessvoice.app.ui.components.rememberBubbleAction(onCheckedChange)
+        )
     }
 }

@@ -45,94 +45,54 @@ data class ClassicalTrack(
 )
 
 /**
- * Playlist motivadora (`AUT-74`): 10 pistas instrumentales alegres y ligeras (`.ogg` mono 22.05 kHz
- * 48 kbps), 100 % originales de Reyes del Ajedrez bajo **CC0 1.0 Universal** (aptas para uso comercial
+ * Playlist electrónica (`AUT-75`): 5 pistas instrumentales electrónicas ligeras (`.ogg` mono 22.05 kHz
+ * 48–64 kbps), 100 % originales de Reyes del Ajedrez bajo **CC0 1.0 Universal** (aptas para uso comercial
  * en Google Play, cero cláusulas `NC`/`SA`, con fade-in/fade-out limpio para bucle).
  *
  * Se conserva el nombre `ClassicalMusicCatalog` para mantener compatibilidad con los llamadores existentes.
  */
 object ClassicalMusicCatalog {
-    const val DEFAULT_TRACK_ID = "mot_01_amanecer"
+    const val DEFAULT_TRACK_ID = "elec_01_synth_pulse"
 
     val all: List<ClassicalTrack> = listOf(
         ClassicalTrack(
-            id = "mot_01_amanecer",
-            composer = "Alegres",
-            title = "Amanecer en e4",
-            subtitle = "Marimba luminosa · 108 BPM",
-            rawName = "bg_mot_01_amanecer",
+            id = "elec_01_synth_pulse",
+            composer = "Synth & Pop",
+            title = "Pulso Synthwave",
+            subtitle = "Synthwave ligero · 116 BPM",
+            rawName = "bg_elec_01_synth_pulse",
             licenseTag = "CC0"
         ),
         ClassicalTrack(
-            id = "mot_02_valle_verde",
-            composer = "Alegres",
-            title = "Valle Verde",
-            subtitle = "Optimista y serena · 102 BPM",
-            rawName = "bg_mot_02_valle_verde",
+            id = "elec_02_neon_pop",
+            composer = "Synth & Pop",
+            title = "Neón Electropop",
+            subtitle = "Electropop suave · 122 BPM",
+            rawName = "bg_elec_02_neon_pop",
             licenseTag = "CC0"
         ),
         ClassicalTrack(
-            id = "mot_03_torre_dorada",
-            composer = "Alegres",
-            title = "Torre Dorada",
-            subtitle = "Energía positiva · 116 BPM",
-            rawName = "bg_mot_03_torre_dorada",
+            id = "elec_03_arcade_quest",
+            composer = "Arcade",
+            title = "Arcade Quest",
+            subtitle = "Chiptune / Arcade · 128 BPM",
+            rawName = "bg_elec_03_arcade_quest",
             licenseTag = "CC0"
         ),
         ClassicalTrack(
-            id = "mot_04_brisa_real",
-            composer = "Enfoque",
-            title = "Brisa Real",
-            subtitle = "Calma y concentración · 96 BPM",
-            rawName = "bg_mot_04_brisa_real",
+            id = "elec_04_lofi_circuit",
+            composer = "Chill & Enfoque",
+            title = "Circuito Lo-Fi",
+            subtitle = "Lo-fi electrónico · 94 BPM",
+            rawName = "bg_elec_04_lofi_circuit",
             licenseTag = "CC0"
         ),
         ClassicalTrack(
-            id = "mot_05_caballo_agil",
-            composer = "Energía",
-            title = "Caballo Ágil",
-            subtitle = "Ritmo ágil · 122 BPM",
-            rawName = "bg_mot_05_caballo_agil",
-            licenseTag = "CC0"
-        ),
-        ClassicalTrack(
-            id = "mot_06_camino_maestro",
-            composer = "Enfoque",
-            title = "Camino al Maestro",
-            subtitle = "Progresión motivadora · 112 BPM",
-            rawName = "bg_mot_06_camino_maestro",
-            licenseTag = "CC0"
-        ),
-        ClassicalTrack(
-            id = "mot_07_chispas_tacticas",
-            composer = "Energía",
-            title = "Chispas Tácticas",
-            subtitle = "Pulso de victoria · 126 BPM",
-            rawName = "bg_mot_07_chispas_tacticas",
-            licenseTag = "CC0"
-        ),
-        ClassicalTrack(
-            id = "mot_08_horarios_de_sol",
-            composer = "Enfoque",
-            title = "Horizonte de Sol",
-            subtitle = "Ambiente feliz · 100 BPM",
-            rawName = "bg_mot_08_horarios_de_sol",
-            licenseTag = "CC0"
-        ),
-        ClassicalTrack(
-            id = "mot_09_dino_aventura",
-            composer = "Alegres",
-            title = "Dino Aventura",
-            subtitle = "Melodía juguetona · 118 BPM",
-            rawName = "bg_mot_09_dino_aventura",
-            licenseTag = "CC0"
-        ),
-        ClassicalTrack(
-            id = "mot_10_marcha_final",
-            composer = "Energía",
-            title = "Marcha de Campeones",
-            subtitle = "Cierre triunfal · 120 BPM",
-            rawName = "bg_mot_10_marcha_final",
+            id = "elec_05_focus_beat",
+            composer = "Chill & Enfoque",
+            title = "Beat de Enfoque",
+            subtitle = "Electrónica minimal · 112 BPM",
+            rawName = "bg_elec_05_focus_beat",
             licenseTag = "CC0"
         )
     )

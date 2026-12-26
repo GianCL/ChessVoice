@@ -206,7 +206,7 @@ private fun TactileToySurface(
                 .clickable(
                     interactionSource = interactionSource,
                     indication = null,
-                    onClick = onClick
+                    onClick = com.chessvoice.app.ui.components.rememberBubbleClick(onClick)
                 )
         ) {
             content()
@@ -351,7 +351,7 @@ internal fun DinoHeroMissionBanner(
                             shape = RoundedCornerShape(999.dp),
                             modifier = Modifier
                                 .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(999.dp))
-                                .clickable(onClick = onOpenProfileEditor)
+                                .clickable(onClick = com.chessvoice.app.ui.components.rememberBubbleClick(onOpenProfileEditor))
                         ) {
                             Text(
                                 text = if (isGoogleSignedIn) playerName else "Entrar · Google",
@@ -633,7 +633,7 @@ private fun DinoFilterPill(
                 color = if (selected) ChessVoiceColors.AccentCyan else ChessVoiceColors.Divider,
                 shape = RoundedCornerShape(999.dp)
             )
-            .clickable(onClick = onClick)
+            .clickable(onClick = com.chessvoice.app.ui.components.rememberBubbleClick(onClick))
     ) {
         Text(
             text = label,
@@ -801,7 +801,7 @@ internal fun DinoPremiumTaskCard(
                             .size(34.dp)
                             .clip(CircleShape)
                             .background(if (isPending) ChessVoiceColors.SurfaceElevated else ChessVoiceColors.AccentGoldSoft)
-                            .clickable(onClick = onOpenLeaderboard),
+                            .clickable(onClick = com.chessvoice.app.ui.components.rememberBubbleClick(onOpenLeaderboard)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -846,7 +846,7 @@ internal fun DinoPremiumTaskCard(
                         color = ctaBg,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
-                            .clickable(onClick = onStartTask)
+                            .clickable(onClick = com.chessvoice.app.ui.components.rememberBubbleClick(onStartTask))
                     ) {
                         Row(
                             modifier = Modifier.padding(

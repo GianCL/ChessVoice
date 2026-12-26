@@ -174,7 +174,7 @@ internal fun DinoSolverHeaderCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                IconButton(onClick = onBack, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = com.chessvoice.app.ui.components.rememberBubbleClick(onBack), modifier = Modifier.size(32.dp)) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Volver",
@@ -329,7 +329,7 @@ private fun DinoSolverActionIcon(
             .size(30.dp)
             .border(1.dp, ChessVoiceColors.Divider, CircleShape)
     ) {
-        IconButton(onClick = onClick, modifier = Modifier.size(30.dp)) {
+        IconButton(onClick = com.chessvoice.app.ui.components.rememberBubbleClick(onClick), modifier = Modifier.size(30.dp)) {
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
@@ -572,7 +572,7 @@ internal fun DinoSolverStatusCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OutlinedButton(
-                        onClick = onHintClick,
+                        onClick = com.chessvoice.app.ui.components.rememberBubbleClick(onHintClick),
                         modifier = Modifier.weight(1f).height(40.dp),
                         shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
@@ -582,7 +582,7 @@ internal fun DinoSolverStatusCard(
                         Text("Pista", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                     OutlinedButton(
-                        onClick = onSpeakClick,
+                        onClick = com.chessvoice.app.ui.components.rememberBubbleClick(onSpeakClick),
                         modifier = Modifier.weight(1f).height(40.dp),
                         shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
@@ -705,7 +705,7 @@ internal fun DinoSolverFinishedCard(
 
             if (onNextTask != null) {
                 Button(
-                    onClick = onNextTask,
+                    onClick = com.chessvoice.app.ui.components.rememberBubbleClick(onNextTask),
                     modifier = Modifier.fillMaxWidth().height(40.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
@@ -725,7 +725,7 @@ internal fun DinoSolverFinishedCard(
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
-                    onClick = onOpenLeaderboard,
+                    onClick = com.chessvoice.app.ui.components.rememberBubbleClick(onOpenLeaderboard),
                     modifier = Modifier.weight(1f).height(36.dp),
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.SurfaceElevated),
@@ -734,7 +734,7 @@ internal fun DinoSolverFinishedCard(
                     Text("Ver ranking", color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
                 }
                 Button(
-                    onClick = onRestartTask,
+                    onClick = com.chessvoice.app.ui.components.rememberBubbleClick(onRestartTask),
                     modifier = Modifier.weight(1f).height(36.dp),
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentBlue),

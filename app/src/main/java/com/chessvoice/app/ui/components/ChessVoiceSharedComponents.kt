@@ -173,7 +173,7 @@ fun LichessSectionHeader(
                 color = ChessVoiceColors.AccentBlue,
                 modifier = Modifier
                     .clip(RoundedCornerShape(6.dp))
-                    .clickable(onClick = onTrailingClick)
+                    .clickableWithBubble(onClick = onTrailingClick)
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             )
         }
@@ -235,7 +235,7 @@ fun LichessListRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickableWithBubble(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -314,7 +314,7 @@ fun LichessStatTile(
         shape = RoundedCornerShape(16.dp),
         modifier = modifier
             .border(1.dp, ChessVoiceColors.Divider.copy(alpha = 0.65f), RoundedCornerShape(16.dp))
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.clickableWithBubble(onClick = onClick) else Modifier)
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),

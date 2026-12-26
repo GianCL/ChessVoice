@@ -7,6 +7,8 @@ import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import com.chessvoice.app.ui.components.clickableWithBubble
+import com.chessvoice.app.ui.components.rememberBubbleClick
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -279,7 +281,7 @@ internal fun TwoPlayerTableOptionsDialog(
                             modifier = Modifier
                                 .weight(1f)
                                 .border(1.dp, if (sel) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider, RoundedCornerShape(8.dp))
-                                .clickable { LiveMirrorSessionConfigState.selectEntryMode(em, isModeLocked) }
+                                .clickableWithBubble { LiveMirrorSessionConfigState.selectEntryMode(em, isModeLocked) }
                         ) {
                             Text(
                                 text = em.shortLabelEs,
@@ -304,7 +306,7 @@ internal fun TwoPlayerTableOptionsDialog(
                                 modifier = Modifier
                                     .weight(1f)
                                     .border(1.dp, if (sel) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider, RoundedCornerShape(8.dp))
-                                    .clickable { LiveMirrorSessionConfigState.selectSameDeviceOrientation(om, isModeLocked) }
+                                    .clickableWithBubble { LiveMirrorSessionConfigState.selectSameDeviceOrientation(om, isModeLocked) }
                             ) {
                                 Text(
                                     text = om.labelEs,
@@ -348,7 +350,7 @@ internal fun TwoPlayerTableOptionsDialog(
                             modifier = Modifier
                                 .weight(1f)
                                 .border(1.dp, if (sel) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider, RoundedCornerShape(8.dp))
-                                .clickable { onSelectClockSwitchMode(mode) }
+                                .clickableWithBubble { onSelectClockSwitchMode(mode) }
                         ) {
                             Text(
                                 text = if (mode == ClockSwitchMode.AUTO_ON_VOICE_MOVE) "Auto" else "Manual",
@@ -372,7 +374,7 @@ internal fun TwoPlayerTableOptionsDialog(
                             modifier = Modifier
                                 .weight(1f)
                                 .border(1.dp, if (sel) ChessVoiceColors.AccentCyan else ChessVoiceColors.Divider, RoundedCornerShape(8.dp))
-                                .clickable { onSelectVoiceSensitivity(sens) }
+                                .clickableWithBubble { onSelectVoiceSensitivity(sens) }
                         ) {
                             Text(
                                 text = sens.labelEs,
@@ -389,7 +391,7 @@ internal fun TwoPlayerTableOptionsDialog(
                 }
 
                 OutlinedButton(
-                    onClick = onToggleRevealOnGameOver,
+                    onClick = rememberBubbleClick(onToggleRevealOnGameOver),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp)
                 ) {
@@ -406,7 +408,7 @@ internal fun TwoPlayerTableOptionsDialog(
                 }
 
                 OutlinedButton(
-                    onClick = onToggleAutoMicOnTurn,
+                    onClick = rememberBubbleClick(onToggleAutoMicOnTurn),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp)
                 ) {
@@ -420,7 +422,7 @@ internal fun TwoPlayerTableOptionsDialog(
                 }
 
                 OutlinedButton(
-                    onClick = onToggleClockSound,
+                    onClick = rememberBubbleClick(onToggleClockSound),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp)
                 ) {
@@ -434,7 +436,7 @@ internal fun TwoPlayerTableOptionsDialog(
                 }
 
                 OutlinedButton(
-                    onClick = onToggleVoiceEcho,
+                    onClick = rememberBubbleClick(onToggleVoiceEcho),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp)
                 ) {
@@ -448,7 +450,7 @@ internal fun TwoPlayerTableOptionsDialog(
                 }
 
                 OutlinedButton(
-                    onClick = { showLiveMirrorDialog = true },
+                    onClick = rememberBubbleClick { showLiveMirrorDialog = true },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp)
                 ) {
@@ -463,7 +465,7 @@ internal fun TwoPlayerTableOptionsDialog(
                 }
 
                 OutlinedButton(
-                    onClick = onOpenHeadersDialog,
+                    onClick = rememberBubbleClick(onOpenHeadersDialog),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp)
                 ) {
@@ -474,7 +476,7 @@ internal fun TwoPlayerTableOptionsDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = rememberBubbleClick(onDismiss)) {
                 Text("Listo", color = ChessVoiceColors.AccentEmerald, fontWeight = FontWeight.Bold)
             }
         }
@@ -624,7 +626,7 @@ internal fun TwoPlayerMultiLinkDialog(
                     }
                     if (canUnlink) {
                         OutlinedButton(
-                            onClick = onRequestUnlink,
+                            onClick = rememberBubbleClick(onRequestUnlink),
                             shape = RoundedCornerShape(8.dp),
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                             modifier = Modifier.height(30.dp)
@@ -684,7 +686,7 @@ internal fun TwoPlayerMultiLinkDialog(
                             shape = RoundedCornerShape(6.dp),
                             modifier = Modifier
                                 .border(1.dp, if (sel) ChessVoiceColors.AccentBlue else ChessVoiceColors.Divider, RoundedCornerShape(6.dp))
-                                .clickable { onClickChip() }
+                                .clickableWithBubble { onClickChip() }
                         ) {
                             Text(
                                 text = label,
@@ -734,7 +736,7 @@ internal fun TwoPlayerMultiLinkDialog(
                                 shape = RoundedCornerShape(6.dp),
                                 modifier = Modifier
                                     .border(1.dp, if (sel) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider, RoundedCornerShape(6.dp))
-                                    .clickable { presenceFilter = f }
+                                    .clickableWithBubble { presenceFilter = f }
                             ) {
                                 Text(
                                     text = f.labelEs,
@@ -822,7 +824,7 @@ internal fun TwoPlayerMultiLinkDialog(
                                 }
                                 if (isOnline && lanPeer != null) {
                                     Button(
-                                        onClick = { onChallengePeer(lanPeer) },
+                                        onClick = rememberBubbleClick { onChallengePeer(lanPeer) },
                                         enabled = !entry.busy,
                                         colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
                                         shape = RoundedCornerShape(8.dp),
@@ -850,7 +852,7 @@ internal fun TwoPlayerMultiLinkDialog(
                             shape = RoundedCornerShape(8.dp),
                             modifier = Modifier
                                 .border(1.dp, if (sel) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider, RoundedCornerShape(8.dp))
-                                .clickable { onSelectTransportMode(mode) }
+                                .clickableWithBubble { onSelectTransportMode(mode) }
                         ) {
                             Text(
                                 text = mode.labelEs,
@@ -873,7 +875,7 @@ internal fun TwoPlayerMultiLinkDialog(
                             modifier = Modifier
                                 .weight(1f)
                                 .border(1.dp, if (sel) ChessVoiceColors.AccentGold else ChessVoiceColors.Divider, RoundedCornerShape(8.dp))
-                                .clickable { onAssignLocalSide(side) }
+                                .clickableWithBubble { onAssignLocalSide(side) }
                         ) {
                             Text(
                                 text = if (side == LocalPlayerSide.BOTH) "Ambos" else side.labelEs,
@@ -887,7 +889,7 @@ internal fun TwoPlayerMultiLinkDialog(
                     }
                 }
                 OutlinedButton(
-                    onClick = { onAssignLocalSide(TwoPlayerMatchEngine.swapLocalSide(matchState).localSide) },
+                    onClick = rememberBubbleClick { onAssignLocalSide(TwoPlayerMatchEngine.swapLocalSide(matchState).localSide) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp)
                 ) { Text("Cambiar colores (Blancas ↔ Negras)", fontSize = 11.sp) }
@@ -903,7 +905,7 @@ internal fun TwoPlayerMultiLinkDialog(
                                 modifier = Modifier
                                     .weight(1f)
                                     .border(1.dp, if (sel) ChessVoiceColors.AccentBlue else ChessVoiceColors.Divider, RoundedCornerShape(8.dp))
-                                    .clickable { onSelectDeviceRole(role) }
+                                    .clickableWithBubble { onSelectDeviceRole(role) }
                             ) {
                                 Text(
                                     text = role.labelEs,
@@ -940,7 +942,7 @@ internal fun TwoPlayerMultiLinkDialog(
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                                         if (primary != null) {
                                             OutlinedButton(
-                                                onClick = {
+                                                onClick = rememberBubbleClick {
                                                     eventJournal.resolveConflict(c.seq, primary.moveSan, primary.moveUci)
                                                     onConflictResolved()
                                                 },
@@ -949,7 +951,7 @@ internal fun TwoPlayerMultiLinkDialog(
                                             ) { Text("Usar ${primary.moveSan}", fontSize = 10.sp) }
                                         }
                                         OutlinedButton(
-                                            onClick = {
+                                            onClick = rememberBubbleClick {
                                                 eventJournal.resolveConflict(c.seq, c.moveSan, c.moveUci)
                                                 onConflictResolved()
                                             },
@@ -982,7 +984,7 @@ internal fun TwoPlayerMultiLinkDialog(
                         shape = RoundedCornerShape(8.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onToggleAdvancedDiagnostics() }
+                            .clickableWithBubble { onToggleAdvancedDiagnostics() }
                     ) {
                         Text(
                             text = if (showAdvancedDiagnostics) "Avanzado / Diagnóstico ▾" else "Avanzado / Diagnóstico ▸",
@@ -1015,7 +1017,7 @@ internal fun TwoPlayerMultiLinkDialog(
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                             OutlinedButton(
-                                onClick = {
+                                onClick = rememberBubbleClick {
                                     val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                     cb?.setPrimaryClip(ClipData.newPlainText("QR Mesa Reyes", qrPayload))
                                     onBannerMessage("URI QR copiado (${pairingInfo.shortCode}).")
@@ -1024,7 +1026,7 @@ internal fun TwoPlayerMultiLinkDialog(
                                 shape = RoundedCornerShape(8.dp)
                             ) { Text("Copiar QR", fontSize = 11.sp) }
                             OutlinedButton(
-                                onClick = {
+                                onClick = rememberBubbleClick {
                                     val parsed = MatchPairingInfo.parseQrPayload(joinCodeInput)
                                     if (parsed != null) {
                                         onManualLinkParsed(parsed)
@@ -1041,7 +1043,7 @@ internal fun TwoPlayerMultiLinkDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Listo", color = ChessVoiceColors.AccentEmerald, fontWeight = FontWeight.Bold) }
+            TextButton(onClick = rememberBubbleClick(onDismiss)) { Text("Listo", color = ChessVoiceColors.AccentEmerald, fontWeight = FontWeight.Bold) }
         }
     )
 }
@@ -1073,7 +1075,7 @@ internal fun LiveMirrorModeConfigDialog(
                             modifier = Modifier
                                 .weight(1f)
                                 .border(1.dp, if (sel) ChessVoiceColors.AccentBlue else ChessVoiceColors.Divider, RoundedCornerShape(8.dp))
-                                .clickable { onSelectMode(mode) }
+                                .clickableWithBubble { onSelectMode(mode) }
                         ) {
                             Text(
                                 text = mode.labelEs,
@@ -1128,7 +1130,7 @@ internal fun LiveMirrorModeConfigDialog(
                     )
                 }
                 OutlinedButton(
-                    onClick = onShareMirror,
+                    onClick = rememberBubbleClick(onShareMirror),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp)
                 ) {
@@ -1137,7 +1139,7 @@ internal fun LiveMirrorModeConfigDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = rememberBubbleClick(onDismiss)) {
                 Text("Listo", color = ChessVoiceColors.AccentBlue, fontWeight = FontWeight.Bold)
             }
         }
@@ -1217,7 +1219,7 @@ internal fun TwoPlayerScoresheetCard(
                         shape = RoundedCornerShape(6.dp),
                         modifier = Modifier
                             .border(1.dp, ChessVoiceColors.AccentBlue.copy(alpha = 0.55f), RoundedCornerShape(6.dp))
-                            .clickable {
+                            .clickableWithBubble {
                                 LiveMirrorClient.shareAndPushMatchMirror(
                                     context = context,
                                     matchState = matchState,
@@ -1240,7 +1242,7 @@ internal fun TwoPlayerScoresheetCard(
                         shape = RoundedCornerShape(6.dp),
                         modifier = Modifier
                             .border(1.dp, ChessVoiceColors.AccentGold.copy(alpha = 0.55f), RoundedCornerShape(6.dp))
-                            .clickable {
+                            .clickableWithBubble {
                                 val rawPgn = TwoPlayerMatchEngine.exportPgn(matchState, sharedClockLabel)
                                 LiveMirrorClient.copyAndSharePgn(
                                     context = context,
@@ -1262,7 +1264,7 @@ internal fun TwoPlayerScoresheetCard(
                         shape = RoundedCornerShape(6.dp),
                         modifier = Modifier
                             .border(1.dp, ChessVoiceColors.AccentCyan.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
-                            .clickable {
+                            .clickableWithBubble {
                                 val pgn = com.chessvoice.core.data.LichessPgnExporter.sanitizeRawPgnForExport(
                                     TwoPlayerMatchEngine.exportPgn(matchState, sharedClockLabel)
                                 )
@@ -1313,7 +1315,7 @@ internal fun TwoPlayerScoresheetCard(
                                 else -> Color.Transparent
                             },
                             shape = RoundedCornerShape(6.dp),
-                            modifier = Modifier.clickable { onJumpToPly(w.ply) }
+                            modifier = Modifier.clickableWithBubble { onJumpToPly(w.ply) }
                         ) {
                             Text(
                                 "${w.san}${if (w.flaggedForReview) " ⚑" else ""}",
@@ -1333,7 +1335,7 @@ internal fun TwoPlayerScoresheetCard(
                                     else -> Color.Transparent
                                 },
                                 shape = RoundedCornerShape(6.dp),
-                                modifier = Modifier.clickable { onJumpToPly(b.ply) }
+                                modifier = Modifier.clickableWithBubble { onJumpToPly(b.ply) }
                             ) {
                                 Text(
                                     "${b.san}${if (b.flaggedForReview) " ⚑" else ""}",
@@ -1376,7 +1378,7 @@ internal fun TwoPlayerModeToggleRow(
                 modifier = Modifier
                     .weight(1f)
                     .border(1.dp, if (sel) ChessVoiceColors.AccentBlue else ChessVoiceColors.Divider, RoundedCornerShape(10.dp))
-                    .clickable { onSelectInputMode(mode) }
+                    .clickableWithBubble { onSelectInputMode(mode) }
             ) {
                 if (mode == com.chessvoice.core.data.TwoPlayerInputMode.VOICE) {
                     Row(
@@ -1415,7 +1417,7 @@ internal fun TwoPlayerModeToggleRow(
             modifier = Modifier
                 .weight(1f)
                 .border(1.dp, if (blindfoldEnabled) ChessVoiceColors.AccentGold else ChessVoiceColors.Divider, RoundedCornerShape(10.dp))
-                .clickable(onClick = onToggleBlindfold)
+                .clickableWithBubble(onClick = onToggleBlindfold)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -1470,7 +1472,7 @@ internal fun TwoPlayerActionFooter(
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedButton(
-            onClick = onUndo,
+            onClick = rememberBubbleClick(onUndo),
             enabled = matchState.moves.isNotEmpty(),
             modifier = Modifier.weight(1f).height(36.dp),
             shape = RoundedCornerShape(10.dp)
@@ -1478,7 +1480,7 @@ internal fun TwoPlayerActionFooter(
             Text("Deshacer", fontSize = 11.sp)
         }
         OutlinedButton(
-            onClick = onEditLast,
+            onClick = rememberBubbleClick(onEditLast),
             enabled = matchState.moves.isNotEmpty(),
             modifier = Modifier.weight(1f).height(36.dp),
             shape = RoundedCornerShape(10.dp)
@@ -1494,7 +1496,7 @@ internal fun TwoPlayerActionFooter(
             com.chessvoice.core.data.TwoPlayerMatchResult.BLACK_WIN
         ).forEach { r ->
             OutlinedButton(
-                onClick = { onSelectResult(r) },
+                onClick = rememberBubbleClick { onSelectResult(r) },
                 modifier = Modifier.weight(1f).height(32.dp),
                 shape = RoundedCornerShape(8.dp),
                 contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
@@ -1505,7 +1507,7 @@ internal fun TwoPlayerActionFooter(
     if (!matchState.isFinished) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedButton(
-                onClick = {
+                onClick = rememberBubbleClick {
                     val sideLabel = if (matchState.sideToMove == com.chessvoice.core.chess.Color.WHITE) "Blancas" else "Negras"
                     LiveMirrorSessionConfigState.openDrawOffer(sideLabel)
                 },
@@ -1515,7 +1517,7 @@ internal fun TwoPlayerActionFooter(
                 Text("Ofrecer tablas", fontSize = 11.sp, color = ChessVoiceColors.AccentGold, fontWeight = FontWeight.Bold, maxLines = 1)
             }
             OutlinedButton(
-                onClick = onResignClick,
+                onClick = rememberBubbleClick(onResignClick),
                 modifier = Modifier.weight(1f).height(34.dp),
                 shape = RoundedCornerShape(10.dp)
             ) {
@@ -1524,7 +1526,7 @@ internal fun TwoPlayerActionFooter(
         }
     } else {
         Button(
-            onClick = onRematchClick,
+            onClick = rememberBubbleClick(onRematchClick),
             enabled = rematchStatus != com.chessvoice.core.data.MatchRematchStatus.PENDING_OUTGOING,
             colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentGold),
             modifier = Modifier.fillMaxWidth().height(36.dp),
@@ -1553,20 +1555,20 @@ internal fun TwoPlayerActionFooter(
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(onClick = rememberBubbleClick {
                     LiveMirrorSessionConfigState.clearDrawOffer()
                     onSelectResult(com.chessvoice.core.data.TwoPlayerMatchResult.DRAW)
                 }) { Text("Aceptar tablas", color = ChessVoiceColors.AccentGold, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { LiveMirrorSessionConfigState.clearDrawOffer() }) { Text("Rechazar") }
+                TextButton(onClick = rememberBubbleClick { LiveMirrorSessionConfigState.clearDrawOffer() }) { Text("Rechazar") }
             }
         )
     }
 
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedButton(
-            onClick = onSavePgn,
+            onClick = rememberBubbleClick(onSavePgn),
             enabled = matchState.moves.isNotEmpty(),
             modifier = Modifier.weight(1f).height(38.dp),
             shape = RoundedCornerShape(10.dp)
@@ -1574,7 +1576,7 @@ internal fun TwoPlayerActionFooter(
             Text("Guardar PGN", fontSize = 11.sp)
         }
         Button(
-            onClick = onOpenAnalysis,
+            onClick = rememberBubbleClick(onOpenAnalysis),
             enabled = matchState.moves.isNotEmpty(),
             colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
             modifier = Modifier.weight(1.2f).height(38.dp),
@@ -1621,7 +1623,7 @@ internal fun TwoPlayerConnectionBadgeBar(
                 if (linkStatus == MatchActiveLinkStatus.WIFI_LAN || linkStatus == MatchActiveLinkStatus.RELAY_LIVE) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider,
                 RoundedCornerShape(10.dp)
             )
-            .clickable(onClick = onOpenMultiLink)
+            .clickableWithBubble(onClick = onOpenMultiLink)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
@@ -1644,7 +1646,7 @@ internal fun TwoPlayerConnectionBadgeBar(
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = ChessVoiceColors.ErrorCoral,
-                        modifier = Modifier.clickable(onClick = onRequestUnlink)
+                        modifier = Modifier.clickableWithBubble(onClick = onRequestUnlink)
                     )
                 }
                 Text(
@@ -1686,7 +1688,7 @@ internal fun TwoPlayerEntrySplitDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .border(1.dp, ChessVoiceColors.AccentBlue, RoundedCornerShape(12.dp))
-                        .clickable(onClick = onSelectOnline)
+                        .clickableWithBubble(onClick = onSelectOnline)
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
@@ -1708,7 +1710,7 @@ internal fun TwoPlayerEntrySplitDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .border(1.dp, ChessVoiceColors.AccentEmerald, RoundedCornerShape(12.dp))
-                        .clickable(onClick = onSelectOffline)
+                        .clickableWithBubble(onClick = onSelectOffline)
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
@@ -1727,7 +1729,7 @@ internal fun TwoPlayerEntrySplitDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = rememberBubbleClick(onDismiss)) {
                 Text("Cancelar", color = ChessVoiceColors.TextSecondary)
             }
         }

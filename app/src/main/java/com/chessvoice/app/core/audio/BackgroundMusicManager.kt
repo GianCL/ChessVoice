@@ -21,8 +21,8 @@ enum class MusicPlaybackMode {
 }
 
 /**
- * Reproductor inteligente de música de fondo (`AUT-74`):
- * - 10 pistas motivadoras **CC0** integradas (`APP_CATALOG`) + soporte de carpeta propia vía
+ * Reproductor inteligente de música de fondo (`AUT-75`):
+ * - 5 pistas electrónicas **CC0** integradas (`APP_CATALOG`) + soporte de carpeta propia vía
  *   **Storage Access Framework (`CUSTOM_FOLDER`, sin permisos invasivos)**.
  * - Volumen suave (`0.22f`), ducking (`0.06f`) cuando habla Reina (Supertonic 3 / TTS).
  * - Pausa automática en segundo plano (`ON_PAUSE`/`ON_STOP`) y mientras escucha Vosk.
@@ -53,17 +53,12 @@ class BackgroundMusicManager(
 
         @RawRes
         fun rawResForTrack(rawName: String): Int = when (rawName) {
-            "bg_mot_01_amanecer" -> R.raw.bg_mot_01_amanecer
-            "bg_mot_02_valle_verde" -> R.raw.bg_mot_02_valle_verde
-            "bg_mot_03_torre_dorada" -> R.raw.bg_mot_03_torre_dorada
-            "bg_mot_04_brisa_real" -> R.raw.bg_mot_04_brisa_real
-            "bg_mot_05_caballo_agil" -> R.raw.bg_mot_05_caballo_agil
-            "bg_mot_06_camino_maestro" -> R.raw.bg_mot_06_camino_maestro
-            "bg_mot_07_chispas_tacticas" -> R.raw.bg_mot_07_chispas_tacticas
-            "bg_mot_08_horarios_de_sol" -> R.raw.bg_mot_08_horarios_de_sol
-            "bg_mot_09_dino_aventura" -> R.raw.bg_mot_09_dino_aventura
-            "bg_mot_10_marcha_final" -> R.raw.bg_mot_10_marcha_final
-            else -> R.raw.bg_mot_01_amanecer
+            "bg_elec_01_synth_pulse" -> R.raw.bg_elec_01_synth_pulse
+            "bg_elec_02_neon_pop" -> R.raw.bg_elec_02_neon_pop
+            "bg_elec_03_arcade_quest" -> R.raw.bg_elec_03_arcade_quest
+            "bg_elec_04_lofi_circuit" -> R.raw.bg_elec_04_lofi_circuit
+            "bg_elec_05_focus_beat" -> R.raw.bg_elec_05_focus_beat
+            else -> R.raw.bg_elec_01_synth_pulse
         }
     }
 

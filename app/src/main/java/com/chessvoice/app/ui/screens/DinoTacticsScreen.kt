@@ -206,7 +206,7 @@ private fun DinoTaskBrowserView(
                 .padding(horizontal = 8.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(42.dp)) {
+            IconButton(onClick = com.chessvoice.app.ui.components.rememberBubbleClick(onBack), modifier = Modifier.size(42.dp)) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = ChessVoiceColors.AccentBlue)
             }
             Column(modifier = Modifier.weight(1f)) {
@@ -338,7 +338,7 @@ private fun DinoActiveTaskView(
             },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = com.chessvoice.app.ui.components.rememberBubbleClick {
                         showRestartDialog = false
                         onRestartTask()
                     },
@@ -348,7 +348,7 @@ private fun DinoActiveTaskView(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showRestartDialog = false }) {
+                TextButton(onClick = com.chessvoice.app.ui.components.rememberBubbleClick { showRestartDialog = false }) {
                     Text("Cancelar", color = ChessVoiceColors.TextSecondary)
                 }
             },
@@ -492,7 +492,7 @@ private fun DinoLeaderboardView(
                 .padding(horizontal = 8.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = com.chessvoice.app.ui.components.rememberBubbleClick(onBack), modifier = Modifier.size(40.dp)) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = ChessVoiceColors.TextPrimary)
             }
             Column(modifier = Modifier.weight(1f)) {
@@ -500,7 +500,7 @@ private fun DinoLeaderboardView(
                 Text(scopeLabel, style = MaterialTheme.typography.titleMedium, color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.Bold)
                 Text(task.title, style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.AccentGold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            IconButton(onClick = onRefresh) {
+            IconButton(onClick = com.chessvoice.app.ui.components.rememberBubbleClick(onRefresh)) {
                 Icon(Icons.Default.Refresh, contentDescription = "Actualizar", tint = ChessVoiceColors.AccentBlue)
             }
         }

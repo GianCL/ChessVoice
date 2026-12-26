@@ -72,23 +72,18 @@ Todos los conjuntos integrados en Reyes del Ajedrez permiten uso comercial y dis
 - El paquete de repertorios SQLite (`app/src/main/assets/openings/repertoires_v1.db`, generado por `scripts/build_opening_repertoires_db.py`) contiene únicamente teoría clásica abierta y preferencias propias de Chess Voice con códigos ECO estándar; no incorpora libros ni parámetros propietarios de Chessmaster.
 - El sistema visual y la interacción del tablero en Kotlin / Jetpack Compose de Chess Voice v1.1+ toman como referencia de calidad y ergonomía los proyectos abiertos **Lichess Mobile** (`https://github.com/lichess-org/mobile`, GNU GPLv3) y **flutter-chessground** (`https://github.com/lichess-org/flutter-chessground`, GNU GPLv3), implementados desde cero en código nativo Android Kotlin/Compose.
 
-## 6. Playlist motivadora de fondo opcional (10 pistas originales CC0 1.0 — reemplazando clásicas)
+## 6. Playlist electrónica de fondo opcional (5 pistas originales CC0 1.0 — reemplazando las 10 anteriores)
 
-En **`AUT-74`**, las 10 pistas clásicas anteriores (`5 Mozart + 5 Beethoven`, `5.25 MiB`) fueron reemplazadas por **10 pistas instrumentales alegres y motivadoras 100 % originales de Reyes del Ajedrez** generadas de forma reproducible con `scripts/generate_motivating_music.py` (`.ogg` mono `22,050 Hz` `48 kbps`, `44 s` con *fade-in* `1.2 s` / *fade-out* `2.0 s` para bucle limpio, peak `-4 dBFS` sin *clipping*, **`1.83 MiB` totales**, `-3.42 MiB` en el APK).
+En **`AUT-75`**, las 10 pistas motivadoras anteriores (`1.83 MiB`) fueron reemplazadas por **5 pistas electrónicas instrumentales 100 % originales de Reyes del Ajedrez** generadas de forma reproducible con `scripts/generate_electronic_music.py` (`.ogg` mono `22,050 Hz`, `48–64 kbps`, bucle limpio con *fade-in* / *fade-out*, **`1.49 MiB` / `1,566,983 B` totales**, `-0.34 MiB` adicionales respecto a `AUT-74`).
 
-Todas se publican bajo **Creative Commons CC0 1.0 Universal (Dominio Público)** — https://creativecommons.org/publicdomain/zero/1.0/ — sin derechos de terceros, sin cláusulas `NC` ni `SA`, 100 % aptas para distribución comercial en Google Play Store. Además, el usuario puede elegir una carpeta propia de audio mediante **Storage Access Framework (`OpenDocumentTree`)**, sin permisos `READ_MEDIA_AUDIO` ni `READ_EXTERNAL_STORAGE`.
+Todas se publican bajo **Creative Commons CC0 1.0 Universal (Dominio Público)** — https://creativecommons.org/publicdomain/zero/1.0/ — sin derechos de terceros, sin cláusulas `NC` ni `SA`, 100 % aptas para distribución comercial en Google Play Store. Además, se conserva intacto el selector de carpeta propia mediante **Storage Access Framework (`OpenDocumentTree`)**, sin permisos `READ_MEDIA_AUDIO` ni `READ_EXTERNAL_STORAGE`.
 
-| # | Archivo (`res/raw/`) | Título | BPM / Ánimo | Tamaño | SHA-256 (prefijo) | Licencia |
+| # | Archivo (`res/raw/`) | Título | Estilo / BPM | Tamaño | SHA-256 (prefijo) | Licencia |
 |---:|---|---|---|---:|---|---|
-| 1 | `bg_mot_01_amanecer.ogg` | *Amanecer en e4* | 108 BPM · Alegre | `184.6 KiB` | `81d9994c78fafc92` | **CC0 1.0** |
-| 2 | `bg_mot_02_valle_verde.ogg` | *Valle Verde* | 102 BPM · Optimista | `184.4 KiB` | `4c3c051b2ca0a9cc` | **CC0 1.0** |
-| 3 | `bg_mot_03_torre_dorada.ogg` | *Torre Dorada* | 116 BPM · Energía | `189.6 KiB` | `e3403c4bf7eba159` | **CC0 1.0** |
-| 4 | `bg_mot_04_brisa_real.ogg` | *Brisa Real* | 96 BPM · Enfoque | `172.6 KiB` | `8b902b66de1008fb` | **CC0 1.0** |
-| 5 | `bg_mot_05_caballo_agil.ogg` | *Caballo Ágil* | 122 BPM · Dinámica | `194.8 KiB` | `c34fc385fe308518` | **CC0 1.0** |
-| 6 | `bg_mot_06_camino_maestro.ogg` | *Camino al Maestro* | 112 BPM · Motivadora | `188.8 KiB` | `02dc1e42757480c1` | **CC0 1.0** |
-| 7 | `bg_mot_07_chispas_tacticas.ogg` | *Chispas Tácticas* | 126 BPM · Victoria | `195.9 KiB` | `11bdfc6a18494fea` | **CC0 1.0** |
-| 8 | `bg_mot_08_horarios_de_sol.ogg` | *Horizonte de Sol* | 100 BPM · Calma feliz | `176.3 KiB` | `e7758668a27c8c7e` | **CC0 1.0** |
-| 9 | `bg_mot_09_dino_aventura.ogg` | *Dino Aventura* | 118 BPM · Juguetona | `190.5 KiB` | `a337dfc3a431e640` | **CC0 1.0** |
-| 10 | `bg_mot_10_marcha_final.ogg` | *Marcha de Campeones* | 120 BPM · Triunfal | `193.8 KiB` | `5069950837a8fa84` | **CC0 1.0** |
+| 1 | `bg_elec_01_synth_pulse.ogg` | *Pulso Synthwave* | Synthwave ligero · 116 BPM | `320.9 KiB` | `38b536967a5de9b6` | **CC0 1.0** |
+| 2 | `bg_elec_02_neon_pop.ogg` | *Neón Electropop* | Electropop suave · 122 BPM | `324.8 KiB` | `dda15dd7188fd13c` | **CC0 1.0** |
+| 3 | `bg_elec_03_arcade_quest.ogg` | *Arcade Quest* | Chiptune / Arcade · 128 BPM | `323.0 KiB` | `cf9ed335b5531b27` | **CC0 1.0** |
+| 4 | `bg_elec_04_lofi_circuit.ogg` | *Circuito Lo-Fi* | Lo-fi electrónico · 94 BPM | `262.3 KiB` | `98256152649568d2` | **CC0 1.0** |
+| 5 | `bg_elec_05_focus_beat.ogg` | *Beat de Enfoque* | Electrónica minimal · 112 BPM | `299.2 KiB` | `19b11da55ca10a4a` | **CC0 1.0** |
 
-*Nota honesta de entorno:* al no realizarse descargas de audio externas sin verificación manual de derechos en este entorno, se generaron estas 10 pistas instrumentales propias bajo **CC0 1.0**. El catálogo queda preparado para reemplazar cualquiera de ellas por grabaciones externas verificadas (`CC0` / Dominio Público / `MIT`) si el propietario lo desea en el futuro.
+*Nota honesta de entorno:* al no realizarse descargas de audio externas sin verificación manual de derechos en este entorno, se generaron estas 5 pistas electrónicas propias bajo **CC0 1.0**. El catálogo queda preparado para reemplazar cualquiera de ellas por grabaciones externas verificadas (`CC0` / Dominio Público / `MIT`) si el propietario lo desea en el futuro.
