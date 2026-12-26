@@ -199,6 +199,49 @@ class MainActivity : ComponentActivity() {
                         smartUpdater.checkAndDownloadSilently()
                     }
                 }
+                // AUT-97: Latido global de presencia en RESUMED para toda la app (sin depender solo de Inicio).
+                val liveProfile by controller.playerProfile.collectAsState()
+                val liveActivity = when (screen) {
+                    AppScreen.DINO_TACTICS -> com.chessvoice.core.data.LiveActivityType.DINO_TACTICS
+                    AppScreen.LEARN, AppScreen.BEGINNER_LEARN, AppScreen.ACADEMY_LESSON ->
+                        com.chessvoice.core.data.LiveActivityType.ACADEMY
+                    AppScreen.TWO_PLAYER_MATCH, AppScreen.ONLINE_CHALLENGE_MATCH ->
+                        com.chessvoice.core.data.LiveActivityType.PLAYING_2P
+                    AppScreen.BLINDFOLD -> com.chessvoice.core.data.LiveActivityType.PLAYING_BLINDFOLD
+                    AppScreen.GAME, AppScreen.PHYSICAL_BOARD ->
+                        com.chessvoice.core.data.LiveActivityType.PLAYING_BOT
+                    else -> com.chessvoice.core.data.LiveActivityType.IDLE
+                }
+                val liveIdentityKey = remember(
+                    liveProfile.playerId,
+                    liveProfile.displayName,
+                    liveProfile.fullName,
+                    liveProfile.countryCode,
+                    liveProfile.offlineOnly
+                ) {
+                    com.chessvoice.app.core.tactics.LivePresenceClient.resolveIdentity(liveProfile)
+                }
+                androidx.compose.runtime.LaunchedEffect(mainLifecycleOwner, liveIdentityKey, liveActivity) {
+                    if (liveIdentityKey == null) return@LaunchedEffect
+                    mainLifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+                        while (true) {
+                            val freshId = com.chessvoice.app.core.tactics.LivePresenceClient
+                                .resolveIdentity(controller.playerProfile.value)
+                            if (freshId == null) break
+                            val ok = com.chessvoice.app.core.tactics.LivePresenceClient.shared.sendPing(
+                                identity = freshId,
+                                activityType = liveActivity
+                            )
+                            kotlinx.coroutines.delay(
+                                if (ok) {
+                                    com.chessvoice.core.data.LivePresencePolicy.PING_INTERVAL_MS
+                                } else {
+                                    com.chessvoice.core.data.LivePresencePolicy.PING_RETRY_DELAY_MS
+                                }
+                            )
+                        }
+                    }
+                }
                 if (smartUpdateState.isForceUpdateRequired) {
                     com.chessvoice.app.ui.components.ForceUpdateRequiredDialog(
                         state = smartUpdateState,

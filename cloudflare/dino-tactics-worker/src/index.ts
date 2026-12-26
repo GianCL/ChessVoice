@@ -119,10 +119,10 @@ function safeJsonText(raw: unknown, fallback = "{}"): string {
   return trimmed.length === 0 ? fallback : trimmed;
 }
 
-function json(data: unknown, status = 200): Response {
+function json(data: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json; charset=utf-8", ...CORS_HEADERS },
+    headers: { "Content-Type": "application/json; charset=utf-8", ...CORS_HEADERS, ...(extraHeaders ?? {}) },
   });
 }
 
@@ -1515,7 +1515,8 @@ ${fairPlayLocked ? `<p>🔒 Fair play: mejores jugadas disponibles al finalizar 
     }
 
     // === AUT-70: Presencia en vivo (ONLINE <= 60 s / OFFLINE, sin PII ni invitados) ===
-    const PRESENCE_ONLINE_WINDOW_MS = 60_000;
+    const PRESENCE_ONLINE_WINDOW_MS = 90_000;
+    const PRESENCE_CLOCK_JITTER_MS = 5_000;
     const PRESENCE_LIST_LIMIT = 50;
 
     if (request.method === "POST" && url.pathname === "/api/presence/ping") {
@@ -1573,14 +1574,18 @@ ${fairPlayLocked ? `<p>🔒 Fair play: mejores jugadas disponibles al finalizar 
       )
         .bind(playerId, displayName, countryCode, now, activityType, activityLabel, activeMatchId)
         .run();
-      return json({
-        ok: true,
-        status: "ONLINE",
-        lastSeenMs: now,
-        activityType,
-        activityLabel,
-        activeMatchId,
-      });
+      return json(
+        {
+          ok: true,
+          status: "ONLINE",
+          lastSeenMs: now,
+          activityType,
+          activityLabel,
+          activeMatchId,
+        },
+        200,
+        { "Cache-Control": "no-store" }
+      );
     }
 
     if (request.method === "GET" && url.pathname === "/api/presence/list") {
@@ -1634,7 +1639,7 @@ ${fairPlayLocked ? `<p>🔒 Fair play: mejores jugadas disponibles al finalizar 
         })
         .map((u) => ({
           ...u,
-          status: (now - u.lastSeenMs) >= 0 && (now - u.lastSeenMs) <= PRESENCE_ONLINE_WINDOW_MS
+          status: (now - u.lastSeenMs) >= -PRESENCE_CLOCK_JITTER_MS && (now - u.lastSeenMs) <= PRESENCE_ONLINE_WINDOW_MS
             ? "ONLINE"
             : "OFFLINE",
         }));
@@ -1647,12 +1652,16 @@ ${fairPlayLocked ? `<p>🔒 Fair play: mejores jugadas disponibles al finalizar 
         return b.lastSeenMs - a.lastSeenMs;
       });
 
-      return json({
-        ok: true,
-        nowMs: now,
-        onlineWindowMs: PRESENCE_ONLINE_WINDOW_MS,
-        users: sanitized.slice(0, PRESENCE_LIST_LIMIT),
-      });
+      return json(
+        {
+          ok: true,
+          nowMs: now,
+          onlineWindowMs: PRESENCE_ONLINE_WINDOW_MS,
+          users: sanitized.slice(0, PRESENCE_LIST_LIMIT),
+        },
+        200,
+        { "Cache-Control": "no-store" }
+      );
     }
 
     // === AUT-77: Transmisión ligera (Ver en vivo) y desafíos entre alumnos ===
@@ -1786,6 +1795,24 @@ ${fairPlayLocked ? `<p>🔒 Fair play: mejores jugadas disponibles al finalizar 
           nextIncrementMs
         )
         .run();
+      // AUT-97: Mantener viva la presencia del jugador cuando envía jugadas activas en /api/live/update
+      const candidatePresenceIds = [body.playerId, body.whitePlayerId, body.blackPlayerId]
+        .map((v) => cleanPlayerId(v))
+        .filter((v): v is string => Boolean(v));
+      if (candidatePresenceIds.length > 0) {
+        const uniqueIds = Array.from(new Set(candidatePresenceIds));
+        await Promise.all(
+          uniqueIds.map((pid) =>
+            env.DB.prepare(
+              `UPDATE user_presence SET last_seen_ms = ? WHERE player_id = ?`
+            )
+              .bind(now, pid)
+              .run()
+              .catch(() => {})
+          )
+        );
+      }
+
       return json({
         ok: true,
         matchId,

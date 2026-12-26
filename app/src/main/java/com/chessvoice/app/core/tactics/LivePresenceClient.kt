@@ -1,9 +1,12 @@
 package com.chessvoice.app.core.tactics
 
 import android.content.Context
+import android.util.Log
 import com.chessvoice.core.data.FilePlayerProfileStore
 import com.chessvoice.core.data.LiveActivityType
 import com.chessvoice.core.data.LivePresencePolicy
+import com.chessvoice.core.data.PlayerProfileState
+import com.chessvoice.core.data.PresenceListSnapshot
 import com.chessvoice.core.data.PresenceUser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -40,10 +43,11 @@ data class LocalPresenceIdentity(
 )
 
 /**
- * Cliente HTTP ligero para presencia en vivo (`AUT-70`):
+ * Cliente HTTP ligero para presencia en vivo (`AUT-70` / `AUT-97`):
  * - Envía latidos (`POST /api/presence/ping`) solo para perfiles válidos (nunca invitados).
- * - Consulta `GET /api/presence/list` y degrada limpiamente (`null`) si no hay red o el
- *   Worker aún no expone el endpoint, conservando la lista LAN local intacta.
+ * - Consulta `GET /api/presence/list` sin caché HTTP devolviendo **`serverNowMs`** para evitar
+ *   falsos «Desconectado» por desfase de reloj del dispositivo.
+ * - Timeout de red `7 s` y logging sanitizado (solo código HTTP y clase de excepción, cero PII).
  */
 class LivePresenceClient(
     private val baseUrl: String = DinoLeaderboardClient.LEADERBOARD_BASE_URL
@@ -79,67 +83,114 @@ class LivePresenceClient(
             val conn = (URI(endpoint).toURL().openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 doOutput = true
-                connectTimeout = 4_000
-                readTimeout = 4_000
+                useCaches = false
+                connectTimeout = TIMEOUT_MS
+                readTimeout = TIMEOUT_MS
                 setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("Cache-Control", "no-cache")
             }
             try {
                 conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
-                conn.responseCode in 200..299
+                val code = conn.responseCode
+                val ok = code in 200..299
+                if (!ok) {
+                    safeLogWarn("ping_http_error code=$code")
+                }
+                ok
             } finally {
                 conn.disconnect()
             }
-        }.getOrDefault(false)
+        }.getOrElse { err ->
+            safeLogWarn("ping_exception type=${err.javaClass.simpleName}")
+            false
+        }
     }
 
-    suspend fun fetchPresenceList(excludePlayerId: String = ""): List<PresenceUser>? = withContext(Dispatchers.IO) {
-        if (!isConfigured) return@withContext null
-        runCatching {
-            val query = if (excludePlayerId.isNotBlank()) {
-                "?excludePlayerId=${URLEncoder.encode(excludePlayerId.trim(), "UTF-8")}"
-            } else {
-                ""
+    suspend fun fetchPresenceSnapshot(excludePlayerId: String = ""): PresenceListSnapshot? =
+        withContext(Dispatchers.IO) {
+            if (!isConfigured) return@withContext null
+            runCatching {
+                val query = if (excludePlayerId.isNotBlank()) {
+                    "?excludePlayerId=${URLEncoder.encode(excludePlayerId.trim(), "UTF-8")}"
+                } else {
+                    ""
+                }
+                val endpoint = "${baseUrl.trimEnd('/')}/api/presence/list$query"
+                val conn = (URI(endpoint).toURL().openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    useCaches = false
+                    connectTimeout = TIMEOUT_MS
+                    readTimeout = TIMEOUT_MS
+                    setRequestProperty("Cache-Control", "no-cache")
+                    setRequestProperty("Pragma", "no-cache")
+                }
+                try {
+                    val code = conn.responseCode
+                    if (code !in 200..299) {
+                        safeLogWarn("list_http_error code=$code")
+                        return@runCatching null
+                    }
+                    val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    val parsed = json.decodeFromString<PresenceListResponseDto>(body)
+                    if (!parsed.ok) return@runCatching null
+                    val localNow = System.currentTimeMillis()
+                    val serverNow = LivePresencePolicy.resolveServerReferenceNowMs(parsed.nowMs, localNow)
+                    // Garantiza ventana mínima alineada con cliente (evita falsos offline con Worker legacy 60s)
+                    val effectiveWindow = maxOf(parsed.onlineWindowMs, LivePresencePolicy.ONLINE_WINDOW_MS)
+                    val users = LivePresencePolicy.sanitizeAndSortUsers(
+                        rawUsers = parsed.users,
+                        nowMs = serverNow,
+                        excludePlayerId = excludePlayerId,
+                        windowMs = effectiveWindow
+                    )
+                    PresenceListSnapshot(
+                        users = users,
+                        serverNowMs = serverNow,
+                        onlineWindowMs = effectiveWindow
+                    )
+                } finally {
+                    conn.disconnect()
+                }
+            }.getOrElse { err ->
+                safeLogWarn("list_exception type=${err.javaClass.simpleName}")
+                null
             }
-            val endpoint = "${baseUrl.trimEnd('/')}/api/presence/list$query"
-            val conn = (URI(endpoint).toURL().openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 4_000
-                readTimeout = 4_000
-            }
-            try {
-                if (conn.responseCode !in 200..299) return@runCatching null
-                val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                val parsed = json.decodeFromString<PresenceListResponseDto>(body)
-                if (!parsed.ok) return@runCatching null
-                val refNow = if (parsed.nowMs > 0L) parsed.nowMs else System.currentTimeMillis()
-                LivePresencePolicy.sanitizeAndSortUsers(
-                    rawUsers = parsed.users,
-                    nowMs = refNow,
-                    excludePlayerId = excludePlayerId
-                )
-            } finally {
-                conn.disconnect()
-            }
-        }.getOrNull()
-    }
+        }
+
+    suspend fun fetchPresenceList(excludePlayerId: String = ""): List<PresenceUser>? =
+        fetchPresenceSnapshot(excludePlayerId)?.users
 
     companion object {
+        private const val TAG = "LivePresence"
+        private const val TIMEOUT_MS = 7_000
+
         val shared: LivePresenceClient by lazy { LivePresenceClient() }
 
-        fun loadLocalIdentity(context: Context): LocalPresenceIdentity? = runCatching {
-            val store = FilePlayerProfileStore(File(context.filesDir, "player_profile_v1.json"))
-            val profile = store.load()
-            if (profile.offlineOnly || profile.playerId.isBlank()) return@runCatching null
+        private fun safeLogWarn(msg: String) {
+            runCatching { Log.w(TAG, msg) }
+        }
+
+        /**
+         * Resuelve identidad vigente directamente desde [PlayerProfileState] en memoria
+         * (evita leer un JSON antiguo en disco tras login Google o edición de perfil).
+         */
+        fun resolveIdentity(profile: PlayerProfileState): LocalPresenceIdentity? {
+            if (profile.offlineOnly || profile.playerId.isBlank()) return null
             val candidateName = profile.displayName
                 .ifBlank { profile.fullIdentityDisplayName }
                 .ifBlank { profile.rankingDisplayName }
             val safeName = LivePresencePolicy.sanitizeDisplayName(candidateName)
-            if (!LivePresencePolicy.isValidPresenceName(safeName)) return@runCatching null
-            LocalPresenceIdentity(
+            if (!LivePresencePolicy.isValidPresenceName(safeName)) return null
+            return LocalPresenceIdentity(
                 playerId = profile.playerId.trim(),
                 displayName = safeName,
                 countryCode = profile.countryCode.trim().uppercase().take(2)
             )
+        }
+
+        fun loadLocalIdentity(context: Context): LocalPresenceIdentity? = runCatching {
+            val store = FilePlayerProfileStore(File(context.filesDir, "player_profile_v1.json"))
+            resolveIdentity(store.load())
         }.getOrNull()
     }
 }

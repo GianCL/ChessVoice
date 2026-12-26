@@ -241,23 +241,31 @@ fun MainMenuScreen(
     var presenceOffline by remember { mutableStateOf(false) }
     var presenceRefreshing by remember { mutableStateOf(false) }
     var presenceNowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var presenceWindowMs by remember { mutableLongStateOf(com.chessvoice.core.data.LivePresencePolicy.ONLINE_WINDOW_MS) }
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val presenceScope = rememberCoroutineScope()
-    val localPresenceIdentity = remember(context, playerProfile.playerId, playerProfile.offlineOnly) {
-        com.chessvoice.app.core.tactics.LivePresenceClient.loadLocalIdentity(context)
+    val localPresenceIdentity = remember(
+        playerProfile.playerId,
+        playerProfile.displayName,
+        playerProfile.fullName,
+        playerProfile.countryCode,
+        playerProfile.offlineOnly
+    ) {
+        com.chessvoice.app.core.tactics.LivePresenceClient.resolveIdentity(playerProfile)
     }
     val refreshPresenceOnce: suspend () -> Unit = {
         presenceRefreshing = true
-        localPresenceIdentity?.let { com.chessvoice.app.core.tactics.LivePresenceClient.shared.sendPing(it) }
-        val fetched = com.chessvoice.app.core.tactics.LivePresenceClient.shared.fetchPresenceList(
+        val snapshot = com.chessvoice.app.core.tactics.LivePresenceClient.shared.fetchPresenceSnapshot(
             localPresenceIdentity?.playerId.orEmpty()
         )
-        presenceNowMs = System.currentTimeMillis()
-        if (fetched != null) {
-            remotePresenceUsers = fetched
+        if (snapshot != null) {
+            remotePresenceUsers = snapshot.users
+            presenceNowMs = snapshot.serverNowMs
+            presenceWindowMs = snapshot.onlineWindowMs
             presenceOffline = false
         } else {
+            presenceNowMs = System.currentTimeMillis()
             presenceOffline = true
         }
         localPresenceIdentity?.let { id ->
@@ -335,13 +343,14 @@ fun MainMenuScreen(
             }
         }
     }
-    val allPresenceEntries = remember(remotePresenceUsers, presenceNowMs, localPresenceIdentity) {
+    val allPresenceEntries = remember(remotePresenceUsers, presenceNowMs, presenceWindowMs, localPresenceIdentity) {
         com.chessvoice.core.data.LivePresencePolicy.mergeLanAndRemote(
             lanPeers = emptyList(),
             remoteUsers = remotePresenceUsers,
             nowMs = presenceNowMs,
             filter = com.chessvoice.core.data.PresenceListFilter.ALL,
-            excludePlayerId = localPresenceIdentity?.playerId.orEmpty()
+            excludePlayerId = localPresenceIdentity?.playerId.orEmpty(),
+            windowMs = presenceWindowMs
         )
     }
     val filteredPresenceEntries = remember(allPresenceEntries, presenceFilter) {

@@ -60,19 +60,39 @@ data class PresenceSummary(
     val activeTodayCount: Int = 0
 )
 
+@Serializable
+data class PresenceListSnapshot(
+    val users: List<PresenceUser> = emptyList(),
+    val serverNowMs: Long = 0L,
+    val onlineWindowMs: Long = LivePresencePolicy.ONLINE_WINDOW_MS
+)
+
 /**
- * Política pura de presencia en vivo (`AUT-70-BLINDFOLD-LASTMOVE-AND-LIVE-PRESENCE`):
- * - Umbral `ONLINE`: `<= 60_000 ms` desde el último latido (`ping` cada ~30 s en primer plano).
+ * Política pura de presencia en vivo (`AUT-70` / `AUT-97`):
+ * - Umbral `ONLINE`: `<= 90_000 ms` desde el último latido (tolerando 3–4 pings perdidos / microcortes OEM).
+ * - Latido global en primer plano (`RESUMED`): cada `20 s`, con reintento rápido `6 s` tras fallo transitorio.
+ * - Cálculo de estado con reloj del servidor (`serverNowMs`) y tolerancia de `-5 s` ante jitter.
  * - Excluye estrictamente invitados/genéricos y elimina cualquier correo o PII.
  * - Orden: `ONLINE` primero (alfabético) y luego `OFFLINE` por `lastSeenMs DESC` (máx. 50).
  */
 object LivePresencePolicy {
 
-    const val ONLINE_WINDOW_MS: Long = 60_000L
+    const val ONLINE_WINDOW_MS: Long = 90_000L
+    const val CLOCK_FUTURE_JITTER_MS: Long = 5_000L
     const val ACTIVE_TODAY_WINDOW_MS: Long = 86_400_000L
-    const val HOME_POLL_INTERVAL_MS: Long = 60_000L
-    const val PING_INTERVAL_MS: Long = 30_000L
+    const val HOME_POLL_INTERVAL_MS: Long = 12_000L
+    const val PING_INTERVAL_MS: Long = 20_000L
+    const val PING_RETRY_DELAY_MS: Long = 6_000L
     const val MAX_LIST_LIMIT: Int = 50
+
+    /**
+     * Resuelve el tiempo de referencia usando **`serverNowMs`** si el Worker lo devolvió,
+     * con fallback seguro al reloj local solo para respuestas legacy sin `nowMs`.
+     */
+    fun resolveServerReferenceNowMs(
+        serverNowMs: Long,
+        localFallbackMs: Long
+    ): Long = if (serverNowMs > 0L) serverNowMs else localFallbackMs
 
     /**
      * Calcula el resumen compacto para la tarjeta del Menú Principal (`AUT-73`):
@@ -199,10 +219,15 @@ object LivePresencePolicy {
         return norm !in GENERIC_NAMES
     }
 
-    fun resolveStatus(lastSeenMs: Long, nowMs: Long): UserPresenceStatus {
+    fun resolveStatus(
+        lastSeenMs: Long,
+        nowMs: Long,
+        windowMs: Long = ONLINE_WINDOW_MS
+    ): UserPresenceStatus {
         if (lastSeenMs <= 0L) return UserPresenceStatus.OFFLINE
+        val safeWindow = windowMs.coerceAtLeast(1_000L)
         val diff = nowMs - lastSeenMs
-        return if (diff in 0L..ONLINE_WINDOW_MS) {
+        return if (diff in -CLOCK_FUTURE_JITTER_MS..safeWindow) {
             UserPresenceStatus.ONLINE
         } else {
             UserPresenceStatus.OFFLINE
@@ -211,16 +236,21 @@ object LivePresencePolicy {
 
     /**
      * Formatea el tiempo relativo de última conexión en español:
-     * - `<= 60 s` → `"En línea"`
+     * - `<= windowMs` (`90 s` por defecto) → `"En línea"`
      * - `< 60 min` → `"Visto hace X min"`
      * - `< 24 h` → `"Visto hace X h"`
      * - `1 d` → `"Visto ayer"`
      * - `>= 2 d` → `"Visto hace X d"`
      */
-    fun formatRelativeLastSeen(lastSeenMs: Long, nowMs: Long): String {
+    fun formatRelativeLastSeen(
+        lastSeenMs: Long,
+        nowMs: Long,
+        windowMs: Long = ONLINE_WINDOW_MS
+    ): String {
         if (lastSeenMs <= 0L) return "Desconectado"
+        val safeWindow = windowMs.coerceAtLeast(1_000L)
         val diff = (nowMs - lastSeenMs).coerceAtLeast(0L)
-        if (diff <= ONLINE_WINDOW_MS) return "En línea"
+        if (diff <= safeWindow) return "En línea"
         val minutes = diff / 60_000L
         if (minutes < 60L) return "Visto hace ${minutes.coerceAtLeast(1L)} min"
         val hours = diff / 3_600_000L
@@ -234,7 +264,8 @@ object LivePresencePolicy {
         rawUsers: List<PresenceUser>,
         nowMs: Long,
         excludePlayerId: String = "",
-        limit: Int = MAX_LIST_LIMIT
+        limit: Int = MAX_LIST_LIMIT,
+        windowMs: Long = ONLINE_WINDOW_MS
     ): List<PresenceUser> {
         val seenIds = mutableSetOf<String>()
         val cleaned = mutableListOf<PresenceUser>()
@@ -248,7 +279,7 @@ object LivePresencePolicy {
                 playerId = id,
                 displayName = name,
                 countryCode = cc,
-                status = resolveStatus(u.lastSeenMs, nowMs),
+                status = resolveStatus(u.lastSeenMs, nowMs, windowMs),
                 lastSeenMs = u.lastSeenMs,
                 activityType = u.activityType,
                 activityLabel = sanitizeActivityLabel(u.activityLabel),
@@ -280,7 +311,8 @@ object LivePresencePolicy {
         nowMs: Long,
         query: String = "",
         filter: PresenceListFilter = PresenceListFilter.ALL,
-        excludePlayerId: String = ""
+        excludePlayerId: String = "",
+        windowMs: Long = ONLINE_WINDOW_MS
     ): List<CombinedPresenceEntry> {
         val entries = mutableListOf<CombinedPresenceEntry>()
         val coveredNormNames = mutableSetOf<String>()
@@ -291,7 +323,7 @@ object LivePresencePolicy {
             val normName = normalize(safeName)
             if (normName.isNotEmpty()) coveredNormNames += normName
             coveredIds += peer.peerId
-            val peerStatus = if (peer.lastSeenMs <= 0L) UserPresenceStatus.ONLINE else resolveStatus(peer.lastSeenMs, nowMs)
+            val peerStatus = if (peer.lastSeenMs <= 0L) UserPresenceStatus.ONLINE else resolveStatus(peer.lastSeenMs, nowMs, windowMs)
             entries += CombinedPresenceEntry(
                 id = "lan:${peer.peerId}",
                 displayName = safeName,
@@ -304,7 +336,7 @@ object LivePresencePolicy {
             )
         }
 
-        val sortedRemote = sanitizeAndSortUsers(remoteUsers, nowMs, excludePlayerId, MAX_LIST_LIMIT)
+        val sortedRemote = sanitizeAndSortUsers(remoteUsers, nowMs, excludePlayerId, MAX_LIST_LIMIT, windowMs)
         for (u in sortedRemote) {
             val normName = normalize(u.displayName)
             if (u.playerId in coveredIds || (normName.isNotEmpty() && normName in coveredNormNames)) continue

@@ -64,8 +64,8 @@ class Aut70BlindfoldLastMoveAndPresenceTest {
     fun presenceTransitionsOnlineAndOfflineAt60SecondThreshold() {
         val now = 10_000_000L
         assertEquals(UserPresenceStatus.ONLINE, LivePresencePolicy.resolveStatus(now, now))
-        assertEquals(UserPresenceStatus.ONLINE, LivePresencePolicy.resolveStatus(now - 60_000L, now))
-        assertEquals(UserPresenceStatus.OFFLINE, LivePresencePolicy.resolveStatus(now - 60_001L, now))
+        assertEquals(UserPresenceStatus.ONLINE, LivePresencePolicy.resolveStatus(now - 90_000L, now))
+        assertEquals(UserPresenceStatus.OFFLINE, LivePresencePolicy.resolveStatus(now - 90_001L, now))
         assertEquals(UserPresenceStatus.OFFLINE, LivePresencePolicy.resolveStatus(0L, now))
         assertEquals(UserPresenceStatus.OFFLINE, LivePresencePolicy.resolveStatus(now + 10_000L, now))
     }
@@ -74,8 +74,8 @@ class Aut70BlindfoldLastMoveAndPresenceTest {
     fun formatRelativeLastSeenCoversAllRequiredBuckets() {
         val now = 1_000_000_000_000L
         assertEquals("En línea", LivePresencePolicy.formatRelativeLastSeen(now - 10_000L, now))
-        assertEquals("En línea", LivePresencePolicy.formatRelativeLastSeen(now - 60_000L, now))
-        assertEquals("Visto hace 1 min", LivePresencePolicy.formatRelativeLastSeen(now - 61_000L, now))
+        assertEquals("En línea", LivePresencePolicy.formatRelativeLastSeen(now - 90_000L, now))
+        assertEquals("Visto hace 1 min", LivePresencePolicy.formatRelativeLastSeen(now - 91_000L, now))
         assertEquals("Visto hace 12 min", LivePresencePolicy.formatRelativeLastSeen(now - 12 * 60_000L, now))
         assertEquals("Visto hace 3 h", LivePresencePolicy.formatRelativeLastSeen(now - 3 * 3_600_000L, now))
         assertEquals("Visto ayer", LivePresencePolicy.formatRelativeLastSeen(now - 26 * 3_600_000L, now))
