@@ -960,6 +960,11 @@ fun SettingsScreen(
                     checked = preferences.boardSoundsEnabled,
                     onCheckedChange = { on -> onUpdatePreferences { it.copy(boardSoundsEnabled = on) } }
                 )
+                SettingSwitchRow(
+                    title = "Sonido de burbuja en botones del menú",
+                    checked = preferences.menuSoundsEnabled,
+                    onCheckedChange = { on -> onUpdatePreferences { it.copy(menuSoundsEnabled = on) } }
+                )
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Volumen de efectos del tablero", style = MaterialTheme.typography.labelMedium)
                     Text("${(preferences.soundEffectsVolume * 100).roundToInt()} %", fontFamily = FontFamily.Monospace, color = ChessVoiceColors.AccentEmerald)

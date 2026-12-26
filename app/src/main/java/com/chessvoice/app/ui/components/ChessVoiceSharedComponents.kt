@@ -476,6 +476,7 @@ fun ChessVoiceBottomNavBar(
         }
     )
 
+    val bubblePlayer = LocalMenuBubblePlayer.current
     val chrome = resolveHarmonizedChromeColors(
         baseSurface = ChessVoiceColors.Surface,
         baseBorder = ChessVoiceColors.Divider,
@@ -506,7 +507,10 @@ fun ChessVoiceBottomNavBar(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(10.dp))
-                            .clickable { onNavigate(tab.screen) }
+                            .clickable {
+                                bubblePlayer?.playBubble()
+                                onNavigate(tab.screen)
+                            }
                             .padding(vertical = 3.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(3.dp)

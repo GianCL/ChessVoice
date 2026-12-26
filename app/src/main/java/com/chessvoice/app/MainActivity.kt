@@ -168,12 +168,18 @@ class MainActivity : ComponentActivity() {
                 appTheme = resolvedAppTheme,
                 boardPalette = preferences.toBoardPalette()
             ) {
+                val bubbleVoiceState by controller.voiceState.collectAsState()
+                val menuBubblePlayer = com.chessvoice.app.ui.components.rememberMenuBubbleSoundPlayer(
+                    menuSoundsEnabled = preferences.menuSoundsEnabled,
+                    voicePipelineState = bubbleVoiceState.pipelineState
+                )
                 androidx.compose.runtime.CompositionLocalProvider(
                     com.chessvoice.app.ui.components.LocalBoardCoordinateStyle provides preferences.resolvedCoordinateStyle(),
                     com.chessvoice.app.ui.components.LocalBoardCoordinateActions provides coordinateActions,
                     com.chessvoice.app.ui.components.LocalBoardBorderStyle provides preferences.resolvedBorderStyle(),
                     com.chessvoice.app.ui.components.LocalBoardBorderActions provides borderActions,
                     com.chessvoice.app.ui.components.LocalBoardAnimationStyle provides preferences.resolvedAnimationStyle(),
+                    com.chessvoice.app.ui.components.LocalMenuBubblePlayer provides menuBubblePlayer,
                     com.chessvoice.app.ui.components.LocalBoardBackdropPalette provides boardBackdrop
                 ) {
                 val screen by controller.screen.collectAsState()

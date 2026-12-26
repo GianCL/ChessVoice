@@ -27,8 +27,8 @@ class Aut23PlayerProfileTest {
         assertEquals("Sub-14", PlayerProfileState.categoryForAge(14))
         assertEquals("Sub-16", PlayerProfileState.categoryForAge(16))
         assertEquals("Sub-18", PlayerProfileState.categoryForAge(18))
-        assertEquals("Libre", PlayerProfileState.categoryForAge(19))
-        assertEquals("Libre", PlayerProfileState.categoryForAge(0))
+        assertEquals("Open", PlayerProfileState.categoryForAge(19))
+        assertEquals("Open", PlayerProfileState.categoryForAge(0))
     }
 
     @Test

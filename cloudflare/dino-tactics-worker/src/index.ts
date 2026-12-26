@@ -209,7 +209,7 @@ const PRIVACY_HTML = `<!doctype html>
     <p>El uso de la aplicación de ajedrez, voz y entrenamiento funciona también en modo offline sin necesidad de crear una cuenta. Cuando el jugador decide crear su perfil opcional para participar en el ranking online de <strong>Dino Tácticas</strong> o inicia sesión con Google, solicitamos:</p>
     <ul>
       <li><strong>Correo electrónico</strong> y <strong>nombre completo</strong> (obtenidos mediante Google Sign-In o ingresados voluntariamente por el usuario).</li>
-      <li><strong>Edad</strong> (para asignar automáticamente su categoría: Sub-8, Sub-10, Sub-12, Sub-14, Sub-16, Sub-18 o Libre).</li>
+      <li><strong>Edad</strong> (para asignar automáticamente su categoría: Sub-8, Sub-10, Sub-12, Sub-14, Sub-16, Sub-18 o Open).</li>
       <li><strong>País</strong> (código ISO-2), <strong>ciudad</strong> y <strong>academia o club</strong> (o <em>Independiente</em>).</li>
     </ul>
     <p>La aplicación <strong>no</strong> graba, almacena ni envía audio del micrófono a ningún servidor: el reconocimiento de voz <em>Chess Voice</em> se procesa íntegramente de forma local en el dispositivo.</p>
@@ -289,7 +289,7 @@ function categoryForAge(age: number): string {
   if (age >= 13 && age <= 14) return "Sub-14";
   if (age >= 15 && age <= 16) return "Sub-16";
   if (age >= 17 && age <= 18) return "Sub-18";
-  return "Libre";
+  return "Open";
 }
 
 const GENERIC_RANK_NAMES = new Set([
@@ -585,7 +585,7 @@ export default {
           playerId: row.player_id,
           nickname: pubName,
           displayName: pubName,
-          category: row.category || "Libre",
+          category: !row.category || row.category.toLowerCase() === "libre" ? "Open" : row.category,
           academy: row.academy || "Independiente",
           countryCode: row.country_code,
           city: row.city,

@@ -17,7 +17,8 @@ class Aut39LeaderboardUiTest {
         assertEquals("Sub-10", extractCategoryBadgeLabel("sub 10"))
         assertEquals("Sub-12", extractCategoryBadgeLabel("Sub-12"))
         assertEquals("Sub-14", extractCategoryBadgeLabel("SUB14"))
-        assertEquals("Libre", extractCategoryBadgeLabel("Libre"))
+        assertEquals("Open", extractCategoryBadgeLabel("Libre"))
+        assertEquals("Open", extractCategoryBadgeLabel("Open"))
         assertEquals("", extractCategoryBadgeLabel("   "))
     }
 

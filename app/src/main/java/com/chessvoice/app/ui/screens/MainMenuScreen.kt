@@ -153,6 +153,13 @@ fun MainMenuScreen(
     var showAppThemeDialog by remember { mutableStateOf(false) }
     var showMusicPickerDialog by remember { mutableStateOf(false) }
     var showTwoPlayerEntryDialog by remember { mutableStateOf(false) }
+    val bubblePlayer = com.chessvoice.app.ui.components.LocalMenuBubblePlayer.current
+    val tapBubble: (() -> Unit) -> (() -> Unit) = { action ->
+        {
+            bubblePlayer?.playBubble()
+            action()
+        }
+    }
 
     if (showTwoPlayerEntryDialog) {
         TwoPlayerEntrySplitDialog(
@@ -494,21 +501,21 @@ fun MainMenuScreen(
                                 label = "Ejercicios",
                                 icon = Icons.Default.Extension,
                                 tint = ChessVoiceColors.AccentGold,
-                                onClick = onOpenDinoTactics,
+                                onClick = tapBubble(onOpenDinoTactics),
                                 modifier = Modifier.weight(1f)
                             )
                             HomeShortcutChip(
                                 label = if (showOtbCameraLab) "OTB + Reloj" else "Físico + Reloj",
                                 icon = Icons.Default.Timer,
                                 tint = ChessVoiceColors.AccentBlue,
-                                onClick = if (showOtbCameraLab) onOpenOtbCameraLab else onOpenPhysicalBoardSetup,
+                                onClick = tapBubble(if (showOtbCameraLab) onOpenOtbCameraLab else onOpenPhysicalBoardSetup),
                                 modifier = Modifier.weight(1.25f)
                             )
                             HomeShortcutChip(
                                 label = "Nube",
                                 icon = Icons.Default.CloudDone,
                                 tint = ChessVoiceColors.AccentCyan,
-                                onClick = onOpenSettings,
+                                onClick = tapBubble(onOpenSettings),
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -694,7 +701,7 @@ fun MainMenuScreen(
                             icon = item.icon,
                             iconTint = item.tint,
                             showChevron = true,
-                            onClick = item.onClick
+                            onClick = tapBubble(item.onClick)
                         )
                     }
                 }
@@ -716,7 +723,7 @@ fun MainMenuScreen(
                         icon = Icons.Default.Analytics,
                         iconTint = ChessVoiceColors.AccentBlue,
                         showChevron = true,
-                        onClick = onOpenHistory
+                        onClick = tapBubble(onOpenHistory)
                     )
                 }
 

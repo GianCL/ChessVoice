@@ -62,6 +62,7 @@ internal fun isCurrentLeaderboardPlayer(
 internal fun extractCategoryBadgeLabel(rawCategory: String): String {
     val clean = rawCategory.trim()
     if (clean.isEmpty()) return ""
+    if (clean.equals("Libre", ignoreCase = true)) return "Open"
     val subMatch = Regex("(?i)sub[-\\s]?(\\d{1,2})").find(clean)
     if (subMatch != null) return "Sub-${subMatch.groupValues[1]}"
     return if (clean.length <= 10) clean else clean.take(9).trimEnd() + "…"

@@ -40,7 +40,7 @@ data class DinoTaskRecord(
     val fullName: String = "",
     val displayName: String = "",
     val age: Int = 0,
-    val category: String = "Libre",
+    val category: String = "Open",
     val academy: String = PlayerProfileState.DEFAULT_ACADEMY,
     val givenNames: String = "",
     val paternalSurname: String = "",

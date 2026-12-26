@@ -38,7 +38,7 @@ private data class ScoreUploadDto(
     val email: String = "",
     val fullName: String = "",
     val age: Int = 0,
-    val category: String = "Libre",
+    val category: String = "Open",
     val academy: String = PlayerProfileState.DEFAULT_ACADEMY,
     val countryCode: String,
     val city: String,

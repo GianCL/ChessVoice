@@ -329,7 +329,7 @@ data class PlayerProfileState(
         }
 
         /**
-         * Calcula automáticamente la categoría por edad (`Sub-8` .. `Libre`).
+         * Calcula automáticamente la categoría por edad (`Sub-8` .. `Open`).
          */
         fun categoryForAge(age: Int): String = when {
             age in 1..8 -> "Sub-8"
@@ -338,7 +338,15 @@ data class PlayerProfileState(
             age in 13..14 -> "Sub-14"
             age in 15..16 -> "Sub-16"
             age in 17..18 -> "Sub-18"
-            else -> "Libre"
+            else -> "Open"
+        }
+
+        /**
+         * Normaliza etiquetas de categoría heredadas (`"Libre"` / vacío → `"Open"`).
+         */
+        fun normalizeCategoryLabel(raw: String?): String {
+            val clean = raw?.trim().orEmpty()
+            return if (clean.isEmpty() || clean.equals("Libre", ignoreCase = true)) "Open" else clean
         }
 
         fun cleanAcademy(raw: String): String {

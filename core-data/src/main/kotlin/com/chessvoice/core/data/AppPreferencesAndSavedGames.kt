@@ -136,6 +136,7 @@ data class AppPreferences(
      * volumen de efectos y vibración háptica.
      */
     val boardSoundsEnabled: Boolean = true,
+    val menuSoundsEnabled: Boolean = true,
     val soundEffectsVolume: Float = 0.85f,
     val hapticFeedbackEnabled: Boolean = true,
     /**
