@@ -56,6 +56,24 @@ class SecureGoogleTokenStore(context: Context) {
     @Synchronized
     fun loadLastSyncEpochMs(): Long = prefs.getLong(KEY_LAST_SYNC_MS, 0L)
 
+    @Synchronized
+    fun clearLastSyncEpochMs() {
+        prefs.edit().remove(KEY_LAST_SYNC_MS).apply()
+    }
+
+    /**
+     * UUID aleatorio de instalación (sin PII) para detectar si otro dispositivo abrió
+     * sesión con la misma cuenta de Google (`AUT-76`).
+     */
+    @Synchronized
+    fun getOrCreateSessionDeviceId(): String {
+        val existing = prefs.getString(KEY_SESSION_DEVICE_ID, null)?.trim().orEmpty()
+        if (existing.length >= 8) return existing
+        val created = java.util.UUID.randomUUID().toString()
+        prefs.edit().putString(KEY_SESSION_DEVICE_ID, created).apply()
+        return created
+    }
+
     private fun getOrCreateKey(): SecretKey? = runCatching {
         val ks = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
         (ks.getKey(KEY_ALIAS, null) as? SecretKey) ?: run {
@@ -99,6 +117,7 @@ class SecureGoogleTokenStore(context: Context) {
         private const val PREFS_NAME = "reyes_secure_auth_v1"
         private const val KEY_TOKEN_ENC = "google_id_token_gcm"
         private const val KEY_LAST_SYNC_MS = "last_cloud_sync_epoch_ms"
+        private const val KEY_SESSION_DEVICE_ID = "session_device_uuid_v1"
         private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
         private const val KEY_ALIAS = "reyes_google_id_token_key_v1"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"

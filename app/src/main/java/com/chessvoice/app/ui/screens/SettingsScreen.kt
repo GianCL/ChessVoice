@@ -252,7 +252,8 @@ fun SettingsScreen(
                 TrophyShowcaseCard(summary = trophySummary)
                 CloudSyncStatusRow(
                     status = cloudSyncStatus,
-                    onSyncNow = onSyncCloudNow
+                    onSyncNow = onSyncCloudNow,
+                    onReauthenticateGoogle = onOpenPlayerProfile
                 )
                 if (isGoogleSignedIn) {
                     OutlinedButton(

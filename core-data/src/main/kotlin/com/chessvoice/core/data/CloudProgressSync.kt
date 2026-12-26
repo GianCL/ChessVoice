@@ -6,10 +6,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.util.UUID
 
 /**
- * Snapshot mínimo y no sensible del perfil de jugador para sincronización en la nube (AUT-CHESSVOICE-27).
- * No incluye correo electrónico, nombre completo ni `idToken`.
+ * Snapshot mínimo y no sensible del perfil de jugador para sincronización en la nube (AUT-CHESSVOICE-27 / AUT-76).
+ * No incluye correo electrónico, nombre completo, `idToken` ni URIs locales SAF (`customMusicFolderUri`).
  */
 @Serializable
 data class CloudProfileSnapshot(
@@ -22,7 +23,11 @@ data class CloudProfileSnapshot(
     val selectedBoardThemeId: String = "",
     val themeMode: String = AppThemeMode.DARK.name,
     val selectedAppThemeId: String = "",
-    val pieceSet: String = PieceSetId.CBURNETT.name
+    val pieceSet: String = PieceSetId.CBURNETT.name,
+    val menuSoundsEnabled: Boolean? = null,
+    val usageCounts: Map<String, Int> = emptyMap(),
+    val usageLastSeenMs: Map<String, Long> = emptyMap(),
+    val sessionDeviceId: String = ""
 ) {
     /**
      * AUT-CHESSVOICE-29: indica si el perfil recuperado de D1 ya contiene los datos mínimos
@@ -43,10 +48,65 @@ enum class GoogleSignInSyncOutcome {
     SHOW_FORM_NEW_USER
 }
 
+/**
+ * Política pura para garantizar una sola cuenta activa por dispositivo (cambio A → B sin mezcla)
+ * y detección opcional de sesión abierta en otro dispositivo mediante UUID anónimo (`AUT-76`).
+ */
+object CloudAccountSwitchPolicy {
+
+    fun normalizeEmail(email: String?): String = email?.trim()?.lowercase().orEmpty()
+
+    fun isDifferentAccount(previousEmail: String?, incomingEmail: String?): Boolean {
+        val prev = normalizeEmail(previousEmail)
+        val next = normalizeEmail(incomingEmail)
+        return prev.isNotEmpty() && next.isNotEmpty() && prev != next
+    }
+
+    fun isSessionTakenByAnotherDevice(localDeviceId: String, remoteDeviceId: String): Boolean {
+        val local = localDeviceId.trim()
+        val remote = remoteDeviceId.trim()
+        return local.length >= 8 && remote.length >= 8 && local != remote
+    }
+
+    /**
+     * Crea un bundle local limpio para una cuenta B distinta sin arrastrar `playerId`,
+     * `displayName`, lecciones, reseñas del Profesor IA ni récords de Dino Tácticas de A.
+     * Conserva únicamente preferencias de dispositivo/apariencia (incluidas URIs locales SAF).
+     */
+    fun createFreshAccountLocalBundle(
+        newEmail: String,
+        newFullName: String,
+        devicePreferences: AppPreferences,
+        nowMs: Long = 0L,
+        freshPlayerId: String = UUID.randomUUID().toString()
+    ): LocalProgressBundle = LocalProgressBundle(
+        profile = PlayerProfileState(
+            playerId = freshPlayerId,
+            onboardingCompleted = false,
+            offlineOnly = false,
+            email = newEmail.trim(),
+            fullName = newFullName.trim(),
+            updatedAtEpochMs = nowMs
+        ),
+        preferences = devicePreferences.copy(
+            usageCounts = emptyMap(),
+            usageLastSeenMs = emptyMap()
+        ),
+        academy = AcademyProgressState(),
+        coach = CoachProgressState(),
+        dino = DinoTacticsProgressState(playerId = freshPlayerId),
+        updatedAtEpochMs = nowMs
+    )
+}
+
 @Serializable
 data class CloudDinoRecordsSnapshot(
     val bestByTask: Map<String, DinoTaskRecord> = emptyMap(),
-    val lastSubmitResultByTask: Map<String, DinoScoreSubmitResult> = emptyMap()
+    val lastSubmitResultByTask: Map<String, DinoScoreSubmitResult> = emptyMap(),
+    val lastTaskId: String = "",
+    val lastTaskTimestampMs: Long = 0L,
+    val taskUsageCounts: Map<String, Int> = emptyMap(),
+    val taskLastPlayedMs: Map<String, Long> = emptyMap()
 )
 
 @Serializable
@@ -56,7 +116,8 @@ data class CloudProgressSnapshot(
     val academy: AcademyProgressState = AcademyProgressState(),
     val coach: CoachProgressState = CoachProgressState(),
     val dinoRecords: CloudDinoRecordsSnapshot = CloudDinoRecordsSnapshot(),
-    val updatedAtEpochMs: Long = 0L
+    val updatedAtEpochMs: Long = 0L,
+    val sessionDeviceId: String = ""
 )
 
 @Serializable
@@ -65,7 +126,10 @@ data class CloudSyncStatus(
     val isSyncing: Boolean = false,
     val lastSyncEpochMs: Long = 0L,
     val lastSyncSucceeded: Boolean = false,
-    val lastSyncMessage: String = "Inicia sesión con Google para sincronizar tu progreso."
+    val lastSyncMessage: String = "Inicia sesión con Google para sincronizar tu progreso.",
+    val isAuthExpired: Boolean = false,
+    val sessionConflictDetected: Boolean = false,
+    val sessionDeviceId: String = ""
 )
 
 sealed interface CloudPullResult {
@@ -99,16 +163,21 @@ data class LocalProgressBundle(
 data class MergedProgressResult(
     val bundle: LocalProgressBundle,
     val changedLocally: Boolean,
-    val needsPushBack: Boolean
+    val needsPushBack: Boolean,
+    val sessionTakenByAnotherDevice: Boolean = false
 )
 
 /**
- * Funciones puras de fusión conservadora **offline-first** (AUT-CHESSVOICE-27):
+ * Funciones puras de fusión conservadora **offline-first** (AUT-CHESSVOICE-27 / AUT-76):
  * jamás borran lecciones, evaluaciones, récords ni premios ganados en otro dispositivo.
+ * Excluye explícitamente URIs locales SAF (como `customMusicFolderUri`).
  */
 object CloudProgressMerger {
 
-    fun buildSnapshot(local: LocalProgressBundle): CloudProgressSnapshot {
+    fun buildSnapshot(
+        local: LocalProgressBundle,
+        sessionDeviceId: String = ""
+    ): CloudProgressSnapshot {
         val canonicalPlayerId = local.profile.playerId.ifBlank { local.dino.playerId }
         val profileSnap = CloudProfileSnapshot(
             playerId = canonicalPlayerId,
@@ -120,7 +189,11 @@ object CloudProgressMerger {
             selectedBoardThemeId = local.preferences.resolvedBoardTheme().id,
             themeMode = local.preferences.themeMode.name,
             selectedAppThemeId = local.preferences.selectedAppThemeId,
-            pieceSet = local.preferences.pieceSet.name
+            pieceSet = local.preferences.pieceSet.name,
+            menuSoundsEnabled = local.preferences.menuSoundsEnabled,
+            usageCounts = local.preferences.usageCounts,
+            usageLastSeenMs = local.preferences.usageLastSeenMs,
+            sessionDeviceId = sessionDeviceId
         )
         return CloudProgressSnapshot(
             playerId = canonicalPlayerId,
@@ -129,10 +202,33 @@ object CloudProgressMerger {
             coach = local.coach,
             dinoRecords = CloudDinoRecordsSnapshot(
                 bestByTask = local.dino.bestByTask,
-                lastSubmitResultByTask = local.dino.lastSubmitResultByTask
+                lastSubmitResultByTask = local.dino.lastSubmitResultByTask,
+                lastTaskId = local.dino.lastTaskId,
+                lastTaskTimestampMs = local.dino.lastTaskTimestampMs,
+                taskUsageCounts = local.dino.taskUsageCounts,
+                taskLastPlayedMs = local.dino.taskLastPlayedMs
             ),
-            updatedAtEpochMs = local.updatedAtEpochMs
+            updatedAtEpochMs = local.updatedAtEpochMs,
+            sessionDeviceId = sessionDeviceId
         )
+    }
+
+    fun mergeUsageCounts(local: Map<String, Int>, remote: Map<String, Int>): Map<String, Int> {
+        val keys = local.keys + remote.keys
+        val merged = LinkedHashMap<String, Int>(keys.size)
+        for (k in keys) {
+            merged[k] = maxOf(local[k] ?: 0, remote[k] ?: 0).coerceAtLeast(0)
+        }
+        return merged
+    }
+
+    fun mergeUsageTimestamps(local: Map<String, Long>, remote: Map<String, Long>): Map<String, Long> {
+        val keys = local.keys + remote.keys
+        val merged = LinkedHashMap<String, Long>(keys.size)
+        for (k in keys) {
+            merged[k] = maxOf(local[k] ?: 0L, remote[k] ?: 0L).coerceAtLeast(0L)
+        }
+        return merged
     }
 
     fun mergeAcademy(
@@ -219,7 +315,11 @@ object CloudProgressMerger {
     private fun minPositive(a: Int?, b: Int?): Int? =
         listOfNotNull(a, b).filter { it > 0 }.minOrNull()
 
-    fun mergeAll(local: LocalProgressBundle, remote: CloudProgressSnapshot): MergedProgressResult {
+    fun mergeAll(
+        local: LocalProgressBundle,
+        remote: CloudProgressSnapshot,
+        localSessionDeviceId: String = ""
+    ): MergedProgressResult {
         val canonicalPlayerId = remote.playerId.takeIf { it.length >= 8 }
             ?: local.profile.playerId.takeIf { it.length >= 8 }
             ?: local.dino.playerId
@@ -231,8 +331,31 @@ object CloudProgressMerger {
             local.dino.lastSubmitResultByTask,
             remote.dinoRecords.lastSubmitResultByTask
         )
+        val mergedTaskUsageCounts = mergeUsageCounts(local.dino.taskUsageCounts, remote.dinoRecords.taskUsageCounts)
+        val mergedTaskLastPlayedMs = mergeUsageTimestamps(local.dino.taskLastPlayedMs, remote.dinoRecords.taskLastPlayedMs)
+        val mergedLastTaskId: String
+        val mergedLastTaskTimestampMs: Long
+        if (remote.dinoRecords.lastTaskTimestampMs > local.dino.lastTaskTimestampMs && remote.dinoRecords.lastTaskId.isNotBlank()) {
+            mergedLastTaskId = remote.dinoRecords.lastTaskId
+            mergedLastTaskTimestampMs = remote.dinoRecords.lastTaskTimestampMs
+        } else if (local.dino.lastTaskId.isNotBlank()) {
+            mergedLastTaskId = local.dino.lastTaskId
+            mergedLastTaskTimestampMs = maxOf(local.dino.lastTaskTimestampMs, remote.dinoRecords.lastTaskTimestampMs)
+        } else {
+            mergedLastTaskId = remote.dinoRecords.lastTaskId
+            mergedLastTaskTimestampMs = remote.dinoRecords.lastTaskTimestampMs
+        }
+
+        val mergedUsageCounts = mergeUsageCounts(local.preferences.usageCounts, remote.profile.usageCounts)
+        val mergedUsageLastSeenMs = mergeUsageTimestamps(local.preferences.usageLastSeenMs, remote.profile.usageLastSeenMs)
 
         val remoteIsNewer = remote.updatedAtEpochMs > local.updatedAtEpochMs
+        val remoteDeviceId = remote.sessionDeviceId.ifBlank { remote.profile.sessionDeviceId }
+        val sessionConflict = CloudAccountSwitchPolicy.isSessionTakenByAnotherDevice(
+            localDeviceId = localSessionDeviceId,
+            remoteDeviceId = remoteDeviceId
+        )
+
         val mergedProfile = local.profile.copy(
             playerId = canonicalPlayerId,
             fullName = if (local.profile.fullName.isBlank() && remote.profile.isProfileComplete()) {
@@ -257,7 +380,8 @@ object CloudProgressMerger {
             }
         )
 
-        val mergedPrefs = if (remoteIsNewer && (remote.profile.selectedBoardThemeId.isNotBlank() || remote.profile.selectedAppThemeId.isNotBlank())) {
+        // Mantiene siempre intactas las URIs locales SAF (customMusicFolderUri, customMusicFolderLabel, musicSourceMode)
+        val themePrefs = if (remoteIsNewer && (remote.profile.selectedBoardThemeId.isNotBlank() || remote.profile.selectedAppThemeId.isNotBlank())) {
             val withBoard = if (remote.profile.selectedBoardThemeId.isNotBlank()) {
                 local.preferences.withSelectedBoardTheme(remote.profile.selectedBoardThemeId)
             } else {
@@ -274,11 +398,25 @@ object CloudProgressMerger {
         } else {
             local.preferences
         }
+        val mergedMenuSounds = if (remoteIsNewer && remote.profile.menuSoundsEnabled != null) {
+            remote.profile.menuSoundsEnabled
+        } else {
+            themePrefs.menuSoundsEnabled
+        }
+        val mergedPrefs = themePrefs.copy(
+            menuSoundsEnabled = mergedMenuSounds,
+            usageCounts = mergedUsageCounts,
+            usageLastSeenMs = mergedUsageLastSeenMs
+        )
 
         val mergedDino = local.dino.copy(
             playerId = canonicalPlayerId,
             bestByTask = mergedBest,
-            lastSubmitResultByTask = mergedSubmits
+            lastSubmitResultByTask = mergedSubmits,
+            lastTaskId = mergedLastTaskId,
+            lastTaskTimestampMs = mergedLastTaskTimestampMs,
+            taskUsageCounts = mergedTaskUsageCounts,
+            taskLastPlayedMs = mergedTaskLastPlayedMs
         )
 
         val mergedBundle = LocalProgressBundle(
@@ -295,6 +433,10 @@ object CloudProgressMerger {
             mergedDino.playerId != local.dino.playerId ||
             mergedDino.bestByTask != local.dino.bestByTask ||
             mergedDino.lastSubmitResultByTask != local.dino.lastSubmitResultByTask ||
+            mergedDino.lastTaskId != local.dino.lastTaskId ||
+            mergedDino.lastTaskTimestampMs != local.dino.lastTaskTimestampMs ||
+            mergedDino.taskUsageCounts != local.dino.taskUsageCounts ||
+            mergedDino.taskLastPlayedMs != local.dino.taskLastPlayedMs ||
             mergedProfile != local.profile ||
             mergedPrefs != local.preferences
 
@@ -304,12 +446,16 @@ object CloudProgressMerger {
             mergedCoach.totalReviewedGames > remote.coach.totalReviewedGames ||
             mergedBest != remote.dinoRecords.bestByTask ||
             mergedSubmits != remote.dinoRecords.lastSubmitResultByTask ||
+            mergedTaskUsageCounts != remote.dinoRecords.taskUsageCounts ||
+            mergedUsageCounts != remote.profile.usageCounts ||
+            mergedLastTaskTimestampMs > remote.dinoRecords.lastTaskTimestampMs ||
             local.updatedAtEpochMs > remote.updatedAtEpochMs
 
         return MergedProgressResult(
             bundle = mergedBundle,
             changedLocally = changedLocally,
-            needsPushBack = localHadExtraProgress
+            needsPushBack = localHadExtraProgress,
+            sessionTakenByAnotherDevice = sessionConflict
         )
     }
 
@@ -325,17 +471,19 @@ object CloudProgressMerger {
 }
 
 /**
- * Orquestador offline-first de sincronización en la nube (AUT-CHESSVOICE-27).
+ * Orquestador offline-first de sincronización en la nube (AUT-CHESSVOICE-27 / AUT-76).
  * Nunca lanza excepciones hacia la UI ni bloquea el uso offline.
  */
 class CloudProgressSyncManager(
     private val transport: CloudSyncTransport,
     private val clockMs: () -> Long = { System.currentTimeMillis() },
-    initialLastSyncEpochMs: Long = 0L
+    initialLastSyncEpochMs: Long = 0L,
+    private val sessionDeviceId: String = ""
 ) {
     private val _status = MutableStateFlow(
         CloudSyncStatus(
             lastSyncEpochMs = initialLastSyncEpochMs,
+            sessionDeviceId = sessionDeviceId,
             lastSyncMessage = if (initialLastSyncEpochMs > 0L) {
                 "Sincronización disponible."
             } else {
@@ -349,6 +497,10 @@ class CloudProgressSyncManager(
         val current = _status.value
         _status.value = current.copy(
             isSignedIn = signedIn,
+            isAuthExpired = if (!signedIn) false else current.isAuthExpired,
+            sessionConflictDetected = if (!signedIn) false else current.sessionConflictDetected,
+            lastSyncEpochMs = if (!signedIn) 0L else current.lastSyncEpochMs,
+            lastSyncSucceeded = if (!signedIn) false else current.lastSyncSucceeded,
             lastSyncMessage = if (!signedIn) {
                 "Inicia sesión con Google para sincronizar tu progreso."
             } else if (current.lastSyncEpochMs > 0L) {
@@ -356,6 +508,40 @@ class CloudProgressSyncManager(
             } else {
                 "Listo para sincronizar con tu cuenta Google."
             }
+        )
+    }
+
+    /**
+     * Cambio limpio de cuenta **A → B** en el mismo dispositivo (`AUT-76`):
+     * 1. Intenta un `push` final *best-effort* de A si hay token válido.
+     * 2. Ejecuta `onClearPreviousSession` (limpia token cifrado, avatar y `lastSyncEpochMs` de A).
+     * 3. Resetea el estado local en memoria/disco hacia un bundle limpio de B (`resetToNewAccountLocal`).
+     * 4. Ejecuta `pullAndDecideOnboarding` exclusivamente para B (cero mezcla de A → B).
+     */
+    suspend fun switchAccountCleanly(
+        previousIdToken: String?,
+        newIdToken: String,
+        readPreviousLocal: () -> LocalProgressBundle,
+        onClearPreviousSession: suspend () -> Unit,
+        resetToNewAccountLocal: suspend () -> LocalProgressBundle,
+        onMerged: suspend (LocalProgressBundle) -> Unit
+    ): GoogleSignInSyncOutcome {
+        val prevTok = previousIdToken?.trim().orEmpty()
+        if (prevTok.isNotEmpty()) {
+            runCatching {
+                pushBestEffort(
+                    idToken = prevTok,
+                    local = readPreviousLocal()
+                )
+            }
+        }
+        onClearPreviousSession()
+        setSignedIn(false)
+        val freshBLocal = resetToNewAccountLocal()
+        return pullAndDecideOnboarding(
+            idToken = newIdToken,
+            readLocal = { freshBLocal },
+            onMerged = onMerged
         )
     }
 
@@ -376,6 +562,7 @@ class CloudProgressSyncManager(
                 isSignedIn = false,
                 isSyncing = false,
                 lastSyncSucceeded = false,
+                isAuthExpired = false,
                 lastSyncMessage = "Inicia sesión con Google para sincronizar."
             )
             return false
@@ -391,27 +578,39 @@ class CloudProgressSyncManager(
         return when (val pull = transport.pull(token)) {
             is CloudPullResult.Empty -> {
                 val snap = CloudProgressMerger.buildSnapshot(
-                    local.copy(updatedAtEpochMs = maxOf(local.updatedAtEpochMs, clockMs()))
+                    local = local.copy(updatedAtEpochMs = maxOf(local.updatedAtEpochMs, clockMs())),
+                    sessionDeviceId = sessionDeviceId
                 )
                 handlePushResult(transport.push(token, snap))
             }
             is CloudPullResult.Found -> {
-                val merged = CloudProgressMerger.mergeAll(local, pull.snapshot)
+                val merged = CloudProgressMerger.mergeAll(
+                    local = local,
+                    remote = pull.snapshot,
+                    localSessionDeviceId = sessionDeviceId
+                )
                 if (merged.changedLocally) {
                     onMerged(merged.bundle)
                 }
                 if (merged.needsPushBack) {
                     val pushSnap = CloudProgressMerger.buildSnapshot(
-                        merged.bundle.copy(updatedAtEpochMs = maxOf(merged.bundle.updatedAtEpochMs, clockMs()))
+                        local = merged.bundle.copy(updatedAtEpochMs = maxOf(merged.bundle.updatedAtEpochMs, clockMs())),
+                        sessionDeviceId = sessionDeviceId
                     )
-                    handlePushResult(transport.push(token, pushSnap))
+                    handlePushResult(transport.push(token, pushSnap), merged.sessionTakenByAnotherDevice)
                 } else {
                     val now = clockMs()
                     _status.value = _status.value.copy(
                         isSyncing = false,
                         lastSyncSucceeded = true,
+                        isAuthExpired = false,
+                        sessionConflictDetected = merged.sessionTakenByAnotherDevice,
                         lastSyncEpochMs = now,
-                        lastSyncMessage = "Progreso al día."
+                        lastSyncMessage = if (merged.sessionTakenByAnotherDevice) {
+                            "Progreso fusionado desde otro dispositivo."
+                        } else {
+                            "Progreso al día."
+                        }
                     )
                     true
                 }
@@ -420,6 +619,7 @@ class CloudProgressSyncManager(
                 _status.value = _status.value.copy(
                     isSyncing = false,
                     lastSyncSucceeded = false,
+                    isAuthExpired = true,
                     lastSyncMessage = "Sesión de Google expirada. Vuelve a iniciar sesión para sincronizar."
                 )
                 false
@@ -452,6 +652,7 @@ class CloudProgressSyncManager(
         _status.value = _status.value.copy(
             isSignedIn = true,
             isSyncing = true,
+            isAuthExpired = false,
             lastSyncMessage = "Comprobando perfil en la nube…"
         )
 
@@ -459,7 +660,11 @@ class CloudProgressSyncManager(
         return when (val pull = transport.pull(token)) {
             is CloudPullResult.Found -> {
                 val hasProfile = pull.snapshot.profile.isProfileComplete()
-                val merged = CloudProgressMerger.mergeAll(local, pull.snapshot)
+                val merged = CloudProgressMerger.mergeAll(
+                    local = local,
+                    remote = pull.snapshot,
+                    localSessionDeviceId = sessionDeviceId
+                )
                 val readyBundle = if (hasProfile) {
                     merged.bundle.copy(
                         profile = merged.bundle.profile.copy(
@@ -475,16 +680,23 @@ class CloudProgressSyncManager(
                 }
                 if (merged.needsPushBack) {
                     val pushSnap = CloudProgressMerger.buildSnapshot(
-                        readyBundle.copy(updatedAtEpochMs = maxOf(readyBundle.updatedAtEpochMs, clockMs()))
+                        local = readyBundle.copy(updatedAtEpochMs = maxOf(readyBundle.updatedAtEpochMs, clockMs())),
+                        sessionDeviceId = sessionDeviceId
                     )
-                    handlePushResult(transport.push(token, pushSnap))
+                    handlePushResult(transport.push(token, pushSnap), merged.sessionTakenByAnotherDevice)
                 } else {
                     val now = clockMs()
                     _status.value = _status.value.copy(
                         isSyncing = false,
                         lastSyncSucceeded = true,
+                        isAuthExpired = false,
+                        sessionConflictDetected = merged.sessionTakenByAnotherDevice,
                         lastSyncEpochMs = now,
-                        lastSyncMessage = "Progreso sincronizado."
+                        lastSyncMessage = if (merged.sessionTakenByAnotherDevice) {
+                            "Progreso fusionado desde otro dispositivo."
+                        } else {
+                            "Progreso sincronizado."
+                        }
                     )
                 }
                 if (hasProfile) {
@@ -497,6 +709,8 @@ class CloudProgressSyncManager(
                 _status.value = _status.value.copy(
                     isSyncing = false,
                     lastSyncSucceeded = true,
+                    isAuthExpired = false,
+                    sessionConflictDetected = false,
                     lastSyncMessage = "Completa tu perfil para comenzar."
                 )
                 GoogleSignInSyncOutcome.SHOW_FORM_NEW_USER
@@ -505,7 +719,8 @@ class CloudProgressSyncManager(
                 _status.value = _status.value.copy(
                     isSyncing = false,
                     lastSyncSucceeded = false,
-                    lastSyncMessage = "Sesión expirada. Completa tus datos manualmente."
+                    isAuthExpired = true,
+                    lastSyncMessage = "Sesión de Google expirada. Vuelve a iniciar sesión para sincronizar."
                 )
                 GoogleSignInSyncOutcome.SHOW_FORM_NEW_USER
             }
@@ -533,7 +748,8 @@ class CloudProgressSyncManager(
         if (token.isEmpty()) return false
 
         val snap = CloudProgressMerger.buildSnapshot(
-            local.copy(updatedAtEpochMs = maxOf(local.updatedAtEpochMs, clockMs()))
+            local = local.copy(updatedAtEpochMs = maxOf(local.updatedAtEpochMs, clockMs())),
+            sessionDeviceId = sessionDeviceId
         )
         return when (val res = transport.push(token, snap)) {
             is CloudPushResult.Updated -> {
@@ -542,6 +758,7 @@ class CloudProgressSyncManager(
                     isSignedIn = true,
                     isSyncing = false,
                     lastSyncSucceeded = true,
+                    isAuthExpired = false,
                     lastSyncEpochMs = now,
                     lastSyncMessage = "Progreso sincronizado."
                 )
@@ -558,7 +775,8 @@ class CloudProgressSyncManager(
                 _status.value = _status.value.copy(
                     isSyncing = false,
                     lastSyncSucceeded = false,
-                    lastSyncMessage = "Sesión de Google expirada. Modo offline activo."
+                    isAuthExpired = true,
+                    lastSyncMessage = "Sesión de Google expirada. Vuelve a iniciar sesión para sincronizar."
                 )
                 false
             }
@@ -573,14 +791,23 @@ class CloudProgressSyncManager(
         }
     }
 
-    private fun handlePushResult(res: CloudPushResult): Boolean = when (res) {
+    private fun handlePushResult(
+        res: CloudPushResult,
+        sessionConflict: Boolean = false
+    ): Boolean = when (res) {
         is CloudPushResult.Updated -> {
             val now = clockMs()
             _status.value = _status.value.copy(
                 isSyncing = false,
                 lastSyncSucceeded = true,
+                isAuthExpired = false,
+                sessionConflictDetected = sessionConflict,
                 lastSyncEpochMs = now,
-                lastSyncMessage = "Progreso sincronizado."
+                lastSyncMessage = if (sessionConflict) {
+                    "Progreso fusionado desde otro dispositivo."
+                } else {
+                    "Progreso sincronizado."
+                }
             )
             true
         }
@@ -596,7 +823,8 @@ class CloudProgressSyncManager(
             _status.value = _status.value.copy(
                 isSyncing = false,
                 lastSyncSucceeded = false,
-                lastSyncMessage = "Sesión de Google expirada. Vuelve a iniciar sesión."
+                isAuthExpired = true,
+                lastSyncMessage = "Sesión de Google expirada. Vuelve a iniciar sesión para sincronizar."
             )
             false
         }

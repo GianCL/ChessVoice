@@ -458,7 +458,8 @@ class ChessVoiceController(
     private val secureTokenStore = com.chessvoice.app.core.auth.SecureGoogleTokenStore(appContext)
     private val cloudSyncManager = CloudProgressSyncManager(
         transport = com.chessvoice.app.core.sync.CloudSyncHttpTransport(),
-        initialLastSyncEpochMs = secureTokenStore.loadLastSyncEpochMs()
+        initialLastSyncEpochMs = secureTokenStore.loadLastSyncEpochMs(),
+        sessionDeviceId = secureTokenStore.getOrCreateSessionDeviceId()
     )
     val cloudSyncStatus: StateFlow<CloudSyncStatus> = cloudSyncManager.status
     private var cloudPushJob: Job? = null
@@ -1673,7 +1674,10 @@ class ChessVoiceController(
     ) {
         val clean = idToken.trim()
         if (clean.isEmpty() && photoUrl.isBlank()) return
-        if (email.isNotBlank() || fullName.isNotBlank()) {
+        val previousEmail = _playerProfile.value.email
+        val isSwitchingAccount = com.chessvoice.core.data.CloudAccountSwitchPolicy.isDifferentAccount(previousEmail, email)
+
+        if (!isSwitchingAccount && (email.isNotBlank() || fullName.isNotBlank())) {
             val updated = _playerProfile.value.ensurePlayerId(_dinoTacticsProgress.value.playerId).copy(
                 email = email.trim().ifBlank { _playerProfile.value.email },
                 fullName = fullName.trim().ifBlank { _playerProfile.value.fullName },
@@ -1683,8 +1687,62 @@ class ChessVoiceController(
             _playerProfile.value = updated
             scope.launch(persistDispatcher) { runCatching { playerProfileStore.save(updated) } }
         }
-        if (photoUrl.isNotBlank()) {
-            scope.launch(Dispatchers.IO) {
+        if (clean.isEmpty()) {
+            if (photoUrl.isNotBlank()) {
+                scope.launch(Dispatchers.IO) {
+                    val cachedPath = com.chessvoice.app.core.auth.ProfileAvatarCache.downloadAndCache(appContext, photoUrl)
+                    if (!cachedPath.isNullOrBlank()) {
+                        val withAvatar = _playerProfile.value.copy(localAvatarPath = cachedPath)
+                        _playerProfile.value = withAvatar
+                        withContext(persistDispatcher) { runCatching { playerProfileStore.save(withAvatar) } }
+                    }
+                }
+            }
+            return
+        }
+
+        cloudPushJob?.cancel()
+        scope.launch(Dispatchers.IO) {
+            val outcome = if (isSwitchingAccount) {
+                // AUT-76: cambio limpio A → B sin mezclar playerId, displayName ni progreso
+                val prevToken = secureTokenStore.loadToken()
+                cloudSyncManager.switchAccountCleanly(
+                    previousIdToken = prevToken,
+                    newIdToken = clean,
+                    readPreviousLocal = { buildLocalProgressBundle() },
+                    onClearPreviousSession = {
+                        secureTokenStore.clearToken()
+                        secureTokenStore.clearLastSyncEpochMs()
+                        com.chessvoice.app.core.auth.ProfileAvatarCache.clearAvatar(appContext)
+                        _dinoTacticsState.value = _dinoTacticsState.value.copy(
+                            session = null,
+                            activeTask = null,
+                            leaderboardTask = null,
+                            leaderboardStatusText = ""
+                        )
+                    },
+                    resetToNewAccountLocal = {
+                        val fresh = com.chessvoice.core.data.CloudAccountSwitchPolicy.createFreshAccountLocalBundle(
+                            newEmail = email,
+                            newFullName = fullName,
+                            devicePreferences = _preferences.value
+                        )
+                        applyMergedProgressBundle(fresh)
+                        secureTokenStore.saveToken(clean)
+                        fresh
+                    },
+                    onMerged = { merged -> applyMergedProgressBundle(merged) }
+                )
+            } else {
+                secureTokenStore.saveToken(clean)
+                cloudSyncManager.setSignedIn(true)
+                cloudSyncManager.pullAndDecideOnboarding(
+                    idToken = clean,
+                    readLocal = { buildLocalProgressBundle() },
+                    onMerged = { merged -> applyMergedProgressBundle(merged) }
+                )
+            }
+            if (photoUrl.isNotBlank()) {
                 val cachedPath = com.chessvoice.app.core.auth.ProfileAvatarCache.downloadAndCache(appContext, photoUrl)
                 if (!cachedPath.isNullOrBlank()) {
                     val withAvatar = _playerProfile.value.copy(localAvatarPath = cachedPath)
@@ -1692,16 +1750,6 @@ class ChessVoiceController(
                     withContext(persistDispatcher) { runCatching { playerProfileStore.save(withAvatar) } }
                 }
             }
-        }
-        if (clean.isEmpty()) return
-        scope.launch(Dispatchers.IO) {
-            secureTokenStore.saveToken(clean)
-            cloudSyncManager.setSignedIn(true)
-            val outcome = cloudSyncManager.pullAndDecideOnboarding(
-                idToken = clean,
-                readLocal = { buildLocalProgressBundle() },
-                onMerged = { merged -> applyMergedProgressBundle(merged) }
-            )
             if (cloudSyncManager.status.value.lastSyncEpochMs > 0L) {
                 secureTokenStore.saveLastSyncEpochMs(cloudSyncManager.status.value.lastSyncEpochMs)
             }

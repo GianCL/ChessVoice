@@ -1,5 +1,6 @@
 package com.chessvoice.app.ui.components
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,13 +37,15 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Indicador discreto de sincronización en la nube + botón manual **«Sincronizar ahora»** (AUT-CHESSVOICE-27).
+ * Indicador discreto de sincronización en la nube + botón manual **«Sincronizar ahora»**
+ * o **«Revalidar»** cuando la sesión de Google expiró (`401`, `AUT-76`).
  */
 @Composable
 fun CloudSyncStatusRow(
     status: CloudSyncStatus,
     onSyncNow: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onReauthenticateGoogle: (() -> Unit)? = null
 ) {
     val formattedLastSync = remember(status.lastSyncEpochMs) {
         if (status.lastSyncEpochMs <= 0L) {
@@ -52,10 +56,19 @@ fun CloudSyncStatusRow(
         }
     }
 
+    val isExpired = status.isAuthExpired
+    val borderColor = when {
+        isExpired -> ChessVoiceColors.AccentGold.copy(alpha = 0.72f)
+        status.sessionConflictDetected -> ChessVoiceColors.AccentBlue.copy(alpha = 0.55f)
+        else -> ChessVoiceColors.Divider.copy(alpha = 0.4f)
+    }
+
     Surface(
         color = ChessVoiceColors.SurfaceElevated,
         shape = RoundedCornerShape(10.dp),
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .border(1.dp, borderColor, RoundedCornerShape(10.dp))
     ) {
         Row(
             modifier = Modifier
@@ -72,9 +85,17 @@ fun CloudSyncStatusRow(
                 )
             } else {
                 Icon(
-                    imageVector = if (status.lastSyncSucceeded) Icons.Default.CloudDone else Icons.Default.CloudOff,
+                    imageVector = when {
+                        isExpired -> Icons.Default.Warning
+                        status.lastSyncSucceeded -> Icons.Default.CloudDone
+                        else -> Icons.Default.CloudOff
+                    },
                     contentDescription = null,
-                    tint = if (status.lastSyncSucceeded) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary,
+                    tint = when {
+                        isExpired -> ChessVoiceColors.AccentGold
+                        status.lastSyncSucceeded -> ChessVoiceColors.AccentEmerald
+                        else -> ChessVoiceColors.TextSecondary
+                    },
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -82,11 +103,18 @@ fun CloudSyncStatusRow(
                 Text(
                     text = status.lastSyncMessage,
                     style = MaterialTheme.typography.labelSmall,
-                    color = ChessVoiceColors.TextPrimary,
-                    fontWeight = FontWeight.Medium,
+                    color = if (isExpired) ChessVoiceColors.AccentGold else ChessVoiceColors.TextPrimary,
+                    fontWeight = if (isExpired) FontWeight.SemiBold else FontWeight.Medium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (status.sessionConflictDetected && !isExpired) {
+                    Text(
+                        text = "Otro dispositivo usó esta cuenta · progreso fusionado.",
+                        fontSize = 9.5.sp,
+                        color = ChessVoiceColors.AccentBlue
+                    )
+                }
                 if (formattedLastSync != null) {
                     Text(
                         text = "Última sincronización: $formattedLastSync",
@@ -95,15 +123,26 @@ fun CloudSyncStatusRow(
                     )
                 }
             }
-            OutlinedButton(
-                onClick = onSyncNow,
-                enabled = !status.isSyncing && status.isSignedIn,
-                shape = RoundedCornerShape(8.dp),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-            ) {
-                Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(14.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Sincronizar ahora", fontSize = 10.sp, maxLines = 1)
+            if (isExpired && onReauthenticateGoogle != null) {
+                OutlinedButton(
+                    onClick = rememberBubbleClick(onReauthenticateGoogle),
+                    enabled = !status.isSyncing,
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text("Revalidar", fontSize = 10.sp, color = ChessVoiceColors.AccentGold, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+            } else {
+                OutlinedButton(
+                    onClick = rememberBubbleClick(onSyncNow),
+                    enabled = !status.isSyncing && status.isSignedIn,
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(14.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Sincronizar ahora", fontSize = 10.sp, maxLines = 1)
+                }
             }
         }
     }

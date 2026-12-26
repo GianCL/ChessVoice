@@ -26,7 +26,8 @@ private data class SyncPullResponseDto(
     val academyJson: String = "{}",
     val coachJson: String = "{}",
     val dinoRecordsJson: String = "{}",
-    val updatedAt: Long = 0L
+    val updatedAt: Long = 0L,
+    val sessionDeviceId: String = ""
 )
 
 @Serializable
@@ -36,7 +37,8 @@ private data class SyncPushRequestDto(
     val academyJson: String,
     val coachJson: String,
     val dinoRecordsJson: String,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val sessionDeviceId: String = ""
 )
 
 @Serializable
@@ -98,7 +100,8 @@ class CloudSyncHttpTransport(
                                     academy = academy,
                                     coach = coach,
                                     dinoRecords = dino,
-                                    updatedAtEpochMs = dto.updatedAt
+                                    updatedAtEpochMs = dto.updatedAt,
+                                    sessionDeviceId = dto.sessionDeviceId.ifBlank { profile.sessionDeviceId }
                                 )
                             )
                         }
@@ -123,7 +126,8 @@ class CloudSyncHttpTransport(
                         academyJson = CloudProgressMerger.encodeAcademy(snapshot.academy),
                         coachJson = CloudProgressMerger.encodeCoach(snapshot.coach),
                         dinoRecordsJson = CloudProgressMerger.encodeDinoRecords(snapshot.dinoRecords),
-                        updatedAt = snapshot.updatedAtEpochMs
+                        updatedAt = snapshot.updatedAtEpochMs,
+                        sessionDeviceId = snapshot.sessionDeviceId
                     )
                 )
                 val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
