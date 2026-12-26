@@ -277,7 +277,9 @@ fun ChessBoardView(
     onSquareClick: (Square) -> Unit,
     modifier: Modifier = Modifier,
     tacticSuccessBurstKey: Int = 0,
-    tacticErrorShakeKey: Int = 0
+    tacticErrorShakeKey: Int = 0,
+    highlightLastMoveBorder: Boolean = false,
+    lastMoveBorderColor: Color? = null
 ) {
     val animStyle = LocalBoardAnimationStyle.current
     val animFlags = BoardAnimationPolicy.resolveFlags(animStyle, hidePieces = hidePieces || compactPreview)
@@ -598,6 +600,17 @@ fun ChessBoardView(
                             else -> if (isLight) palette.lightSquare else palette.darkSquare
                         }
                         drawRect(color = baseColor, topLeft = topLeft, size = Size(sqSize, sqSize))
+
+                        // Contorno bien visible de última jugada (p. ej. verde/rojo en A ciegas Online, AUT-92)
+                        if (isLastMove && highlightLastMoveBorder && lastMoveBorderColor != null) {
+                            val borderW = 3.5.dp.toPx()
+                            drawRect(
+                                color = lastMoveBorderColor,
+                                topLeft = Offset(topLeft.x + borderW / 2f, topLeft.y + borderW / 2f),
+                                size = Size(sqSize - borderW, sqSize - borderW),
+                                style = Stroke(width = borderW)
+                            )
+                        }
 
                         // Textura sutil de veta de madera para temas de acabado madera (AUT-CHESSVOICE-25)
                         if (palette.woodGrain) {

@@ -164,7 +164,10 @@ fun AcademyLivePresenceDialog(
     onChallengeLanPeer: (DiscoveredLanPeer) -> Unit,
     onDismiss: () -> Unit,
     onChallengeRemote: (CombinedPresenceEntry) -> Unit = {},
-    onWatchLive: (CombinedPresenceEntry) -> Unit = {}
+    onWatchLive: (CombinedPresenceEntry) -> Unit = {},
+    outgoingChallengeState: com.chessvoice.core.data.OutgoingChallengeUiState = com.chessvoice.core.data.OutgoingChallengeUiState(),
+    onCancelOutgoing: () -> Unit = {},
+    onDismissOutgoing: () -> Unit = {}
 ) {
     val bubble = LocalMenuBubblePlayer.current
     AlertDialog(
@@ -202,6 +205,11 @@ fun AcademyLivePresenceDialog(
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutgoingChallengeStatusBanner(
+                    state = outgoingChallengeState,
+                    onCancel = onCancelOutgoing,
+                    onDismiss = onDismissOutgoing
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     PresenceListFilter.entries.forEach { f ->
                         val sel = filter == f

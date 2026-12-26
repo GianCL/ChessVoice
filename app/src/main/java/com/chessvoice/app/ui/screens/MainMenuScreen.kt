@@ -181,20 +181,41 @@ fun MainMenuScreen(
     var incomingChallenges by remember { mutableStateOf<List<com.chessvoice.core.data.LiveChallengePayload>>(emptyList()) }
     var consumedChallengeIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var pendingOutgoingIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var outgoingStatusNotice by remember { mutableStateOf<String?>(null) }
+    var pendingOutgoingTargetNames by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var outgoingChallengeState by remember { mutableStateOf(com.chessvoice.core.data.OutgoingChallengeUiState()) }
+    val cancelOutgoingChallenge: () -> Unit = {
+        val cancelId = outgoingChallengeState.challengeId
+        if (cancelId.isNotBlank()) {
+            pendingOutgoingIds = pendingOutgoingIds - cancelId
+            pendingOutgoingTargetNames = pendingOutgoingTargetNames - cancelId
+        } else {
+            pendingOutgoingIds = emptySet()
+            pendingOutgoingTargetNames = emptyMap()
+        }
+        outgoingChallengeState = com.chessvoice.core.data.LiveSpectatorPolicy.cancelOutgoingChallengeUi()
+    }
     val launchChallengeIfNew: (com.chessvoice.core.data.LiveChallengePayload) -> Unit = { ch ->
         if (com.chessvoice.core.data.LiveSpectatorPolicy.shouldAutoLaunchAccepted(ch, consumedChallengeIds)) {
+            val isSender = ch.challengeId in pendingOutgoingIds ||
+                (playerProfile.playerId.isNotBlank() && playerProfile.playerId == ch.fromPlayerId)
+            val trackedTargetName = pendingOutgoingTargetNames[ch.challengeId].orEmpty()
+            val enriched = if (isSender && ch.toName.isBlank() && trackedTargetName.isNotBlank()) {
+                ch.copy(toName = trackedTargetName)
+            } else {
+                ch
+            }
             consumedChallengeIds = consumedChallengeIds + ch.challengeId
             pendingOutgoingIds = pendingOutgoingIds - ch.challengeId
-            outgoingStatusNotice = null
+            pendingOutgoingTargetNames = pendingOutgoingTargetNames - ch.challengeId
+            outgoingChallengeState = com.chessvoice.core.data.LiveSpectatorPolicy.cancelOutgoingChallengeUi()
             incomingChallenges = incomingChallenges.filterNot { it.challengeId == ch.challengeId }
             if (incomingChallenge?.challengeId == ch.challengeId) incomingChallenge = null
             showNotificationsSheet = false
             showAcademyPresenceDialog = false
             if (onLaunchAcceptedChallenge != null) {
-                onLaunchAcceptedChallenge(ch)
+                onLaunchAcceptedChallenge(enriched)
             } else {
-                when (ch.gameMode) {
+                when (enriched.gameMode) {
                     com.chessvoice.core.data.ChallengeGameMode.DINO_TACTICS_DUEL -> onOpenDinoTactics()
                     com.chessvoice.core.data.ChallengeGameMode.TWO_PLAYER_BLINDFOLD -> onOpenBlindfoldSetup()
                     else -> onOpenTwoPlayerOnline()
@@ -282,11 +303,15 @@ fun MainMenuScreen(
                         trackedIds = pendingOutgoingIds
                     )
                     if (rejected != null) {
+                        val rivalName = pendingOutgoingTargetNames[rejected.challengeId]
+                            ?: outgoingChallengeState.targetName
                         pendingOutgoingIds = pendingOutgoingIds - rejected.challengeId
-                        outgoingStatusNotice = when (rejected.status) {
-                            com.chessvoice.core.data.LiveChallengeStatus.BUSY -> "El rival está ocupado en este momento."
-                            else -> "El desafío fue rechazado."
-                        }
+                        pendingOutgoingTargetNames = pendingOutgoingTargetNames - rejected.challengeId
+                        outgoingChallengeState = com.chessvoice.core.data.LiveSpectatorPolicy
+                            .resolveOutgoingChallengeUiFromStatus(
+                                current = outgoingChallengeState.copy(targetName = rivalName.ifBlank { "Rival" }),
+                                status = rejected.status
+                            )
                     }
                 }
                 delay(com.chessvoice.core.data.LiveSpectatorPolicy.OUTGOING_POLL_INTERVAL_MS)
@@ -343,6 +368,11 @@ fun MainMenuScreen(
             onWatchLive = { entry ->
                 spectatorTarget = entry
             },
+            outgoingChallengeState = outgoingChallengeState,
+            onCancelOutgoing = cancelOutgoingChallenge,
+            onDismissOutgoing = {
+                outgoingChallengeState = com.chessvoice.core.data.LiveSpectatorPolicy.cancelOutgoingChallengeUi()
+            },
             onDismiss = { showAcademyPresenceDialog = false }
         )
     }
@@ -374,18 +404,31 @@ fun MainMenuScreen(
                         gameMode = mode,
                         timeControl = timeControl,
                         suggestedSide = side,
-                        taskId = taskId
+                        taskId = taskId,
+                        toName = target.displayName
                     )
                     if (ch != null) {
+                        val rivalShort = com.chessvoice.core.data.LivePresencePolicy
+                            .formatPlayerShortName(target.displayName)
+                            .ifBlank { target.displayName }
                         pendingOutgoingIds = pendingOutgoingIds + ch.challengeId
-                        outgoingStatusNotice = "Desafío enviado · esperando respuesta…"
+                        pendingOutgoingTargetNames = pendingOutgoingTargetNames + (ch.challengeId to rivalShort)
+                        outgoingChallengeState = com.chessvoice.core.data.LiveSpectatorPolicy
+                            .startOutgoingChallengeUi(ch.challengeId, rivalShort)
                         presenceScope.launch {
-                            val sent = com.chessvoice.app.core.tactics.LiveMatchBroadcastClient.shared.sendChallenge(ch)
-                            if (!sent) {
+                            val sent = runCatching {
+                                com.chessvoice.app.core.tactics.LiveMatchBroadcastClient.shared.sendChallenge(ch)
+                            }.getOrDefault(false)
+                            if (!sent && ch.challengeId in pendingOutgoingIds) {
                                 pendingOutgoingIds = pendingOutgoingIds - ch.challengeId
-                                outgoingStatusNotice = "No se pudo enviar el desafío (sin conexión)."
+                                pendingOutgoingTargetNames = pendingOutgoingTargetNames - ch.challengeId
+                                outgoingChallengeState = com.chessvoice.core.data.LiveSpectatorPolicy
+                                    .resolveOutgoingChallengeSendError(rivalShort)
                             }
                         }
+                    } else {
+                        outgoingChallengeState = com.chessvoice.core.data.LiveSpectatorPolicy
+                            .resolveOutgoingChallengeSendError(target.displayName)
                     }
                 }
                 challengeTarget = null
@@ -684,31 +727,14 @@ fun MainMenuScreen(
                     )
                 }
 
-                // 1C. Estado compacto de desafío enviado en espera (AUT-86)
-                outgoingStatusNotice?.let { notice ->
-                    Surface(
-                        color = if (pendingOutgoingIds.isNotEmpty()) ChessVoiceColors.AccentGoldSoft else ChessVoiceColors.SurfaceElevated,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(
-                                1.dp,
-                                if (pendingOutgoingIds.isNotEmpty()) ChessVoiceColors.AccentGold else ChessVoiceColors.Divider,
-                                RoundedCornerShape(12.dp)
-                            )
-                            .clickable { outgoingStatusNotice = null }
-                    ) {
-                        Text(
-                            text = notice,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = ChessVoiceColors.TextPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                        )
+                // 1C. Banner claro de desafío enviado en espera / error / rechazo (AUT-86, AUT-92)
+                com.chessvoice.app.ui.components.OutgoingChallengeStatusBanner(
+                    state = outgoingChallengeState,
+                    onCancel = cancelOutgoingChallenge,
+                    onDismiss = {
+                        outgoingChallengeState = com.chessvoice.core.data.LiveSpectatorPolicy.cancelOutgoingChallengeUi()
                     }
-                }
+                )
 
                 // 2. Tarjeta de saludo compacta con foto Google y píldora verde de sincronización
                 val isGoogleSignedIn = playerProfile.isGoogleSessionActive(cloudSyncStatus.isSignedIn)

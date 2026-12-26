@@ -17,11 +17,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -61,6 +63,8 @@ import com.chessvoice.core.data.LiveChallengeStatus
 import com.chessvoice.core.data.LiveMatchSnapshot
 import com.chessvoice.core.data.LivePresencePolicy
 import com.chessvoice.core.data.LiveSpectatorPolicy
+import com.chessvoice.core.data.OutgoingChallengeUiPhase
+import com.chessvoice.core.data.OutgoingChallengeUiState
 import com.chessvoice.core.data.PieceSetId
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -621,19 +625,117 @@ fun NotificationsBellSheet(
 }
 
 /**
+ * Banner visible con spinner animado para desafíos salientes (`AUT-92`):
+ * - `WAITING`: `"Desafío enviado a <Rival> · Esperando que acepte…"` + botón **Cancelar**.
+ * - `DECLINED` / `ERROR`: aviso en rojo (`ErrorCoral`).
+ * - `BUSY`: aviso en ámbar (`AccentGold`).
+ */
+@Composable
+fun OutgoingChallengeStatusBanner(
+    state: OutgoingChallengeUiState,
+    onCancel: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (!state.isVisible) return
+    val isWaiting = state.phase == OutgoingChallengeUiPhase.WAITING
+    val isErrorOrDeclined = state.phase == OutgoingChallengeUiPhase.DECLINED ||
+        state.phase == OutgoingChallengeUiPhase.ERROR
+    val isBusy = state.phase == OutgoingChallengeUiPhase.BUSY
+    val bgColor = when {
+        isErrorOrDeclined -> ChessVoiceColors.ErrorCoral.copy(alpha = 0.14f)
+        isBusy || isWaiting -> ChessVoiceColors.AccentGoldSoft
+        else -> ChessVoiceColors.AccentEmeraldSoft
+    }
+    val borderColor = when {
+        isErrorOrDeclined -> ChessVoiceColors.ErrorCoral
+        isBusy || isWaiting -> ChessVoiceColors.AccentGold
+        else -> ChessVoiceColors.AccentEmerald
+    }
+    val textColor = when {
+        isErrorOrDeclined -> ChessVoiceColors.ErrorCoral
+        isBusy || isWaiting -> ChessVoiceColors.TextPrimary
+        else -> ChessVoiceColors.AccentEmerald
+    }
+    Surface(
+        color = bgColor,
+        shape = RoundedCornerShape(12.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .border(1.2.dp, borderColor, RoundedCornerShape(12.dp))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (isWaiting) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    strokeWidth = 2.dp,
+                    color = ChessVoiceColors.AccentGold
+                )
+            }
+            Text(
+                text = state.messageEs,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = textColor,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            if (isWaiting) {
+                TextButton(
+                    onClick = rememberBubbleClick(onCancel),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                    modifier = Modifier.height(28.dp)
+                ) {
+                    Text(
+                        text = "Cancelar",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ChessVoiceColors.ErrorCoral
+                    )
+                }
+            } else {
+                IconButton(
+                    onClick = rememberBubbleClick(onDismiss),
+                    modifier = Modifier.size(26.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Cerrar aviso",
+                        tint = textColor,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
  * Estado liviano fuera de `TwoPlayerMatchDialogs` / `TwoPlayerMatchScreen` para pasar
- * el desafío aceptado (`activeMatchId`, tiempo, bando) sin elevar registros Dalvik (`AUT-83`).
+ * el desafío aceptado (`activeMatchId`, tiempo, bando y nombre real del rival) sin elevar
+ * registros Dalvik (`AUT-83`, `AUT-92`).
  */
 object AcceptedChallengeLaunchState {
     var activeChallenge by mutableStateOf<LiveChallengePayload?>(null)
         private set
+    var opponentDisplayNameHint by mutableStateOf("")
+        private set
 
-    fun setAccepted(challenge: LiveChallengePayload) {
+    fun setAccepted(challenge: LiveChallengePayload, opponentNameHint: String = "") {
         activeChallenge = challenge
+        opponentDisplayNameHint = opponentNameHint.trim()
     }
 
     fun clear() {
         activeChallenge = null
+        opponentDisplayNameHint = ""
     }
 
     fun parseTimeControlPreset(raw: String): com.chessvoice.core.data.TimeControlPreset? {

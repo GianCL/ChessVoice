@@ -19,6 +19,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.filled.Refresh
@@ -62,6 +64,7 @@ import com.chessvoice.app.core.audio.BoardSoundManager
 import com.chessvoice.app.core.tactics.LiveMatchBroadcastClient
 import com.chessvoice.app.ui.components.ChessBoardView
 import com.chessvoice.app.ui.components.KeepScreenOnEffect
+import com.chessvoice.app.ui.components.clickableWithBubble
 import com.chessvoice.app.ui.components.rememberBubbleClick
 import com.chessvoice.app.ui.theme.ChessVoiceColors
 import com.chessvoice.app.ui.theme.toBoardPalette
@@ -70,6 +73,7 @@ import com.chessvoice.core.chess.Color as ChessColor
 import com.chessvoice.core.chess.GameStatus
 import com.chessvoice.core.chess.Move
 import com.chessvoice.core.chess.PieceType
+import com.chessvoice.core.chess.SanCodec
 import com.chessvoice.core.chess.Square
 import com.chessvoice.core.data.AppPreferences
 import com.chessvoice.core.data.BlindfoldIllegalLossPolicy
@@ -78,8 +82,10 @@ import com.chessvoice.core.data.BlindfoldTapResolution
 import com.chessvoice.core.data.ChallengeGameMode
 import com.chessvoice.core.data.LiveChallengePayload
 import com.chessvoice.core.data.LiveMatchSnapshot
+import com.chessvoice.core.data.LivePresencePolicy
 import com.chessvoice.core.data.OnlineChallengePvpPolicy
 import com.chessvoice.core.data.OnlineChallengeWireEvent
+import com.chessvoice.core.voice.ChessMoveSpeechFormatter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -97,15 +103,22 @@ fun OnlineChallengeMatchScreen(
     localPlayerId: String,
     localDisplayName: String,
     preferences: AppPreferences,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    opponentNameHint: String = "",
+    onSpeakMove: ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     KeepScreenOnEffect()
 
-    val initialSides = remember(challenge.challengeId, localPlayerId, localDisplayName) {
-        OnlineChallengePvpPolicy.resolveSides(challenge, localPlayerId, localDisplayName)
+    val initialSides = remember(challenge.challengeId, localPlayerId, localDisplayName, opponentNameHint) {
+        OnlineChallengePvpPolicy.resolveSides(
+            challenge = challenge,
+            localPlayerId = localPlayerId,
+            localDisplayName = localDisplayName,
+            opponentNameFallback = opponentNameHint
+        )
     }
     val initialMatchId = remember(challenge.activeMatchId, challenge.challengeId) {
         challenge.activeMatchId?.takeIf { it.isNotBlank() }
@@ -121,12 +134,23 @@ fun OnlineChallengeMatchScreen(
     var whiteName by remember(initialSides.whiteName) { mutableStateOf(initialSides.whiteName) }
     var blackName by remember(initialSides.blackName) { mutableStateOf(initialSides.blackName) }
     val opponentSide = mySide.opposite
-    val opponentShortName = if (mySide == ChessColor.WHITE) blackName else whiteName
+    val opponentShortName = remember(whiteName, blackName, mySide, opponentNameHint) {
+        OnlineChallengePvpPolicy.resolveSafeOpponentDisplayName(
+            preferred = if (mySide == ChessColor.WHITE) blackName else whiteName,
+            remoteFallback = opponentNameHint
+        )
+    }
+    val localShortName = remember(localDisplayName) {
+        LivePresencePolicy.formatPlayerShortName(localDisplayName).ifBlank { "Tú" }
+    }
 
     var board by remember { mutableStateOf(ChessBoard.initial()) }
     var boardFen by remember { mutableStateOf(ChessBoard.initial().toFen()) }
     var lastMove by remember { mutableStateOf<Move?>(null) }
     var lastMoveUci by remember { mutableStateOf("") }
+    var lastMoveSan by remember { mutableStateOf("") }
+    var lastMoveSpokenPhrase by remember { mutableStateOf("") }
+    var speakRivalMoves by remember { mutableStateOf(false) }
     var moveHistoryUci by remember { mutableStateOf<List<String>>(emptyList()) }
     val openingDb = com.chessvoice.app.core.personalities.rememberLichessOpenings()
     val detectedOpening = remember(openingDb, moveHistoryUci) {
@@ -209,6 +233,14 @@ fun OnlineChallengeMatchScreen(
                 val snap = LiveMatchBroadcastClient.shared.fetchLiveMatchState(matchId)
                 if (snap != null) {
                     isSyncOnline = true
+                    val remoteRival = if (opponentSide == ChessColor.WHITE) snap.whiteName else snap.blackName
+                    val currentRival = if (opponentSide == ChessColor.WHITE) whiteName else blackName
+                    if (OnlineChallengePvpPolicy.isMeaningfulPlayerName(remoteRival) &&
+                        !OnlineChallengePvpPolicy.isMeaningfulPlayerName(currentRival)
+                    ) {
+                        val safeRemote = OnlineChallengePvpPolicy.resolveSafeOpponentDisplayName(remoteRival)
+                        if (opponentSide == ChessColor.WHITE) whiteName = safeRemote else blackName = safeRemote
+                    }
                     val sync = OnlineChallengePvpPolicy.reconcileRemoteSnapshot(
                         localBoard = board,
                         localFen = boardFen,
@@ -236,9 +268,26 @@ fun OnlineChallengeMatchScreen(
                             } else {
                                 blackClockMs = (blackClockMs + incrementMs).coerceAtLeast(0L)
                             }
-                            sync.lastMove?.let { mv ->
-                                soundManager.playForAppliedMove(beforeBoard, mv, sync.board.gameStatus())
-                            } ?: soundManager.play(BoardSoundEffect.MOVE)
+                            val resolvedMove = sync.lastMove?.let { mv ->
+                                beforeBoard.legalMoves().firstOrNull {
+                                    it.from == mv.from && it.to == mv.to && it.promotion == mv.promotion
+                                } ?: mv
+                            }
+                            if (resolvedMove != null) {
+                                lastMoveSan = runCatching { SanCodec.toSan(beforeBoard, resolvedMove) }
+                                    .getOrDefault(resolvedMove.to.algebraic)
+                                val phrase = runCatching {
+                                    ChessMoveSpeechFormatter.formatNaturalMovePhrase(beforeBoard, resolvedMove)
+                                }.getOrDefault(resolvedMove.to.algebraic)
+                                lastMoveSpokenPhrase = phrase
+                                if (isBlindfold && speakRivalMoves && movedSide == opponentSide) {
+                                    onSpeakMove?.invoke("Rival juega $phrase.")
+                                }
+                                soundManager.playForAppliedMove(beforeBoard, resolvedMove, sync.board.gameStatus())
+                            } else {
+                                lastMoveSan = sync.lastMoveUci.takeLast(2)
+                                soundManager.play(BoardSoundEffect.MOVE)
+                            }
                             if (!isBlindfold) moveBurstKey++
                         }
                         if (sync.isRemoteFinished && !isFinished) {
@@ -330,6 +379,10 @@ fun OnlineChallengeMatchScreen(
             boardFen = nextFen
             lastMove = move
             lastMoveUci = uci
+            lastMoveSan = runCatching { SanCodec.toSan(before, move) }.getOrDefault(move.to.algebraic)
+            lastMoveSpokenPhrase = runCatching {
+                ChessMoveSpeechFormatter.formatNaturalMovePhrase(before, move)
+            }.getOrDefault(move.to.algebraic)
             moveHistoryUci = moveHistoryUci + uci
             selectedSquare = null
             pendingPromotions = emptyList()
@@ -394,6 +447,8 @@ fun OnlineChallengeMatchScreen(
         boardFen = fresh.toFen()
         lastMove = null
         lastMoveUci = ""
+        lastMoveSan = ""
+        lastMoveSpokenPhrase = ""
         moveHistoryUci = emptyList()
         selectedSquare = null
         pendingPromotions = emptyList()
@@ -538,10 +593,11 @@ fun OnlineChallengeMatchScreen(
                     )
                 }
                 Text(
-                    text = "Sala ${matchId.takeLast(8)} · Sin motor",
+                    text = "vs $opponentShortName · Sala ${matchId.takeLast(8)} · Sin motor",
                     fontSize = 11.sp,
                     color = ChessVoiceColors.TextSecondary,
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             if (isBlindfold) {
@@ -617,11 +673,80 @@ fun OnlineChallengeMatchScreen(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        detectedOpening?.let { op ->
-            com.chessvoice.app.core.personalities.CompactOpeningBadgeChip(
-                match = op,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
+        val lastMoveByMe = OnlineChallengePvpPolicy.resolveLastMoveByMe(board, mySide, lastMove != null)
+        val lastMoveBorderColor = OnlineChallengePvpPolicy.resolveLastMoveBorderSide(lastMoveByMe)?.let { Color(it.hexColor) }
+        val displayLastSan = lastMoveSan.ifBlank { lastMove?.to?.algebraic ?: lastMoveUci.takeLast(2) }
+        if (detectedOpening != null || (lastMove != null && lastMoveByMe != null) || (isBlindfold && onSpeakMove != null)) {
+            Row(
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                detectedOpening?.let { op ->
+                    com.chessvoice.app.core.personalities.CompactOpeningBadgeChip(match = op)
+                }
+                if (lastMove != null && lastMoveByMe != null && displayLastSan.isNotBlank()) {
+                    val chipColor = Color(
+                        if (lastMoveByMe) 0xFF22C55EL else 0xFFEF4444L
+                    )
+                    Surface(
+                        color = chipColor.copy(alpha = 0.16f),
+                        shape = RoundedCornerShape(999.dp),
+                        modifier = Modifier.border(1.dp, chipColor, RoundedCornerShape(999.dp))
+                    ) {
+                        Text(
+                            text = if (lastMoveByMe) "Última: $displayLastSan" else "Rival: $displayLastSan",
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = chipColor,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+                if (isBlindfold && onSpeakMove != null) {
+                    val voiceColor = if (speakRivalMoves) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary
+                    Surface(
+                        color = if (speakRivalMoves) ChessVoiceColors.AccentEmeraldSoft else ChessVoiceColors.SurfaceElevated,
+                        shape = RoundedCornerShape(999.dp),
+                        modifier = Modifier
+                            .border(
+                                1.dp,
+                                if (speakRivalMoves) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider,
+                                RoundedCornerShape(999.dp)
+                            )
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickableWithBubble {
+                                val nextEnabled = !speakRivalMoves
+                                speakRivalMoves = nextEnabled
+                                if (nextEnabled && lastMoveSpokenPhrase.isNotBlank()) {
+                                    val prefix = if (lastMoveByMe == false) "Rival jugó " else "Última jugada "
+                                    onSpeakMove("$prefix$lastMoveSpokenPhrase.")
+                                }
+                            }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (speakRivalMoves) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+                                contentDescription = "Lectura por voz con Reina",
+                                tint = voiceColor,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                                text = "Voz",
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = voiceColor,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         // Tablero sincronizado Online PvP
@@ -646,6 +771,8 @@ fun OnlineChallengeMatchScreen(
                 edgeToEdge = !preferences.showBoardFrame,
                 tacticSuccessBurstKey = moveBurstKey,
                 tacticErrorShakeKey = errorShakeKey,
+                highlightLastMoveBorder = isBlindfold && lastMoveBorderColor != null,
+                lastMoveBorderColor = lastMoveBorderColor,
                 onMoveDrag = if (isBlindfold) null else { from, to ->
                     if (!isMyTurn) {
                         statusMessage = "Turno de $opponentShortName"
@@ -693,7 +820,7 @@ fun OnlineChallengeMatchScreen(
 
         // Mi reloj
         OnlinePlayerClockStrip(
-            name = localDisplayName,
+            name = localShortName,
             sideLabel = if (mySide == ChessColor.WHITE) "Blancas" else "Negras",
             clockMs = myClockMs,
             active = !isFinished && isMyTurn

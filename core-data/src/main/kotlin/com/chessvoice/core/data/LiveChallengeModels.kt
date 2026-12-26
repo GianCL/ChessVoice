@@ -55,6 +55,7 @@ data class LiveChallengePayload(
     val fromPlayerId: String = "",
     val fromName: String = "",
     val toPlayerId: String = "",
+    val toName: String = "",
     val gameMode: ChallengeGameMode = ChallengeGameMode.TWO_PLAYER_STANDARD,
     val timeControl: String = "5+0",
     val suggestedSide: ChallengeSideOption = ChallengeSideOption.RANDOM,
@@ -63,6 +64,31 @@ data class LiveChallengePayload(
     val activeMatchId: String? = null,
     val createdAtMs: Long = 0L
 )
+
+/**
+ * Fases visibles del banner al enviar un desafío desde Jugadores (`AUT-92`).
+ */
+enum class OutgoingChallengeUiPhase {
+    IDLE,
+    WAITING,
+    ACCEPTED,
+    DECLINED,
+    BUSY,
+    ERROR
+}
+
+data class OutgoingChallengeUiState(
+    val challengeId: String = "",
+    val targetName: String = "",
+    val phase: OutgoingChallengeUiPhase = OutgoingChallengeUiPhase.IDLE,
+    val messageEs: String = ""
+) {
+    val isActiveWait: Boolean
+        get() = phase == OutgoingChallengeUiPhase.WAITING
+
+    val isVisible: Boolean
+        get() = phase != OutgoingChallengeUiPhase.IDLE && messageEs.isNotBlank()
+}
 
 @Serializable
 data class LiveMatchSnapshot(
@@ -116,6 +142,67 @@ object LiveSpectatorPolicy {
     }
 
     /**
+     * Construye el estado inmediato de espera tras pulsar **Desafiar** (`AUT-92`).
+     */
+    fun startOutgoingChallengeUi(
+        challengeId: String,
+        targetName: String
+    ): OutgoingChallengeUiState {
+        val rival = LivePresencePolicy.formatPlayerShortName(targetName)
+            .takeIf { LivePresencePolicy.isValidPresenceName(it) }
+            ?: "Rival"
+        return OutgoingChallengeUiState(
+            challengeId = challengeId.trim(),
+            targetName = rival,
+            phase = OutgoingChallengeUiPhase.WAITING,
+            messageEs = "Desafío enviado a $rival · Esperando que acepte…"
+        )
+    }
+
+    /**
+     * Traduce el estado remoto del desafío enviado (`ACCEPTED` / `DECLINED` / `BUSY` / `PENDING`)
+     * al aviso visible en UI (`AUT-92`).
+     */
+    fun resolveOutgoingChallengeUiFromStatus(
+        current: OutgoingChallengeUiState,
+        status: LiveChallengeStatus
+    ): OutgoingChallengeUiState {
+        val rival = current.targetName.ifBlank { "Rival" }
+        return when (status) {
+            LiveChallengeStatus.PENDING -> current.copy(
+                phase = OutgoingChallengeUiPhase.WAITING,
+                messageEs = "Desafío enviado a $rival · Esperando que acepte…"
+            )
+            LiveChallengeStatus.ACCEPTED -> current.copy(
+                phase = OutgoingChallengeUiPhase.ACCEPTED,
+                messageEs = "¡$rival aceptó el desafío!"
+            )
+            LiveChallengeStatus.DECLINED -> current.copy(
+                phase = OutgoingChallengeUiPhase.DECLINED,
+                messageEs = "$rival rechazó el desafío."
+            )
+            LiveChallengeStatus.BUSY -> current.copy(
+                phase = OutgoingChallengeUiPhase.BUSY,
+                messageEs = "$rival está ocupado en este momento."
+            )
+        }
+    }
+
+    fun resolveOutgoingChallengeSendError(targetName: String): OutgoingChallengeUiState {
+        val rival = LivePresencePolicy.formatPlayerShortName(targetName)
+            .takeIf { LivePresencePolicy.isValidPresenceName(it) }
+            ?: "Rival"
+        return OutgoingChallengeUiState(
+            challengeId = "",
+            targetName = rival,
+            phase = OutgoingChallengeUiPhase.ERROR,
+            messageEs = "No se pudo enviar el desafío. Reintenta."
+        )
+    }
+
+    fun cancelOutgoingChallengeUi(): OutgoingChallengeUiState = OutgoingChallengeUiState()
+
+    /**
      * Guarda para evitar abrir dos veces la misma partida al aceptar o detectar por sondeo
      * un desafío en estado `ACCEPTED` con `activeMatchId != null` (`AUT-83`).
      */
@@ -165,12 +252,14 @@ object LiveSpectatorPolicy {
         suggestedSide: ChallengeSideOption,
         taskId: String? = null,
         nowMs: Long = System.currentTimeMillis(),
-        challengeId: String = "ch_${UUID.randomUUID().toString().replace("-", "").take(12)}"
+        challengeId: String = "ch_${UUID.randomUUID().toString().replace("-", "").take(12)}",
+        toName: String = ""
     ): LiveChallengePayload? {
         val cleanFrom = LivePresencePolicy.sanitizeDisplayName(fromName)
         if (fromPlayerId.isBlank() || toPlayerId.isBlank() || !LivePresencePolicy.isValidPresenceName(cleanFrom)) {
             return null
         }
+        val cleanTo = LivePresencePolicy.sanitizeDisplayName(toName)
         val cleanTask = if (gameMode == ChallengeGameMode.DINO_TACTICS_DUEL) {
             taskId?.trim()?.takeIf { it.matches(Regex("^[A-Za-z0-9_-]{2,48}$")) }
         } else {
@@ -181,6 +270,7 @@ object LiveSpectatorPolicy {
             fromPlayerId = fromPlayerId.trim(),
             fromName = cleanFrom,
             toPlayerId = toPlayerId.trim(),
+            toName = cleanTo,
             gameMode = gameMode,
             timeControl = timeControl.trim().ifBlank { "5+0" }.take(16),
             suggestedSide = suggestedSide,

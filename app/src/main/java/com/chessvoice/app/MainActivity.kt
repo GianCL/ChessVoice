@@ -506,7 +506,16 @@ class MainActivity : ComponentActivity() {
                                         controller.navigateTo(AppScreen.TWO_PLAYER_MATCH)
                                     },
                                     onLaunchAcceptedChallenge = { ch ->
-                                        com.chessvoice.app.ui.components.AcceptedChallengeLaunchState.setAccepted(ch)
+                                        val myId = com.chessvoice.app.core.tactics.LivePresenceClient
+                                            .loadLocalIdentity(this@MainActivity)?.playerId
+                                            ?.ifBlank { controller.playerProfile.value.playerId }
+                                            ?: controller.playerProfile.value.playerId
+                                        val hint = if (myId.isNotBlank() && myId == ch.fromPlayerId) {
+                                            ch.toName
+                                        } else {
+                                            ch.fromName
+                                        }
+                                        com.chessvoice.app.ui.components.AcceptedChallengeLaunchState.setAccepted(ch, hint)
                                         controller.navigateTo(AppScreen.ONLINE_CHALLENGE_MATCH)
                                     },
                                     onOpenOtbCameraLab = { controller.navigateTo(AppScreen.OTB_CAMERA_LAB) },
@@ -998,7 +1007,11 @@ class MainActivity : ComponentActivity() {
                                         challenge = onlineChallenge,
                                         localPlayerId = onlineIdentity?.playerId ?: onlineProfile.playerId,
                                         localDisplayName = onlineIdentity?.displayName ?: onlineProfile.displayName.ifBlank { "Jugador" },
+                                        opponentNameHint = com.chessvoice.app.ui.components.AcceptedChallengeLaunchState.opponentDisplayNameHint,
                                         preferences = preferences,
+                                        onSpeakMove = { spoken ->
+                                            controller.voiceBridge.speak(spoken, forceEvenIfDisabled = true)
+                                        },
                                         onBack = {
                                             com.chessvoice.app.ui.components.AcceptedChallengeLaunchState.clear()
                                             controller.navigateTo(AppScreen.MENU)

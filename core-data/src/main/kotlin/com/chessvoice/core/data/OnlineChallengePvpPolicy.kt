@@ -39,6 +39,14 @@ data class RemoteSyncResult(
 )
 
 /**
+ * Color del borde grueso de la última jugada en *A ciegas Online* (`AUT-92`).
+ */
+enum class BlindfoldLastMoveBorderSide(val hexColor: Long) {
+    MINE(0xFF22C55EL),
+    OPPONENT(0xFFEF4444L)
+}
+
+/**
  * Política pura de sincronización Online persona vs. persona vía Cloudflare Worker (`AUT-85`):
  * - Cero motor / bot / Stockfish / Rodent.
  * - Mantiene la subcadena `"BLINDFOLD"` en el campo `mode` para que `LiveSpectatorDialog`
@@ -48,11 +56,66 @@ object OnlineChallengePvpPolicy {
 
     const val POLL_INTERVAL_MS: Long = 1_800L
     const val MAX_BLINDFOLD_ILLEGALS: Int = BlindfoldIllegalLossPolicy.MAX_ILLEGALS
+    const val DEFAULT_OPPONENT_FALLBACK: String = "Rival"
+
+    private val COLOR_OR_GENERIC_LABELS: Set<String> = setOf(
+        "blancas",
+        "negras",
+        "white",
+        "black",
+        "rival",
+        "oponente",
+        "jugador",
+        "invitado",
+        "guest"
+    )
+
+    fun isMeaningfulPlayerName(raw: String?): Boolean {
+        val cleaned = LivePresencePolicy.sanitizeDisplayName(raw.orEmpty())
+        if (!LivePresencePolicy.isValidPresenceName(cleaned)) return false
+        return cleaned.lowercase() !in COLOR_OR_GENERIC_LABELS
+    }
+
+    /**
+     * Resuelve el nombre abreviado del oponente garantizando que **jamás** devuelva
+     * el color duplicado (`"Blancas"` / `"Negras"`). Si no existe ningún nombre real,
+     * cae limpiamente a `"Rival"` (`AUT-92`).
+     */
+    fun resolveSafeOpponentDisplayName(
+        preferred: String?,
+        remoteFallback: String? = null
+    ): String {
+        val fromPreferred = preferred?.takeIf { isMeaningfulPlayerName(it) }
+            ?.let { LivePresencePolicy.formatPlayerShortName(it) }
+            ?.takeIf { isMeaningfulPlayerName(it) }
+        if (fromPreferred != null) return fromPreferred
+
+        val fromRemote = remoteFallback?.takeIf { isMeaningfulPlayerName(it) }
+            ?.let { LivePresencePolicy.formatPlayerShortName(it) }
+            ?.takeIf { isMeaningfulPlayerName(it) }
+        return fromRemote ?: DEFAULT_OPPONENT_FALLBACK
+    }
+
+    fun resolveLastMoveByMe(
+        board: ChessBoard,
+        mySide: Color,
+        hasLastMove: Boolean
+    ): Boolean? {
+        if (!hasLastMove) return null
+        return board.sideToMove != mySide
+    }
+
+    fun resolveLastMoveBorderSide(lastMoveByMe: Boolean?): BlindfoldLastMoveBorderSide? = when (lastMoveByMe) {
+        true -> BlindfoldLastMoveBorderSide.MINE
+        false -> BlindfoldLastMoveBorderSide.OPPONENT
+        null -> null
+    }
 
     fun resolveSides(
         challenge: LiveChallengePayload,
         localPlayerId: String,
-        localDisplayName: String
+        localDisplayName: String,
+        opponentNameFallback: String = ""
     ): OnlineChallengeSides {
         val isSender = localPlayerId.isNotBlank() && localPlayerId == challenge.fromPlayerId
         val senderSide: Color = when (challenge.suggestedSide) {
@@ -69,13 +132,16 @@ object OnlineChallengePvpPolicy {
         val safeMe = LivePresencePolicy.formatPlayerShortName(localDisplayName).ifBlank {
             if (mySide == Color.WHITE) "Blancas" else "Negras"
         }
-        val safeRivalRaw = if (isSender) {
-            if (opponentSide == Color.WHITE) "Blancas" else "Negras"
+        val safeRival = if (isSender) {
+            resolveSafeOpponentDisplayName(
+                preferred = challenge.toName,
+                remoteFallback = opponentNameFallback
+            )
         } else {
-            challenge.fromName
-        }
-        val safeRival = LivePresencePolicy.formatPlayerShortName(safeRivalRaw).ifBlank {
-            if (opponentSide == Color.WHITE) "Blancas" else "Negras"
+            resolveSafeOpponentDisplayName(
+                preferred = challenge.fromName,
+                remoteFallback = opponentNameFallback
+            )
         }
         val whiteName = if (mySide == Color.WHITE) safeMe else safeRival
         val blackName = if (mySide == Color.BLACK) safeMe else safeRival
