@@ -804,7 +804,9 @@ class ChessVoiceController(
         ) {
             val nextPrefs = _preferences.value.recordSectionUsage(target.name)
             _preferences.value = nextPrefs
-            scope.launch(persistDispatcher) {
+            prefsSaveJob?.cancel()
+            prefsSaveJob = scope.launch(persistDispatcher) {
+                delay(1_500L)
                 runCatching { prefsStore.save(nextPrefs) }
             }
         }

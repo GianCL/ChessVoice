@@ -7,6 +7,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +16,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -105,6 +110,9 @@ fun DinoTacticsScreen(
 ) {
     val activeTask = state.activeTask
     val leaderboardTask = state.leaderboardTask
+    // AUT-72: preservar filtro y scroll al volver de un ejercicio o del ranking (sin recomponer 167 tarjetas)
+    var selectedCategory by remember { mutableStateOf<String?>(null) }
+    val browserListState = rememberLazyListState()
 
     when {
         leaderboardTask != null -> DinoLeaderboardView(
@@ -140,6 +148,9 @@ fun DinoTacticsScreen(
             state = state,
             progress = progress,
             isGoogleSignedIn = isGoogleSignedIn,
+            selectedCategory = selectedCategory,
+            onSelectCategory = { selectedCategory = it },
+            listState = browserListState,
             onBack = onBack,
             onSelectMode = onSelectMode,
             onOpenProfileEditor = onOpenProfileEditor,
@@ -154,13 +165,15 @@ private fun DinoTaskBrowserView(
     state: DinoTacticsUiState,
     progress: DinoTacticsProgressState,
     isGoogleSignedIn: Boolean = true,
+    selectedCategory: String?,
+    onSelectCategory: (String?) -> Unit,
+    listState: LazyListState,
     onBack: () -> Unit,
     onSelectMode: (DinoTacticsMode) -> Unit,
     onOpenProfileEditor: () -> Unit,
     onStartTask: (DinoTaskIndexEntry) -> Unit,
     onOpenLeaderboard: (DinoTaskIndexEntry) -> Unit
 ) {
-    var selectedCategory by remember { mutableStateOf<String?>(null) }
     val categoriesWithCounts = remember(state.tasks) {
         state.tasks.groupingBy { it.category }.eachCount().entries
             .sortedBy { it.key }
@@ -206,41 +219,50 @@ private fun DinoTaskBrowserView(
             }
         }
 
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp),
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            DinoHeroMissionBanner(
-                selectedMode = state.selectedMode,
-                progress = progress,
-                continueEntry = continueEntry,
-                completedTasks = completedTasks,
-                totalTasks = state.tasks.size,
-                totalStars = totalStars,
-                isGoogleSignedIn = isGoogleSignedIn,
-                onContinueClick = {
-                    val target = continueEntry?.first ?: filtered.firstOrNull() ?: state.tasks.firstOrNull()
-                    if (target != null) onStartTask(target)
-                },
-                onOpenProfileEditor = onOpenProfileEditor
-            )
+            item(key = "hero_banner", contentType = "hero") {
+                DinoHeroMissionBanner(
+                    selectedMode = state.selectedMode,
+                    progress = progress,
+                    continueEntry = continueEntry,
+                    completedTasks = completedTasks,
+                    totalTasks = state.tasks.size,
+                    totalStars = totalStars,
+                    isGoogleSignedIn = isGoogleSignedIn,
+                    onContinueClick = {
+                        val target = continueEntry?.first ?: filtered.firstOrNull() ?: state.tasks.firstOrNull()
+                        if (target != null) onStartTask(target)
+                    },
+                    onOpenProfileEditor = onOpenProfileEditor
+                )
+            }
 
-            DinoModeAndRulesBar(
-                selectedMode = state.selectedMode,
-                onSelectMode = onSelectMode
-            )
+            item(key = "mode_bar", contentType = "mode_bar") {
+                DinoModeAndRulesBar(
+                    selectedMode = state.selectedMode,
+                    onSelectMode = onSelectMode
+                )
+            }
 
-            DinoCategoryFilterStrip(
-                categories = categoriesWithCounts,
-                totalTasks = state.tasks.size,
-                selectedCategory = selectedCategory,
-                onSelectCategory = { selectedCategory = it }
-            )
+            item(key = "category_strip", contentType = "category_strip") {
+                DinoCategoryFilterStrip(
+                    categories = categoriesWithCounts,
+                    totalTasks = state.tasks.size,
+                    selectedCategory = selectedCategory,
+                    onSelectCategory = onSelectCategory
+                )
+            }
 
-            filtered.forEachIndexed { idx, task ->
+            itemsIndexed(
+                items = filtered,
+                key = { _, task -> task.id },
+                contentType = { _, _ -> "dino_task" }
+            ) { idx, task ->
                 val best = progress.bestByTask[task.id]
                 DinoPremiumTaskCard(
                     index = idx,
@@ -252,7 +274,6 @@ private fun DinoTaskBrowserView(
                     isHighlighted = continueEntry?.first?.id == task.id
                 )
             }
-            Spacer(modifier = Modifier.height(14.dp))
         }
     }
 }
@@ -370,28 +391,26 @@ private fun DinoActiveTaskView(
                 shortGoal = shortGoal
             )
 
-            DinoSolverBoardFrame(isWhiteTurn = isWhiteTurn, boardPalette = boardPalette) {
-                ChessBoardView(
-                    board = state.board,
-                    palette = boardPalette,
-                    pieceSet = preferences.pieceSet,
-                    flipped = state.flipped,
-                    selectedSquare = state.selectedSquare,
-                    legalTargets = state.legalTargets,
-                    lastMove = state.lastMove,
-                    hintFromSquare = if (session.hintsAllowed) state.hintFromSquare else null,
-                    hintToSquare = if (session.hintsAllowed) state.hintToSquare else null,
-                    showCoordinates = preferences.showCoordinates,
-                    showLegalHints = preferences.showLegalMoveHints,
-                    enabled = !session.finished,
-                    edgeToEdge = true,
-                    pendingPromotionMoves = state.pendingPromotionMoves,
-                    onPromotionSelected = onPromotionSelected,
-                    onDismissPromotion = onDismissPromotion,
-                    onMoveDrag = onMoveDrag,
-                    onSquareClick = onSquareClick
-                )
-            }
+            DinoIsolatedBoardSlot(
+                isWhiteTurn = isWhiteTurn,
+                board = state.board,
+                boardPalette = boardPalette,
+                pieceSet = preferences.pieceSet,
+                flipped = state.flipped,
+                selectedSquare = state.selectedSquare,
+                legalTargets = state.legalTargets,
+                lastMove = state.lastMove,
+                hintFromSquare = if (session.hintsAllowed) state.hintFromSquare else null,
+                hintToSquare = if (session.hintsAllowed) state.hintToSquare else null,
+                showCoordinates = preferences.showCoordinates,
+                showLegalHints = preferences.showLegalMoveHints,
+                enabled = !session.finished,
+                pendingPromotionMoves = state.pendingPromotionMoves,
+                onPromotionSelected = onPromotionSelected,
+                onDismissPromotion = onDismissPromotion,
+                onMoveDrag = onMoveDrag,
+                onSquareClick = onSquareClick
+            )
 
             if (session.finished) {
                 DinoSolverFinishedCard(
@@ -486,48 +505,65 @@ private fun DinoLeaderboardView(
             }
         }
 
-        Column(
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            DinoLeaderboardScopeTabs(
-                selectedScope = scope,
-                cityLabel = progress.city,
-                countryCode = progress.countryCode,
-                onSelectScope = onSelectScope
-            )
+            item(key = "scope_tabs", contentType = "tabs") {
+                DinoLeaderboardScopeTabs(
+                    selectedScope = scope,
+                    cityLabel = progress.city,
+                    countryCode = progress.countryCode,
+                    onSelectScope = onSelectScope
+                )
+            }
 
             if (!canRank) {
-                DinoGuestAccountNoticeCard(onOpenProfileEditor = onOpenProfileEditor)
+                item(key = "guest_notice", contentType = "notice") {
+                    DinoGuestAccountNoticeCard(onOpenProfileEditor = onOpenProfileEditor)
+                }
             }
 
             if (localBest != null) {
-                DinoBestMarkCard(
-                    localBest = localBest,
-                    formattedTime = formatDinoTime(localBest.elapsedMs),
-                    lastSubmit = lastSubmit
-                )
+                item(key = "best_mark", contentType = "best_mark") {
+                    DinoBestMarkCard(
+                        localBest = localBest,
+                        formattedTime = formatDinoTime(localBest.elapsedMs),
+                        lastSubmit = lastSubmit
+                    )
+                }
             }
 
             if (entries.isEmpty()) {
-                DinoLeaderboardEmptyCard(
-                    message = if (scope == DinoRankingScope.LOCAL) {
-                        "Aún no tienes una marca competitiva local en esta tarea. ¡Juega un intento en modo Competitivo!"
-                    } else {
-                        state.leaderboardStatusText.ifBlank {
-                            "Ranking en línea (${scope.labelEs}) no disponible por el momento. Tus marcas se guardan en este dispositivo."
+                item(key = "empty_lb", contentType = "empty") {
+                    DinoLeaderboardEmptyCard(
+                        message = if (scope == DinoRankingScope.LOCAL) {
+                            "Aún no tienes una marca competitiva local en esta tarea. ¡Juega un intento en modo Competitivo!"
+                        } else {
+                            state.leaderboardStatusText.ifBlank {
+                                "Ranking en línea (${scope.labelEs}) no disponible por el momento. Tus marcas se guardan en este dispositivo."
+                            }
                         }
-                    }
-                )
+                    )
+                }
             } else {
-                DinoPremiumPodiumCard(
-                    topEntries = entries.take(3),
-                    formattedTime = { formatDinoTime(it) }
-                )
+                item(key = "podium", contentType = "podium") {
+                    DinoPremiumPodiumCard(
+                        topEntries = entries.take(3),
+                        formattedTime = { formatDinoTime(it) }
+                    )
+                }
 
-                DinoLeaderboardColumnsHeader()
+                item(key = "cols_header", contentType = "header") {
+                    DinoLeaderboardColumnsHeader()
+                }
 
-                entries.forEachIndexed { idx, e ->
+                itemsIndexed(
+                    items = entries,
+                    key = { _, e -> "${e.rank}_${e.playerId}_${e.nickname}" },
+                    contentType = { _, _ -> "lb_row" }
+                ) { idx, e ->
                     DinoLeaderboardRowCard(
                         index = idx,
                         entry = e,
@@ -536,8 +572,56 @@ private fun DinoLeaderboardView(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(10.dp))
         }
+    }
+}
+
+/**
+ * Ranura aislada del tablero (`AUT-72`): no recibe `DinoTacticsSessionState` para que los ticks
+ * del cronómetro (`1 s`) jamás recompongan `ChessBoardView` ni sus 64 casillas.
+ */
+@Composable
+private fun DinoIsolatedBoardSlot(
+    isWhiteTurn: Boolean,
+    board: com.chessvoice.core.chess.ChessBoard,
+    boardPalette: com.chessvoice.app.ui.theme.BoardPalette,
+    pieceSet: PieceSetId,
+    flipped: Boolean,
+    selectedSquare: Square?,
+    legalTargets: Set<Square>,
+    lastMove: com.chessvoice.core.chess.Move?,
+    hintFromSquare: Square?,
+    hintToSquare: Square?,
+    showCoordinates: Boolean,
+    showLegalHints: Boolean,
+    enabled: Boolean,
+    pendingPromotionMoves: List<com.chessvoice.core.chess.Move>,
+    onPromotionSelected: (PieceType) -> Unit,
+    onDismissPromotion: () -> Unit,
+    onMoveDrag: (Square, Square) -> Unit,
+    onSquareClick: (Square) -> Unit
+) {
+    DinoSolverBoardFrame(isWhiteTurn = isWhiteTurn, boardPalette = boardPalette) {
+        ChessBoardView(
+            board = board,
+            palette = boardPalette,
+            pieceSet = pieceSet,
+            flipped = flipped,
+            selectedSquare = selectedSquare,
+            legalTargets = legalTargets,
+            lastMove = lastMove,
+            hintFromSquare = hintFromSquare,
+            hintToSquare = hintToSquare,
+            showCoordinates = showCoordinates,
+            showLegalHints = showLegalHints,
+            enabled = enabled,
+            edgeToEdge = true,
+            pendingPromotionMoves = pendingPromotionMoves,
+            onPromotionSelected = onPromotionSelected,
+            onDismissPromotion = onDismissPromotion,
+            onMoveDrag = onMoveDrag,
+            onSquareClick = onSquareClick
+        )
     }
 }
 

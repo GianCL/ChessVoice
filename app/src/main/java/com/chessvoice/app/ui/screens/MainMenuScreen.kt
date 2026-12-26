@@ -633,8 +633,23 @@ fun MainMenuScreen(
                     val tint: Color,
                     val onClick: () -> Unit
                 )
-                val trainingItems = listOf(
-                    HomeTrainingItem(
+                val trainingKeyOrder = remember(usageCounts, usageLastSeenMs) {
+                    com.chessvoice.core.data.SmartUsageOrder.sortByUsage(
+                        items = listOf(
+                            AppScreen.MATCH_SETUP.name,
+                            AppScreen.PHYSICAL_BOARD.name,
+                            AppScreen.TWO_PLAYER_MATCH.name,
+                            AppScreen.BLINDFOLD.name,
+                            AppScreen.DINO_TACTICS.name,
+                            AppScreen.COORDINATES.name
+                        ),
+                        keySelector = { it },
+                        usageCounts = usageCounts,
+                        lastUsedMs = usageLastSeenMs
+                    )
+                }
+                val trainingByKey = mapOf(
+                    AppScreen.MATCH_SETUP.name to HomeTrainingItem(
                         key = AppScreen.MATCH_SETUP.name,
                         title = "Jugar contra la máquina",
                         subtitle = "30 niveles y dinosaurios · Reloj opcional",
@@ -642,7 +657,7 @@ fun MainMenuScreen(
                         tint = ChessVoiceColors.AccentBlue,
                         onClick = onOpenPlaySetup
                     ),
-                    HomeTrainingItem(
+                    AppScreen.PHYSICAL_BOARD.name to HomeTrainingItem(
                         key = AppScreen.PHYSICAL_BOARD.name,
                         title = "Modo tablero físico",
                         subtitle = "Entrena manos libres con voz en español",
@@ -650,7 +665,7 @@ fun MainMenuScreen(
                         tint = ChessVoiceColors.AccentEmerald,
                         onClick = onOpenPhysicalBoardSetup
                     ),
-                    HomeTrainingItem(
+                    AppScreen.TWO_PLAYER_MATCH.name to HomeTrainingItem(
                         key = AppScreen.TWO_PLAYER_MATCH.name,
                         title = "2 jugadores",
                         subtitle = "Online (2 celulares) o Offline (1 celular frente a frente)",
@@ -658,7 +673,7 @@ fun MainMenuScreen(
                         tint = ChessVoiceColors.AccentBlue,
                         onClick = { showTwoPlayerEntryDialog = true }
                     ),
-                    HomeTrainingItem(
+                    AppScreen.BLINDFOLD.name to HomeTrainingItem(
                         key = AppScreen.BLINDFOLD.name,
                         title = "Partida a ciegas",
                         subtitle = "Entrenamiento sin tablero, 100% por voz",
@@ -666,7 +681,7 @@ fun MainMenuScreen(
                         tint = ChessVoiceColors.AccentGold,
                         onClick = onOpenBlindfoldSetup
                     ),
-                    HomeTrainingItem(
+                    AppScreen.DINO_TACTICS.name to HomeTrainingItem(
                         key = AppScreen.DINO_TACTICS.name,
                         title = "Entrenamiento de tácticas",
                         subtitle = "Resueltos ${tacticsState.progress.solvedPuzzleIds.size}/20 · Racha ${tacticsState.progress.currentStreak}",
@@ -674,7 +689,7 @@ fun MainMenuScreen(
                         tint = ChessVoiceColors.AccentGold,
                         onClick = onOpenDinoTactics
                     ),
-                    HomeTrainingItem(
+                    AppScreen.COORDINATES.name to HomeTrainingItem(
                         key = AppScreen.COORDINATES.name,
                         title = "Entrenar coordenadas",
                         subtitle = "Domina las casillas por tacto o voz",
@@ -683,14 +698,7 @@ fun MainMenuScreen(
                         onClick = onOpenCoordinates
                     )
                 )
-                val orderedTrainingItems = remember(trainingItems, usageCounts, usageLastSeenMs) {
-                    com.chessvoice.core.data.SmartUsageOrder.sortByUsage(
-                        items = trainingItems,
-                        keySelector = { it.key },
-                        usageCounts = usageCounts,
-                        lastUsedMs = usageLastSeenMs
-                    )
-                }
+                val orderedTrainingItems = trainingKeyOrder.mapNotNull { trainingByKey[it] }
                 LichessSectionHeader(title = "Entrenamiento")
                 LichessListSection {
                     orderedTrainingItems.forEachIndexed { idx, item ->
