@@ -480,6 +480,10 @@ fun HistoryAnalysisScreen(
                                 (0.5f + (entryEvalCp / 1000f)).coerceIn(0.05f, 0.95f)
                             else -> 0.5f
                         }
+                        val animatedBarFraction by androidx.compose.animation.core.animateFloatAsState(
+                            targetValue = barFraction,
+                            label = "evalBarFraction"
+                        )
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -500,7 +504,7 @@ fun HistoryAnalysisScreen(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .fillMaxWidth(barFraction)
+                                        .fillMaxWidth(animatedBarFraction)
                                         .height(8.dp)
                                         .background(ChessVoiceColors.TextPrimary)
                                 )
@@ -520,12 +524,11 @@ fun HistoryAnalysisScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Box(
-                                        modifier = Modifier.size(26.dp).clip(CircleShape).background(badgeColor),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(currentEntry.classification.symbol, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-                                    }
+                                    com.chessvoice.app.ui.components.MoveReviewBadge(
+                                        classification = currentEntry.classification,
+                                        size = 28.dp,
+                                        animatePop = true
+                                    )
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = "${currentEntry.moveNumber}${if (currentEntry.isWhite) "." else "…"} ${currentEntry.san} · ${currentEntry.classification.labelEs}",
@@ -533,20 +536,23 @@ fun HistoryAnalysisScreen(
                                             color = ChessVoiceColors.TextPrimary,
                                             fontWeight = FontWeight.Bold
                                         )
-                                        val isErrorOrMiss = currentEntry.classification in setOf(
-                                            MoveClassification.INACCURACY,
-                                            MoveClassification.MISTAKE,
-                                            MoveClassification.BLUNDER,
-                                            MoveClassification.MISS
+                                        Text(
+                                            text = com.chessvoice.app.ui.components.MoveReviewCommentFormatter.formatShortCommentEs(currentEntry),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = ChessVoiceColors.TextSecondary,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
                                         )
-                                        if (isErrorOrMiss && !currentEntry.bestMoveSan.isNullOrBlank()) {
-                                            Text(
-                                                text = "Mejor jugada sugerida: ${currentEntry.bestMoveSan}",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontFamily = FontFamily.Monospace,
-                                                color = ChessVoiceColors.AccentEmerald
-                                            )
-                                        }
+                                    }
+                                    OutlinedButton(
+                                        onClick = onSpeakReviewSummary,
+                                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                        shape = RoundedCornerShape(8.dp),
+                                        modifier = Modifier.height(30.dp)
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "Reina", tint = ChessVoiceColors.AccentEmerald, modifier = Modifier.size(13.dp))
+                                        Spacer(modifier = Modifier.width(3.dp))
+                                        Text("Reina", fontSize = 10.sp, maxLines = 1)
                                     }
                                 }
                             }
@@ -649,7 +655,12 @@ fun HistoryAnalysisScreen(
                             }
                         }
 
-                        // Tablero real de reproducción con badge vectorial sobre la casilla destino
+                        // Tablero real de reproducción con badge vectorial propio y flecha de mejor jugada (AUT-89)
+                        val showBestArrow = currentEntry != null &&
+                            currentEntry.classification in com.chessvoice.app.ui.components.MoveReviewCommentFormatter.CRITICAL_CLASSES
+                        val bestUci = if (showBestArrow) currentEntry?.bestMoveUci?.trim()?.lowercase().orEmpty() else ""
+                        val bestFrom = if (bestUci.length >= 4) com.chessvoice.core.chess.Square.parse(bestUci.substring(0, 2)) else null
+                        val bestTo = if (bestUci.length >= 4) com.chessvoice.core.chess.Square.parse(bestUci.substring(2, 4)) else null
                         ChessBoardView(
                             board = analysisState.board,
                             palette = preferences.toBoardPalette(),
@@ -658,6 +669,8 @@ fun HistoryAnalysisScreen(
                             selectedSquare = null,
                             legalTargets = emptySet(),
                             lastMove = analysisState.lastMove,
+                            hintFromSquare = bestFrom,
+                            hintToSquare = bestTo,
                             classificationBadgeSquare = currentEntry?.to,
                             classificationBadgeSymbol = currentEntry?.classification?.symbol,
                             classificationBadgeColor = currentEntry?.let { Color(it.classification.argbHex) },
@@ -667,7 +680,7 @@ fun HistoryAnalysisScreen(
                             onSquareClick = {}
                         )
 
-                        // Controles de paso a paso
+                        // Controles de paso a paso + salto al siguiente error crítico (AUT-89)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -676,6 +689,24 @@ fun HistoryAnalysisScreen(
                             ReplayStepButton(Icons.Default.ChevronLeft, "Anterior", { onStepAnalysisPly(analysisState.currentPly - 1) }, Modifier.weight(1f))
                             ReplayStepButton(Icons.Default.ChevronRight, "Siguiente", { onStepAnalysisPly(analysisState.currentPly + 1) }, Modifier.weight(1f))
                             ReplayStepButton(Icons.AutoMirrored.Filled.LastPage, "Final", { onStepAnalysisPly(analysisState.sanMoves.size) }, Modifier.weight(1f))
+                        }
+                        if (review != null) {
+                            val nextCritical = com.chessvoice.app.ui.components.MoveReviewCommentFormatter
+                                .findNextCriticalPly(review, analysisState.currentPly)
+                            if (nextCritical != null) {
+                                OutlinedButton(
+                                    onClick = { onStepAnalysisPly(nextCritical) },
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.fillMaxWidth().height(34.dp)
+                                ) {
+                                    Text(
+                                        text = "Siguiente error / crítico (jug. ${(nextCritical + 1) / 2})",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = ChessVoiceColors.AccentGold
+                                    )
+                                }
+                            }
                         }
 
                         // Visor de jugadas en 2 columnas con badges de color (AUT-CHESSVOICE-17)
@@ -968,12 +999,31 @@ private fun ReviewSummaryCard(
                 AccuracyBox("Blancas", summary.whiteAccuracy, Modifier.weight(1f))
                 AccuracyBox("Negras", summary.blackAccuracy, Modifier.weight(1f))
             }
+            val totalAcc = (summary.whiteAccuracy + summary.blackAccuracy).coerceAtLeast(1.0)
+            val whiteShare = (summary.whiteAccuracy / totalAcc).toFloat().coerceIn(0.1f, 0.9f)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(ChessVoiceColors.SurfaceHighlight)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(whiteShare)
+                        .height(6.dp)
+                        .background(ChessVoiceColors.AccentEmerald)
+                )
+            }
 
-            // Contadores compactos por símbolo
+            // Contadores compactos por símbolo con badges vectoriales propios (AUT-89)
             val displayCats = listOf(
                 MoveClassification.BRILLIANT,
                 MoveClassification.GREAT,
                 MoveClassification.BEST,
+                MoveClassification.EXCELLENT,
+                MoveClassification.GOOD,
+                MoveClassification.BOOK,
                 MoveClassification.INACCURACY,
                 MoveClassification.MISTAKE,
                 MoveClassification.BLUNDER,
@@ -996,24 +1046,36 @@ private fun ReviewSummaryCard(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Box(
-                                modifier = Modifier.size(16.dp).clip(CircleShape).background(Color(cat.argbHex)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(cat.symbol, color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
-                            }
+                            com.chessvoice.app.ui.components.MoveReviewBadge(
+                                classification = cat,
+                                size = 18.dp,
+                                animatePop = false
+                            )
                             Text("$wc/$bc", fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = ChessVoiceColors.TextPrimary)
                         }
                     }
                 }
             }
 
-            // Gráfica de evaluación interactiva (tocar salta a la jugada correspondiente)
+            // Gráfica de evaluación interactiva con puntos críticos (tocar salta a la jugada)
             val points = summary.evalPointsWhiteCp
             if (points.size >= 2) {
+                val dotMarkers = remember(summary.entries) {
+                    val marked = setOf(
+                        MoveClassification.BRILLIANT,
+                        MoveClassification.GREAT,
+                        MoveClassification.MISTAKE,
+                        MoveClassification.BLUNDER,
+                        MoveClassification.MISS
+                    )
+                    summary.entries
+                        .filter { it.classification in marked }
+                        .map { it.ply to Color(it.classification.argbHex) }
+                }
                 EvalChart(
                     evalPointsCp = points,
                     currentPly = currentPly,
+                    dotMarkers = dotMarkers,
                     onSelectPly = onSelectPly
                 )
             }
@@ -1051,15 +1113,17 @@ private fun AccuracyBox(label: String, accuracy: Double, modifier: Modifier = Mo
 private fun EvalChart(
     evalPointsCp: List<Int>,
     currentPly: Int,
+    dotMarkers: List<Pair<Int, Color>> = emptyList(),
     onSelectPly: (Int) -> Unit
 ) {
     val lineColor = ChessVoiceColors.AccentGold
     val midColor = ChessVoiceColors.Divider
     val cursorColor = ChessVoiceColors.AccentBlue
+    val fillAbove = Color(0xFF81B64C).copy(alpha = 0.22f)
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
-            .height(64.dp)
+            .height(74.dp)
             .clip(RoundedCornerShape(8.dp))
             .background(ChessVoiceColors.Surface)
             .pointerInput(evalPointsCp.size) {
@@ -1071,16 +1135,29 @@ private fun EvalChart(
             }
     ) {
         val midY = size.height / 2f
-        drawLine(midColor, Offset(0f, midY), Offset(size.width, midY), strokeWidth = 1.5f)
         val stepX = size.width / (evalPointsCp.size - 1).coerceAtLeast(1)
         val path = Path()
+        val areaPath = Path().apply { moveTo(0f, midY) }
         evalPointsCp.forEachIndexed { i, cp ->
             val x = i * stepX
             val norm = (cp.coerceIn(-800, 800) / 800f)
             val y = midY - norm * (size.height * 0.44f)
             if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            areaPath.lineTo(x, y)
         }
+        areaPath.lineTo(size.width, midY)
+        areaPath.close()
+        drawPath(areaPath, color = fillAbove)
+        drawLine(midColor, Offset(0f, midY), Offset(size.width, midY), strokeWidth = 1.5f)
         drawPath(path, color = lineColor, style = Stroke(width = 3f))
+        // Puntos de color en jugadas críticas (!!, !, ?, ??, ×)
+        dotMarkers.forEach { (ply, dotColor) ->
+            val idx = ply.coerceIn(0, evalPointsCp.size - 1)
+            val dx = idx * stepX
+            val dy = midY - (evalPointsCp[idx].coerceIn(-800, 800) / 800f) * (size.height * 0.44f)
+            drawCircle(Color.White, radius = 5f, center = Offset(dx, dy))
+            drawCircle(dotColor, radius = 3.8f, center = Offset(dx, dy))
+        }
         val clampedIdx = currentPly.coerceIn(0, evalPointsCp.size - 1)
         val cx = clampedIdx * stepX
         val cy = midY - (evalPointsCp[clampedIdx].coerceIn(-800, 800) / 800f) * (size.height * 0.44f)

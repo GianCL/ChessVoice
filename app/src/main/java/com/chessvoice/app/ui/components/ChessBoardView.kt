@@ -896,33 +896,24 @@ fun ChessBoardView(
                 )
             }
 
-            // 5. Badge vectorial de clasificación sobre la casilla destino (AUT-CHESSVOICE-17)
+            // 5. Badge vectorial propio estilo Chess.com sobre la casilla destino (AUT-89)
             if (classificationBadgeSquare != null && !classificationBadgeSymbol.isNullOrBlank() && classificationBadgeColor != null) {
                 val (bc, br) = squareToGrid(classificationBadgeSquare, flipped)
-                val badgeSizeDp = (squareSizeDp * 0.44f).coerceIn(16.dp, 24.dp)
+                val badgeSizeDp = (squareSizeDp * 0.48f).coerceIn(18.dp, 26.dp)
                 val badgeSizePx = with(density) { badgeSizeDp.toPx() }
-                Box(
-                    modifier = Modifier
-                        .offset {
-                            IntOffset(
-                                ((bc + 1) * squarePx - badgeSizePx * 0.85f).roundToInt(),
-                                (br * squarePx - badgeSizePx * 0.15f).coerceAtLeast(0f).roundToInt()
-                            )
-                        }
-                        .size(badgeSizeDp)
-                        .shadow(3.dp, CircleShape)
-                        .clip(CircleShape)
-                        .background(classificationBadgeColor),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = classificationBadgeSymbol,
-                        color = Color.White,
-                        fontSize = if (classificationBadgeSymbol.length >= 2) 8.sp else 10.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1
-                    )
-                }
+                MoveReviewBadgeBySymbol(
+                    symbol = classificationBadgeSymbol,
+                    color = classificationBadgeColor,
+                    size = badgeSizeDp,
+                    animatePop = true,
+                    reducedMotion = animStyle == com.chessvoice.core.data.BoardAnimationStyle.OFF,
+                    modifier = Modifier.offset {
+                        IntOffset(
+                            ((bc + 1) * squarePx - badgeSizePx * 0.85f).roundToInt(),
+                            (br * squarePx - badgeSizePx * 0.15f).coerceAtLeast(0f).roundToInt()
+                        )
+                    }
+                )
             }
 
             // 6. Selector inline de coronación estilo Lichess chessground (Dama, Caballo, Torre, Alfil)

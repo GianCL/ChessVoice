@@ -102,7 +102,23 @@ object GameReviewAnalyzer {
             return if (mateMover > 0) 99.8 else 0.2
         }
         val cp = (cpMover ?: 0).coerceIn(-10_000, 10_000)
-        return (100.0 / (1.0 + exp(-0.00368208 * cp))).coerceIn(0.0, 100.0)
+        // Fórmula pública de Win% de Lichess: 50 + 50 * (2 / (1 + exp(-0.00368208 * cp)) - 1)
+        val raw = 50.0 + 50.0 * (2.0 / (1.0 + exp(-0.00368208 * cp)) - 1.0)
+        return raw.coerceIn(0.0, 100.0)
+    }
+
+    /**
+     * Cortes calibrados de pérdida de Expected Points (`AUT-89`):
+     * `0.00` (`BEST`) / `<= 2.0` (`EXCELLENT`) / `<= 5.0` (`GOOD`) / `<= 10.0` (`INACCURACY`)
+     * / `<= 20.0` (`MISTAKE`) / `> 20.0` (`BLUNDER`).
+     */
+    fun classifyByWinProbLoss(lossWp: Double): MoveClassification = when {
+        lossWp <= 0.0 -> MoveClassification.BEST
+        lossWp <= 2.0 -> MoveClassification.EXCELLENT
+        lossWp <= 5.0 -> MoveClassification.GOOD
+        lossWp <= 10.0 -> MoveClassification.INACCURACY
+        lossWp <= 20.0 -> MoveClassification.MISTAKE
+        else -> MoveClassification.BLUNDER
     }
 
     /**
@@ -182,11 +198,7 @@ object GameReviewAnalyzer {
             isExactBest && gapToSecond >= 16.0 && wpBefore >= 45.0 -> MoveClassification.GREAT
             isExactBest -> MoveClassification.BEST
             missedForcedMate || missedBigWin -> MoveClassification.MISS
-            lossWp <= 2.0 -> MoveClassification.EXCELLENT
-            lossWp <= 5.0 -> MoveClassification.GOOD
-            lossWp <= 10.0 -> MoveClassification.INACCURACY
-            lossWp <= 20.0 -> MoveClassification.MISTAKE
-            else -> MoveClassification.BLUNDER
+            else -> classifyByWinProbLoss(lossWp)
         }
 
         return MoveReviewEntry(

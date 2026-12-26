@@ -166,4 +166,6 @@
 -keep class com.chessvoice.app.core.engine.LichessAnalysisAssistClient { *; }
 -keep class com.chessvoice.app.core.engine.CloudEvalResult { *; }
 -keep class com.chessvoice.app.core.engine.TablebaseResult { *; }
+-keep class com.chessvoice.app.ui.components.MoveReviewBadgeKt { *; }
+-keep class com.chessvoice.app.ui.components.MoveReviewCommentFormatter { *; }
 -dontwarn org.tensorflow.lite.**
