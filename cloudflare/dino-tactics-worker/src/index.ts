@@ -518,22 +518,147 @@ export default {
       });
     }
 
-    // Consulta asistida opcional de ID FIDE (AUT-50 — solo local, sin deploy automático)
+    // Consulta asistida opcional de ID FIDE (AUT-50 / AUT-84 — solo local + dry-run; sin deploy automático)
     if (request.method === "GET" && url.pathname === "/api/fide/lookup") {
       const allowedTitles = ["GM", "IM", "FM", "CM", "WGM", "WIM", "WFM", "WCM"];
       const rawId = (url.searchParams.get("id") ?? "").replace(/\D+/g, "");
       if (!/^\d{5,10}$/.test(rawId)) {
         return json({ ok: false, error: "ID FIDE inválido (5 a 10 dígitos)" }, 400);
       }
-      return json(
-        {
-          ok: false,
-          fideId: rawId,
-          allowedTitles,
-          error: "Consulta FIDE externa no habilitada todavía en este Worker; completa tus datos manualmente.",
-        },
-        404
-      );
+
+      const decodeHtml = (s: string): string =>
+        s
+          .replace(/&amp;/gi, "&")
+          .replace(/&lt;/gi, "<")
+          .replace(/&gt;/gi, ">")
+          .replace(/&quot;/gi, '"')
+          .replace(/&#39;/gi, "'")
+          .replace(/&nbsp;/gi, " ");
+
+      const stripTags = (s: string): string =>
+        decodeHtml(s.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+
+      const extractTitle = (htmlText: string): string => {
+        const titleBlock = htmlText.match(/class="profile-info-title[^"]*"[^>]*>([\s\S]*?)<\/div>\s*<\/div>/i);
+        if (!titleBlock) return "";
+        let norm = stripTags(titleBlock[1]).toLowerCase();
+        if (!norm || norm === "none") return "";
+        const found = new Set<string>();
+        const womenMap: Array<[string, string]> = [
+          ["woman grandmaster", "WGM"],
+          ["woman international master", "WIM"],
+          ["woman fide master", "WFM"],
+          ["woman candidate master", "WCM"],
+        ];
+        for (const [phrase, code] of womenMap) {
+          if (norm.includes(phrase)) {
+            found.add(code);
+            norm = norm.split(phrase).join(" ");
+          }
+        }
+        const openMap: Array<[string, string]> = [
+          ["grandmaster", "GM"],
+          ["international master", "IM"],
+          ["fide master", "FM"],
+          ["candidate master", "CM"],
+        ];
+        for (const [phrase, code] of openMap) {
+          if (norm.includes(phrase)) {
+            found.add(code);
+            norm = norm.split(phrase).join(" ");
+          }
+        }
+        const priority = ["GM", "IM", "WGM", "FM", "WIM", "CM", "WFM", "WCM"];
+        return priority.find((code) => found.has(code)) ?? "";
+      };
+
+      const extractRating = (htmlText: string, cls: string): number => {
+        const m = htmlText.match(new RegExp(`class="${cls}[^"]*"[^>]*>([\\s\\S]*?)<\\/div>`, "i"));
+        if (!m) return 0;
+        const txt = stripTags(m[1]);
+        const num = txt.match(/^\s*(\d{3,4})\b/);
+        if (!num) return 0;
+        const val = Number(num[1]);
+        return Number.isFinite(val) && val >= 0 && val <= 3500 ? val : 0;
+      };
+
+      const currentMonth = new Date().toISOString().slice(0, 7);
+      const ac = new AbortController();
+      const timer = setTimeout(() => ac.abort(), 4500);
+      try {
+        const upstream = await fetch(`https://ratings.fide.com/profile/${rawId}`, {
+          method: "GET",
+          headers: {
+            "User-Agent": "Mozilla/5.0 (compatible; ReyesDelAjedrez/1.4)",
+            Accept: "text/html,application/xhtml+xml",
+          },
+          signal: ac.signal,
+        });
+        if (upstream.status === 404) {
+          return json({ ok: false, fideId: rawId, allowedTitles, error: "ID FIDE no encontrado" }, 404);
+        }
+        if (!upstream.ok) {
+          return json(
+            {
+              ok: false,
+              fideId: rawId,
+              error: "Servicio FIDE temporalmente no disponible. Completa tus datos manualmente.",
+            },
+            502
+          );
+        }
+        const page = await upstream.text();
+        const nameMatch = page.match(/<h1[^>]*class="player-title"[^>]*>([\s\S]*?)<\/h1>/i);
+        const fullName = nameMatch ? stripTags(nameMatch[1]) : "";
+        if (!fullName) {
+          return json({ ok: false, fideId: rawId, allowedTitles, error: "ID FIDE no encontrado" }, 404);
+        }
+
+        const countryBlock = page.match(/class="profile-info-country[^"]*"[^>]*>([\s\S]*?)<\/div>/i);
+        const flagMatch = countryBlock ? countryBlock[1].match(/\/images\/flags\/([a-z]{2})\.svg/i) : null;
+        const countryCode = flagMatch ? flagMatch[1].toUpperCase() : "";
+        const title = extractTitle(page);
+        const rating = extractRating(page, "profile-standart");
+        const rapidRating = extractRating(page, "profile-rapid");
+        const blitzRating = extractRating(page, "profile-blitz");
+
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            fideId: rawId,
+            fullName,
+            countryCode,
+            title,
+            rating,
+            rapidRating,
+            blitzRating,
+            ratingMonth: currentMonth,
+            allowedTitles,
+          }),
+          {
+            status: 200,
+            headers: {
+              "Content-Type": "application/json; charset=utf-8",
+              "Cache-Control": "public, max-age=86400",
+              ...CORS_HEADERS,
+            },
+          }
+        );
+      } catch (err) {
+        const isTimeout = err instanceof Error && err.name === "AbortError";
+        return json(
+          {
+            ok: false,
+            fideId: rawId,
+            error: isTimeout
+              ? "Tiempo de espera agotado al consultar FIDE. Completa tus datos manualmente."
+              : "No se pudo consultar FIDE en este momento. Completa tus datos manualmente.",
+          },
+          isTimeout ? 504 : 502
+        );
+      } finally {
+        clearTimeout(timer);
+      }
     }
 
     if (request.method === "GET" && url.pathname === "/api/tactics/leaderboard") {

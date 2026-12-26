@@ -488,9 +488,10 @@ fun PlayerOnboardingScreen(
                             value = fideId,
                             onValueChange = { raw ->
                                 val nextDigits = raw.filter(Char::isDigit).take(10)
+                                val changed = nextDigits != fideId
                                 fideId = nextDigits
-                                // AUT-50/52: si se borra el ID FIDE se limpian título, Elos y mes
-                                if (nextDigits.isBlank()) {
+                                // AUT-50/52/84: si se borra o cambia el ID FIDE se limpian título, Elos y mes previos
+                                if (nextDigits.isBlank() || changed) {
                                     fideTitle = ""
                                     fideRating = 0
                                     fideRapidRating = 0
