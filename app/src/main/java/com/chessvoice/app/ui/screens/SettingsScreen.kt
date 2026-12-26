@@ -986,7 +986,7 @@ fun SettingsScreen(
                     onCheckedChange = { on -> onUpdatePreferences { it.copy(hapticFeedbackEnabled = on) } }
                 )
                 SettingSwitchRow(
-                    title = "Música electrónica de fondo (5 pistas CC0 / carpeta propia)",
+                    title = "Música de fondo (10 pistas CC0 / carpeta propia)",
                     checked = preferences.backgroundMusicEnabled,
                     onCheckedChange = { on -> onUpdatePreferences { it.copy(backgroundMusicEnabled = on) } }
                 )

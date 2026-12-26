@@ -198,7 +198,7 @@ fun ClassicalMusicPickerDialog(
                     modifier = Modifier.size(22.dp)
                 )
                 Text(
-                    text = "Música electrónica",
+                    text = "Música de fondo (10 pistas)",
                     style = MaterialTheme.typography.titleLarge,
                     color = ChessVoiceColors.TextPrimary
                 )

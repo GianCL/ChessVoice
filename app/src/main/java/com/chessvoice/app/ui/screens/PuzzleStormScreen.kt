@@ -104,6 +104,9 @@ fun PuzzleStormScreen(
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
+    val errorSoundPlayer = com.chessvoice.app.core.audio.rememberMoveFeedbackSoundPlayer(
+        boardSoundsEnabled = preferences.boardSoundsEnabled
+    )
     val lifecycleOwner = LocalLifecycleOwner.current
     val palette = preferences.toBoardPalette()
     val chrome = resolveHarmonizedChromeColors(
@@ -212,6 +215,7 @@ fun PuzzleStormScreen(
             }
             is StormMoveOutcome.WrongMove -> {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                errorSoundPlayer.playError()
                 errorShakeKey += 1
                 state = outcome.state
             }

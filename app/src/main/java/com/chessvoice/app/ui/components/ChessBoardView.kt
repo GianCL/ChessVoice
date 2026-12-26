@@ -35,7 +35,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -461,8 +463,18 @@ fun ChessBoardView(
         }
     }
 
-    LaunchedEffect(tacticErrorShakeKey, animFlags.enableTacticFeedback) {
-        if (tacticErrorShakeKey > 0 && animFlags.enableTacticFeedback) {
+    val globalErrorShakeSeq by BoardFeedbackBus.errorShakeSeq.collectAsState()
+    var lastSeenGlobalShake by remember { mutableIntStateOf(globalErrorShakeSeq) }
+    val shouldAllowErrorShake = BoardAnimationPolicy.shouldTriggerErrorShake(
+        style = animStyle,
+        hidePieces = hidePieces,
+        reducedMotion = slideDurationMs == 0
+    )
+
+    LaunchedEffect(tacticErrorShakeKey, globalErrorShakeSeq, shouldAllowErrorShake) {
+        val globalFired = globalErrorShakeSeq != lastSeenGlobalShake
+        lastSeenGlobalShake = globalErrorShakeSeq
+        if (!compactPreview && shouldAllowErrorShake && (tacticErrorShakeKey > 0 || globalFired)) {
             tacticShakeProgress.snapTo(0f)
             tacticShakeProgress.animateTo(
                 targetValue = 1f,
@@ -757,7 +769,7 @@ fun ChessBoardView(
             } else {
                 0f
             }
-            val tacticShakePx = if (animFlags.enableTacticFeedback && tacticShakeProgress.value < 1f) {
+            val tacticShakePx = if (shouldAllowErrorShake && tacticShakeProgress.value < 1f) {
                 with(density) { BoardAnimationPolicy.computeErrorShakeOffsetDp(tacticShakeProgress.value).dp.toPx() }
             } else {
                 0f

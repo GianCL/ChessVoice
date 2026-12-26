@@ -45,56 +45,26 @@ data class ClassicalTrack(
 )
 
 /**
- * Playlist electrónica (`AUT-75`): 5 pistas instrumentales electrónicas ligeras (`.ogg` mono 22.05 kHz
- * 48–64 kbps), 100 % originales de Reyes del Ajedrez bajo **CC0 1.0 Universal** (aptas para uso comercial
+ * Playlist moderna (`AUT-82`): 10 pistas instrumentales alegres y modernas (`.ogg` mono 22.05 kHz
+ * 48 kbps), 100 % originales de Reyes del Ajedrez bajo **CC0 1.0 Universal** (aptas para uso comercial
  * en Google Play, cero cláusulas `NC`/`SA`, con fade-in/fade-out limpio para bucle).
  *
  * Se conserva el nombre `ClassicalMusicCatalog` para mantener compatibilidad con los llamadores existentes.
  */
 object ClassicalMusicCatalog {
-    const val DEFAULT_TRACK_ID = "elec_01_synth_pulse"
+    const val DEFAULT_TRACK_ID = "v82_01_starlight_synth"
 
     val all: List<ClassicalTrack> = listOf(
-        ClassicalTrack(
-            id = "elec_01_synth_pulse",
-            composer = "Synth & Pop",
-            title = "Pulso Synthwave",
-            subtitle = "Synthwave ligero · 116 BPM",
-            rawName = "bg_elec_01_synth_pulse",
-            licenseTag = "CC0"
-        ),
-        ClassicalTrack(
-            id = "elec_02_neon_pop",
-            composer = "Synth & Pop",
-            title = "Neón Electropop",
-            subtitle = "Electropop suave · 122 BPM",
-            rawName = "bg_elec_02_neon_pop",
-            licenseTag = "CC0"
-        ),
-        ClassicalTrack(
-            id = "elec_03_arcade_quest",
-            composer = "Arcade",
-            title = "Arcade Quest",
-            subtitle = "Chiptune / Arcade · 128 BPM",
-            rawName = "bg_elec_03_arcade_quest",
-            licenseTag = "CC0"
-        ),
-        ClassicalTrack(
-            id = "elec_04_lofi_circuit",
-            composer = "Chill & Enfoque",
-            title = "Circuito Lo-Fi",
-            subtitle = "Lo-fi electrónico · 94 BPM",
-            rawName = "bg_elec_04_lofi_circuit",
-            licenseTag = "CC0"
-        ),
-        ClassicalTrack(
-            id = "elec_05_focus_beat",
-            composer = "Chill & Enfoque",
-            title = "Beat de Enfoque",
-            subtitle = "Electrónica minimal · 112 BPM",
-            rawName = "bg_elec_05_focus_beat",
-            licenseTag = "CC0"
-        )
+        ClassicalTrack("v82_01_starlight_synth", "Synth & Pop", "Pulso Estelar", "Synthwave · 118 BPM", "bg_v82_01_starlight_synth", "CC0"),
+        ClassicalTrack("v82_02_solar_pop", "Synth & Pop", "Brillo Solar", "Electropop · 122 BPM", "bg_v82_02_solar_pop", "CC0"),
+        ClassicalTrack("v82_03_pixel_knight", "Arcade", "Caballo Pixel", "Arcade / Chiptune · 130 BPM", "bg_v82_03_pixel_knight", "CC0"),
+        ClassicalTrack("v82_04_turbo_bishop", "Arcade", "Alfil Turbo", "Chiptune melódico · 126 BPM", "bg_v82_04_turbo_bishop", "CC0"),
+        ClassicalTrack("v82_05_velvet_lofi", "Enfoque", "Lo-Fi de Estudio", "Lo-fi enfoque · 92 BPM", "bg_v82_05_velvet_lofi", "CC0"),
+        ClassicalTrack("v82_06_modern_piano", "Enfoque", "Piano Moderno", "Piano contemporáneo · 104 BPM", "bg_v82_06_modern_piano", "CC0"),
+        ClassicalTrack("v82_07_glass_strings", "Épico & Cuerdas", "Cuerdas de Cristal", "Cuerdas modernas · 108 BPM", "bg_v82_07_glass_strings", "CC0"),
+        ClassicalTrack("v82_08_royal_horizon", "Épico & Cuerdas", "Horizonte Real", "Ambient épico suave · 98 BPM", "bg_v82_08_royal_horizon", "CC0"),
+        ClassicalTrack("v82_09_island_breeze", "Ritmo", "Brisa Tropical", "Tropical ligero · 114 BPM", "bg_v82_09_island_breeze", "CC0"),
+        ClassicalTrack("v82_10_digital_groove", "Ritmo", "Groove Digital", "Funk electrónico · 116 BPM", "bg_v82_10_digital_groove", "CC0")
     )
 
     private val byId: Map<String, ClassicalTrack> = all.associateBy { it.id }

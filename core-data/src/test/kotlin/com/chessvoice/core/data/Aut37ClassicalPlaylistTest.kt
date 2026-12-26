@@ -10,14 +10,14 @@ import org.junit.Test
 class Aut37ClassicalPlaylistTest {
 
     @Test
-    fun playlistHasFiveUniqueCc0ElectronicTracks() {
+    fun playlistHasTenUniqueCc0ModernTracks() {
         val tracks = ClassicalMusicCatalog.all
-        assertEquals(5, tracks.size)
+        assertEquals(10, tracks.size)
 
         val ids = tracks.map { it.id }.toSet()
-        assertEquals(5, ids.size)
+        assertEquals(10, ids.size)
         val rawNames = tracks.map { it.rawName }.toSet()
-        assertEquals(5, rawNames.size)
+        assertEquals(10, rawNames.size)
 
         for (t in tracks) {
             val lic = t.licenseTag.lowercase()
@@ -30,29 +30,29 @@ class Aut37ClassicalPlaylistTest {
     @Test
     fun nextTrackModesAndPreferencesRoundTrip() {
         assertEquals(
-            "elec_01_synth_pulse",
-            ClassicalMusicCatalog.nextTrack("elec_01_synth_pulse", MusicPlaybackOrder.SINGLE_LOOP).id
+            "v82_01_starlight_synth",
+            ClassicalMusicCatalog.nextTrack("v82_01_starlight_synth", MusicPlaybackOrder.SINGLE_LOOP).id
         )
         assertEquals(
-            "elec_02_neon_pop",
-            ClassicalMusicCatalog.nextTrack("elec_01_synth_pulse", MusicPlaybackOrder.PLAYLIST_LOOP).id
+            "v82_02_solar_pop",
+            ClassicalMusicCatalog.nextTrack("v82_01_starlight_synth", MusicPlaybackOrder.PLAYLIST_LOOP).id
         )
         assertEquals(
-            "elec_01_synth_pulse",
-            ClassicalMusicCatalog.nextTrack("elec_05_focus_beat", MusicPlaybackOrder.PLAYLIST_LOOP).id
+            "v82_01_starlight_synth",
+            ClassicalMusicCatalog.nextTrack("v82_10_digital_groove", MusicPlaybackOrder.PLAYLIST_LOOP).id
         )
-        val shuffled = ClassicalMusicCatalog.nextTrack("elec_01_synth_pulse", MusicPlaybackOrder.SHUFFLE) { 0 }
-        assertFalse(shuffled.id == "elec_01_synth_pulse")
+        val shuffled = ClassicalMusicCatalog.nextTrack("v82_01_starlight_synth", MusicPlaybackOrder.SHUFFLE) { 0 }
+        assertFalse(shuffled.id == "v82_01_starlight_synth")
 
         val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
         val prefs = AppPreferences(
             backgroundMusicEnabled = true,
-            backgroundMusicTrackId = "elec_03_arcade_quest",
+            backgroundMusicTrackId = "v82_06_modern_piano",
             backgroundMusicOrder = MusicPlaybackOrder.SHUFFLE.name
         )
         val decoded = json.decodeFromString<AppPreferences>(json.encodeToString(prefs))
         assertTrue(decoded.backgroundMusicEnabled)
-        assertEquals("elec_03_arcade_quest", decoded.backgroundMusicTrackId)
+        assertEquals("v82_06_modern_piano", decoded.backgroundMusicTrackId)
         assertEquals(MusicPlaybackOrder.SHUFFLE, MusicPlaybackOrder.fromKey(decoded.backgroundMusicOrder))
     }
 }

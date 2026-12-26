@@ -72,18 +72,23 @@ Todos los conjuntos integrados en Reyes del Ajedrez permiten uso comercial y dis
 - El paquete de repertorios SQLite (`app/src/main/assets/openings/repertoires_v1.db`, generado por `scripts/build_opening_repertoires_db.py`) contiene únicamente teoría clásica abierta y preferencias propias de Chess Voice con códigos ECO estándar; no incorpora libros ni parámetros propietarios de Chessmaster.
 - El sistema visual y la interacción del tablero en Kotlin / Jetpack Compose de Chess Voice v1.1+ toman como referencia de calidad y ergonomía los proyectos abiertos **Lichess Mobile** (`https://github.com/lichess-org/mobile`, GNU GPLv3) y **flutter-chessground** (`https://github.com/lichess-org/flutter-chessground`, GNU GPLv3), implementados desde cero en código nativo Android Kotlin/Compose.
 
-## 6. Playlist electrónica de fondo opcional (5 pistas originales CC0 1.0 — reemplazando las 10 anteriores)
+## 6. Playlist moderna de fondo opcional (10 pistas originales CC0 1.0 — `AUT-82`)
 
-En **`AUT-75`**, las 10 pistas motivadoras anteriores (`1.83 MiB`) fueron reemplazadas por **5 pistas electrónicas instrumentales 100 % originales de Reyes del Ajedrez** generadas de forma reproducible con `scripts/generate_electronic_music.py` (`.ogg` mono `22,050 Hz`, `48–64 kbps`, bucle limpio con *fade-in* / *fade-out*, **`1.49 MiB` / `1,566,983 B` totales**, `-0.34 MiB` adicionales respecto a `AUT-74`).
+En **`AUT-82`**, las 5 pistas anteriores (`bg_elec_01..05_*.ogg`) fueron reemplazadas por **10 nuevas pistas instrumentales alegres y modernas 100 % originales de Reyes del Ajedrez** generadas de forma reproducible con `scripts/generate_top10_music.py` (`.ogg` mono `22,050 Hz`, `48 kbps`, `40 s` con bucle limpio *fade-in* / *fade-out*, **`1,908,935 B` / `1.82 MiB` totales**).
 
 Todas se publican bajo **Creative Commons CC0 1.0 Universal (Dominio Público)** — https://creativecommons.org/publicdomain/zero/1.0/ — sin derechos de terceros, sin cláusulas `NC` ni `SA`, 100 % aptas para distribución comercial en Google Play Store. Además, se conserva intacto el selector de carpeta propia mediante **Storage Access Framework (`OpenDocumentTree`)**, sin permisos `READ_MEDIA_AUDIO` ni `READ_EXTERNAL_STORAGE`.
 
-| # | Archivo (`res/raw/`) | Título | Estilo / BPM | Tamaño | SHA-256 (prefijo) | Licencia |
-|---:|---|---|---|---:|---|---|
-| 1 | `bg_elec_01_synth_pulse.ogg` | *Pulso Synthwave* | Synthwave ligero · 116 BPM | `320.9 KiB` | `38b536967a5de9b6` | **CC0 1.0** |
-| 2 | `bg_elec_02_neon_pop.ogg` | *Neón Electropop* | Electropop suave · 122 BPM | `324.8 KiB` | `dda15dd7188fd13c` | **CC0 1.0** |
-| 3 | `bg_elec_03_arcade_quest.ogg` | *Arcade Quest* | Chiptune / Arcade · 128 BPM | `323.0 KiB` | `cf9ed335b5531b27` | **CC0 1.0** |
-| 4 | `bg_elec_04_lofi_circuit.ogg` | *Circuito Lo-Fi* | Lo-fi electrónico · 94 BPM | `262.3 KiB` | `98256152649568d2` | **CC0 1.0** |
-| 5 | `bg_elec_05_focus_beat.ogg` | *Beat de Enfoque* | Electrónica minimal · 112 BPM | `299.2 KiB` | `19b11da55ca10a4a` | **CC0 1.0** |
+| # | Archivo (`res/raw/`) | Grupo | Título | Estilo / BPM | Tamaño | SHA-256 (prefijo) | Licencia |
+|---:|---|---|---|---|---:|---|---|
+| 1 | `bg_v82_01_starlight_synth.ogg` | Synth & Pop | *Pulso Estelar* | Synthwave · 118 BPM | `222.0 KiB` | `12ae89250746307b` | **CC0 1.0** |
+| 2 | `bg_v82_02_solar_pop.ogg` | Synth & Pop | *Brillo Solar* | Electropop · 122 BPM | `222.3 KiB` | `ead7dfedb2ef5555` | **CC0 1.0** |
+| 3 | `bg_v82_03_pixel_knight.ogg` | Arcade | *Caballo Pixel* | Arcade / Chiptune · 130 BPM | `216.8 KiB` | `b7481a53c1ea11e5` | **CC0 1.0** |
+| 4 | `bg_v82_04_turbo_bishop.ogg` | Arcade | *Alfil Turbo* | Chiptune melódico · 126 BPM | `205.8 KiB` | `bd48111f33705384` | **CC0 1.0** |
+| 5 | `bg_v82_05_velvet_lofi.ogg` | Enfoque | *Lo-Fi de Estudio* | Lo-fi enfoque · 92 BPM | `190.6 KiB` | `3e04c1850a176f9c` | **CC0 1.0** |
+| 6 | `bg_v82_06_modern_piano.ogg` | Enfoque | *Piano Moderno* | Piano contemporáneo · 104 BPM | `134.1 KiB` | `ab8081fc77df2809` | **CC0 1.0** |
+| 7 | `bg_v82_07_glass_strings.ogg` | Épico & Cuerdas | *Cuerdas de Cristal* | Cuerdas modernas · 108 BPM | `148.8 KiB` | `0a21e4dd2771078b` | **CC0 1.0** |
+| 8 | `bg_v82_08_royal_horizon.ogg` | Épico & Cuerdas | *Horizonte Real* | Ambient épico suave · 98 BPM | `113.5 KiB` | `0d569dd80155be3b` | **CC0 1.0** |
+| 9 | `bg_v82_09_island_breeze.ogg` | Ritmo | *Brisa Tropical* | Tropical ligero · 114 BPM | `187.9 KiB` | `d4b7f24f9f80a538` | **CC0 1.0** |
+| 10 | `bg_v82_10_digital_groove.ogg` | Ritmo | *Groove Digital* | Funk electrónico · 116 BPM | `222.6 KiB` | `c4d4145a135deaa3` | **CC0 1.0** |
 
-*Nota honesta de entorno:* al no realizarse descargas de audio externas sin verificación manual de derechos en este entorno, se generaron estas 5 pistas electrónicas propias bajo **CC0 1.0**. El catálogo queda preparado para reemplazar cualquiera de ellas por grabaciones externas verificadas (`CC0` / Dominio Público / `MIT`) si el propietario lo desea en el futuro.
+*Efecto de error/ilegal (`AUT-82`):* `app/src/main/res/raw/move_error_sfx.wav` (`6,278 B`, mono `22,050 Hz` PCM 16-bit, `140.6 ms`), derivado del recurso propio `E:\ReyesDelAjedrez-Web\src\assets\sounds\wrong.wav` del propietario de Reyes del Ajedrez.

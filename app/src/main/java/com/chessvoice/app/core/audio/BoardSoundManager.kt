@@ -23,7 +23,7 @@ enum class BoardSoundEffect(val rawResId: Int, val guardDurationMs: Long, val ha
     CHECK(R.raw.sound_check, guardDurationMs = 220L, hapticMs = 34L),
     CASTLE(R.raw.sound_castle, guardDurationMs = 230L, hapticMs = 20L),
     PROMOTE(R.raw.sound_promote, guardDurationMs = 260L, hapticMs = 32L),
-    ILLEGAL(R.raw.sound_illegal, guardDurationMs = 180L, hapticMs = 40L),
+    ILLEGAL(R.raw.move_error_sfx, guardDurationMs = 180L, hapticMs = 40L),
     VICTORY(R.raw.sound_victory, guardDurationMs = 280L, hapticMs = 45L),
     DEFEAT(R.raw.sound_defeat, guardDurationMs = 280L, hapticMs = 35L),
     DRAW(R.raw.sound_draw, guardDurationMs = 260L, hapticMs = 28L)
@@ -133,6 +133,9 @@ class BoardSoundManager(
 
         if (hapticEnabled) {
             triggerHaptic(effect.hapticMs)
+        }
+        if (effect == BoardSoundEffect.ILLEGAL) {
+            com.chessvoice.app.ui.components.BoardFeedbackBus.emitErrorShake()
         }
 
         if (!soundsEnabled || volume <= 0.01f) return

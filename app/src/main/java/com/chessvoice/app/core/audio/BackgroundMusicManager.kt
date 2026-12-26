@@ -53,12 +53,17 @@ class BackgroundMusicManager(
 
         @RawRes
         fun rawResForTrack(rawName: String): Int = when (rawName) {
-            "bg_elec_01_synth_pulse" -> R.raw.bg_elec_01_synth_pulse
-            "bg_elec_02_neon_pop" -> R.raw.bg_elec_02_neon_pop
-            "bg_elec_03_arcade_quest" -> R.raw.bg_elec_03_arcade_quest
-            "bg_elec_04_lofi_circuit" -> R.raw.bg_elec_04_lofi_circuit
-            "bg_elec_05_focus_beat" -> R.raw.bg_elec_05_focus_beat
-            else -> R.raw.bg_elec_01_synth_pulse
+            "bg_v82_01_starlight_synth" -> R.raw.bg_v82_01_starlight_synth
+            "bg_v82_02_solar_pop" -> R.raw.bg_v82_02_solar_pop
+            "bg_v82_03_pixel_knight" -> R.raw.bg_v82_03_pixel_knight
+            "bg_v82_04_turbo_bishop" -> R.raw.bg_v82_04_turbo_bishop
+            "bg_v82_05_velvet_lofi" -> R.raw.bg_v82_05_velvet_lofi
+            "bg_v82_06_modern_piano" -> R.raw.bg_v82_06_modern_piano
+            "bg_v82_07_glass_strings" -> R.raw.bg_v82_07_glass_strings
+            "bg_v82_08_royal_horizon" -> R.raw.bg_v82_08_royal_horizon
+            "bg_v82_09_island_breeze" -> R.raw.bg_v82_09_island_breeze
+            "bg_v82_10_digital_groove" -> R.raw.bg_v82_10_digital_groove
+            else -> R.raw.bg_v82_01_starlight_synth
         }
     }
 

@@ -35,11 +35,27 @@ import com.chessvoice.core.chess.Piece
 import com.chessvoice.core.chess.PieceType
 import com.chessvoice.core.chess.Square
 import com.chessvoice.core.data.BoardAnimationStyle
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
 val LocalBoardAnimationStyle = staticCompositionLocalOf { BoardAnimationStyle.PLAYFUL }
+
+/**
+ * Bus ligero global (`AUT-82`) para propagar eventos de temblor (*shake*) por error o
+ * jugada ilegal hacia el tablero activo sin engordar `TwoPlayerMatchScreen.kt`.
+ */
+object BoardFeedbackBus {
+    private val _errorShakeSeq = MutableStateFlow(0)
+    val errorShakeSeq: StateFlow<Int> = _errorShakeSeq.asStateFlow()
+
+    fun emitErrorShake() {
+        _errorShakeSeq.value = _errorShakeSeq.value + 1
+    }
+}
 
 data class CaptureFadeEffect(
     val square: Square,
@@ -69,10 +85,20 @@ object BoardAnimationPolicy {
     const val CAPTURE_BURST_MS: Int = 340
     const val PROMOTION_FLASH_MS: Int = 460
     const val CHECK_SHAKE_MS: Int = 260
-    const val TACTIC_SHAKE_MS: Int = 150
+    const val TACTIC_SHAKE_MS: Int = 240
     const val TACTIC_BURST_MS: Int = 420
     const val STORM_MOVE_PULSE_MS: Int = 260
     const val CONFETTI_DURATION_MS: Int = 1800
+
+    /**
+     * Política pura de temblor (*shake*) en error/jugada ilegal/tiempo agotado (`AUT-82`):
+     * se desactiva estrictamente en A ciegas (`hidePieces == true`), modo `OFF` o movimiento reducido.
+     */
+    fun shouldTriggerErrorShake(
+        style: BoardAnimationStyle,
+        hidePieces: Boolean,
+        reducedMotion: Boolean = false
+    ): Boolean = !hidePieces && !reducedMotion && style != BoardAnimationStyle.OFF
 
     /**
      * Pulso radial unificado estilo Puzzle Storm (`AUT-78`) en cada jugada:

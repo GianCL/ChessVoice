@@ -138,6 +138,11 @@
 -keep class com.chessvoice.app.core.tactics.LiveMatchBroadcastClient { *; }
 -keep class com.chessvoice.app.ui.components.LiveSpectatorDialogKt { *; }
 -keep class com.chessvoice.app.ui.components.BoardFramePolicy { *; }
+-keep class com.chessvoice.app.ui.components.BoardFeedbackBus { *; }
+-keep class com.chessvoice.app.core.audio.MoveErrorSoundPolicy { *; }
+-keep class com.chessvoice.app.core.audio.DinoTacticsFlashPolicy { *; }
+-keep class com.chessvoice.app.core.audio.MoveFeedbackSoundPlayer { *; }
+-keep class com.chessvoice.app.core.audio.MoveFeedbackSoundPlayerKt { *; }
 -keep class com.chessvoice.app.core.updater.AppVersionPolicy { *; }
 -keep class com.chessvoice.app.core.updater.SmartUpdatePhase { *; }
 -keep class com.chessvoice.app.core.updater.VersionPolicyDecision { *; }

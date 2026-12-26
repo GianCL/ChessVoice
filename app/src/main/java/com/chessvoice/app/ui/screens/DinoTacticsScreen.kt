@@ -54,6 +54,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -303,6 +304,39 @@ private fun DinoActiveTaskView(
     val boardPalette = remember(preferences.selectedBoardThemeId, preferences.boardTheme) { preferences.toBoardPalette() }
     var showRestartDialog by remember { mutableStateOf(false) }
     var showBoardThemeDialog by remember { mutableStateOf(false) }
+    var prevCompletedCount by remember(task.id) { mutableIntStateOf(session.completedCount) }
+    var prevExerciseIndex by remember(task.id) { mutableIntStateOf(session.currentIndex) }
+    var prevLivesLeft by remember(task.id) { mutableIntStateOf(session.livesLeft) }
+    var prevFeedback by remember(task.id) { mutableStateOf(session.lastFeedbackEs) }
+    var solvedFlashKey by remember(task.id) { mutableIntStateOf(0) }
+    var errorShakeKey by remember(task.id) { mutableIntStateOf(0) }
+
+    LaunchedEffect(session.completedCount, session.currentIndex, session.livesLeft, session.lastFeedbackEs) {
+        if (com.chessvoice.app.core.audio.DinoTacticsFlashPolicy.shouldTriggerSolveFlash(
+                prevCompleted = prevCompletedCount,
+                newCompleted = session.completedCount,
+                prevIndex = prevExerciseIndex,
+                newIndex = session.currentIndex,
+                hidePieces = false
+            )
+        ) {
+            solvedFlashKey += 1
+        }
+        val feedbackChanged = session.lastFeedbackEs != prevFeedback
+        if (com.chessvoice.app.core.audio.DinoTacticsFlashPolicy.shouldTriggerErrorFeedback(
+                prevLives = prevLivesLeft,
+                newLives = session.livesLeft,
+                feedbackText = if (feedbackChanged) session.lastFeedbackEs else "",
+                hidePieces = false
+            )
+        ) {
+            errorShakeKey += 1
+        }
+        prevCompletedCount = session.completedCount
+        prevExerciseIndex = session.currentIndex
+        prevLivesLeft = session.livesLeft
+        prevFeedback = session.lastFeedbackEs
+    }
 
     LaunchedEffect(showBoardThemeDialog, showRestartDialog) {
         onTimerPausedChanged(showBoardThemeDialog || showRestartDialog)
@@ -410,7 +444,9 @@ private fun DinoActiveTaskView(
                 onPromotionSelected = onPromotionSelected,
                 onDismissPromotion = onDismissPromotion,
                 onMoveDrag = onMoveDrag,
-                onSquareClick = onSquareClick
+                onSquareClick = onSquareClick,
+                tacticSuccessBurstKey = solvedFlashKey,
+                tacticErrorShakeKey = errorShakeKey
             )
 
             if (session.finished) {
@@ -600,7 +636,9 @@ private fun DinoIsolatedBoardSlot(
     onPromotionSelected: (PieceType) -> Unit,
     onDismissPromotion: () -> Unit,
     onMoveDrag: (Square, Square) -> Unit,
-    onSquareClick: (Square) -> Unit
+    onSquareClick: (Square) -> Unit,
+    tacticSuccessBurstKey: Int = 0,
+    tacticErrorShakeKey: Int = 0
 ) {
     DinoSolverBoardFrame(isWhiteTurn = isWhiteTurn, boardPalette = boardPalette) {
         ChessBoardView(
@@ -621,7 +659,9 @@ private fun DinoIsolatedBoardSlot(
             onPromotionSelected = onPromotionSelected,
             onDismissPromotion = onDismissPromotion,
             onMoveDrag = onMoveDrag,
-            onSquareClick = onSquareClick
+            onSquareClick = onSquareClick,
+            tacticSuccessBurstKey = tacticSuccessBurstKey,
+            tacticErrorShakeKey = tacticErrorShakeKey
         )
     }
 }
