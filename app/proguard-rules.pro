@@ -145,3 +145,4 @@
 -keep class com.chessvoice.app.core.updater.SmartUpdatePolicy { *; }
 -keep class com.chessvoice.app.core.updater.SmartBackgroundUpdater { *; }
 -keep class com.chessvoice.app.ui.components.SmartUpdateComponentsKt { *; }
+-dontwarn org.tensorflow.lite.**

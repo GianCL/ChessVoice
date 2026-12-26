@@ -177,7 +177,7 @@ class OfflineEngineTest {
             assertNotEquals(
                 "El archivo dañado debe tener SHA-256 distinto antes de la recuperación",
                 StockfishAndroidEngineGateway.NNUE_EXPECTED_SHA256,
-                NnueAssetManager.computeSha256Hex(nnueFile)
+                java.security.MessageDigest.getInstance("SHA-256").digest(nnueFile.readBytes()).joinToString("") { "%02x".format(it) }
             )
 
             // Al reanudar, StockfishAndroidEngineGateway debe detectar el SHA-256 dañado, re-extraer y arrancar limpio
@@ -186,7 +186,7 @@ class OfflineEngineTest {
             assertEquals(
                 "El archivo NNUE recuperado debe restaurar exactamente el SHA-256 oficial",
                 StockfishAndroidEngineGateway.NNUE_EXPECTED_SHA256,
-                NnueAssetManager.computeSha256Hex(nnueFile)
+                java.security.MessageDigest.getInstance("SHA-256").digest(nnueFile.readBytes()).joinToString("") { "%02x".format(it) }
             )
 
             val lines = engine.evaluatePosition(

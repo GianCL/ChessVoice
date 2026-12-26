@@ -36,7 +36,7 @@ android {
         applicationId = "com.chessvoice.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = overrideVersionCode ?: 66
+        versionCode = overrideVersionCode ?: 67
         versionName = overrideVersionName ?: "1.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$escapedGoogleWebClientId\"")
@@ -150,7 +150,12 @@ dependencies {
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
-    implementation(libs.google.ai.edge.litert)
+    if (enableOtbCameraLab) {
+        implementation(libs.google.ai.edge.litert)
+    } else {
+        compileOnly(libs.google.ai.edge.litert)
+        testImplementation(libs.google.ai.edge.litert)
+    }
     implementation("androidx.fragment:fragment:1.6.2")
     implementation("net.java.dev.jna:jna:5.18.1@aar")
     implementation("com.alphacephei:vosk-android:0.3.75@aar")
