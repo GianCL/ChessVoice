@@ -619,24 +619,67 @@ fun MainMenuScreen(
                     .padding(horizontal = 15.dp, vertical = 11.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // 1. Cabecera limpia + accesos rápidos 🎵 (playlist clásica) y 🎨 (temas)
-                Box(modifier = Modifier.fillMaxWidth()) {
+                // 1. Cabecera limpia y flexible (AUT-98: sin truncar «Reyes del Ajedrez» en 720p/1080p)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val density = androidx.compose.ui.platform.LocalDensity.current
                     Row(
-                        modifier = Modifier.align(Alignment.CenterEnd),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        ChessVoiceLogoMark(size = 36.dp)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        androidx.compose.foundation.layout.BoxWithConstraints(
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            val titleSp = resolveMainMenuHeaderTitleSp(
+                                availableWidthDp = maxWidth.value,
+                                fontScale = density.fontScale
+                            )
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                    text = "Reyes del Ajedrez",
+                                    fontSize = titleSp.sp,
+                                    letterSpacing = (-0.3).sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ChessVoiceColors.TextPrimary,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = if (backgroundMusicEnabled) {
+                                        "♪ ${activeTrack.composer} · ${activeTrack.title}"
+                                    } else {
+                                        "Entrena y diviértete como un maestro"
+                                    },
+                                    fontSize = 11.5.sp,
+                                    color = if (backgroundMusicEnabled) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         val bellBadgeCount = incomingChallenges.size + if (smartUpdateState.isReadyToInstall) 1 else 0
-                        Box(modifier = Modifier.size(40.dp)) {
+                        Box(modifier = Modifier.size(36.dp)) {
                             Surface(
                                 color = if (bellBadgeCount > 0) ChessVoiceColors.AccentGoldSoft else ChessVoiceColors.Surface,
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier
-                                    .size(40.dp)
+                                    .size(36.dp)
                                     .border(
                                         width = 1.dp,
                                         color = if (bellBadgeCount > 0) ChessVoiceColors.AccentGold else ChessVoiceColors.Divider,
-                                        shape = RoundedCornerShape(12.dp)
+                                        shape = RoundedCornerShape(10.dp)
                                     )
                                     .clickable {
                                         bubblePlayer?.playBubble()
@@ -649,7 +692,7 @@ fun MainMenuScreen(
                                         imageVector = Icons.Default.Notifications,
                                         contentDescription = "Notificaciones y desafíos",
                                         tint = if (bellBadgeCount > 0) ChessVoiceColors.AccentGold else ChessVoiceColors.TextSecondary,
-                                        modifier = Modifier.size(20.dp)
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
                             }
@@ -657,7 +700,7 @@ fun MainMenuScreen(
                                 Box(
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
-                                        .size(16.dp)
+                                        .size(15.dp)
                                         .clip(CircleShape)
                                         .background(ChessVoiceColors.ErrorCoral),
                                     contentAlignment = Alignment.Center
@@ -665,7 +708,7 @@ fun MainMenuScreen(
                                     Text(
                                         text = if (bellBadgeCount > 9) "9+" else bellBadgeCount.toString(),
                                         color = Color.White,
-                                        fontSize = 9.sp,
+                                        fontSize = 8.5.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         maxLines = 1
                                     )
@@ -674,13 +717,13 @@ fun MainMenuScreen(
                         }
                         Surface(
                             color = if (backgroundMusicEnabled) ChessVoiceColors.AccentEmeraldSoft else ChessVoiceColors.Surface,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(10.dp),
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(36.dp)
                                 .border(
                                     width = 1.dp,
                                     color = if (backgroundMusicEnabled) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider,
-                                    shape = RoundedCornerShape(12.dp)
+                                    shape = RoundedCornerShape(10.dp)
                                 )
                                 .clickable {
                                     bubblePlayer?.playBubble()
@@ -692,16 +735,16 @@ fun MainMenuScreen(
                                     imageVector = if (backgroundMusicEnabled) Icons.Default.MusicNote else Icons.Default.MusicOff,
                                     contentDescription = "Playlist electrónica",
                                     tint = if (backgroundMusicEnabled) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary,
-                                    modifier = Modifier.size(20.dp)
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
                         Surface(
                             color = ChessVoiceColors.Surface,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(10.dp),
                             modifier = Modifier
-                                .size(40.dp)
-                                .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(12.dp))
+                                .size(36.dp)
+                                .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(10.dp))
                                 .clickable {
                                     bubblePlayer?.playBubble()
                                     showAppThemeDialog = true
@@ -712,40 +755,9 @@ fun MainMenuScreen(
                                     imageVector = Icons.Default.Palette,
                                     contentDescription = "Cambiar tema de apariencia",
                                     tint = ChessVoiceColors.AccentBlue,
-                                    modifier = Modifier.size(20.dp)
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .padding(end = 140.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        ChessVoiceLogoMark(size = 42.dp)
-                        Spacer(modifier = Modifier.width(11.dp))
-                        Column {
-                            Text(
-                                text = "Reyes del Ajedrez",
-                                fontSize = 22.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = ChessVoiceColors.TextPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = if (backgroundMusicEnabled) {
-                                    "♪ ${activeTrack.composer} · ${activeTrack.title}"
-                                } else {
-                                    "Entrena y diviértete como un maestro"
-                                },
-                                fontSize = 12.5.sp,
-                                color = if (backgroundMusicEnabled) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
                         }
                     }
                 }
@@ -1269,4 +1281,21 @@ private fun HomeShortcutChip(
             )
         }
     }
+}
+
+/**
+ * Calcula un tamaño `sp` adaptable para **«Reyes del Ajedrez»** en la cabecera del menú (`AUT-98`),
+ * evitando elipsis en `360 dp` (`720×1600`), `1080p` y escalas de accesibilidad `1.15×–1.3×`.
+ */
+internal fun resolveMainMenuHeaderTitleSp(
+    availableWidthDp: Float,
+    fontScale: Float
+): Float {
+    val safeScale = fontScale.coerceIn(0.85f, 1.5f)
+    val baseDp = when {
+        availableWidthDp >= 200f -> 20.0f
+        availableWidthDp >= 175f -> 18.2f
+        else -> 16.8f
+    }
+    return (baseDp / safeScale).coerceIn(12.0f, 20.5f)
 }

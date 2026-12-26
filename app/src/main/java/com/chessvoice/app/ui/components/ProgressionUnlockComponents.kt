@@ -16,8 +16,9 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -175,21 +176,29 @@ fun AuthExpiredSyncBanner(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            OutlinedButton(
+            Button(
                 onClick = rememberBubbleClick(onRevalidate),
                 shape = RoundedCornerShape(8.dp),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                modifier = Modifier.height(30.dp)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = AUTH_EXPIRED_BUTTON_BG,
+                    contentColor = AUTH_EXPIRED_BUTTON_FG
+                ),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                modifier = Modifier.height(32.dp)
             ) {
-                Spacer(modifier = Modifier.width(1.dp))
                 Text(
                     text = "Revalidar",
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFFD97706),
-                    maxLines = 1
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = AUTH_EXPIRED_BUTTON_FG,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }
     }
 }
+
+/** Alto contraste WCAG AA/AAA (`#1A1200` sobre `#FBBF24`, ratio `~11.1:1`) (`AUT-98`). */
+internal val AUTH_EXPIRED_BUTTON_BG = Color(0xFFFBBF24)
+internal val AUTH_EXPIRED_BUTTON_FG = Color(0xFF1A1200)

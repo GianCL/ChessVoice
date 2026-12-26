@@ -36,7 +36,7 @@ android {
         applicationId = "com.chessvoice.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = overrideVersionCode ?: 82
+        versionCode = overrideVersionCode ?: 83
         versionName = overrideVersionName ?: "1.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$escapedGoogleWebClientId\"")
