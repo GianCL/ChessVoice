@@ -32,7 +32,8 @@ class Aut36DinoKidsUiTest {
         assertEquals(1, computeDinoTaskStars(rec("t1", done = 12), 60))   // 20%
         assertEquals(2, computeDinoTaskStars(rec("t1", done = 30), 60))   // 50%
         assertEquals(2, computeDinoTaskStars(rec("t1", done = 60, lives = 1), 60)) // 100% con 1 vida
-        assertEquals(3, computeDinoTaskStars(rec("t1", done = 60, lives = 2), 60)) // 100% con 2+ vidas
+        assertEquals(2, computeDinoTaskStars(rec("t1", done = 60, lives = 2), 60)) // 100% con 2 vidas (AUT-94)
+        assertEquals(3, computeDinoTaskStars(rec("t1", done = 60, lives = 3), 60)) // 100% con 3 vidas intactas (AUT-94)
     }
 
     @Test

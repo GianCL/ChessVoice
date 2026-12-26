@@ -185,4 +185,7 @@
 -keep class com.chessvoice.app.core.engine.LichessExplorerClient { *; }
 -keep class com.chessvoice.app.core.engine.ExplorerMastersResult { *; }
 -keep class com.chessvoice.app.core.engine.ExplorerMoveRow { *; }
+-keep class com.chessvoice.core.data.ProgressionUnlockPolicy { *; }
+-keep class com.chessvoice.core.data.DinosaurMatchOutcome { *; }
+-keep class com.chessvoice.app.ui.components.ProgressionUnlockComponentsKt { *; }
 -dontwarn org.tensorflow.lite.**

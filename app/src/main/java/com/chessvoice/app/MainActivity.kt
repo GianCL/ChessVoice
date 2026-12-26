@@ -607,6 +607,7 @@ class MainActivity : ComponentActivity() {
                                     progress = dinoProgress,
                                     preferences = preferences,
                                     isGoogleSignedIn = dinoProfile.isGoogleSessionActive(dinoSync.isSignedIn),
+                                    isSyncAuthExpired = dinoSync.isAuthExpired,
                                     onBack = { controller.navigateTo(AppScreen.TACTICS_HUB) },
                                     onSelectMode = { controller.selectDinoTacticsMode(it) },
                                     onOpenProfileEditor = { controller.openPlayerProfileEditor() },
@@ -676,6 +677,7 @@ class MainActivity : ComponentActivity() {
                                     onSpeakText = { spoken ->
                                         controller.voiceBridge.speak(spoken, forceEvenIfDisabled = true)
                                     },
+                                    onProgressChanged = { controller.onBeginnerLessonProgressSaved() },
                                     onBack = { controller.navigateTo(AppScreen.LEARN) }
                                 )
                             }
@@ -719,6 +721,7 @@ class MainActivity : ComponentActivity() {
                                 val setupConfig by controller.setupConfig.collectAsState()
                                 OpponentsScreen(
                                     selectedLevel = setupConfig.resolvedTier.level,
+                                    dinosaurResults = preferences.dinosaurResults,
                                     onBack = { controller.navigateTo(AppScreen.MATCH_SETUP) },
                                     onSelectOpponentTier = { controller.selectOpponentTierAndOpenSetup(it) },
                                     onNavigateTab = { controller.navigateTo(it) }
@@ -730,6 +733,7 @@ class MainActivity : ComponentActivity() {
                                 MatchSetupScreen(
                                     config = setupConfig,
                                     engineDisplayName = controller.engineGateway.engineDisplayName,
+                                    dinosaurResults = preferences.dinosaurResults,
                                     onChangeOpponent = { controller.navigateTo(AppScreen.OPPONENTS) },
                                     onUpdateConfig = { controller.updateSetupConfig(it) },
                                     onStartMatch = { controller.startNewGame(it) },

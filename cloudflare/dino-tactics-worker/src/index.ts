@@ -479,17 +479,158 @@ export default {
       const dinoRecordsJson = safeJsonText(body.dinoRecordsJson);
 
       const existing = await env.DB.prepare(
-        `SELECT player_id, updated_at FROM user_progress WHERE google_sub = ?`
+        `SELECT player_id, profile_json, academy_json, coach_json, dino_records_json, updated_at
+         FROM user_progress WHERE google_sub = ?`
       )
         .bind(user.sub)
-        .first<{ player_id: string; updated_at: number }>();
+        .first<Omit<UserProgressRow, "google_sub">>();
 
-      if (existing && updatedAt < existing.updated_at) {
-        return json({
-          ok: true,
-          updated: false,
-          updatedAt: existing.updated_at,
-          playerId: existing.player_id,
+      // AUT-94: fusión monótona en servidor (nunca descarta progreso por reloj desfasado ni LWW destructivo)
+      const parseObj = (raw: string): Record<string, unknown> => {
+        try {
+          const parsed = JSON.parse(raw);
+          return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+            ? (parsed as Record<string, unknown>)
+            : {};
+        } catch {
+          return {};
+        }
+      };
+      const isBetterDinoRecord = (cand: Record<string, unknown>, cur: Record<string, unknown>): boolean => {
+        const cComp = Number(cand.completedCount ?? 0);
+        const curComp = Number(cur.completedCount ?? 0);
+        if (cComp !== curComp) return cComp > curComp;
+        const cLives = Number(cand.livesLeft ?? 0);
+        const curLives = Number(cur.livesLeft ?? 0);
+        if (cLives !== curLives) return cLives > curLives;
+        const cElapsed = Number(cand.elapsedMs ?? Number.MAX_SAFE_INTEGER);
+        const curElapsed = Number(cur.elapsedMs ?? Number.MAX_SAFE_INTEGER);
+        if (cElapsed !== curElapsed) return cElapsed < curElapsed;
+        return Number(cand.recordedAtEpochMs ?? 0) > Number(cur.recordedAtEpochMs ?? 0);
+      };
+      const outcomeRank = (v: unknown): number => (v === "WON" ? 2 : v === "DRAWN" ? 1 : 0);
+
+      let mergedProfileJson = profileJson;
+      let mergedAcademyJson = academyJson;
+      let mergedCoachJson = coachJson;
+      let mergedDinoRecordsJson = dinoRecordsJson;
+      let mergedUpdatedAt = updatedAt;
+
+      if (existing) {
+        mergedUpdatedAt = Math.max(updatedAt, Number(existing.updated_at ?? 0), now);
+        const incomingNewer = updatedAt >= Number(existing.updated_at ?? 0);
+
+        // Academy union
+        const exAc = parseObj(existing.academy_json);
+        const inAc = parseObj(academyJson);
+        const unionStr = (a: unknown, b: unknown): string[] => {
+          const set = new Set<string>();
+          if (Array.isArray(a)) for (const x of a) if (typeof x === "string") set.add(x);
+          if (Array.isArray(b)) for (const x of b) if (typeof x === "string") set.add(x);
+          return Array.from(set);
+        };
+        const exDay = Number(exAc.lastLessonEpochDay ?? 0);
+        const inDay = Number(inAc.lastLessonEpochDay ?? 0);
+        const mergedAc = {
+          ...(incomingNewer ? inAc : exAc),
+          schemaVersion: Math.max(Number(exAc.schemaVersion ?? 1), Number(inAc.schemaVersion ?? 1)),
+          completedLessonIds: unionStr(exAc.completedLessonIds, inAc.completedLessonIds),
+          passedQuizModuleIds: unionStr(exAc.passedQuizModuleIds, inAc.passedQuizModuleIds),
+          unlockedBadges: unionStr(exAc.unlockedBadges, inAc.unlockedBadges),
+          lastLessonEpochDay: Math.max(exDay, inDay),
+          streakDays: exDay === inDay
+            ? Math.max(Number(exAc.streakDays ?? 0), Number(inAc.streakDays ?? 0))
+            : (inDay > exDay ? Number(inAc.streakDays ?? 0) : Number(exAc.streakDays ?? 0)),
+        };
+        mergedAcademyJson = JSON.stringify(mergedAc);
+
+        // Coach monotonic merge
+        const exCo = parseObj(existing.coach_json);
+        const inCo = parseObj(coachJson);
+        const exGames = Number(exCo.totalReviewedGames ?? 0);
+        const inGames = Number(inCo.totalReviewedGames ?? 0);
+        const baseCo = inGames > exGames ? inCo : (exGames > inGames ? exCo : (Number(inCo.lastReviewedAtEpochMs ?? 0) >= Number(exCo.lastReviewedAtEpochMs ?? 0) ? inCo : exCo));
+        mergedCoachJson = JSON.stringify({
+          ...baseCo,
+          reviewedGameIds: unionStr(exCo.reviewedGameIds, inCo.reviewedGameIds).slice(-200),
+        });
+
+        // Dino records + dinosaurResults + beginnerStars + playerMistakes monotonic merge
+        const exD = parseObj(existing.dino_records_json);
+        const inD = parseObj(dinoRecordsJson);
+        const mergeBestMap = (aRaw: unknown, bRaw: unknown): Record<string, unknown> => {
+          const a = (aRaw && typeof aRaw === "object" ? aRaw : {}) as Record<string, Record<string, unknown>>;
+          const b = (bRaw && typeof bRaw === "object" ? bRaw : {}) as Record<string, Record<string, unknown>>;
+          const res: Record<string, unknown> = { ...a };
+          for (const k of Object.keys(b)) {
+            if (!res[k] || isBetterDinoRecord(b[k], res[k] as Record<string, unknown>)) res[k] = b[k];
+          }
+          return res;
+        };
+        const mergeMaxNumMap = (aRaw: unknown, bRaw: unknown): Record<string, number> => {
+          const a = (aRaw && typeof aRaw === "object" ? aRaw : {}) as Record<string, unknown>;
+          const b = (bRaw && typeof bRaw === "object" ? bRaw : {}) as Record<string, unknown>;
+          const res: Record<string, number> = {};
+          for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+            res[k] = Math.max(Number(a[k] ?? 0) || 0, Number(b[k] ?? 0) || 0);
+          }
+          return res;
+        };
+        const mergeOutcomeMap = (aRaw: unknown, bRaw: unknown): Record<string, string> => {
+          const a = (aRaw && typeof aRaw === "object" ? aRaw : {}) as Record<string, unknown>;
+          const b = (bRaw && typeof bRaw === "object" ? bRaw : {}) as Record<string, unknown>;
+          const res: Record<string, string> = {};
+          for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+            const best = outcomeRank(b[k]) > outcomeRank(a[k]) ? b[k] : a[k];
+            if (best === "WON" || best === "DRAWN") res[k] = best;
+          }
+          return res;
+        };
+        const mergeMistakes = (aRaw: unknown, bRaw: unknown): unknown[] => {
+          const arr = [...(Array.isArray(aRaw) ? aRaw : []), ...(Array.isArray(bRaw) ? bRaw : [])];
+          const seen = new Set<string>();
+          const out: unknown[] = [];
+          for (const item of arr) {
+            if (!item || typeof item !== "object") continue;
+            const rec = item as Record<string, unknown>;
+            const fen4 = String(rec.fen ?? "").trim().split(" ").slice(0, 4).join(" ");
+            const sol = String(rec.solutionUci ?? "").trim().toLowerCase();
+            if (!fen4 || sol.length < 4) continue;
+            const key = `${fen4}|${sol}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              out.push(rec);
+              if (out.length >= 300) break;
+            }
+          }
+          return out;
+        };
+        const exLastTs = Number(exD.lastTaskTimestampMs ?? 0);
+        const inLastTs = Number(inD.lastTaskTimestampMs ?? 0);
+        const exLastId = String(exD.lastTaskId ?? "");
+        const inLastId = String(inD.lastTaskId ?? "");
+        mergedDinoRecordsJson = JSON.stringify({
+          bestByTask: mergeBestMap(exD.bestByTask, inD.bestByTask),
+          lastSubmitResultByTask: {
+            ...((exD.lastSubmitResultByTask && typeof exD.lastSubmitResultByTask === "object" ? exD.lastSubmitResultByTask : {}) as Record<string, unknown>),
+            ...((inD.lastSubmitResultByTask && typeof inD.lastSubmitResultByTask === "object" ? inD.lastSubmitResultByTask : {}) as Record<string, unknown>),
+          },
+          lastTaskId: inLastTs >= exLastTs && inLastId ? inLastId : (exLastId || inLastId),
+          lastTaskTimestampMs: Math.max(exLastTs, inLastTs),
+          taskUsageCounts: mergeMaxNumMap(exD.taskUsageCounts, inD.taskUsageCounts),
+          taskLastPlayedMs: mergeMaxNumMap(exD.taskLastPlayedMs, inD.taskLastPlayedMs),
+          dinosaurResults: mergeOutcomeMap(exD.dinosaurResults, inD.dinosaurResults),
+          beginnerStars: mergeMaxNumMap(exD.beginnerStars, inD.beginnerStars),
+          playerMistakes: mergeMistakes(exD.playerMistakes, inD.playerMistakes),
+        });
+
+        // Profile monotonic merge (keep newer theme prefs while unioning usage maps)
+        const exP = parseObj(existing.profile_json);
+        const inP = parseObj(profileJson);
+        mergedProfileJson = JSON.stringify({
+          ...(incomingNewer ? inP : exP),
+          usageCounts: mergeMaxNumMap(exP.usageCounts, inP.usageCounts),
+          usageLastSeenMs: mergeMaxNumMap(exP.usageLastSeenMs, inP.usageLastSeenMs),
         });
       }
 
@@ -507,13 +648,13 @@ export default {
            dino_records_json = excluded.dino_records_json,
            updated_at = excluded.updated_at`
       )
-        .bind(user.sub, canonicalPlayerId, profileJson, academyJson, coachJson, dinoRecordsJson, updatedAt)
+        .bind(user.sub, canonicalPlayerId, mergedProfileJson, mergedAcademyJson, mergedCoachJson, mergedDinoRecordsJson, mergedUpdatedAt)
         .run();
 
       return json({
         ok: true,
         updated: true,
-        updatedAt,
+        updatedAt: mergedUpdatedAt,
         playerId: canonicalPlayerId,
       });
     }

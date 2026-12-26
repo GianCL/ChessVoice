@@ -107,7 +107,8 @@ fun DinoTacticsScreen(
     onRestartTask: () -> Unit,
     onSelectBoardTheme: (String) -> Unit = {},
     onSelectPieceSet: (PieceSetId) -> Unit = {},
-    onTimerPausedChanged: (Boolean) -> Unit = {}
+    onTimerPausedChanged: (Boolean) -> Unit = {},
+    isSyncAuthExpired: Boolean = false
 ) {
     val activeTask = state.activeTask
     val leaderboardTask = state.leaderboardTask
@@ -156,7 +157,8 @@ fun DinoTacticsScreen(
             onSelectMode = onSelectMode,
             onOpenProfileEditor = onOpenProfileEditor,
             onStartTask = onStartTask,
-            onOpenLeaderboard = onOpenLeaderboard
+            onOpenLeaderboard = onOpenLeaderboard,
+            isSyncAuthExpired = isSyncAuthExpired
         )
     }
 }
@@ -173,12 +175,29 @@ private fun DinoTaskBrowserView(
     onSelectMode: (DinoTacticsMode) -> Unit,
     onOpenProfileEditor: () -> Unit,
     onStartTask: (DinoTaskIndexEntry) -> Unit,
-    onOpenLeaderboard: (DinoTaskIndexEntry) -> Unit
+    onOpenLeaderboard: (DinoTaskIndexEntry) -> Unit,
+    isSyncAuthExpired: Boolean = false
 ) {
     val categoriesWithCounts = remember(state.tasks) {
         state.tasks.groupingBy { it.category }.eachCount().entries
             .sortedBy { it.key }
             .map { it.key to it.value }
+    }
+    val orderedByCategory = remember(state.tasks) {
+        state.tasks.groupBy { it.category }
+    }
+    val unlockedByTaskId = remember(orderedByCategory, progress.bestByTask) {
+        val map = HashMap<String, Boolean>(state.tasks.size)
+        for ((_, list) in orderedByCategory) {
+            for (t in list) {
+                map[t.id] = com.chessvoice.core.data.ProgressionUnlockPolicy.isDinoTaskUnlocked(
+                    categoryTasksInOrder = list,
+                    taskId = t.id,
+                    bestByTask = progress.bestByTask
+                )
+            }
+        }
+        map
     }
     val filtered = remember(state.tasks, selectedCategory, progress.taskUsageCounts, progress.taskLastPlayedMs) {
         val base = if (selectedCategory == null) state.tasks else state.tasks.filter { it.category == selectedCategory }
@@ -227,7 +246,13 @@ private fun DinoTaskBrowserView(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "hero_banner", contentType = "hero") {
-                DinoHeroMissionBanner(
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (isSyncAuthExpired) {
+                        com.chessvoice.app.ui.components.AuthExpiredSyncBanner(
+                            onRevalidate = onOpenProfileEditor
+                        )
+                    }
+                    DinoHeroMissionBanner(
                     selectedMode = state.selectedMode,
                     progress = progress,
                     continueEntry = continueEntry,
@@ -241,6 +266,7 @@ private fun DinoTaskBrowserView(
                     },
                     onOpenProfileEditor = onOpenProfileEditor
                 )
+                }
             }
 
             item(key = "mode_bar", contentType = "mode_bar") {
@@ -265,14 +291,16 @@ private fun DinoTaskBrowserView(
                 contentType = { _, _ -> "dino_task" }
             ) { idx, task ->
                 val best = progress.bestByTask[task.id]
+                val isTaskLocked = unlockedByTaskId[task.id] == false
                 DinoPremiumTaskCard(
                     index = idx,
                     task = task,
                     best = best,
                     formattedBestTime = best?.let { formatDinoTime(it.elapsedMs) }.orEmpty(),
-                    onStartTask = { onStartTask(task) },
+                    onStartTask = { if (!isTaskLocked) onStartTask(task) },
                     onOpenLeaderboard = { onOpenLeaderboard(task) },
-                    isHighlighted = continueEntry?.first?.id == task.id
+                    isHighlighted = !isTaskLocked && continueEntry?.first?.id == task.id,
+                    isLocked = isTaskLocked
                 )
             }
         }
@@ -297,7 +325,8 @@ private fun DinoActiveTaskView(
     onOpenLeaderboard: () -> Unit,
     onSelectBoardTheme: (String) -> Unit = {},
     onSelectPieceSet: (PieceSetId) -> Unit = {},
-    onTimerPausedChanged: (Boolean) -> Unit = {}
+    onTimerPausedChanged: (Boolean) -> Unit = {},
+    isSyncAuthExpired: Boolean = false
 ) {
     val session = state.session ?: return
     val isComp = session.mode == DinoTacticsMode.COMPETITIVE

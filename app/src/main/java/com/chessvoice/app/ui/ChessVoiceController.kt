@@ -465,6 +465,7 @@ class ChessVoiceController(
     )
     val cloudSyncStatus: StateFlow<CloudSyncStatus> = cloudSyncManager.status
     private var cloudPushJob: Job? = null
+    private var lastAutoPullEpochMs: Long = 0L
 
     private val initialLoadedPrefs = prefsStore.load()
     val backgroundMusicManager = com.chessvoice.app.core.audio.BackgroundMusicManager(
@@ -1376,9 +1377,10 @@ class ChessVoiceController(
                     gameTitle = rec.title
                 )
                 if (mistakes.isNotEmpty()) {
-                    com.chessvoice.core.data.PlayerMistakeTacticsStore(
+                    val added = com.chessvoice.core.data.PlayerMistakeTacticsStore(
                         java.io.File(appContext.filesDir, "player_mistakes_tactics_v1.json")
                     ).addMistakes(mistakes)
+                    if (added > 0) scheduleCloudPushBestEffort()
                 }
             }
 
@@ -1676,7 +1678,17 @@ class ChessVoiceController(
             _coachProgress.value.lastReviewedAtEpochMs,
             _dinoTacticsProgress.value.bestByTask.values.maxOfOrNull { it.recordedAtEpochMs } ?: 0L,
             System.currentTimeMillis()
-        )
+        ),
+        beginnerStars = runCatching {
+            com.chessvoice.core.data.BeginnerLearnProgressStore(
+                java.io.File(appContext.filesDir, "beginner_learn_v1.json")
+            ).load().starsByLessonId
+        }.getOrDefault(emptyMap()),
+        playerMistakes = runCatching {
+            com.chessvoice.core.data.PlayerMistakeTacticsStore(
+                java.io.File(appContext.filesDir, "player_mistakes_tactics_v1.json")
+            ).load()
+        }.getOrDefault(emptyList())
     )
 
     private suspend fun applyMergedProgressBundle(merged: LocalProgressBundle) {
@@ -1691,6 +1703,66 @@ class ChessVoiceController(
             runCatching { academyProgressStore.save(merged.academy) }
             runCatching { coachProgressStore.save(merged.coach) }
             runCatching { dinoTacticsStore.save(merged.dino) }
+            if (merged.beginnerStars.isNotEmpty()) {
+                runCatching {
+                    val bStore = com.chessvoice.core.data.BeginnerLearnProgressStore(
+                        java.io.File(appContext.filesDir, "beginner_learn_v1.json")
+                    )
+                    merged.beginnerStars.forEach { (id, st) -> bStore.recordLessonStars(id, st) }
+                }
+            }
+            if (merged.playerMistakes.isNotEmpty()) {
+                runCatching {
+                    com.chessvoice.core.data.PlayerMistakeTacticsStore(
+                        java.io.File(appContext.filesDir, "player_mistakes_tactics_v1.json")
+                    ).addMistakes(merged.playerMistakes)
+                }
+            }
+        }
+    }
+
+    fun onBeginnerLessonProgressSaved() {
+        scheduleCloudPushBestEffort()
+    }
+
+    private fun autoPullCloudProgressIfDue() {
+        val now = System.currentTimeMillis()
+        if (now - lastAutoPullEpochMs < com.chessvoice.core.data.ProgressionUnlockPolicy.AUTO_PULL_COOLDOWN_MS) {
+            return
+        }
+        val token = secureTokenStore.loadToken() ?: return
+        if (token.isBlank()) return
+        lastAutoPullEpochMs = now
+        scope.launch(Dispatchers.IO) {
+            val ok = cloudSyncManager.syncNow(
+                idToken = token,
+                readLocal = { buildLocalProgressBundle() },
+                onMerged = { merged -> applyMergedProgressBundle(merged) }
+            )
+            if (ok) {
+                secureTokenStore.saveLastSyncEpochMs(cloudSyncManager.status.value.lastSyncEpochMs)
+            }
+        }
+    }
+
+    private fun backfillDinosaurOutcomesFromHistory() {
+        val existingMatches = _stats.value.matches
+        if (existingMatches.isEmpty()) return
+        var prefs = _preferences.value
+        for (m in existingMatches) {
+            val level = com.chessvoice.core.engine.DifficultyLevels30.closestForElo(m.opponentEstimatedElo).level
+            val dinoOut = when (m.outcome) {
+                MatchOutcome.WIN -> com.chessvoice.core.data.DinosaurMatchOutcome.WON
+                MatchOutcome.DRAW -> com.chessvoice.core.data.DinosaurMatchOutcome.DRAWN
+                MatchOutcome.LOSS -> com.chessvoice.core.data.DinosaurMatchOutcome.NONE
+            }
+            if (dinoOut != com.chessvoice.core.data.DinosaurMatchOutcome.NONE) {
+                prefs = prefs.withDinosaurOutcome(level, dinoOut)
+            }
+        }
+        if (prefs != _preferences.value) {
+            _preferences.value = prefs
+            scope.launch(persistDispatcher) { runCatching { prefsStore.save(prefs) } }
         }
     }
 
@@ -3780,6 +3852,8 @@ class ChessVoiceController(
             startDinoTimerLoop()
         }
         refreshVoicePermissionStatus()
+        backfillDinosaurOutcomesFromHistory()
+        autoPullCloudProgressIfDue()
         resourceManager.onAppForegrounded()
         val curScreen = _screen.value
         if (curScreen == AppScreen.GAME || curScreen == AppScreen.PHYSICAL_BOARD || curScreen == AppScreen.BLINDFOLD) {
@@ -3892,6 +3966,8 @@ class ChessVoiceController(
     fun openVoiceLab() {
         voiceBridge.stopListening()
         refreshVoicePermissionStatus()
+        backfillDinosaurOutcomesFromHistory()
+        autoPullCloudProgressIfDue()
         _voiceLabState.value = _voiceLabState.value.copy(
             selectedEngineId = AsrEngineId.VOSK_SMALL_ES,
             testingMic = false
@@ -4425,6 +4501,30 @@ class ChessVoiceController(
         val updated = cur.copy(matches = cur.matches + record)
         _stats.value = updated
         statsStore.save(updated)
+        val dinoLevel = st.difficultyTier.level
+        val dinoOut = when (outcome) {
+            MatchOutcome.WIN -> com.chessvoice.core.data.DinosaurMatchOutcome.WON
+            MatchOutcome.DRAW -> com.chessvoice.core.data.DinosaurMatchOutcome.DRAWN
+            MatchOutcome.LOSS -> com.chessvoice.core.data.DinosaurMatchOutcome.NONE
+        }
+        if (dinoOut != com.chessvoice.core.data.DinosaurMatchOutcome.NONE) {
+            val prevNextUnlocked = com.chessvoice.core.data.ProgressionUnlockPolicy
+                .isDinosaurLevelUnlocked(dinoLevel + 1, _preferences.value.dinosaurResults)
+            val nextPrefs = _preferences.value.withDinosaurOutcome(dinoLevel, dinoOut)
+            if (nextPrefs != _preferences.value) {
+                _preferences.value = nextPrefs
+                scope.launch(persistDispatcher) { runCatching { prefsStore.save(nextPrefs) } }
+                val nowNextUnlocked = dinoLevel < 30 && com.chessvoice.core.data.ProgressionUnlockPolicy
+                    .isDinosaurLevelUnlocked(dinoLevel + 1, nextPrefs.dinosaurResults)
+                if (!prevNextUnlocked && nowNextUnlocked) {
+                    val nextName = com.chessvoice.core.engine.DifficultyLevels30.byLevel(dinoLevel + 1).avatarName
+                    _gameState.value = _gameState.value.copy(
+                        feedbackBanner = "¡Victoria! Desbloqueaste a $nextName (Nivel ${dinoLevel + 1})."
+                    )
+                }
+            }
+            scheduleCloudPushBestEffort()
+        }
         saveCurrentGameToLibrary()
     }
 

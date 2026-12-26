@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Timer
@@ -90,18 +91,11 @@ internal fun computeDinoTaskPercent(done: Int, total: Int): Int {
 }
 
 /**
- * Calcula estrellas infantiles (0..3) para una misión según progreso y vidas restantes.
+ * Calcula estrellas infantiles (0..3) para una misión según progreso y vidas restantes (`AUT-94`):
+ * `3 ⭐` requiere **`100 %`** completado con las **`3` vidas intactas (`livesLeft == 3`)**.
  */
-internal fun computeDinoTaskStars(best: DinoTaskRecord?, fallbackTotal: Int): Int {
-    if (best == null || best.completedCount <= 0) return 0
-    val total = best.totalCount.coerceAtLeast(fallbackTotal).coerceAtLeast(1)
-    val pct = computeDinoTaskPercent(best.completedCount, total)
-    return when {
-        pct >= 100 && best.livesLeft >= 2 -> 3
-        pct >= 50 -> 2
-        else -> 1
-    }
-}
+internal fun computeDinoTaskStars(best: DinoTaskRecord?, fallbackTotal: Int): Int =
+    com.chessvoice.core.data.ProgressionUnlockPolicy.computeDinoTaskStarsStrict(best, fallbackTotal)
 
 internal fun computeTotalDinoStars(
     tasks: List<DinoTaskIndexEntry>,
@@ -658,7 +652,8 @@ internal fun DinoPremiumTaskCard(
     onStartTask: () -> Unit,
     onOpenLeaderboard: () -> Unit,
     modifier: Modifier = Modifier,
-    isHighlighted: Boolean = false
+    isHighlighted: Boolean = false,
+    isLocked: Boolean = false
 ) {
     val status = resolveDinoTaskVisualStatus(best, task.exerciseCount)
     val isPending = status == DinoTaskVisualStatus.PENDING
@@ -722,10 +717,10 @@ internal fun DinoPremiumTaskCard(
             borderWidth = if (isHighlighted || isCompleted) 1.5.dp else 1.dp,
             cornerRadius = 22.dp,
             lipHeight = 4.dp,
-            onClick = onStartTask,
+            onClick = { if (!isLocked) onStartTask() },
             modifier = Modifier
                 .fillMaxWidth()
-                .alpha(if (isPending) 0.90f else 1f)
+                .alpha(if (isLocked) 0.68f else if (isPending) 0.90f else 1f)
         ) {
             Column(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -751,7 +746,14 @@ internal fun DinoPremiumTaskCard(
                             ),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (isCompleted) {
+                        if (isLocked) {
+                            Icon(
+                                imageVector = Icons.Default.Lock,
+                                contentDescription = "Bloqueada",
+                                tint = ChessVoiceColors.TextSecondary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        } else if (isCompleted) {
                             Icon(
                                 imageVector = Icons.Default.EmojiEvents,
                                 contentDescription = "Completada",
@@ -842,6 +844,11 @@ internal fun DinoPremiumTaskCard(
                 ) {
                     DinoStarRow(earnedStars = stars)
 
+                    if (isLocked) {
+                        com.chessvoice.app.ui.components.LockedProgressPill(
+                            text = "Consigue 3 ⭐ en la anterior"
+                        )
+                    } else {
                     Surface(
                         color = ctaBg,
                         shape = RoundedCornerShape(12.dp),
@@ -869,6 +876,7 @@ internal fun DinoPremiumTaskCard(
                                 maxLines = 1
                             )
                         }
+                    }
                     }
                 }
             }

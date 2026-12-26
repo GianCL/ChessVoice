@@ -106,7 +106,10 @@ data class CloudDinoRecordsSnapshot(
     val lastTaskId: String = "",
     val lastTaskTimestampMs: Long = 0L,
     val taskUsageCounts: Map<String, Int> = emptyMap(),
-    val taskLastPlayedMs: Map<String, Long> = emptyMap()
+    val taskLastPlayedMs: Map<String, Long> = emptyMap(),
+    val dinosaurResults: Map<Int, DinosaurMatchOutcome> = emptyMap(),
+    val beginnerStars: Map<String, Int> = emptyMap(),
+    val playerMistakes: List<PlayerMistakeRecord> = emptyList()
 )
 
 @Serializable
@@ -157,7 +160,9 @@ data class LocalProgressBundle(
     val academy: AcademyProgressState,
     val coach: CoachProgressState,
     val dino: DinoTacticsProgressState,
-    val updatedAtEpochMs: Long
+    val updatedAtEpochMs: Long,
+    val beginnerStars: Map<String, Int> = emptyMap(),
+    val playerMistakes: List<PlayerMistakeRecord> = emptyList()
 )
 
 data class MergedProgressResult(
@@ -206,7 +211,10 @@ object CloudProgressMerger {
                 lastTaskId = local.dino.lastTaskId,
                 lastTaskTimestampMs = local.dino.lastTaskTimestampMs,
                 taskUsageCounts = local.dino.taskUsageCounts,
-                taskLastPlayedMs = local.dino.taskLastPlayedMs
+                taskLastPlayedMs = local.dino.taskLastPlayedMs,
+                dinosaurResults = local.preferences.dinosaurResults,
+                beginnerStars = local.beginnerStars,
+                playerMistakes = local.playerMistakes
             ),
             updatedAtEpochMs = local.updatedAtEpochMs,
             sessionDeviceId = sessionDeviceId
@@ -333,6 +341,18 @@ object CloudProgressMerger {
         )
         val mergedTaskUsageCounts = mergeUsageCounts(local.dino.taskUsageCounts, remote.dinoRecords.taskUsageCounts)
         val mergedTaskLastPlayedMs = mergeUsageTimestamps(local.dino.taskLastPlayedMs, remote.dinoRecords.taskLastPlayedMs)
+        val mergedDinosaurResults = ProgressionUnlockPolicy.mergeDinosaurResults(
+            local.preferences.dinosaurResults,
+            remote.dinoRecords.dinosaurResults
+        )
+        val mergedBeginnerStars = ProgressionUnlockPolicy.mergeBeginnerStars(
+            local.beginnerStars,
+            remote.dinoRecords.beginnerStars
+        )
+        val mergedPlayerMistakes = ProgressionUnlockPolicy.mergePlayerMistakes(
+            local.playerMistakes,
+            remote.dinoRecords.playerMistakes
+        )
         val mergedLastTaskId: String
         val mergedLastTaskTimestampMs: Long
         if (remote.dinoRecords.lastTaskTimestampMs > local.dino.lastTaskTimestampMs && remote.dinoRecords.lastTaskId.isNotBlank()) {
@@ -406,7 +426,8 @@ object CloudProgressMerger {
         val mergedPrefs = themePrefs.copy(
             menuSoundsEnabled = mergedMenuSounds,
             usageCounts = mergedUsageCounts,
-            usageLastSeenMs = mergedUsageLastSeenMs
+            usageLastSeenMs = mergedUsageLastSeenMs,
+            dinosaurResults = mergedDinosaurResults
         )
 
         val mergedDino = local.dino.copy(
@@ -425,7 +446,9 @@ object CloudProgressMerger {
             academy = mergedAcademy,
             coach = mergedCoach,
             dino = mergedDino,
-            updatedAtEpochMs = maxOf(local.updatedAtEpochMs, remote.updatedAtEpochMs)
+            updatedAtEpochMs = maxOf(local.updatedAtEpochMs, remote.updatedAtEpochMs),
+            beginnerStars = mergedBeginnerStars,
+            playerMistakes = mergedPlayerMistakes
         )
 
         val changedLocally = mergedAcademy != local.academy ||
@@ -438,7 +461,9 @@ object CloudProgressMerger {
             mergedDino.taskUsageCounts != local.dino.taskUsageCounts ||
             mergedDino.taskLastPlayedMs != local.dino.taskLastPlayedMs ||
             mergedProfile != local.profile ||
-            mergedPrefs != local.preferences
+            mergedPrefs != local.preferences ||
+            mergedBeginnerStars != local.beginnerStars ||
+            mergedPlayerMistakes.size != local.playerMistakes.size
 
         val localHadExtraProgress =
             mergedAcademy.completedLessonIds.size > remote.academy.completedLessonIds.size ||
@@ -447,7 +472,11 @@ object CloudProgressMerger {
             mergedBest != remote.dinoRecords.bestByTask ||
             mergedSubmits != remote.dinoRecords.lastSubmitResultByTask ||
             mergedTaskUsageCounts != remote.dinoRecords.taskUsageCounts ||
+            mergedTaskLastPlayedMs != remote.dinoRecords.taskLastPlayedMs ||
             mergedUsageCounts != remote.profile.usageCounts ||
+            mergedDinosaurResults != remote.dinoRecords.dinosaurResults ||
+            mergedBeginnerStars != remote.dinoRecords.beginnerStars ||
+            mergedPlayerMistakes.size > remote.dinoRecords.playerMistakes.size ||
             mergedLastTaskTimestampMs > remote.dinoRecords.lastTaskTimestampMs ||
             local.updatedAtEpochMs > remote.updatedAtEpochMs
 

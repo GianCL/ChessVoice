@@ -75,7 +75,8 @@ fun MatchSetupScreen(
     onNavigateTab: (AppScreen) -> Unit,
     nnuePackState: com.chessvoice.core.engine.NnuePackState = com.chessvoice.core.engine.NnuePackState.NotDownloaded,
     onDownloadNnue: () -> Unit = {},
-    onCancelNnue: () -> Unit = {}
+    onCancelNnue: () -> Unit = {},
+    dinosaurResults: Map<Int, com.chessvoice.core.data.DinosaurMatchOutcome> = emptyMap()
 ) {
     val profile = BuiltInPersonalities.findById(config.personalityId)
 
@@ -111,6 +112,10 @@ fun MatchSetupScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             val currentTier = config.resolvedTier
+            val currentDinoOutcome = dinosaurResults[currentTier.level] ?: com.chessvoice.core.data.DinosaurMatchOutcome.NONE
+            val isCurrentDinoLocked = !com.chessvoice.core.data.ProgressionUnlockPolicy
+                .isDinosaurLevelUnlocked(currentTier.level, dinosaurResults)
+            val prevDinoName = if (currentTier.level > 1) DifficultyLevels30.byLevel(currentTier.level - 1).avatarName else ""
             // Oponente dinosaurio seleccionado (acceso rápido a la lista completa de 30)
             Surface(
                 color = ChessVoiceColors.Surface,
@@ -140,6 +145,14 @@ fun MatchSetupScreen(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                        if (isCurrentDinoLocked || currentDinoOutcome != com.chessvoice.core.data.DinosaurMatchOutcome.NONE) {
+                            Spacer(modifier = Modifier.height(3.dp))
+                            com.chessvoice.app.ui.components.DinosaurOutcomeBadge(
+                                outcome = currentDinoOutcome,
+                                isLocked = isCurrentDinoLocked,
+                                requiredPreviousName = prevDinoName
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     OutlinedButton(
@@ -459,7 +472,8 @@ fun MatchSetupScreen(
 
             // Botón principal Iniciar partida
             Button(
-                onClick = { onStartMatch(config) },
+                onClick = { if (!isCurrentDinoLocked) onStartMatch(config) },
+                enabled = !isCurrentDinoLocked,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
@@ -468,6 +482,7 @@ fun MatchSetupScreen(
             ) {
                 Text(
                     text = when {
+                        isCurrentDinoLocked -> "🔒 Gana a $prevDinoName"
                         config.blindfoldMode -> "Iniciar partida a ciegas"
                         config.physicalBoardMode -> "Iniciar con tablero físico"
                         else -> "Iniciar partida"

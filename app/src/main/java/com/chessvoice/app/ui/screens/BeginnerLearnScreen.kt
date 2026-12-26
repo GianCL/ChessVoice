@@ -84,7 +84,8 @@ fun BeginnerLearnScreen(
     modifier: Modifier = Modifier,
     preferences: AppPreferences,
     onSpeakText: (String) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onProgressChanged: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val store = remember(context) {
@@ -179,8 +180,14 @@ fun BeginnerLearnScreen(
                             )
                             modLessons.forEach { item ->
                                 val stars = progress.starsFor(item.id)
+                                val isUnlocked = com.chessvoice.core.data.ProgressionUnlockPolicy
+                                    .isBeginnerLessonUnlocked(modLessons, item.id, progress)
                                 Surface(
-                                    color = if (stars > 0) ChessVoiceColors.AccentEmeraldSoft else ChessVoiceColors.SurfaceElevated,
+                                    color = when {
+                                        !isUnlocked -> ChessVoiceColors.SurfaceElevated.copy(alpha = 0.6f)
+                                        stars > 0 -> ChessVoiceColors.AccentEmeraldSoft
+                                        else -> ChessVoiceColors.SurfaceElevated
+                                    },
                                     shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -190,7 +197,7 @@ fun BeginnerLearnScreen(
                                             RoundedCornerShape(10.dp)
                                         )
                                         .clip(RoundedCornerShape(10.dp))
-                                        .clickableWithBubble { activeLesson = item }
+                                        .clickableWithBubble { if (isUnlocked) activeLesson = item }
                                 ) {
                                     Row(
                                         modifier = Modifier
@@ -204,12 +211,12 @@ fun BeginnerLearnScreen(
                                                 text = item.titleEs,
                                                 fontSize = 13.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = ChessVoiceColors.TextPrimary,
+                                                color = if (isUnlocked) ChessVoiceColors.TextPrimary else ChessVoiceColors.TextSecondary,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
-                                                text = item.objectiveEs,
+                                                text = if (isUnlocked) item.objectiveEs else "Consigue 3 ⭐ en la lección anterior",
                                                 fontSize = 10.5.sp,
                                                 color = ChessVoiceColors.TextSecondary,
                                                 maxLines = 1,
@@ -217,14 +224,18 @@ fun BeginnerLearnScreen(
                                             )
                                         }
                                         Spacer(modifier = Modifier.width(8.dp))
-                                        Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
-                                            repeat(3) { idx ->
-                                                Icon(
-                                                    imageVector = if (idx < stars) Icons.Default.Star else Icons.Outlined.StarOutline,
-                                                    contentDescription = null,
-                                                    tint = if (idx < stars) ChessVoiceColors.AccentGold else ChessVoiceColors.TextSecondary,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
+                                        if (!isUnlocked) {
+                                            com.chessvoice.app.ui.components.LockedProgressPill(text = "3 ⭐")
+                                        } else {
+                                            Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+                                                repeat(3) { idx ->
+                                                    Icon(
+                                                        imageVector = if (idx < stars) Icons.Default.Star else Icons.Outlined.StarOutline,
+                                                        contentDescription = null,
+                                                        tint = if (idx < stars) ChessVoiceColors.AccentGold else ChessVoiceColors.TextSecondary,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                }
                                             }
                                         }
                                     }
@@ -244,11 +255,20 @@ fun BeginnerLearnScreen(
             soundManager = soundManager,
             onSpeakText = onSpeakText,
             onLessonCompleted = { stars ->
-                progress = store.recordLessonStars(lesson.id, stars)
+                val updated = store.recordLessonStars(lesson.id, stars)
+                if (updated != progress) {
+                    progress = updated
+                    onProgressChanged()
+                }
             },
             onNextLesson = {
-                val idx = BeginnerLearnLessons.all.indexOfFirst { it.id == lesson.id }
-                activeLesson = BeginnerLearnLessons.all.getOrNull(idx + 1)
+                val modLessons = BeginnerLearnLessons.lessonsForModule(lesson.module)
+                val nextInMod = modLessons.getOrNull(modLessons.indexOfFirst { it.id == lesson.id } + 1)
+                if (nextInMod != null && com.chessvoice.core.data.ProgressionUnlockPolicy.isBeginnerLessonUnlocked(modLessons, nextInMod.id, progress)) {
+                    activeLesson = nextInMod
+                } else {
+                    activeLesson = null
+                }
             },
             onBackToList = { activeLesson = null }
         )

@@ -60,7 +60,8 @@ fun OpponentsScreen(
     selectedLevel: Int,
     onBack: () -> Unit,
     onSelectOpponentTier: (DifficultyTier30) -> Unit,
-    onNavigateTab: (AppScreen) -> Unit
+    onNavigateTab: (AppScreen) -> Unit,
+    dinosaurResults: Map<Int, com.chessvoice.core.data.DinosaurMatchOutcome> = emptyMap()
 ) {
     val allDinos = remember { DifficultyLevels30.all }
     var searchQuery by remember { mutableStateOf("") }
@@ -151,11 +152,18 @@ fun OpponentsScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             items(filtered, key = { it.id }) { tier ->
+                val isUnlocked = com.chessvoice.core.data.ProgressionUnlockPolicy
+                    .isDinosaurLevelUnlocked(tier.level, dinosaurResults)
+                val outcome = dinosaurResults[tier.level] ?: com.chessvoice.core.data.DinosaurMatchOutcome.NONE
+                val prevName = if (tier.level > 1) DifficultyLevels30.byLevel(tier.level - 1).avatarName else ""
                 DinosaurOpponentRowCard(
                     tier = tier,
                     selected = tier.level == selectedLevel,
+                    outcome = outcome,
+                    isLocked = !isUnlocked,
+                    requiredPreviousName = prevName,
                     onSelect = {
-                        onSelectOpponentTier(tier)
+                        if (isUnlocked) onSelectOpponentTier(tier)
                     }
                 )
             }
@@ -173,19 +181,22 @@ fun OpponentsScreen(
 private fun DinosaurOpponentRowCard(
     tier: DifficultyTier30,
     selected: Boolean,
+    outcome: com.chessvoice.core.data.DinosaurMatchOutcome = com.chessvoice.core.data.DinosaurMatchOutcome.NONE,
+    isLocked: Boolean = false,
+    requiredPreviousName: String = "",
     onSelect: () -> Unit
 ) {
     Surface(
-        color = ChessVoiceColors.Surface,
+        color = if (isLocked) ChessVoiceColors.Surface.copy(alpha = 0.65f) else ChessVoiceColors.Surface,
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier
             .fillMaxWidth()
             .border(
-                width = if (selected) 1.5.dp else 0.dp,
-                color = if (selected) ChessVoiceColors.AccentBlue else Color.Transparent,
+                width = if (selected && !isLocked) 1.5.dp else 0.dp,
+                color = if (selected && !isLocked) ChessVoiceColors.AccentBlue else Color.Transparent,
                 shape = RoundedCornerShape(12.dp)
             )
-            .clickable(onClick = onSelect)
+            .clickable(enabled = !isLocked, onClick = onSelect)
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
@@ -231,6 +242,14 @@ private fun DinosaurOpponentRowCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = ChessVoiceColors.TextSecondary
                 )
+                if (isLocked || outcome != com.chessvoice.core.data.DinosaurMatchOutcome.NONE) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    com.chessvoice.app.ui.components.DinosaurOutcomeBadge(
+                        outcome = outcome,
+                        isLocked = isLocked,
+                        requiredPreviousName = requiredPreviousName
+                    )
+                }
             }
         }
     }

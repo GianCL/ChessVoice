@@ -205,8 +205,18 @@ data class AppPreferences(
      * AUT-71: contadores ligeros locales de uso por sección/modo para orden inteligente.
      */
     val usageCounts: Map<String, Int> = emptyMap(),
-    val usageLastSeenMs: Map<String, Long> = emptyMap()
+    val usageLastSeenMs: Map<String, Long> = emptyMap(),
+    /**
+     * AUT-94: resultados contra los 30 Dinosaurios (`WON` > `DRAWN` > `NONE`, SIN estrellas).
+     */
+    val dinosaurResults: Map<Int, DinosaurMatchOutcome> = emptyMap()
 ) {
+    fun withDinosaurOutcome(level: Int, outcome: DinosaurMatchOutcome): AppPreferences {
+        if (level !in 1..30) return this
+        val merged = ProgressionUnlockPolicy.mergeDinosaurOutcome(dinosaurResults[level], outcome)
+        if (merged == dinosaurResults[level] || merged == DinosaurMatchOutcome.NONE) return this
+        return copy(dinosaurResults = dinosaurResults + (level to merged))
+    }
     fun recordSectionUsage(sectionKey: String, nowMs: Long = System.currentTimeMillis()): AppPreferences {
         if (sectionKey.isBlank()) return this
         val prevCount = (usageCounts[sectionKey] ?: 0).coerceAtLeast(0)
