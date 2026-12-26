@@ -180,9 +180,13 @@ fun MainMenuScreen(
     var incomingChallenge by remember { mutableStateOf<com.chessvoice.core.data.LiveChallengePayload?>(null) }
     var incomingChallenges by remember { mutableStateOf<List<com.chessvoice.core.data.LiveChallengePayload>>(emptyList()) }
     var consumedChallengeIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var pendingOutgoingIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var outgoingStatusNotice by remember { mutableStateOf<String?>(null) }
     val launchChallengeIfNew: (com.chessvoice.core.data.LiveChallengePayload) -> Unit = { ch ->
         if (com.chessvoice.core.data.LiveSpectatorPolicy.shouldAutoLaunchAccepted(ch, consumedChallengeIds)) {
             consumedChallengeIds = consumedChallengeIds + ch.challengeId
+            pendingOutgoingIds = pendingOutgoingIds - ch.challengeId
+            outgoingStatusNotice = null
             incomingChallenges = incomingChallenges.filterNot { it.challengeId == ch.challengeId }
             if (incomingChallenge?.challengeId == ch.challengeId) incomingChallenge = null
             showNotificationsSheet = false
@@ -252,6 +256,40 @@ fun MainMenuScreen(
             while (true) {
                 refreshPresenceOnce()
                 delay(com.chessvoice.core.data.LivePresencePolicy.HOME_POLL_INTERVAL_MS)
+            }
+        }
+    }
+    // AUT-86: sondeo rápido (~2.5 s) en RESUMED mientras el emisor tiene un desafío enviado en espera
+    LaunchedEffect(lifecycleOwner, localPresenceIdentity, pendingOutgoingIds) {
+        val id = localPresenceIdentity ?: return@LaunchedEffect
+        if (pendingOutgoingIds.isEmpty()) return@LaunchedEffect
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (pendingOutgoingIds.isNotEmpty()) {
+                val outgoing = com.chessvoice.app.core.tactics.LiveMatchBroadcastClient.shared
+                    .fetchOutgoingChallenges(id.playerId)
+                if (outgoing != null) {
+                    val accepted = com.chessvoice.core.data.LiveSpectatorPolicy.findFirstAcceptedOutgoing(
+                        outgoing = outgoing,
+                        trackedIds = pendingOutgoingIds,
+                        consumedChallengeIds = consumedChallengeIds
+                    )
+                    if (accepted != null) {
+                        launchChallengeIfNew(accepted)
+                        break
+                    }
+                    val rejected = com.chessvoice.core.data.LiveSpectatorPolicy.findRejectedOutgoing(
+                        outgoing = outgoing,
+                        trackedIds = pendingOutgoingIds
+                    )
+                    if (rejected != null) {
+                        pendingOutgoingIds = pendingOutgoingIds - rejected.challengeId
+                        outgoingStatusNotice = when (rejected.status) {
+                            com.chessvoice.core.data.LiveChallengeStatus.BUSY -> "El rival está ocupado en este momento."
+                            else -> "El desafío fue rechazado."
+                        }
+                    }
+                }
+                delay(com.chessvoice.core.data.LiveSpectatorPolicy.OUTGOING_POLL_INTERVAL_MS)
             }
         }
     }
@@ -339,8 +377,14 @@ fun MainMenuScreen(
                         taskId = taskId
                     )
                     if (ch != null) {
+                        pendingOutgoingIds = pendingOutgoingIds + ch.challengeId
+                        outgoingStatusNotice = "Desafío enviado · esperando respuesta…"
                         presenceScope.launch {
-                            com.chessvoice.app.core.tactics.LiveMatchBroadcastClient.shared.sendChallenge(ch)
+                            val sent = com.chessvoice.app.core.tactics.LiveMatchBroadcastClient.shared.sendChallenge(ch)
+                            if (!sent) {
+                                pendingOutgoingIds = pendingOutgoingIds - ch.challengeId
+                                outgoingStatusNotice = "No se pudo enviar el desafío (sin conexión)."
+                            }
                         }
                     }
                 }
@@ -638,6 +682,32 @@ fun MainMenuScreen(
                         versionName = verName,
                         onInstallClick = onInstallReadyUpdate
                     )
+                }
+
+                // 1C. Estado compacto de desafío enviado en espera (AUT-86)
+                outgoingStatusNotice?.let { notice ->
+                    Surface(
+                        color = if (pendingOutgoingIds.isNotEmpty()) ChessVoiceColors.AccentGoldSoft else ChessVoiceColors.SurfaceElevated,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(
+                                1.dp,
+                                if (pendingOutgoingIds.isNotEmpty()) ChessVoiceColors.AccentGold else ChessVoiceColors.Divider,
+                                RoundedCornerShape(12.dp)
+                            )
+                            .clickable { outgoingStatusNotice = null }
+                    ) {
+                        Text(
+                            text = notice,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = ChessVoiceColors.TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        )
+                    }
                 }
 
                 // 2. Tarjeta de saludo compacta con foto Google y píldora verde de sincronización

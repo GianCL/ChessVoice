@@ -1693,6 +1693,49 @@ ${fairPlayLocked ? `<p>🔒 Fair play: mejores jugadas disponibles al finalizar 
       return json({ ok: true, challenges });
     }
 
+    if (request.method === "GET" && url.pathname === "/api/challenges/outgoing") {
+      const playerId = cleanPlayerId(url.searchParams.get("playerId"));
+      if (!playerId) {
+        return json({ ok: false, error: "playerId inválido" }, 400);
+      }
+      const cutoffMs = Date.now() - 3_600_000;
+      const res = await env.DB.prepare(
+        `SELECT challenge_id, from_player_id, from_name, to_player_id, game_mode, time_control, suggested_side, task_id, status, active_match_id, created_at_ms
+         FROM live_challenges
+         WHERE from_player_id = ? AND created_at_ms >= ?
+         ORDER BY created_at_ms DESC
+         LIMIT 20`
+      )
+        .bind(playerId, cutoffMs)
+        .all<{
+          challenge_id: string;
+          from_player_id: string;
+          from_name: string;
+          to_player_id: string;
+          game_mode: string;
+          time_control: string;
+          suggested_side: string;
+          task_id: string | null;
+          status: string;
+          active_match_id: string | null;
+          created_at_ms: number;
+        }>();
+      const challenges = (res.results ?? []).map((r) => ({
+        challengeId: r.challenge_id,
+        fromPlayerId: r.from_player_id,
+        fromName: cleanSafeText(r.from_name, 40),
+        toPlayerId: r.to_player_id,
+        gameMode: r.game_mode,
+        timeControl: r.time_control,
+        suggestedSide: r.suggested_side,
+        taskId: r.task_id,
+        status: (r.status ?? "pending").toUpperCase(),
+        activeMatchId: r.active_match_id,
+        createdAtMs: Number(r.created_at_ms ?? 0),
+      }));
+      return json({ ok: true, challenges });
+    }
+
     if (request.method === "POST" && url.pathname === "/api/challenges/respond") {
       let body: Record<string, unknown>;
       try {

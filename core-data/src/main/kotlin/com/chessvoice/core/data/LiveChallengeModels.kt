@@ -85,9 +85,35 @@ data class LiveMatchSnapshot(
 object LiveSpectatorPolicy {
 
     const val POLL_INTERVAL_MS: Long = 3_000L
+    const val OUTGOING_POLL_INTERVAL_MS: Long = 2_500L
     const val DEFAULT_STARTING_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 
     val DEFAULT_TIME_CONTROLS: List<String> = listOf("1+0", "2+1", "3+2", "5+0", "10+0", "15+10")
+
+    /**
+     * Evalúa los desafíos enviados (`GET /api/challenges/outgoing`) y devuelve el primero que
+     * deba auto-abrir `OnlineChallengeMatchScreen` (estado `ACCEPTED`, `activeMatchId != null`
+     * y aún no consumido).
+     */
+    fun findFirstAcceptedOutgoing(
+        outgoing: List<LiveChallengePayload>,
+        trackedIds: Set<String>,
+        consumedChallengeIds: Set<String>
+    ): LiveChallengePayload? = outgoing.firstOrNull { ch ->
+        (trackedIds.isEmpty() || ch.challengeId in trackedIds) &&
+            shouldAutoLaunchAccepted(ch, consumedChallengeIds)
+    }
+
+    /**
+     * Filtra desafíos enviados ya resueltos como `DECLINED` o `BUSY` para limpiar el estado de espera.
+     */
+    fun findRejectedOutgoing(
+        outgoing: List<LiveChallengePayload>,
+        trackedIds: Set<String>
+    ): LiveChallengePayload? = outgoing.firstOrNull { ch ->
+        ch.challengeId in trackedIds &&
+            (ch.status == LiveChallengeStatus.DECLINED || ch.status == LiveChallengeStatus.BUSY)
+    }
 
     /**
      * Guarda para evitar abrir dos veces la misma partida al aceptar o detectar por sondeo

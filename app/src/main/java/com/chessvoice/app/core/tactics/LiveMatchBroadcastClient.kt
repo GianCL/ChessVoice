@@ -142,6 +142,26 @@ class LiveMatchBroadcastClient(
         }.getOrNull()
     }
 
+    suspend fun fetchOutgoingChallenges(playerId: String): List<LiveChallengePayload>? = withContext(Dispatchers.IO) {
+        if (!isConfigured || playerId.isBlank()) return@withContext null
+        runCatching {
+            val endpoint = "${baseUrl.trimEnd('/')}/api/challenges/outgoing?playerId=${URLEncoder.encode(playerId.trim(), "UTF-8")}"
+            val conn = (URI(endpoint).toURL().openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 4_000
+                readTimeout = 4_000
+            }
+            try {
+                if (conn.responseCode !in 200..299) return@runCatching null
+                val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val dto = json.decodeFromString<ChallengeInboxResponseDto>(body)
+                if (!dto.ok) null else dto.challenges
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrNull()
+    }
+
     suspend fun respondToChallenge(
         challengeId: String,
         playerId: String,
