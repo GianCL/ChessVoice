@@ -150,6 +150,7 @@ enum class AppScreen {
     DINO_TACTICS,
     PUZZLE_STORM,
     LEARN,
+    BEGINNER_LEARN,
     ACADEMY_LESSON,
     COORDINATES,
     OPPONENTS,
@@ -1364,6 +1365,22 @@ class ChessVoiceController(
                 coachExplanation = null,
                 coachExplanationPly = null
             )
+
+            // AUT-91: guardar errores (??, ?, ×) como ejercicios locales en «Partidas de jugadores»
+            runCatching {
+                val uciSeq = summary.entries.map { it.uci }
+                val mistakes = com.chessvoice.app.core.tactics.PlayerMistakeExtractor.extractFromReview(
+                    startingFen = full.initialFen,
+                    movesUci = uciSeq,
+                    entries = summary.entries,
+                    gameTitle = rec.title
+                )
+                if (mistakes.isNotEmpty()) {
+                    com.chessvoice.core.data.PlayerMistakeTacticsStore(
+                        java.io.File(appContext.filesDir, "player_mistakes_tactics_v1.json")
+                    ).addMistakes(mistakes)
+                }
+            }
 
             // AUT-CHESSVOICE-18: actualizar memoria persistente del Profesor de forma idempotente
             val userIsWhite = rec.snapshot.userColor == Color.WHITE

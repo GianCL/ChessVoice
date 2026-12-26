@@ -112,3 +112,14 @@ Codificadas con `ffmpeg` a `.ogg` mono `22,050 Hz`, Vorbis `48 kbps`, `70.0 s`, 
 - **Tamaño sin comprimir:** `395,025 B` (`385.77 KiB`).
 - **SHA-256:** `ea20307b7d5edba152ca69f2f9c8f92cb2260169d53e3596ea6fadbeca916b18`.
 - **Conservación:** `repertoires_v1.db` (`rev=2`, 16 guías en español en `opening_guide`), `assets/books/rodent.bin` y `assets/books/gm2001.bin` permanecen intactos.
+
+## 8. Paquete táctico suplementario por temas Lichess (`lichess_themes_cc0_v1.tsv`, CC0 1.0 — `AUT-91`)
+
+- **Archivo empaquetado:** `app/src/main/assets/tactics/lichess_themes_cc0_v1.tsv`
+- **Fuente oficial:** https://database.lichess.org/#puzzles (`lichess_db_puzzle.csv`)
+- **Licencia:** **Creative Commons CC0 1.0 Universal (Dominio Público)** — https://creativecommons.org/publicdomain/zero/1.0/
+- **Contenido:** **`167`** ejercicios únicos curados de alta popularidad (`Popularity >= 75`, `NbPlays >= 20`) cubriendo **`70/73`** etiquetas tácticas oficiales y **`12/12`** aperturas principales (`cozioMate`, `pillsburyMate` y `morphyMate` no figuran como etiquetas en el CSV oficial y muestran `0` local).
+- **Tamaño:** `24,940 B` (`24.36 KiB`) sin comprimir / **`9,788 B` (`9.56 KiB`)** comprimido con gzip (muy por debajo del tope de `600 KiB`).
+- **SHA-256:** `db9382f948ab654267e0c3270122fbdd210856836ea7004e473c30519aa09e12`.
+- **Conservación:** los **167 PGN** originales de `assets/tactics/` permanecen intactos.
+- **Academia «Desde Cero»:** textos, estructura de 3 módulos (15 lecciones) y lógica 100 % originales en español; no incluye textos, SVGs, audios ni código AGPL de `lichess.org/learn`.

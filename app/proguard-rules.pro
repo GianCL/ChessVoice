@@ -168,4 +168,21 @@
 -keep class com.chessvoice.app.core.engine.TablebaseResult { *; }
 -keep class com.chessvoice.app.ui.components.MoveReviewBadgeKt { *; }
 -keep class com.chessvoice.app.ui.components.MoveReviewCommentFormatter { *; }
+-keep class com.chessvoice.core.data.TacticsThemeCatalog { *; }
+-keep class com.chessvoice.core.data.TacticsThemeEntry { *; }
+-keep class com.chessvoice.core.data.TacticsThemeGroup { *; }
+-keep class com.chessvoice.core.data.SupplementaryTacticPuzzle { *; }
+-keep class com.chessvoice.core.data.PlayerMistakeRecord { *; }
+-keep class com.chessvoice.core.data.PlayerMistakeArchive { *; }
+-keep class com.chessvoice.core.data.PlayerMistakeTacticsStore { *; }
+-keep class com.chessvoice.app.core.tactics.PlayerMistakeExtractor { *; }
+-keep class com.chessvoice.core.data.BeginnerLearnLessons { *; }
+-keep class com.chessvoice.core.data.BeginnerLearnProgressState { *; }
+-keep class com.chessvoice.core.data.BeginnerLearnProgressStore { *; }
+-keep class com.chessvoice.core.data.BeginnerLesson { *; }
+-keep class com.chessvoice.core.data.BeginnerModuleId { *; }
+-keep class com.chessvoice.core.data.BeginnerLessonGoalType { *; }
+-keep class com.chessvoice.app.core.engine.LichessExplorerClient { *; }
+-keep class com.chessvoice.app.core.engine.ExplorerMastersResult { *; }
+-keep class com.chessvoice.app.core.engine.ExplorerMoveRow { *; }
 -dontwarn org.tensorflow.lite.**

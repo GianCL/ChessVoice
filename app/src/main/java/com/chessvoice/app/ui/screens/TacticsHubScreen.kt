@@ -29,7 +29,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -84,9 +87,31 @@ fun TacticsHubScreen(
     onDownloadPuzzlePack: (String) -> Unit = {},
     onCancelPuzzlePack: (String) -> Unit = {},
     onDeletePuzzlePack: (String) -> Unit = {},
-    onPlayPuzzlePack: (PuzzlePackManifestEntry, StormMode) -> Unit = { _, _ -> }
+    onPlayPuzzlePack: (PuzzlePackManifestEntry, StormMode) -> Unit = { _, _ -> },
+    onSpeakText: ((String) -> Unit)? = null
 ) {
     val palette = preferences.toBoardPalette()
+    val themesData = com.chessvoice.app.ui.components.rememberLocalTacticsThemesData()
+    var adaptiveThemeDifficulty by remember { mutableStateOf(true) }
+    var activeThemePractice by remember {
+        mutableStateOf<Pair<com.chessvoice.core.data.TacticsThemeEntry, List<com.chessvoice.core.data.SupplementaryTacticPuzzle>>?>(null)
+    }
+
+    activeThemePractice?.let { (themeEntry, pool) ->
+        com.chessvoice.app.ui.components.ThemePuzzlePracticeDialog(
+            theme = themeEntry,
+            pool = pool,
+            adaptiveEnabled = adaptiveThemeDifficulty,
+            initialRating = tacticsState.progress.tacticalRating,
+            boardPalette = palette,
+            pieceSet = preferences.pieceSet,
+            boardSoundsEnabled = preferences.boardSoundsEnabled,
+            soundVolume = preferences.soundEffectsVolume,
+            hapticEnabled = preferences.hapticFeedbackEnabled,
+            onSpeakText = onSpeakText,
+            onDismiss = { activeThemePractice = null }
+        )
+    }
     val hubChrome = resolveHarmonizedChromeColors(
         baseSurface = ChessVoiceColors.Surface,
         baseBorder = ChessVoiceColors.Divider,
@@ -223,6 +248,14 @@ fun TacticsHubScreen(
                     onClick = onOpenStats
                 )
             }
+
+            // Sección «Temas tácticos (Recomendado + 10 categorías)» (AUT-91)
+            com.chessvoice.app.ui.components.TacticsThemesHubSection(
+                data = themesData,
+                adaptiveEnabled = adaptiveThemeDifficulty,
+                onToggleAdaptive = { adaptiveThemeDifficulty = it },
+                onSelectTheme = { entry, pool -> activeThemePractice = entry to pool }
+            )
 
             // Sección «Packs descargables (Lichess CC0)» A LA VISTA (cero menús escondidos)
             if (puzzlePackEntries.isNotEmpty()) {

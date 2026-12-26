@@ -93,9 +93,31 @@ fun LearnScreen(
     academyProgress: AcademyProgressState = AcademyProgressState(),
     recommendedAcademyModuleId: String? = null,
     onOpenAcademyModule: (String) -> Unit = {},
-    onOpenDinoTactics: () -> Unit = {}
+    onOpenDinoTactics: () -> Unit = {},
+    onOpenBeginnerLearn: () -> Unit = {},
+    useOnlineAnalysisAssist: Boolean = false
 ) {
     val operational = remember { LearningModuleRegistry.operationalModules() }
+    val learnContext = androidx.compose.ui.platform.LocalContext.current
+    val beginnerProgress = remember(learnContext) {
+        com.chessvoice.core.data.BeginnerLearnProgressStore(
+            java.io.File(learnContext.filesDir, "beginner_learn_v1.json")
+        ).load()
+    }
+    var mastersResult by remember { mutableStateOf<com.chessvoice.app.core.engine.ExplorerMastersResult?>(null) }
+    var mastersLoading by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(useOnlineAnalysisAssist) {
+        if (!useOnlineAnalysisAssist) {
+            mastersResult = null
+            return@LaunchedEffect
+        }
+        mastersLoading = true
+        mastersResult = com.chessvoice.app.core.engine.LichessExplorerClient.fetchMasters(
+            fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+            enabled = true
+        )
+        mastersLoading = false
+    }
     var showOpeningsBrowser by remember { mutableStateOf(true) }
     var openingQuery by remember { mutableStateOf("") }
     var openingSideFilter by remember { mutableStateOf<String?>(null) }
@@ -152,6 +174,42 @@ fun LearnScreen(
                 .padding(horizontal = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            // Acceso destacado a Academia «Desde Cero» (3 módulos · captura de estrellas, AUT-91)
+            Card(
+                colors = CardDefaults.cardColors(containerColor = ChessVoiceColors.Surface),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, ChessVoiceColors.AccentEmerald.copy(alpha = 0.65f), RoundedCornerShape(16.dp))
+                    .clickable(onClick = onOpenBeginnerLearn)
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(Icons.Default.School, contentDescription = null, tint = ChessVoiceColors.AccentEmerald, modifier = Modifier.size(22.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Desde Cero · Aprende jugando", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ChessVoiceColors.TextPrimary)
+                        Text(
+                            "3 módulos · ${beginnerProgress.totalStars()}/${beginnerProgress.maxPossibleStars()} ★ · Piezas, fundamentos y reglas",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ChessVoiceColors.TextSecondary
+                        )
+                    }
+                    OutlinedButton(onClick = onOpenBeginnerLearn, shape = RoundedCornerShape(8.dp)) {
+                        Text("Entrar", fontSize = 11.sp)
+                    }
+                }
+            }
+
+            // Panel opcional online Lichess Explorer (Maestros) en Aprender (AUT-91)
+            com.chessvoice.app.ui.components.LichessMastersExplorerCard(
+                enabled = useOnlineAnalysisAssist,
+                result = mastersResult,
+                isLoading = mastersLoading
+            )
+
             // Acceso destacado a Dino Tácticas (167 tareas PGN reales · 8,434 ejercicios)
             Card(
                 colors = CardDefaults.cardColors(containerColor = ChessVoiceColors.Surface),

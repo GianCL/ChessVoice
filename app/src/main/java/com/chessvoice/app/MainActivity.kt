@@ -243,6 +243,7 @@ class MainActivity : ComponentActivity() {
                     AppScreen.MENU,
                     AppScreen.TACTICS_HUB,
                     AppScreen.LEARN,
+                    AppScreen.BEGINNER_LEARN,
                     AppScreen.MATCH_SETUP,
                     AppScreen.MORE,
                     AppScreen.SETTINGS,
@@ -567,6 +568,9 @@ class MainActivity : ComponentActivity() {
                                         activeStormPackTitle = entry.titleEs
                                         activeStormMode = mode
                                         controller.navigateTo(AppScreen.PUZZLE_STORM)
+                                    },
+                                    onSpeakText = { spoken ->
+                                        controller.voiceBridge.speak(spoken, forceEvenIfDisabled = true)
                                     }
                                 )
                             }
@@ -660,7 +664,19 @@ class MainActivity : ComponentActivity() {
                                     academyProgress = academyProgress,
                                     recommendedAcademyModuleId = recommendedModId,
                                     onOpenAcademyModule = { controller.openAcademyModule(it) },
-                                    onOpenDinoTactics = { controller.openDinoTacticsHub() }
+                                    onOpenDinoTactics = { controller.openDinoTacticsHub() },
+                                    onOpenBeginnerLearn = { controller.navigateTo(AppScreen.BEGINNER_LEARN) },
+                                    useOnlineAnalysisAssist = preferences.useOnlineAnalysisAssist
+                                )
+                            }
+
+                            AppScreen.BEGINNER_LEARN -> {
+                                com.chessvoice.app.ui.screens.BeginnerLearnScreen(
+                                    preferences = preferences,
+                                    onSpeakText = { spoken ->
+                                        controller.voiceBridge.speak(spoken, forceEvenIfDisabled = true)
+                                    },
+                                    onBack = { controller.navigateTo(AppScreen.LEARN) }
                                 )
                             }
 

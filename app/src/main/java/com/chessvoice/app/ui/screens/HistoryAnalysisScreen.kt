@@ -320,19 +320,26 @@ fun HistoryAnalysisScreen(
                         }
                         var cloudEvalLabel by remember { mutableStateOf<String?>(null) }
                         var tablebaseLabel by remember { mutableStateOf<String?>(null) }
+                        var explorerMasters by remember { mutableStateOf<com.chessvoice.app.core.engine.ExplorerMastersResult?>(null) }
+                        var explorerLoading by remember { mutableStateOf(false) }
                         LaunchedEffect(preferences.useOnlineAnalysisAssist, analysisState.board.toFen()) {
                             if (!preferences.useOnlineAnalysisAssist) {
                                 cloudEvalLabel = null
                                 tablebaseLabel = null
+                                explorerMasters = null
                                 return@LaunchedEffect
                             }
                             val fen = analysisState.board.toFen()
+                            explorerLoading = true
                             cloudEvalLabel = com.chessvoice.app.core.engine.LichessAnalysisAssistClient
                                 .fetchCloudEval(fen)
                                 ?.formatCompactLabel()
                             tablebaseLabel = com.chessvoice.app.core.engine.LichessAnalysisAssistClient
                                 .fetchTablebase(analysisState.board)
                                 ?.labelEs
+                            explorerMasters = com.chessvoice.app.core.engine.LichessExplorerClient
+                                .fetchMasters(fen = fen, enabled = true)
+                            explorerLoading = false
                         }
                         if (analysisOpening != null || cloudEvalLabel != null || tablebaseLabel != null) {
                             Row(
@@ -375,6 +382,14 @@ fun HistoryAnalysisScreen(
                                     }
                                 }
                             }
+                        }
+
+                        if (preferences.useOnlineAnalysisAssist) {
+                            com.chessvoice.app.ui.components.LichessMastersExplorerCard(
+                                enabled = true,
+                                result = explorerMasters,
+                                isLoading = explorerLoading
+                            )
                         }
 
                         if (analysisState.reviewing) {
