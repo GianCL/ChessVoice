@@ -1,7 +1,6 @@
 package com.chessvoice.app.core.auth
 
 import com.chessvoice.app.core.tactics.DinoLeaderboardClient
-import com.chessvoice.core.data.DinoRankingComparator
 import com.chessvoice.core.data.PlayerProfileState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -82,7 +81,7 @@ object FideLookupClient {
             firstName = first,
             paternalSurname = pat,
             maternalSurname = mat,
-            countryCode = cc.ifBlank { DinoRankingComparator.normalizeCountryCode("PE") },
+            countryCode = cc,
             title = PlayerProfileState.sanitizeFideTitle(raw.title, cleanId),
             rating = raw.rating.coerceIn(0, 3500),
             rapidRating = raw.rapidRating.coerceIn(0, 3500),

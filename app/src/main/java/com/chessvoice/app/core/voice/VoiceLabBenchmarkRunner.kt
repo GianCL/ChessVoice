@@ -184,11 +184,7 @@ object VoiceLabBenchmarkRunner {
                         if (utteranceId == uttId && cont.isActive) cont.resume(false)
                     }
                 })
-                val rc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                    tts.synthesizeToFile(text, Bundle(), outFile, uttId)
-                } else {
-                    TextToSpeech.ERROR
-                }
+                val rc = tts.synthesizeToFile(text, Bundle(), outFile, uttId)
                 if (rc != TextToSpeech.SUCCESS && cont.isActive) cont.resume(false)
             }
         } ?: false

@@ -172,14 +172,9 @@ class BoardSoundManager(
                 appContext.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
             }
             if (vibrator == null || !vibrator.hasVibrator()) return
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                vibrator.vibrate(
-                    VibrationEffect.createOneShot(durationMs.coerceIn(10L, 60L), VibrationEffect.DEFAULT_AMPLITUDE)
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(durationMs.coerceIn(10L, 60L))
-            }
+            vibrator.vibrate(
+                VibrationEffect.createOneShot(durationMs.coerceIn(10L, 60L), VibrationEffect.DEFAULT_AMPLITUDE)
+            )
         }
     }
 

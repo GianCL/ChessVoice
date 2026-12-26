@@ -2,6 +2,7 @@ package com.chessvoice.app.core.personalities
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import androidx.core.database.sqlite.transaction
 import com.chessvoice.app.core.resources.AppResourceManager
 import com.chessvoice.app.core.resources.ManagedSubsystemController
 import com.chessvoice.app.core.resources.ManagedSubsystemId
@@ -263,33 +264,30 @@ class AndroidSqliteOpeningRepository(
     override fun importPack(payload: OpeningPackPayload): Int {
         val db = ensureCustomDb(createIfMissing = true) ?: return 0
         var imported = 0
-        db.beginTransaction()
-        try {
-            val stmt = db.compileStatement(
+        db.transaction {
+            compileStatement(
                 "INSERT OR REPLACE INTO custom_line(book, side, pos, move, weight, eco, profile) VALUES(?,?,?,?,?,?,?)"
-            )
-            for (line in payload.lines) {
-                val side = when (line.side.lowercase()) {
-                    "w", "white" -> "w"
-                    "b", "black" -> "b"
-                    else -> continue
+            ).use { stmt ->
+                for (line in payload.lines) {
+                    val side = when (line.side.lowercase()) {
+                        "w", "white" -> "w"
+                        "b", "black" -> "b"
+                        else -> continue
+                    }
+                    val uci = line.moveUci.trim().lowercase()
+                    if (uci.length !in 4..5 || line.weight !in 0..1_000_000) continue
+                    stmt.clearBindings()
+                    stmt.bindString(1, line.bookId)
+                    stmt.bindString(2, side)
+                    stmt.bindString(3, line.positionKey)
+                    stmt.bindString(4, uci)
+                    stmt.bindLong(5, line.weight.toLong())
+                    if (line.eco != null) stmt.bindString(6, line.eco) else stmt.bindNull(6)
+                    stmt.bindString(7, line.profileId.orEmpty())
+                    stmt.executeInsert()
+                    imported++
                 }
-                val uci = line.moveUci.trim().lowercase()
-                if (uci.length !in 4..5 || line.weight !in 0..1_000_000) continue
-                stmt.clearBindings()
-                stmt.bindString(1, line.bookId)
-                stmt.bindString(2, side)
-                stmt.bindString(3, line.positionKey)
-                stmt.bindString(4, uci)
-                stmt.bindLong(5, line.weight.toLong())
-                if (line.eco != null) stmt.bindString(6, line.eco) else stmt.bindNull(6)
-                stmt.bindString(7, line.profileId.orEmpty())
-                stmt.executeInsert()
-                imported++
             }
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
         }
         return imported
     }
