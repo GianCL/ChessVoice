@@ -99,6 +99,12 @@ fun LearnScreen(
     var showOpeningsBrowser by remember { mutableStateOf(true) }
     var openingQuery by remember { mutableStateOf("") }
     var openingSideFilter by remember { mutableStateOf<String?>(null) }
+    val lichessOpenings = com.chessvoice.app.core.personalities.rememberLichessOpenings()
+    var ecoQuery by remember { mutableStateOf("") }
+    var ecoVolumeFilter by remember { mutableStateOf<String?>(null) }
+    val ecoResults = remember(lichessOpenings, ecoQuery, ecoVolumeFilter) {
+        lichessOpenings.search(query = ecoQuery, ecoPrefix = ecoVolumeFilter, limit = 40)
+    }
     val filteredOpenings = remember(openingGuideEntries, openingQuery, openingSideFilter) {
         val q = openingQuery.trim().lowercase()
         openingGuideEntries.filter { entry ->
@@ -509,6 +515,97 @@ fun LearnScreen(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = ChessVoiceColors.TextSecondary
                             )
+                        }
+                    }
+                }
+            }
+
+            // Explorador completo de aperturas ECO (Lichess chess-openings CC0 1.0, AUT-87)
+            if (showOpeningsBrowser && lichessOpenings.size > 0) {
+                LichessSectionHeader(
+                    title = "Base ECO Lichess (CC0 · offline)",
+                    trailingActionLabel = "${lichessOpenings.size} líneas"
+                )
+                OutlinedTextField(
+                    value = ecoQuery,
+                    onValueChange = { ecoQuery = it },
+                    placeholder = { Text("Buscar B90, C54, Sicilian, 1. e4 c5…", fontSize = 12.sp) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    FilterChip(
+                        selected = ecoVolumeFilter == null,
+                        onClick = { ecoVolumeFilter = null },
+                        label = { Text("A–E", fontSize = 11.sp) }
+                    )
+                    listOf("A", "B", "C", "D", "E").forEach { vol ->
+                        FilterChip(
+                            selected = ecoVolumeFilter == vol,
+                            onClick = { ecoVolumeFilter = vol },
+                            label = { Text(vol, fontSize = 11.sp) }
+                        )
+                    }
+                }
+                LichessListSection {
+                    if (ecoResults.isEmpty()) {
+                        Text(
+                            text = "Sin coincidencias para esa búsqueda ECO.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ChessVoiceColors.TextSecondary,
+                            modifier = Modifier.padding(14.dp)
+                        )
+                    } else {
+                        ecoResults.forEachIndexed { idx, entry ->
+                            if (idx > 0) LichessInsetDivider()
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = entry.name,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = ChessVoiceColors.TextPrimary,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Surface(
+                                        color = ChessVoiceColors.AccentBlueSoft,
+                                        shape = RoundedCornerShape(6.dp)
+                                    ) {
+                                        Text(
+                                            text = entry.eco,
+                                            fontFamily = FontFamily.Monospace,
+                                            fontSize = 10.sp,
+                                            color = ChessVoiceColors.AccentBlue,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = entry.pgn,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 10.5.sp,
+                                    color = ChessVoiceColors.AccentGold,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
                 }

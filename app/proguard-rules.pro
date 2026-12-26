@@ -158,4 +158,9 @@
 -keep class com.chessvoice.core.data.OnlineChallengeWireEvent { *; }
 -keep class com.chessvoice.core.data.RemoteSyncResult { *; }
 -keep class com.chessvoice.app.ui.screens.OnlineChallengeMatchScreenKt { *; }
+-keep class com.chessvoice.core.data.LichessOpeningCatalog { *; }
+-keep class com.chessvoice.core.data.LichessOpeningDatabase { *; }
+-keep class com.chessvoice.core.data.LichessOpeningEntry { *; }
+-keep class com.chessvoice.core.data.LichessOpeningMatch { *; }
+-keep class com.chessvoice.app.core.personalities.LichessOpeningStore { *; }
 -dontwarn org.tensorflow.lite.**

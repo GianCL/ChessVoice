@@ -223,6 +223,13 @@ fun HistoryAnalysisScreen(
                         // === REVISIÓN INTELIGENTE ESTILO CHESS.COM (AUT-CHESSVOICE-17) ===
                         val review = analysisState.reviewSummary
                         val currentEntry = review?.entryForPly(analysisState.currentPly)
+                        val analysisOpeningDb = com.chessvoice.app.core.personalities.rememberLichessOpenings()
+                        val analysisOpening = remember(analysisOpeningDb, analysisState.sanMoves) {
+                            analysisOpeningDb.detectBySan(analysisState.sanMoves)
+                        }
+                        analysisOpening?.let { op ->
+                            com.chessvoice.app.core.personalities.CompactOpeningBadgeChip(match = op)
+                        }
 
                         if (analysisState.reviewing) {
                             Surface(

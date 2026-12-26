@@ -92,3 +92,14 @@ Todas se publican bajo **Creative Commons CC0 1.0 Universal (Dominio Público)**
 | 10 | `bg_v82_10_digital_groove.ogg` | Ritmo | *Groove Digital* | Funk electrónico · 116 BPM | `222.6 KiB` | `c4d4145a135deaa3` | **CC0 1.0** |
 
 *Efecto de error/ilegal (`AUT-82`):* `app/src/main/res/raw/move_error_sfx.wav` (`6,278 B`, mono `22,050 Hz` PCM 16-bit, `140.6 ms`), derivado del recurso propio `E:\ReyesDelAjedrez-Web\src\assets\sounds\wrong.wav` del propietario de Reyes del Ajedrez.
+
+## 7. Base oficial de aperturas Lichess (`chess-openings`, CC0 1.0 — `AUT-87`)
+
+- **Archivo empaquetado:** `app/src/main/assets/openings/lichess_eco.tsv` (fusión offline de `a.tsv`, `b.tsv`, `c.tsv`, `d.tsv` y `e.tsv`).
+- **Fuente oficial:** https://github.com/lichess-org/chess-openings
+- **Licencia:** **Creative Commons CC0 1.0 Universal (Dominio Público)** — https://creativecommons.org/publicdomain/zero/1.0/
+- **Desglose por archivo:** `a.tsv` (`823`), `b.tsv` (`781`), `c.tsv` (`1,250`), `d.tsv` (`644`), `e.tsv` (`367`).
+- **Total de líneas de apertura:** **`3,865`** (ECO `A00`–`E99`).
+- **Tamaño sin comprimir:** `395,025 B` (`385.77 KiB`).
+- **SHA-256:** `ea20307b7d5edba152ca69f2f9c8f92cb2260169d53e3596ea6fadbeca916b18`.
+- **Conservación:** `repertoires_v1.db` (`rev=2`, 16 guías en español en `opening_guide`), `assets/books/rodent.bin` y `assets/books/gm2001.bin` permanecen intactos.

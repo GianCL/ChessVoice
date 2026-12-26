@@ -318,6 +318,16 @@ fun GameScreen(
             )
 
             if (gameState.moveHistorySan.isNotEmpty()) {
+                val gameOpeningDb = com.chessvoice.app.core.personalities.rememberLichessOpenings()
+                val detectedOpening = remember(gameOpeningDb, gameState.moveHistorySan) {
+                    gameOpeningDb.detectBySan(gameState.moveHistorySan)
+                }
+                detectedOpening?.let { op ->
+                    com.chessvoice.app.core.personalities.CompactOpeningBadgeChip(
+                        match = op,
+                        modifier = Modifier.padding(horizontal = 10.dp)
+                    )
+                }
                 AnnotationReplayBar(
                     replayState = replayState,
                     onStart = { replayState = replayState.stepStart() },

@@ -127,6 +127,11 @@ fun OnlineChallengeMatchScreen(
     var boardFen by remember { mutableStateOf(ChessBoard.initial().toFen()) }
     var lastMove by remember { mutableStateOf<Move?>(null) }
     var lastMoveUci by remember { mutableStateOf("") }
+    var moveHistoryUci by remember { mutableStateOf<List<String>>(emptyList()) }
+    val openingDb = com.chessvoice.app.core.personalities.rememberLichessOpenings()
+    val detectedOpening = remember(openingDb, moveHistoryUci) {
+        openingDb.detectByUci(moveHistoryUci)
+    }
     var selectedSquare by remember { mutableStateOf<Square?>(null) }
     var pendingPromotions by remember { mutableStateOf<List<Move>>(emptyList()) }
     var whiteClockMs by remember { mutableLongStateOf(baseClockMs) }
@@ -222,6 +227,9 @@ fun OnlineChallengeMatchScreen(
                         pendingPromotions = emptyList()
                         if (sync.isNewMove) {
                             hasMovedAny = true
+                            if (sync.lastMoveUci.isNotBlank()) {
+                                moveHistoryUci = moveHistoryUci + sync.lastMoveUci
+                            }
                             val movedSide = sync.board.sideToMove.opposite
                             if (movedSide == ChessColor.WHITE) {
                                 whiteClockMs = (whiteClockMs + incrementMs).coerceAtLeast(0L)
@@ -322,6 +330,7 @@ fun OnlineChallengeMatchScreen(
             boardFen = nextFen
             lastMove = move
             lastMoveUci = uci
+            moveHistoryUci = moveHistoryUci + uci
             selectedSquare = null
             pendingPromotions = emptyList()
             hasMovedAny = true
@@ -385,6 +394,7 @@ fun OnlineChallengeMatchScreen(
         boardFen = fresh.toFen()
         lastMove = null
         lastMoveUci = ""
+        moveHistoryUci = emptyList()
         selectedSquare = null
         pendingPromotions = emptyList()
         whiteClockMs = baseClockMs
@@ -605,6 +615,12 @@ fun OnlineChallengeMatchScreen(
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
+            )
+        }
+        detectedOpening?.let { op ->
+            com.chessvoice.app.core.personalities.CompactOpeningBadgeChip(
+                match = op,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
             )
         }
 
