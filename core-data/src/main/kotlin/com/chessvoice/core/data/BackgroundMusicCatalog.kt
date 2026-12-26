@@ -45,26 +45,30 @@ data class ClassicalTrack(
 )
 
 /**
- * Playlist moderna y enérgica (`AUT-90`): 10 grabaciones reales verificadas bajo **CC0 1.0 Universal**
- * (OpenGameArt, `.ogg` mono 22.05 kHz, Vorbis ~48 kbps, 64–72 s, `loudnorm`, fade-in 1.0 s / fade-out 2.2 s).
- * Aptas para distribución comercial en Google Play Store (cero cláusulas `NC`/`SA`/`BY`).
+ * Playlist moderna y enérgica (`AUT-93`): 10 grabaciones instrumentales verificadas de **Nihonichi Free BGM**
+ * (`https://nihonichi-bgm.com/en/commercial-music-license/` — uso comercial permitido, integración en
+ * juegos/apps permitida, atribución opcional no obligatoria, `.ogg` mono 22.05 kHz, Vorbis ~48 kbps,
+ * 70 s, `loudnorm`, fade-in 1.0 s / fade-out 2.2 s).
+ *
+ * Nota de transparencia: pistas generadas con Suno AI bajo plan de pago del operador; prohibida la
+ * redistribución/venta de los archivos de audio por separado fuera de la app. Ver `LICENSES/LICENSES.md` §6.
  *
  * Se conserva el nombre `ClassicalMusicCatalog` para mantener compatibilidad con los llamadores existentes.
  */
 object ClassicalMusicCatalog {
-    const val DEFAULT_TRACK_ID = "v90_01_rock_champion"
+    const val DEFAULT_TRACK_ID = "v93_01_battle_chess"
 
     val all: List<ClassicalTrack> = listOf(
-        ClassicalTrack("v90_01_rock_champion", "Rock & Energía", "Riff de Campeón", "Rock instrumental · 132 BPM", "bg_v90_01_rock_champion", "CC0"),
-        ClassicalTrack("v90_02_steel_tower", "Rock & Energía", "Torre de Acero", "Hard Rock / Power Chords · 140 BPM", "bg_v90_02_steel_tower", "CC0"),
-        ClassicalTrack("v90_03_golden_pulse", "Electrónica & Synth", "Pulso Dorado", "Electrónica / EDM · 128 BPM", "bg_v90_03_golden_pulse", "CC0"),
-        ClassicalTrack("v90_04_neon_64", "Electrónica & Synth", "Neón 64", "Synthwave Retro · 124 BPM", "bg_v90_04_neon_64", "CC0"),
-        ClassicalTrack("v90_05_lightning_dnb", "Ritmo & Groove", "Ataque Relámpago", "Drum & Bass / Breakbeat · 160 BPM", "bg_v90_05_lightning_dnb", "CC0"),
-        ClassicalTrack("v90_06_gambit_funk", "Ritmo & Groove", "Gambito Funk", "Electro-Funk · 118 BPM", "bg_v90_06_gambit_funk", "CC0"),
-        ClassicalTrack("v90_07_urban_check", "Urbano & Arcade", "Jaque Urbano", "Trap / Hip-Hop motivacional · 135 BPM", "bg_v90_07_urban_check", "CC0"),
-        ClassicalTrack("v90_08_turbo_knight", "Urbano & Arcade", "Caballo Turbo", "Arcade Rock / Chiptune · 144 BPM", "bg_v90_08_turbo_knight", "CC0"),
-        ClassicalTrack("v90_09_flow_house", "Flujo & Épico", "Mente en Flujo", "House progresivo · 126 BPM", "bg_v90_09_flow_house", "CC0"),
-        ClassicalTrack("v90_10_legend_finale", "Flujo & Épico", "Final de Leyenda", "Épico híbrido / Tráiler · 130 BPM", "bg_v90_10_legend_finale", "CC0")
+        ClassicalTrack("v93_01_battle_chess", "Batalla & Épico", "Pacto Carmesí", "Battle BGM · 142 BPM", "bg_v93_01_battle_chess", "Nihonichi Free BGM"),
+        ClassicalTrack("v93_02_power_rock", "Rock & Energía", "Bis de Rock", "Hard Rock · 146 BPM", "bg_v93_02_power_rock", "Nihonichi Free BGM"),
+        ClassicalTrack("v93_03_neon_synth", "Electrónica & Synth", "Señal Neón", "Synthwave · 130 BPM", "bg_v93_03_neon_synth", "Nihonichi Free BGM"),
+        ClassicalTrack("v93_04_edm_rush", "Electrónica & Synth", "Onda de Pulso", "EDM / Dance · 129 BPM", "bg_v93_04_edm_rush", "Nihonichi Free BGM"),
+        ClassicalTrack("v93_05_turbo_dnb", "Ritmo & Velocidad", "Carril Turbo", "Drum & Bass · 174 BPM", "bg_v93_05_turbo_dnb", "Nihonichi Free BGM"),
+        ClassicalTrack("v93_06_electro_funk", "Groove & Urbano", "Soda en Azotea", "City Pop / Funk · 112 BPM", "bg_v93_06_electro_funk", "Nihonichi Free BGM"),
+        ClassicalTrack("v93_07_urban_trap", "Groove & Urbano", "Fiebre del Oro", "Trap / Hip-Hop · 140 BPM", "bg_v93_07_urban_trap", "Nihonichi Free BGM"),
+        ClassicalTrack("v93_08_arcade_game", "Arcade & Final", "Aventura 8-Bit", "Chiptune / Arcade · 140 BPM", "bg_v93_08_arcade_game", "Nihonichi Free BGM"),
+        ClassicalTrack("v93_09_hero_cinema", "Batalla & Épico", "Juramento Celestial", "Épico híbrido · 135 BPM", "bg_v93_09_hero_cinema", "Nihonichi Free BGM"),
+        ClassicalTrack("v93_10_house_focus", "Arcade & Final", "Euforia de Festival", "House progresivo · 126 BPM", "bg_v93_10_house_focus", "Nihonichi Free BGM")
     )
 
     private val byId: Map<String, ClassicalTrack> = all.associateBy { it.id }

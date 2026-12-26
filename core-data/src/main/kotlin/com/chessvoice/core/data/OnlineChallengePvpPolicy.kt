@@ -47,6 +47,36 @@ enum class BlindfoldLastMoveBorderSide(val hexColor: Long) {
 }
 
 /**
+ * Jugada anticipada (*Premove*) en Online PvP (`AUT-93`).
+ */
+data class OnlinePremove(
+    val from: Square,
+    val to: Square,
+    val promotion: PieceType? = null
+)
+
+sealed interface PremoveTapOutcome {
+    data class Selected(val square: Square) : PremoveTapOutcome
+    data object Cleared : PremoveTapOutcome
+    data class Armed(val premove: OnlinePremove) : PremoveTapOutcome
+}
+
+/**
+ * Estado autoritativo de relojes sincronizado con el Worker (`AUT-93`).
+ * Corrige desfases entre dispositivos usando `clockOffsetMs = serverNowMs - ((reqStartMs + reqEndMs) / 2)`.
+ */
+data class OnlineClockSyncState(
+    val serverNowMs: Long = 0L,
+    val clockOffsetMs: Long = 0L,
+    val turnStartedAtMs: Long = 0L,
+    val whiteRemainingMsAtSync: Long = 300_000L,
+    val blackRemainingMsAtSync: Long = 300_000L,
+    val incrementMs: Long = 0L,
+    val sideToMove: Color = Color.WHITE,
+    val isRunning: Boolean = false
+)
+
+/**
  * Política pura de sincronización Online persona vs. persona vía Cloudflare Worker (`AUT-85`):
  * - Cero motor / bot / Stockfish / Rodent.
  * - Mantiene la subcadena `"BLINDFOLD"` en el campo `mode` para que `LiveSpectatorDialog`
@@ -54,9 +84,108 @@ enum class BlindfoldLastMoveBorderSide(val hexColor: Long) {
  */
 object OnlineChallengePvpPolicy {
 
-    const val POLL_INTERVAL_MS: Long = 1_800L
+    const val POLL_INTERVAL_MS: Long = 900L
+    const val CLOCK_TICK_MS: Long = 100L
     const val MAX_BLINDFOLD_ILLEGALS: Int = BlindfoldIllegalLossPolicy.MAX_ILLEGALS
     const val DEFAULT_OPPONENT_FALLBACK: String = "Rival"
+
+    /** En Online PvP siempre se exige origen → destino o arrastre (sin One-Tap accidental, `AUT-93`). */
+    fun shouldAllowOneTapMove(): Boolean = false
+
+    fun computeClockOffsetMs(
+        serverNowMs: Long,
+        reqStartMs: Long,
+        reqEndMs: Long
+    ): Long {
+        if (serverNowMs <= 0L) return 0L
+        val midpoint = (reqStartMs + reqEndMs) / 2L
+        return serverNowMs - midpoint
+    }
+
+    fun computeDisplayClocks(
+        sync: OnlineClockSyncState,
+        localNowMs: Long
+    ): Pair<Long, Long> {
+        if (!sync.isRunning || sync.turnStartedAtMs <= 0L) {
+            return sync.whiteRemainingMsAtSync.coerceAtLeast(0L) to
+                sync.blackRemainingMsAtSync.coerceAtLeast(0L)
+        }
+        val estimatedServerNow = localNowMs + sync.clockOffsetMs
+        val elapsed = (estimatedServerNow - sync.turnStartedAtMs).coerceAtLeast(0L)
+        return if (sync.sideToMove == Color.WHITE) {
+            (sync.whiteRemainingMsAtSync - elapsed).coerceAtLeast(0L) to
+                sync.blackRemainingMsAtSync.coerceAtLeast(0L)
+        } else {
+            sync.whiteRemainingMsAtSync.coerceAtLeast(0L) to
+                (sync.blackRemainingMsAtSync - elapsed).coerceAtLeast(0L)
+        }
+    }
+
+    fun handlePremoveTap(
+        board: ChessBoard,
+        mySide: Color,
+        currentPremove: OnlinePremove?,
+        selectedSquare: Square?,
+        tappedSquare: Square,
+        isBlindfold: Boolean,
+        autoPromoteQueen: Boolean = true
+    ): PremoveTapOutcome {
+        // Cancelar premove tocando de nuevo su origen o destino
+        if (currentPremove != null &&
+            selectedSquare == null &&
+            (tappedSquare == currentPremove.from || tappedSquare == currentPremove.to)
+        ) {
+            return PremoveTapOutcome.Cleared
+        }
+        if (selectedSquare == null) {
+            if (!isBlindfold) {
+                val p = board.pieceAt(tappedSquare)
+                if (p == null || p.color != mySide) {
+                    return PremoveTapOutcome.Cleared
+                }
+            }
+            return PremoveTapOutcome.Selected(tappedSquare)
+        }
+        if (tappedSquare == selectedSquare) {
+            return PremoveTapOutcome.Cleared
+        }
+        val movingPiece = board.pieceAt(selectedSquare)
+        val promo = if (
+            autoPromoteQueen &&
+            movingPiece?.type == PieceType.PAWN &&
+            ((mySide == Color.WHITE && tappedSquare.rank == 7) ||
+                (mySide == Color.BLACK && tappedSquare.rank == 0))
+        ) {
+            PieceType.QUEEN
+        } else {
+            null
+        }
+        return PremoveTapOutcome.Armed(
+            OnlinePremove(
+                from = selectedSquare,
+                to = tappedSquare,
+                promotion = promo
+            )
+        )
+    }
+
+    fun validatePremoveForBoard(
+        board: ChessBoard,
+        mySide: Color,
+        premove: OnlinePremove?,
+        autoPromoteQueen: Boolean = true
+    ): Move? {
+        if (premove == null || board.sideToMove != mySide) return null
+        val matches = board.legalMoves().filter { it.from == premove.from && it.to == premove.to }
+        if (matches.isEmpty()) return null
+        if (matches.size == 1) return matches.first()
+        val desiredPromo = premove.promotion ?: if (autoPromoteQueen) PieceType.QUEEN else null
+        return if (desiredPromo != null) {
+            matches.firstOrNull { it.promotion == desiredPromo } ?: matches.first()
+        } else {
+            null
+        }
+    }
 
     private val COLOR_OR_GENERIC_LABELS: Set<String> = setOf(
         "blancas",

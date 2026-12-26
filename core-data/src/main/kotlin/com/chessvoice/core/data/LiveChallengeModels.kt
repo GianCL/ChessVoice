@@ -99,7 +99,12 @@ data class LiveMatchSnapshot(
     val fen: String = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
     val lastMoveUci: String = "",
     val status: String = "active",
-    val updatedAtMs: Long = 0L
+    val updatedAtMs: Long = 0L,
+    val serverNowMs: Long = 0L,
+    val turnStartedAtMs: Long = 0L,
+    val whiteRemainingMs: Long = 0L,
+    val blackRemainingMs: Long = 0L,
+    val incrementMs: Long = 0L
 )
 
 /**
@@ -201,6 +206,24 @@ object LiveSpectatorPolicy {
     }
 
     fun cancelOutgoingChallengeUi(): OutgoingChallengeUiState = OutgoingChallengeUiState()
+
+    /**
+     * Registro optimista instantáneo para el botón **Desafiar → ✓ Desafiado** (`AUT-93`).
+     * Bloquea doble toque sobre el mismo rival mientras la solicitud está en curso o en espera,
+     * y hace rollback limpio en error, rechazo o ocupado.
+     */
+    fun markPlayerChallengedOptimistic(
+        challengedIds: Set<String>,
+        targetPlayerId: String
+    ): Set<String> {
+        val clean = targetPlayerId.trim()
+        return if (clean.isEmpty()) challengedIds else challengedIds + clean
+    }
+
+    fun rollbackPlayerChallenged(
+        challengedIds: Set<String>,
+        targetPlayerId: String
+    ): Set<String> = challengedIds - targetPlayerId.trim()
 
     /**
      * Guarda para evitar abrir dos veces la misma partida al aceptar o detectar por sondeo

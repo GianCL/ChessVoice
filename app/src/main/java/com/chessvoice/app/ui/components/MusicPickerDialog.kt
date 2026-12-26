@@ -166,7 +166,7 @@ fun CustomMusicFolderControls(
 }
 
 /**
- * Selector rápido de la playlist moderna y enérgica (10 pistas CC0 1.0 reales) y carpeta propia (`OpenDocumentTree`).
+ * Selector rápido de la playlist moderna y enérgica (10 pistas Nihonichi Free BGM) y carpeta propia (`OpenDocumentTree`).
  */
 @Composable
 fun ClassicalMusicPickerDialog(

@@ -17,7 +17,29 @@ import java.net.URLEncoder
 @Serializable
 private data class LiveStateResponseDto(
     val ok: Boolean = false,
+    val serverNowMs: Long = 0L,
     val match: LiveMatchSnapshot? = null
+)
+
+@Serializable
+private data class LiveUpdateResponseDto(
+    val ok: Boolean = false,
+    val matchId: String = "",
+    val updatedAtMs: Long = 0L,
+    val serverNowMs: Long = 0L,
+    val turnStartedAtMs: Long = 0L,
+    val whiteRemainingMs: Long = 0L,
+    val blackRemainingMs: Long = 0L,
+    val incrementMs: Long = 0L
+)
+
+/**
+ * Resultado de una llamada de sincronización con marcas RTT locales para estimar `clockOffsetMs` (`AUT-93`).
+ */
+data class LiveTimedSnapshotResult(
+    val snapshot: LiveMatchSnapshot,
+    val reqStartMs: Long,
+    val reqEndMs: Long
 )
 
 @Serializable
@@ -51,9 +73,12 @@ class LiveMatchBroadcastClient(
     val isConfigured: Boolean
         get() = baseUrl.isNotBlank()
 
-    suspend fun updateLiveMatch(snapshot: LiveMatchSnapshot): Boolean = withContext(Dispatchers.IO) {
-        if (!isConfigured) return@withContext false
-        val safeMatchId = LivePresencePolicy.sanitizeMatchId(snapshot.matchId) ?: return@withContext false
+    suspend fun updateLiveMatch(snapshot: LiveMatchSnapshot): Boolean =
+        updateLiveMatchWithAck(snapshot) != null
+
+    suspend fun updateLiveMatchWithAck(snapshot: LiveMatchSnapshot): LiveTimedSnapshotResult? = withContext(Dispatchers.IO) {
+        if (!isConfigured) return@withContext null
+        val safeMatchId = LivePresencePolicy.sanitizeMatchId(snapshot.matchId) ?: return@withContext null
         val sanitized = snapshot.copy(
             matchId = safeMatchId,
             whiteName = LivePresencePolicy.sanitizeDisplayName(snapshot.whiteName).ifBlank { "Blancas" },
@@ -62,6 +87,7 @@ class LiveMatchBroadcastClient(
         runCatching {
             val endpoint = "${baseUrl.trimEnd('/')}/api/live/update"
             val payload = json.encodeToString(sanitized)
+            val reqStart = System.currentTimeMillis()
             val conn = (URI(endpoint).toURL().openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 doOutput = true
@@ -71,18 +97,38 @@ class LiveMatchBroadcastClient(
             }
             try {
                 conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
-                conn.responseCode in 200..299
+                if (conn.responseCode !in 200..299) return@runCatching null
+                val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val reqEnd = System.currentTimeMillis()
+                val dto = runCatching { json.decodeFromString<LiveUpdateResponseDto>(body) }.getOrNull()
+                if (dto != null && dto.ok) {
+                    val merged = sanitized.copy(
+                        updatedAtMs = dto.updatedAtMs.takeIf { it > 0L } ?: sanitized.updatedAtMs,
+                        serverNowMs = dto.serverNowMs,
+                        turnStartedAtMs = dto.turnStartedAtMs,
+                        whiteRemainingMs = if (dto.serverNowMs > 0L) dto.whiteRemainingMs else sanitized.whiteRemainingMs,
+                        blackRemainingMs = if (dto.serverNowMs > 0L) dto.blackRemainingMs else sanitized.blackRemainingMs,
+                        incrementMs = if (dto.serverNowMs > 0L) dto.incrementMs else sanitized.incrementMs
+                    )
+                    LiveTimedSnapshotResult(merged, reqStart, reqEnd)
+                } else {
+                    LiveTimedSnapshotResult(sanitized, reqStart, reqEnd)
+                }
             } finally {
                 conn.disconnect()
             }
-        }.getOrDefault(false)
+        }.getOrNull()
     }
 
-    suspend fun fetchLiveMatchState(matchId: String): LiveMatchSnapshot? = withContext(Dispatchers.IO) {
+    suspend fun fetchLiveMatchState(matchId: String): LiveMatchSnapshot? =
+        fetchLiveMatchStateTimed(matchId)?.snapshot
+
+    suspend fun fetchLiveMatchStateTimed(matchId: String): LiveTimedSnapshotResult? = withContext(Dispatchers.IO) {
         if (!isConfigured) return@withContext null
         val safeId = LivePresencePolicy.sanitizeMatchId(matchId) ?: return@withContext null
         runCatching {
             val endpoint = "${baseUrl.trimEnd('/')}/api/live/state?matchId=${URLEncoder.encode(safeId, "UTF-8")}"
+            val reqStart = System.currentTimeMillis()
             val conn = (URI(endpoint).toURL().openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 4_000
@@ -91,9 +137,16 @@ class LiveMatchBroadcastClient(
             try {
                 if (conn.responseCode !in 200..299) return@runCatching null
                 val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val reqEnd = System.currentTimeMillis()
                 val dto = json.decodeFromString<LiveStateResponseDto>(body)
                 if (!dto.ok) return@runCatching null
-                dto.match
+                val match = dto.match ?: return@runCatching null
+                val withServerNow = if (match.serverNowMs <= 0L && dto.serverNowMs > 0L) {
+                    match.copy(serverNowMs = dto.serverNowMs)
+                } else {
+                    match
+                }
+                LiveTimedSnapshotResult(withServerNow, reqStart, reqEnd)
             } finally {
                 conn.disconnect()
             }

@@ -85,6 +85,9 @@ import com.chessvoice.core.data.LiveMatchSnapshot
 import com.chessvoice.core.data.LivePresencePolicy
 import com.chessvoice.core.data.OnlineChallengePvpPolicy
 import com.chessvoice.core.data.OnlineChallengeWireEvent
+import com.chessvoice.core.data.OnlineClockSyncState
+import com.chessvoice.core.data.OnlinePremove
+import com.chessvoice.core.data.PremoveTapOutcome
 import com.chessvoice.core.voice.ChessMoveSpeechFormatter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -157,7 +160,19 @@ fun OnlineChallengeMatchScreen(
         openingDb.detectByUci(moveHistoryUci)
     }
     var selectedSquare by remember { mutableStateOf<Square?>(null) }
+    var premove by remember { mutableStateOf<OnlinePremove?>(null) }
     var pendingPromotions by remember { mutableStateOf<List<Move>>(emptyList()) }
+    var clockSync by remember(baseClockMs, incrementMs) {
+        mutableStateOf(
+            OnlineClockSyncState(
+                whiteRemainingMsAtSync = baseClockMs,
+                blackRemainingMsAtSync = baseClockMs,
+                incrementMs = incrementMs,
+                sideToMove = ChessColor.WHITE,
+                isRunning = false
+            )
+        )
+    }
     var whiteClockMs by remember { mutableLongStateOf(baseClockMs) }
     var blackClockMs by remember { mutableLongStateOf(baseClockMs) }
     var timedOutSide by remember { mutableStateOf<ChessColor?>(null) }
@@ -168,6 +183,7 @@ fun OnlineChallengeMatchScreen(
     var isSyncOnline by remember { mutableStateOf(true) }
     var showResignDialog by remember { mutableStateOf(false) }
     var moveBurstKey by remember { mutableIntStateOf(0) }
+    var lastMoveFlashKey by remember { mutableIntStateOf(0) }
     var errorShakeKey by remember { mutableIntStateOf(0) }
     var hasMovedAny by remember { mutableStateOf(false) }
 
@@ -197,7 +213,34 @@ fun OnlineChallengeMatchScreen(
         "${mv.from.algebraic}${mv.to.algebraic}$promo"
     }
 
+    val applyClockFromTimedSnapshot: (com.chessvoice.app.core.tactics.LiveTimedSnapshotResult, ChessColor, Boolean) -> Unit =
+        { timed, sideAfter, finishedFlag ->
+            val snap = timed.snapshot
+            if (snap.serverNowMs > 0L) {
+                val offset = OnlineChallengePvpPolicy.computeClockOffsetMs(
+                    serverNowMs = snap.serverNowMs,
+                    reqStartMs = timed.reqStartMs,
+                    reqEndMs = timed.reqEndMs
+                )
+                val updatedSync = OnlineClockSyncState(
+                    serverNowMs = snap.serverNowMs,
+                    clockOffsetMs = offset,
+                    turnStartedAtMs = snap.turnStartedAtMs,
+                    whiteRemainingMsAtSync = snap.whiteRemainingMs.coerceAtLeast(0L),
+                    blackRemainingMsAtSync = snap.blackRemainingMs.coerceAtLeast(0L),
+                    incrementMs = snap.incrementMs.takeIf { it >= 0L } ?: incrementMs,
+                    sideToMove = sideAfter,
+                    isRunning = !finishedFlag && snap.turnStartedAtMs > 0L
+                )
+                clockSync = updatedSync
+                val (dispW, dispB) = OnlineChallengePvpPolicy.computeDisplayClocks(updatedSync, System.currentTimeMillis())
+                whiteClockMs = dispW
+                blackClockMs = dispB
+            }
+        }
+
     val pushSnapshot: (String, String, String, Boolean) -> Unit = { fen, uci, modeWire, finished ->
+        val sideAfter = if (fen.substringAfter(' ').startsWith("b")) ChessColor.BLACK else ChessColor.WHITE
         val snap = LiveMatchSnapshot(
             matchId = matchId,
             whiteName = whiteName,
@@ -206,11 +249,74 @@ fun OnlineChallengeMatchScreen(
             fen = fen,
             lastMoveUci = uci,
             status = if (finished) "finished" else "active",
-            updatedAtMs = System.currentTimeMillis()
+            updatedAtMs = System.currentTimeMillis(),
+            whiteRemainingMs = whiteClockMs.coerceAtLeast(0L),
+            blackRemainingMs = blackClockMs.coerceAtLeast(0L),
+            incrementMs = incrementMs
         )
         scope.launch {
-            val ok = LiveMatchBroadcastClient.shared.updateLiveMatch(snap)
-            isSyncOnline = ok
+            val ack = LiveMatchBroadcastClient.shared.updateLiveMatchWithAck(snap)
+            isSyncOnline = ack != null
+            if (ack != null) {
+                applyClockFromTimedSnapshot(ack, sideAfter, finished)
+            }
+        }
+    }
+
+    val executeLocalMove: (Move) -> Unit = { move ->
+        val before = board.copy()
+        val next = board.copy()
+        if (next.makeMove(move)) {
+            val uci = moveToUci(move)
+            val nextFen = next.toFen()
+            val statusAfter = next.gameStatus()
+            val endedNow = statusAfter !is GameStatus.Ongoing
+            board = next
+            boardFen = nextFen
+            lastMove = move
+            lastMoveUci = uci
+            lastMoveSan = runCatching { SanCodec.toSan(before, move) }.getOrDefault(move.to.algebraic)
+            lastMoveSpokenPhrase = runCatching {
+                ChessMoveSpeechFormatter.formatNaturalMovePhrase(before, move)
+            }.getOrDefault(move.to.algebraic)
+            moveHistoryUci = moveHistoryUci + uci
+            selectedSquare = null
+            pendingPromotions = emptyList()
+            premove = null
+            hasMovedAny = true
+            statusMessage = ""
+            // Optimista hasta recibir el ACK autoritativo del Worker (~200 ms)
+            val localNow = System.currentTimeMillis()
+            val (curW, curB) = OnlineChallengePvpPolicy.computeDisplayClocks(clockSync, localNow)
+            val nextW = if (mySide == ChessColor.WHITE) curW + incrementMs else curW
+            val nextB = if (mySide == ChessColor.BLACK) curB + incrementMs else curB
+            whiteClockMs = nextW.coerceAtLeast(0L)
+            blackClockMs = nextB.coerceAtLeast(0L)
+            clockSync = clockSync.copy(
+                turnStartedAtMs = if (endedNow) 0L else localNow + clockSync.clockOffsetMs,
+                whiteRemainingMsAtSync = nextW.coerceAtLeast(0L),
+                blackRemainingMsAtSync = nextB.coerceAtLeast(0L),
+                sideToMove = next.sideToMove,
+                isRunning = !endedNow
+            )
+            wireEvent = OnlineChallengeWireEvent(isBlindfold = isBlindfold)
+            soundManager.playForAppliedMove(before, move, statusAfter)
+            lastMoveFlashKey++
+            if (!isBlindfold) moveBurstKey++
+            if (endedNow) {
+                isFinished = true
+                statusMessage = OnlineChallengePvpPolicy.formatResultBanner(next, mySide, wireEvent).orEmpty()
+            }
+            pushSnapshot(
+                nextFen,
+                uci,
+                OnlineChallengePvpPolicy.encodeWireMode(challenge.gameMode),
+                endedNow
+            )
+        } else {
+            selectedSquare = null
+            soundManager.playIllegalMove()
+            if (!isBlindfold) errorShakeKey++
         }
     }
 
@@ -226,12 +332,13 @@ fun OnlineChallengeMatchScreen(
         }
     }
 
-    // Sondeo real del estado remoto exclusivamente en RESUMED (1_800 ms)
+    // Sondeo real del estado remoto exclusivamente en RESUMED (900 ms, AUT-93)
     LaunchedEffect(lifecycleOwner, matchId) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
-                val snap = LiveMatchBroadcastClient.shared.fetchLiveMatchState(matchId)
-                if (snap != null) {
+                val timed = LiveMatchBroadcastClient.shared.fetchLiveMatchStateTimed(matchId)
+                if (timed != null) {
+                    val snap = timed.snapshot
                     isSyncOnline = true
                     val remoteRival = if (opponentSide == ChessColor.WHITE) snap.whiteName else snap.blackName
                     val currentRival = if (opponentSide == ChessColor.WHITE) whiteName else blackName
@@ -248,6 +355,11 @@ fun OnlineChallengeMatchScreen(
                         localFinished = isFinished,
                         snapshot = snap
                     )
+                    applyClockFromTimedSnapshot(
+                        timed,
+                        sync.board.sideToMove,
+                        sync.isRemoteFinished || isFinished
+                    )
                     if (sync.applied) {
                         val beforeBoard = board.copy()
                         board = sync.board
@@ -263,11 +375,6 @@ fun OnlineChallengeMatchScreen(
                                 moveHistoryUci = moveHistoryUci + sync.lastMoveUci
                             }
                             val movedSide = sync.board.sideToMove.opposite
-                            if (movedSide == ChessColor.WHITE) {
-                                whiteClockMs = (whiteClockMs + incrementMs).coerceAtLeast(0L)
-                            } else {
-                                blackClockMs = (blackClockMs + incrementMs).coerceAtLeast(0L)
-                            }
                             val resolvedMove = sync.lastMove?.let { mv ->
                                 beforeBoard.legalMoves().firstOrNull {
                                     it.from == mv.from && it.to == mv.to && it.promotion == mv.promotion
@@ -288,10 +395,12 @@ fun OnlineChallengeMatchScreen(
                                 lastMoveSan = sync.lastMoveUci.takeLast(2)
                                 soundManager.play(BoardSoundEffect.MOVE)
                             }
+                            lastMoveFlashKey++
                             if (!isBlindfold) moveBurstKey++
                         }
                         if (sync.isRemoteFinished && !isFinished) {
                             isFinished = true
+                            premove = null
                             val banner = OnlineChallengePvpPolicy.formatResultBanner(
                                 board = sync.board,
                                 mySide = mySide,
@@ -312,6 +421,21 @@ fun OnlineChallengeMatchScreen(
                                     soundManager.play(BoardSoundEffect.DEFEAT)
                                 else -> soundManager.play(BoardSoundEffect.DRAW)
                             }
+                        } else if (!sync.isRemoteFinished && sync.isNewMove && premove != null && sync.board.sideToMove == mySide) {
+                            // AUT-93: Ejecutar Premove automáticamente si sigue siendo legal; si no, limpiar sin penalizar
+                            val armed = premove
+                            val legalPm = OnlineChallengePvpPolicy.validatePremoveForBoard(
+                                board = sync.board,
+                                mySide = mySide,
+                                premove = armed,
+                                autoPromoteQueen = true
+                            )
+                            premove = null
+                            if (legalPm != null) {
+                                executeLocalMove(legalPm)
+                            } else if (armed != null) {
+                                statusMessage = "Premove cancelado (ya no es legal)"
+                            }
                         }
                     }
                 }
@@ -320,98 +444,46 @@ fun OnlineChallengeMatchScreen(
         }
     }
 
-    // Reloj en tiempo real (descuenta solo después de la primera jugada y mientras esté en curso)
-    LaunchedEffect(lifecycleOwner, isFinished, hasMovedAny, board.sideToMove) {
-        if (isFinished || !hasMovedAny) return@LaunchedEffect
+    // Reloj fluido cada 100 ms derivado del timestamp autoritativo del servidor (AUT-93)
+    LaunchedEffect(lifecycleOwner, isFinished, clockSync) {
+        if (isFinished || !clockSync.isRunning) return@LaunchedEffect
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            while (!isFinished) {
-                delay(1_000L)
-                if (board.sideToMove == ChessColor.WHITE) {
-                    whiteClockMs = (whiteClockMs - 1_000L).coerceAtLeast(0L)
-                    if (whiteClockMs == 0L) {
-                        timedOutSide = ChessColor.WHITE
-                        isFinished = true
-                        statusMessage = OnlineChallengePvpPolicy.formatResultBanner(
-                            board, mySide, wireEvent, ChessColor.WHITE
-                        ).orEmpty()
-                        soundManager.play(if (mySide == ChessColor.WHITE) BoardSoundEffect.DEFEAT else BoardSoundEffect.VICTORY)
-                        if (mySide == ChessColor.WHITE) {
-                            pushSnapshot(
-                                boardFen,
-                                lastMoveUci,
-                                OnlineChallengePvpPolicy.encodeWireMode(challenge.gameMode, resignedBy = ChessColor.WHITE),
-                                true
-                            )
-                        }
-                    }
-                } else {
-                    blackClockMs = (blackClockMs - 1_000L).coerceAtLeast(0L)
-                    if (blackClockMs == 0L) {
-                        timedOutSide = ChessColor.BLACK
-                        isFinished = true
-                        statusMessage = OnlineChallengePvpPolicy.formatResultBanner(
-                            board, mySide, wireEvent, ChessColor.BLACK
-                        ).orEmpty()
-                        soundManager.play(if (mySide == ChessColor.BLACK) BoardSoundEffect.DEFEAT else BoardSoundEffect.VICTORY)
-                        if (mySide == ChessColor.BLACK) {
-                            pushSnapshot(
-                                boardFen,
-                                lastMoveUci,
-                                OnlineChallengePvpPolicy.encodeWireMode(challenge.gameMode, resignedBy = ChessColor.BLACK),
-                                true
-                            )
-                        }
-                    }
+            while (!isFinished && clockSync.isRunning) {
+                val (dispW, dispB) = OnlineChallengePvpPolicy.computeDisplayClocks(
+                    clockSync,
+                    System.currentTimeMillis()
+                )
+                whiteClockMs = dispW
+                blackClockMs = dispB
+                val timedOutNow = when {
+                    clockSync.sideToMove == ChessColor.WHITE && dispW == 0L -> ChessColor.WHITE
+                    clockSync.sideToMove == ChessColor.BLACK && dispB == 0L -> ChessColor.BLACK
+                    else -> null
                 }
+                if (timedOutNow != null) {
+                    timedOutSide = timedOutNow
+                    isFinished = true
+                    premove = null
+                    statusMessage = OnlineChallengePvpPolicy.formatResultBanner(
+                        board, mySide, wireEvent, timedOutNow
+                    ).orEmpty()
+                    soundManager.play(if (mySide == timedOutNow) BoardSoundEffect.DEFEAT else BoardSoundEffect.VICTORY)
+                    if (mySide == timedOutNow) {
+                        pushSnapshot(
+                            boardFen,
+                            lastMoveUci,
+                            OnlineChallengePvpPolicy.encodeWireMode(challenge.gameMode, resignedBy = timedOutNow),
+                            true
+                        )
+                    }
+                    break
+                }
+                delay(OnlineChallengePvpPolicy.CLOCK_TICK_MS)
             }
         }
     }
 
-    val applyLocalMove: (Move) -> Unit = { move ->
-        val before = board.copy()
-        val next = board.copy()
-        if (next.makeMove(move)) {
-            val uci = moveToUci(move)
-            val nextFen = next.toFen()
-            val statusAfter = next.gameStatus()
-            val endedNow = statusAfter !is GameStatus.Ongoing
-            board = next
-            boardFen = nextFen
-            lastMove = move
-            lastMoveUci = uci
-            lastMoveSan = runCatching { SanCodec.toSan(before, move) }.getOrDefault(move.to.algebraic)
-            lastMoveSpokenPhrase = runCatching {
-                ChessMoveSpeechFormatter.formatNaturalMovePhrase(before, move)
-            }.getOrDefault(move.to.algebraic)
-            moveHistoryUci = moveHistoryUci + uci
-            selectedSquare = null
-            pendingPromotions = emptyList()
-            hasMovedAny = true
-            statusMessage = ""
-            if (mySide == ChessColor.WHITE) {
-                whiteClockMs = (whiteClockMs + incrementMs).coerceAtLeast(0L)
-            } else {
-                blackClockMs = (blackClockMs + incrementMs).coerceAtLeast(0L)
-            }
-            wireEvent = OnlineChallengeWireEvent(isBlindfold = isBlindfold)
-            soundManager.playForAppliedMove(before, move, statusAfter)
-            if (!isBlindfold) moveBurstKey++
-            if (endedNow) {
-                isFinished = true
-                statusMessage = OnlineChallengePvpPolicy.formatResultBanner(next, mySide, wireEvent).orEmpty()
-            }
-            pushSnapshot(
-                nextFen,
-                uci,
-                OnlineChallengePvpPolicy.encodeWireMode(challenge.gameMode),
-                endedNow
-            )
-        } else {
-            selectedSquare = null
-            soundManager.playIllegalMove()
-            if (!isBlindfold) errorShakeKey++
-        }
-    }
+    val applyLocalMove: (Move) -> Unit = executeLocalMove
 
     val handleIllegalInBlindfold: () -> Unit = {
         val eval = BlindfoldIllegalLossPolicy.evaluate(illegalCount, OnlineChallengePvpPolicy.MAX_BLINDFOLD_ILLEGALS)
@@ -451,9 +523,17 @@ fun OnlineChallengeMatchScreen(
         lastMoveSpokenPhrase = ""
         moveHistoryUci = emptyList()
         selectedSquare = null
+        premove = null
         pendingPromotions = emptyList()
         whiteClockMs = baseClockMs
         blackClockMs = baseClockMs
+        clockSync = OnlineClockSyncState(
+            whiteRemainingMsAtSync = baseClockMs,
+            blackRemainingMsAtSync = baseClockMs,
+            incrementMs = incrementMs,
+            sideToMove = ChessColor.WHITE,
+            isRunning = false
+        )
         timedOutSide = null
         illegalCount = 0
         wireEvent = OnlineChallengeWireEvent(isBlindfold = isBlindfold)
@@ -676,7 +756,7 @@ fun OnlineChallengeMatchScreen(
         val lastMoveByMe = OnlineChallengePvpPolicy.resolveLastMoveByMe(board, mySide, lastMove != null)
         val lastMoveBorderColor = OnlineChallengePvpPolicy.resolveLastMoveBorderSide(lastMoveByMe)?.let { Color(it.hexColor) }
         val displayLastSan = lastMoveSan.ifBlank { lastMove?.to?.algebraic ?: lastMoveUci.takeLast(2) }
-        if (detectedOpening != null || (lastMove != null && lastMoveByMe != null) || (isBlindfold && onSpeakMove != null)) {
+        if (detectedOpening != null || (lastMove != null && lastMoveByMe != null) || premove != null || (isBlindfold && onSpeakMove != null)) {
             Row(
                 modifier = Modifier.align(Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
@@ -684,6 +764,25 @@ fun OnlineChallengeMatchScreen(
             ) {
                 detectedOpening?.let { op ->
                     com.chessvoice.app.core.personalities.CompactOpeningBadgeChip(match = op)
+                }
+                premove?.let { pm ->
+                    Surface(
+                        color = Color(0x2906B6D4),
+                        shape = RoundedCornerShape(999.dp),
+                        modifier = Modifier
+                            .border(1.dp, Color(0xFF06B6D4), RoundedCornerShape(999.dp))
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickableWithBubble { premove = null }
+                    ) {
+                        Text(
+                            text = "Premove: ${pm.from.algebraic}→${pm.to.algebraic} ×",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF06B6D4),
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
                 }
                 if (lastMove != null && lastMoveByMe != null && displayLastSan.isNotBlank()) {
                     val chipColor = Color(
@@ -771,11 +870,16 @@ fun OnlineChallengeMatchScreen(
                 edgeToEdge = !preferences.showBoardFrame,
                 tacticSuccessBurstKey = moveBurstKey,
                 tacticErrorShakeKey = errorShakeKey,
-                highlightLastMoveBorder = isBlindfold && lastMoveBorderColor != null,
+                highlightLastMoveBorder = lastMoveBorderColor != null,
                 lastMoveBorderColor = lastMoveBorderColor,
+                lastMoveFlashKey = lastMoveFlashKey,
+                premoveFromSquare = premove?.from,
+                premoveToSquare = premove?.to,
                 onMoveDrag = if (isBlindfold) null else { from, to ->
                     if (!isMyTurn) {
-                        statusMessage = "Turno de $opponentShortName"
+                        premove = OnlinePremove(from = from, to = to, promotion = PieceType.QUEEN)
+                        selectedSquare = null
+                        statusMessage = "Premove listo: ${from.algebraic}→${to.algebraic}"
                         return@ChessBoardView
                     }
                     val matching = board.legalMoves().filter { it.from == from && it.to == to }
@@ -791,11 +895,40 @@ fun OnlineChallengeMatchScreen(
                 onSquareClick = { tapped ->
                     if (isFinished) return@ChessBoardView
                     if (!isMyTurn) {
-                        statusMessage = "Turno de $opponentShortName"
+                        // AUT-93: Permitir armar/cancelar Premove origen→destino mientras juega el rival
+                        when (
+                            val pmRes = OnlineChallengePvpPolicy.handlePremoveTap(
+                                board = board,
+                                mySide = mySide,
+                                currentPremove = premove,
+                                selectedSquare = selectedSquare,
+                                tappedSquare = tapped,
+                                isBlindfold = isBlindfold,
+                                autoPromoteQueen = true
+                            )
+                        ) {
+                            is PremoveTapOutcome.Selected -> selectedSquare = pmRes.square
+                            PremoveTapOutcome.Cleared -> {
+                                selectedSquare = null
+                                premove = null
+                            }
+                            is PremoveTapOutcome.Armed -> {
+                                selectedSquare = null
+                                premove = pmRes.premove
+                                statusMessage = "Premove listo: ${pmRes.premove.from.algebraic}→${pmRes.premove.to.algebraic}"
+                            }
+                        }
                         return@ChessBoardView
                     }
-                    val allowOneTap = !isBlindfold && preferences.oneTapSmartMove
-                    when (val res = BlindfoldTapPolicy.handleTap(board, selectedSquare, tapped, allowOneTapWhenNonStrict = allowOneTap)) {
+                    // AUT-93: One-Tap Move desactivado siempre en Online PvP (exige origen → destino)
+                    when (
+                        val res = BlindfoldTapPolicy.handleTap(
+                            board = board,
+                            selectedSquare = selectedSquare,
+                            tappedSquare = tapped,
+                            allowOneTapWhenNonStrict = OnlineChallengePvpPolicy.shouldAllowOneTapMove()
+                        )
+                    ) {
                         is BlindfoldTapResolution.Selected -> selectedSquare = res.square
                         BlindfoldTapResolution.Deselected -> selectedSquare = null
                         is BlindfoldTapResolution.LegalMove -> applyLocalMove(res.move)

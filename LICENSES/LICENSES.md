@@ -72,24 +72,33 @@ Todos los conjuntos integrados en Reyes del Ajedrez permiten uso comercial y dis
 - El paquete de repertorios SQLite (`app/src/main/assets/openings/repertoires_v1.db`, generado por `scripts/build_opening_repertoires_db.py`) contiene únicamente teoría clásica abierta y preferencias propias de Chess Voice con códigos ECO estándar; no incorpora libros ni parámetros propietarios de Chessmaster.
 - El sistema visual y la interacción del tablero en Kotlin / Jetpack Compose de Chess Voice v1.1+ toman como referencia de calidad y ergonomía los proyectos abiertos **Lichess Mobile** (`https://github.com/lichess-org/mobile`, GNU GPLv3) y **flutter-chessground** (`https://github.com/lichess-org/flutter-chessground`, GNU GPLv3), implementados desde cero en código nativo Android Kotlin/Compose.
 
-## 6. Playlist moderna y enérgica de fondo opcional (10 grabaciones reales CC0 1.0 — `AUT-90`)
+## 6. Playlist moderna y enérgica de fondo opcional (10 pistas Nihonichi Free BGM — `AUT-93`)
 
-En **`AUT-90`**, las 10 pistas anteriores (`bg_v82_01..10_*.ogg`) fueron reemplazadas por **10 grabaciones instrumentales reales, modernas y enérgicas verificadas bajo Creative Commons CC0 1.0 Universal (Dominio Público)** — https://creativecommons.org/publicdomain/zero/1.0/ — descargadas de **OpenGameArt** (filtro `CC0`, sin cláusulas `NC`, `SA` ni `BY`, 100 % aptas para distribución comercial en Google Play Store).
+En **`AUT-93`**, tras auditar explícitamente `https://nihonichi-bgm.com/en/commercial-music-license/` y `https://nihonichi-bgm.com/terms/`, las 10 pistas anteriores (`bg_v90_01..10_*.ogg`) fueron reemplazadas por **10 pistas instrumentales modernas y enérgicas de Nihonichi Free BGM**.
 
-Codificadas con `ffmpeg` a `.ogg` mono `22,050 Hz`, Vorbis `48 kbps`, `64.0–72.0 s`, `loudnorm=I=-16:TP=-1.5:LRA=11`, *fade-in* `1.0 s` y *fade-out* `2.2 s` para bucle limpio (**`4,626,076 B` / `4.41 MiB` totales**). Se mantiene intacto el selector de carpeta propia vía **Storage Access Framework (`OpenDocumentTree`)**, sin permisos `READ_MEDIA_AUDIO` ni `READ_EXTERNAL_STORAGE`.
+### Cláusulas literales de licencia verificadas (`2026-12-26`)
+- **Uso comercial:** *"Commercial use is allowed."* (`商用利用（広告・企業VP・店舗BGMなど）`)
+- **Empaquetado en juegos y apps (APK / Google Play):** *"Can I put the music in a game or an app? **Yes. You can build the tracks into games, apps and video works. Trim, loop, fade and edit them as you need.**"* (`販売するゲームやアプリに組み込めますか。当サイトとしては、同人・商用を問わず、有料で販売する作品に組み込んでいただいて構いません。ループポイントの設定やカットなど、組み込みに必要な加工も自由です。`)
+- **Atribución:** *"No. A credit is optional and not a condition of use. If you want one, use: Music: Nihonichi Free BGM."*
+- **Restricciones obligatorias:** prohibida la redistribución o venta de los archivos de audio por separado (biblioteca/stock de audio), su uso como datos de entrenamiento de modelos IA o reclamar derechos exclusivos. **Los `.ogg` empaquetados en Reyes del Ajedrez se incluyen únicamente como música ambiental integrada en la app y no están licenciados para extracción ni redistribución independiente.**
+- **Aviso de transparencia (Suno AI):** el sitio declara que sus pistas son generadas con **Suno AI** (plan de pago del operador), sin garantía de exclusividad ni de ausencia de reclamos de terceros / Content ID, y que no restringirá retroactivamente pistas ya descargadas.
 
-| # | Archivo (`res/raw/`) | Título | Género / BPM | Duración | Tamaño | Autor / Fuente | SHA-256 (prefijo) | Licencia |
-|---:|---|---|---|---:|---:|---|---|---|
-| 1 | `bg_v90_01_rock_champion.ogg` | *Riff de Campeón* | Rock instrumental · 132 BPM | `64.0 s` | `382.6 KiB` | [OpenGameArt · rock-theme-song](https://opengameart.org/content/rock-theme-song) | `f7e20dd649b2c8f4` | **CC0 1.0** |
-| 2 | `bg_v90_02_steel_tower.ogg` | *Torre de Acero* | Hard Rock / Power Chords · 140 BPM | `72.0 s` | `494.4 KiB` | [OpenGameArt · steel-commander](https://opengameart.org/content/steel-commander) | `10bc0807f89301c9` | **CC0 1.0** |
-| 3 | `bg_v90_03_golden_pulse.ogg` | *Pulso Dorado* | Electrónica / EDM · 128 BPM | `72.0 s` | `487.0 KiB` | [OpenGameArt · espelhar-loud-melodic-edm](https://opengameart.org/content/espelhar-loud-melodic-edm) | `32a2c1fd675b6dbf` | **CC0 1.0** |
-| 4 | `bg_v90_04_neon_64.ogg` | *Neón 64* | Synthwave Retro · 124 BPM | `72.0 s` | `463.4 KiB` | [OpenGameArt · synthwave-1](https://opengameart.org/content/synthwave-1) | `e5a6e94a4f40319e` | **CC0 1.0** |
-| 5 | `bg_v90_05_lightning_dnb.ogg` | *Ataque Relámpago* | Drum & Bass / Breakbeat · 160 BPM | `72.0 s` | `459.9 KiB` | [OpenGameArt · drum-and-bass](https://opengameart.org/content/drum-and-bass) | `7f21275a45b652cb` | **CC0 1.0** |
-| 6 | `bg_v90_06_gambit_funk.ogg` | *Gambito Funk* | Electro-Funk · 118 BPM | `72.0 s` | `460.7 KiB` | Pro Sensory · [wednesday-night-funk-fusion](https://opengameart.org/content/wednesday-night-funk-fusion) | `5da1d699f857738d` | **CC0 1.0** |
-| 7 | `bg_v90_07_urban_check.ogg` | *Jaque Urbano* | Trap / Hip-Hop motivacional · 135 BPM | `72.0 s` | `455.9 KiB` | [OpenGameArt · trance-trap-electronic-237](https://opengameart.org/content/trance-trap-electronic-237) | `fd018a403ee54894` | **CC0 1.0** |
-| 8 | `bg_v90_08_turbo_knight.ogg` | *Caballo Turbo* | Arcade Rock / Chiptune · 144 BPM | `72.0 s` | `461.5 KiB` | [OpenGameArt · ciptuned-rock-tune](https://opengameart.org/content/ciptuned-rock-tune) | `42c6cb33c4035483` | **CC0 1.0** |
-| 9 | `bg_v90_09_flow_house.ogg` | *Mente en Flujo* | House progresivo · 126 BPM | `68.7 s` | `439.8 KiB` | Of Far Different Nature / ali_kilinc · [funky-house](https://opengameart.org/content/funky-house) | `500908df3061f5b7` | **CC0 1.0** |
-| 10 | `bg_v90_10_legend_finale.ogg` | *Final de Leyenda* | Épico híbrido / Tráiler · 130 BPM | `72.0 s` | `412.6 KiB` | DbT2YA_w90tm · [generic-trailer-music](https://opengameart.org/content/generic-trailer-music) | `556e43f621b3e2d8` | **CC0 1.0** |
+Codificadas con `ffmpeg` a `.ogg` mono `22,050 Hz`, Vorbis `48 kbps`, `70.0 s`, `loudnorm=I=-16:TP=-1.5:LRA=11`, *fade-in* `1.0 s` y *fade-out* `2.2 s` (**`4,677,871 B` / `4.46 MiB` totales**). Se mantiene intacto el selector de carpeta propia vía **Storage Access Framework (`OpenDocumentTree`)**, sin permisos `READ_MEDIA_AUDIO` ni `READ_EXTERNAL_STORAGE`. *(Nota: `nihonichi-bgm.com` no expone una API pública de votos/puntuaciones numéricas; las 10 pistas fueron curadas entre su catálogo instrumental `16,388` temas por género, BPM y energía aptos para ajedrez.)*
+
+| # | Archivo (`res/raw/`) | Título en app (Original) | Género / BPM | Dur. | Tamaño | URL exacta (`cdn.nihonichi-bgm.com`) | SHA-256 (prefijo) |
+|---:|---|---|---|---:|---:|---|---|
+| 1 | `bg_v93_01_battle_chess.ogg` | *Pacto Carmesí* (`Crimson Covenant`) | Battle BGM · 142 BPM | `70.0 s` | `426.7 KiB` | https://cdn.nihonichi-bgm.com/audio/battle-bgm/crimson-covenant_d45c2127.mp3 | `6c5c14b58dabfea4` |
+| 2 | `bg_v93_02_power_rock.ogg` | *Bis de Rock* (`Clapping for the Encore Ⅱ`) | Hard Rock · 146 BPM | `70.0 s` | `453.7 KiB` | https://cdn.nihonichi-bgm.com/audio/rock/clapping-for-the-encore-ii_4c02d050.mp3 | `548bca389b2c44d4` |
+| 3 | `bg_v93_03_neon_synth.ogg` | *Señal Neón* (`Neon Afterimage Signal`) | Synthwave · 130 BPM | `70.0 s` | `464.9 KiB` | https://cdn.nihonichi-bgm.com/audio/electronic/neon-afterimage_33b1cbc6.mp3 | `a4f5e7fbd966504c` |
+| 4 | `bg_v93_04_edm_rush.ogg` | *Onda de Pulso* (`Pulsewave Riot`) | EDM / Dance · 129 BPM | `70.0 s` | `456.6 KiB` | https://cdn.nihonichi-bgm.com/audio/electronic/pulsewave-riot_72bced5c.mp3 | `4900366ac004fe7f` |
+| 5 | `bg_v93_05_turbo_dnb.ogg` | *Carril Turbo* (`Turbo Lane`) | Drum & Bass · 174 BPM | `70.0 s` | `449.1 KiB` | https://cdn.nihonichi-bgm.com/audio/electronic/turbo-lane_76887e16.mp3 | `9973ea9f91f612bd` |
+| 6 | `bg_v93_06_electro_funk.ogg` | *Soda en Azotea* (`Soda on the Rooftop`) | City Pop / Funk · 112 BPM | `70.0 s` | `469.9 KiB` | https://cdn.nihonichi-bgm.com/audio/pop/soda-on-the-rooftop_f8da48f8.mp3 | `c25a9583ef0d01ec` |
+| 7 | `bg_v93_07_urban_trap.ogg` | *Fiebre del Oro* (`Gold Rush`) | Trap / Hip-Hop · 140 BPM | `70.0 s` | `463.0 KiB` | https://cdn.nihonichi-bgm.com/audio/hip-hop-rnb/gold-rush_f9260202.mp3 | `62b57a69496f59c3` |
+| 8 | `bg_v93_08_arcade_game.ogg` | *Aventura 8-Bit* (`An 8-Bit Adventure Begins`) | Chiptune / Arcade · 140 BPM | `70.0 s` | `473.5 KiB` | https://cdn.nihonichi-bgm.com/audio/game-bgm/an-8-bit-adventure-begins_788b8704.mp3 | `8cacda3d9adfa1a7` |
+| 9 | `bg_v93_09_hero_cinema.ogg` | *Juramento Celestial* (`Skybound Oath`) | Épico híbrido · 135 BPM | `70.0 s` | `436.6 KiB` | https://cdn.nihonichi-bgm.com/audio/cinematic/skybound-oath_022b3f63.mp3 | `b958ac4c029eb1f8` |
+| 10 | `bg_v93_10_house_focus.ogg` | *Euforia de Festival* (`Festival Euphoria`) | House progresivo · 126 BPM | `70.0 s` | `474.4 KiB` | https://cdn.nihonichi-bgm.com/audio/electronic/festival-euphoria_4d158b04.mp3 | `2f2f360e80a6554f` |
+
+*Crédito opcional:* `Music: Nihonichi Free BGM` (`https://nihonichi-bgm.com/en/`).
 
 *Efecto de error/ilegal (`AUT-82`):* `app/src/main/res/raw/move_error_sfx.wav` (`6,278 B`, mono `22,050 Hz` PCM 16-bit, `140.6 ms`), derivado del recurso propio `E:\ReyesDelAjedrez-Web\src\assets\sounds\wrong.wav` del propietario de Reyes del Ajedrez.
 

@@ -10,7 +10,7 @@ import org.junit.Test
 class Aut37ClassicalPlaylistTest {
 
     @Test
-    fun playlistHasTenUniqueCc0ModernTracks() {
+    fun playlistHasTenUniqueCommercialSafeModernTracks() {
         val tracks = ClassicalMusicCatalog.all
         assertEquals(10, tracks.size)
 
@@ -21,7 +21,10 @@ class Aut37ClassicalPlaylistTest {
 
         for (t in tracks) {
             val lic = t.licenseTag.lowercase()
-            assertTrue("${t.id} debe ser Public domain o CC0: ${t.licenseTag}", lic.contains("public domain") || lic.contains("cc0"))
+            assertTrue(
+                "${t.id} debe tener licencia verificada apta para apps comerciales: ${t.licenseTag}",
+                lic.contains("public domain") || lic.contains("cc0") || lic.contains("nihonichi free bgm")
+            )
             assertFalse("${t.id} no puede usar NC", lic.contains("nc"))
             assertFalse("${t.id} no puede usar share-alike", lic.contains("sa"))
         }
@@ -30,29 +33,29 @@ class Aut37ClassicalPlaylistTest {
     @Test
     fun nextTrackModesAndPreferencesRoundTrip() {
         assertEquals(
-            "v90_01_rock_champion",
-            ClassicalMusicCatalog.nextTrack("v90_01_rock_champion", MusicPlaybackOrder.SINGLE_LOOP).id
+            "v93_01_battle_chess",
+            ClassicalMusicCatalog.nextTrack("v93_01_battle_chess", MusicPlaybackOrder.SINGLE_LOOP).id
         )
         assertEquals(
-            "v90_02_steel_tower",
-            ClassicalMusicCatalog.nextTrack("v90_01_rock_champion", MusicPlaybackOrder.PLAYLIST_LOOP).id
+            "v93_02_power_rock",
+            ClassicalMusicCatalog.nextTrack("v93_01_battle_chess", MusicPlaybackOrder.PLAYLIST_LOOP).id
         )
         assertEquals(
-            "v90_01_rock_champion",
-            ClassicalMusicCatalog.nextTrack("v90_10_legend_finale", MusicPlaybackOrder.PLAYLIST_LOOP).id
+            "v93_01_battle_chess",
+            ClassicalMusicCatalog.nextTrack("v93_10_house_focus", MusicPlaybackOrder.PLAYLIST_LOOP).id
         )
-        val shuffled = ClassicalMusicCatalog.nextTrack("v90_01_rock_champion", MusicPlaybackOrder.SHUFFLE) { 0 }
-        assertFalse(shuffled.id == "v90_01_rock_champion")
+        val shuffled = ClassicalMusicCatalog.nextTrack("v93_01_battle_chess", MusicPlaybackOrder.SHUFFLE) { 0 }
+        assertFalse(shuffled.id == "v93_01_battle_chess")
 
         val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
         val prefs = AppPreferences(
             backgroundMusicEnabled = true,
-            backgroundMusicTrackId = "v90_06_gambit_funk",
+            backgroundMusicTrackId = "v93_06_electro_funk",
             backgroundMusicOrder = MusicPlaybackOrder.SHUFFLE.name
         )
         val decoded = json.decodeFromString<AppPreferences>(json.encodeToString(prefs))
         assertTrue(decoded.backgroundMusicEnabled)
-        assertEquals("v90_06_gambit_funk", decoded.backgroundMusicTrackId)
+        assertEquals("v93_06_electro_funk", decoded.backgroundMusicTrackId)
         assertEquals(MusicPlaybackOrder.SHUFFLE, MusicPlaybackOrder.fromKey(decoded.backgroundMusicOrder))
     }
 }

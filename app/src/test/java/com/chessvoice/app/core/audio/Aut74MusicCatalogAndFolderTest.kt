@@ -14,15 +14,15 @@ import org.junit.Test
 class Aut74MusicCatalogAndFolderTest {
 
     @Test
-    fun topTenCatalogHasTenUniqueTracksWithCc0License() {
+    fun topTenCatalogHasTenUniqueTracksFromNihonichiFreeBgm() {
         val tracks = ClassicalMusicCatalog.all
         assertEquals(10, tracks.size)
         assertEquals(10, tracks.map { it.id }.toSet().size)
         assertEquals(10, tracks.map { it.title }.toSet().size)
         assertEquals(10, tracks.map { it.rawName }.toSet().size)
-        assertTrue(tracks.all { it.rawName.startsWith("bg_v90_") })
-        assertTrue(tracks.all { it.licenseTag == "CC0" })
-        assertEquals("v90_01_rock_champion", ClassicalMusicCatalog.DEFAULT_TRACK_ID)
+        assertTrue(tracks.all { it.rawName.startsWith("bg_v93_") })
+        assertTrue(tracks.all { it.licenseTag == "Nihonichi Free BGM" })
+        assertEquals("v93_01_battle_chess", ClassicalMusicCatalog.DEFAULT_TRACK_ID)
     }
 
     @Test

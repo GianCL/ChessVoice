@@ -279,7 +279,10 @@ fun ChessBoardView(
     tacticSuccessBurstKey: Int = 0,
     tacticErrorShakeKey: Int = 0,
     highlightLastMoveBorder: Boolean = false,
-    lastMoveBorderColor: Color? = null
+    lastMoveBorderColor: Color? = null,
+    lastMoveFlashKey: Int = 0,
+    premoveFromSquare: Square? = null,
+    premoveToSquare: Square? = null
 ) {
     val animStyle = LocalBoardAnimationStyle.current
     val animFlags = BoardAnimationPolicy.resolveFlags(animStyle, hidePieces = hidePieces || compactPreview)
@@ -321,6 +324,7 @@ fun ChessBoardView(
     val stormPulseProgress = remember { Animatable(1f) }
     val tacticBurstProgress = remember { Animatable(1f) }
     val tacticShakeProgress = remember { Animatable(1f) }
+    val lastMoveFlashProgress = remember { Animatable(1f) }
     val confettiProgress = remember { Animatable(1f) }
     var animatedMove by remember { mutableStateOf<Move?>(null) }
     var stormPulseSquare by remember { mutableStateOf<Square?>(null) }
@@ -485,6 +489,22 @@ fun ChessBoardView(
         }
     }
 
+    LaunchedEffect(lastMoveFlashKey, animStyle) {
+        if (!compactPreview &&
+            lastMoveFlashKey > 0 &&
+            animStyle != com.chessvoice.core.data.BoardAnimationStyle.OFF &&
+            slideDurationMs > 0
+        ) {
+            lastMoveFlashProgress.snapTo(0f)
+            lastMoveFlashProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 550, easing = FastOutSlowInEasing)
+            )
+        } else {
+            lastMoveFlashProgress.snapTo(1f)
+        }
+    }
+
     val latestBoard by rememberUpdatedState(board)
     val latestEnabled by rememberUpdatedState(enabled)
     val latestFlipped by rememberUpdatedState(flipped)
@@ -601,9 +621,35 @@ fun ChessBoardView(
                         }
                         drawRect(color = baseColor, topLeft = topLeft, size = Size(sqSize, sqSize))
 
-                        // Contorno bien visible de última jugada (p. ej. verde/rojo en A ciegas Online, AUT-92)
+                        // Resaltado de Premove armado en cian suave (Online PvP, AUT-93)
+                        if (sq == premoveFromSquare || sq == premoveToSquare) {
+                            val pmBorderW = 2.5.dp.toPx()
+                            drawRect(
+                                color = Color(0x5206B6D4),
+                                topLeft = topLeft,
+                                size = Size(sqSize, sqSize)
+                            )
+                            drawRect(
+                                color = Color(0xFF06B6D4),
+                                topLeft = Offset(topLeft.x + pmBorderW / 2f, topLeft.y + pmBorderW / 2f),
+                                size = Size(sqSize - pmBorderW, sqSize - pmBorderW),
+                                style = Stroke(width = pmBorderW)
+                            )
+                        }
+
+                        // Contorno bien visible de última jugada + destello ~550 ms en destino (AUT-92, AUT-93)
                         if (isLastMove && highlightLastMoveBorder && lastMoveBorderColor != null) {
-                            val borderW = 3.5.dp.toPx()
+                            val flashP = lastMoveFlashProgress.value
+                            val isDest = effectiveLastMove != null && sq == effectiveLastMove.to
+                            val pulseBoost = if (isDest && flashP < 1f) (1f - flashP) else 0f
+                            val borderW = (3.5f + pulseBoost * 2.5f).dp.toPx()
+                            if (isDest && pulseBoost > 0.01f) {
+                                drawRect(
+                                    color = lastMoveBorderColor.copy(alpha = 0.48f * pulseBoost),
+                                    topLeft = topLeft,
+                                    size = Size(sqSize, sqSize)
+                                )
+                            }
                             drawRect(
                                 color = lastMoveBorderColor,
                                 topLeft = Offset(topLeft.x + borderW / 2f, topLeft.y + borderW / 2f),

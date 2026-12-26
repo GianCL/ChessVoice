@@ -1545,9 +1545,78 @@ ${fairPlayLocked ? `<p>🔒 Fair play: mejores jugadas disponibles al finalizar 
       const lastMoveUci = /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(rawLast) ? rawLast : "";
       const status = body.status === "finished" ? "finished" : "active";
       const now = Date.now();
+      const clampMs = (v: unknown, fallback: number, maxMs = 3_600_000): number => {
+        const n = typeof v === "number" && Number.isFinite(v) ? Math.round(v) : NaN;
+        return Number.isFinite(n) ? Math.min(maxMs, Math.max(0, n)) : fallback;
+      };
+      const existing = await env.DB.prepare(
+        `SELECT fen, last_move_uci, status, turn_started_at_ms, white_remaining_ms, black_remaining_ms, increment_ms
+         FROM live_matches WHERE match_id = ?`
+      )
+        .bind(matchId)
+        .first<{
+          fen: string;
+          last_move_uci: string;
+          status: string;
+          turn_started_at_ms: number;
+          white_remaining_ms: number;
+          black_remaining_ms: number;
+          increment_ms: number;
+        }>();
+
+      const sideToMove = fen.split(" ")[1] === "b" ? "b" : "w";
+      const reqInc = typeof body.incrementMs === "number" && Number.isFinite(body.incrementMs)
+        ? Math.min(60_000, Math.max(0, Math.round(body.incrementMs)))
+        : null;
+      const nextIncrementMs = reqInc ?? Number(existing?.increment_ms ?? 0);
+
+      let nextWhiteRemainingMs = clampMs(body.whiteRemainingMs, Number(existing?.white_remaining_ms ?? 300_000));
+      let nextBlackRemainingMs = clampMs(body.blackRemainingMs, Number(existing?.black_remaining_ms ?? 300_000));
+      let nextTurnStartedAtMs = 0;
+
+      if (!existing) {
+        nextTurnStartedAtMs = status === "finished" || !lastMoveUci ? 0 : now;
+      } else {
+        const prevFen = existing.fen ?? "";
+        const prevLast = (existing.last_move_uci ?? "").trim().toLowerCase();
+        const prevTurnStart = Number(existing.turn_started_at_ms ?? 0);
+        const prevWhite = Number(existing.white_remaining_ms ?? 300_000);
+        const prevBlack = Number(existing.black_remaining_ms ?? 300_000);
+        const isNewMove = lastMoveUci.length > 0 && lastMoveUci !== prevLast && fen !== prevFen;
+
+        if (isNewMove) {
+          // Very first move of the match: respect base clock provided by client if clock wasn't running yet.
+          let wRem = prevTurnStart <= 0 && !prevLast ? clampMs(body.whiteRemainingMs, prevWhite) : prevWhite;
+          let bRem = prevTurnStart <= 0 && !prevLast ? clampMs(body.blackRemainingMs, prevBlack) : prevBlack;
+          const elapsed = prevTurnStart > 0 ? Math.max(0, now - prevTurnStart) : 0;
+          const moverSide = sideToMove === "b" ? "w" : "b";
+          if (moverSide === "w") {
+            wRem = Math.max(0, wRem - elapsed) + nextIncrementMs;
+          } else {
+            bRem = Math.max(0, bRem - elapsed) + nextIncrementMs;
+          }
+          nextWhiteRemainingMs = wRem;
+          nextBlackRemainingMs = bRem;
+          nextTurnStartedAtMs = status === "finished" ? 0 : now;
+        } else if (!prevLast && prevTurnStart <= 0 && !lastMoveUci) {
+          // Pre-game setup push: allow setting initial clocks safely before move 1.
+          nextWhiteRemainingMs = clampMs(body.whiteRemainingMs, prevWhite);
+          nextBlackRemainingMs = clampMs(body.blackRemainingMs, prevBlack);
+          nextTurnStartedAtMs = 0;
+        } else {
+          // Draw offer, resign, illegal-loss or idempotent duplicate push: keep authoritative clocks.
+          nextWhiteRemainingMs = prevWhite;
+          nextBlackRemainingMs = prevBlack;
+          nextTurnStartedAtMs = status === "finished" ? 0 : prevTurnStart;
+        }
+      }
+
       await env.DB.prepare(
-        `INSERT INTO live_matches (match_id, white_name, black_name, mode, fen, last_move_uci, status, updated_at_ms)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO live_matches (
+           match_id, white_name, black_name, mode, fen, last_move_uci, status, updated_at_ms,
+           turn_started_at_ms, white_remaining_ms, black_remaining_ms, increment_ms
+         )
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(match_id) DO UPDATE SET
            white_name = excluded.white_name,
            black_name = excluded.black_name,
@@ -1555,11 +1624,37 @@ ${fairPlayLocked ? `<p>🔒 Fair play: mejores jugadas disponibles al finalizar 
            fen = excluded.fen,
            last_move_uci = excluded.last_move_uci,
            status = excluded.status,
-           updated_at_ms = excluded.updated_at_ms`
+           updated_at_ms = excluded.updated_at_ms,
+           turn_started_at_ms = excluded.turn_started_at_ms,
+           white_remaining_ms = excluded.white_remaining_ms,
+           black_remaining_ms = excluded.black_remaining_ms,
+           increment_ms = excluded.increment_ms`
       )
-        .bind(matchId, whiteName, blackName, mode, fen, lastMoveUci, status, now)
+        .bind(
+          matchId,
+          whiteName,
+          blackName,
+          mode,
+          fen,
+          lastMoveUci,
+          status,
+          now,
+          nextTurnStartedAtMs,
+          nextWhiteRemainingMs,
+          nextBlackRemainingMs,
+          nextIncrementMs
+        )
         .run();
-      return json({ ok: true, matchId, updatedAtMs: now });
+      return json({
+        ok: true,
+        matchId,
+        updatedAtMs: now,
+        serverNowMs: now,
+        turnStartedAtMs: nextTurnStartedAtMs,
+        whiteRemainingMs: nextWhiteRemainingMs,
+        blackRemainingMs: nextBlackRemainingMs,
+        incrementMs: nextIncrementMs,
+      });
     }
 
     if (request.method === "GET" && url.pathname === "/api/live/state") {
@@ -1568,7 +1663,8 @@ ${fairPlayLocked ? `<p>🔒 Fair play: mejores jugadas disponibles al finalizar 
         return json({ ok: false, error: "matchId inválido" }, 400);
       }
       const row = await env.DB.prepare(
-        `SELECT match_id, white_name, black_name, mode, fen, last_move_uci, status, updated_at_ms
+        `SELECT match_id, white_name, black_name, mode, fen, last_move_uci, status, updated_at_ms,
+                turn_started_at_ms, white_remaining_ms, black_remaining_ms, increment_ms
          FROM live_matches WHERE match_id = ?`
       )
         .bind(matchId)
@@ -1581,12 +1677,18 @@ ${fairPlayLocked ? `<p>🔒 Fair play: mejores jugadas disponibles al finalizar 
           last_move_uci: string;
           status: string;
           updated_at_ms: number;
+          turn_started_at_ms: number;
+          white_remaining_ms: number;
+          black_remaining_ms: number;
+          increment_ms: number;
         }>();
       if (!row) {
         return json({ ok: false, error: "Partida no encontrada" }, 404);
       }
+      const serverNowMs = Date.now();
       return json({
         ok: true,
+        serverNowMs,
         match: {
           matchId: row.match_id,
           whiteName: cleanSafeText(row.white_name, 40) || "Blancas",
@@ -1596,6 +1698,11 @@ ${fairPlayLocked ? `<p>🔒 Fair play: mejores jugadas disponibles al finalizar 
           lastMoveUci: row.last_move_uci,
           status: row.status,
           updatedAtMs: Number(row.updated_at_ms ?? 0),
+          serverNowMs,
+          turnStartedAtMs: Number(row.turn_started_at_ms ?? 0),
+          whiteRemainingMs: Number(row.white_remaining_ms ?? 300_000),
+          blackRemainingMs: Number(row.black_remaining_ms ?? 300_000),
+          incrementMs: Number(row.increment_ms ?? 0),
         },
       });
     }

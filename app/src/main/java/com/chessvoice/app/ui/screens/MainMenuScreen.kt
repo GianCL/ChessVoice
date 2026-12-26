@@ -182,15 +182,23 @@ fun MainMenuScreen(
     var consumedChallengeIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var pendingOutgoingIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var pendingOutgoingTargetNames by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var pendingOutgoingTargetIds by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var challengedPlayerIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var outgoingChallengeState by remember { mutableStateOf(com.chessvoice.core.data.OutgoingChallengeUiState()) }
     val cancelOutgoingChallenge: () -> Unit = {
         val cancelId = outgoingChallengeState.challengeId
         if (cancelId.isNotBlank()) {
+            pendingOutgoingTargetIds[cancelId]?.let { tid ->
+                challengedPlayerIds = com.chessvoice.core.data.LiveSpectatorPolicy.rollbackPlayerChallenged(challengedPlayerIds, tid)
+            }
             pendingOutgoingIds = pendingOutgoingIds - cancelId
             pendingOutgoingTargetNames = pendingOutgoingTargetNames - cancelId
+            pendingOutgoingTargetIds = pendingOutgoingTargetIds - cancelId
         } else {
             pendingOutgoingIds = emptySet()
             pendingOutgoingTargetNames = emptyMap()
+            pendingOutgoingTargetIds = emptyMap()
+            challengedPlayerIds = emptySet()
         }
         outgoingChallengeState = com.chessvoice.core.data.LiveSpectatorPolicy.cancelOutgoingChallengeUi()
     }
@@ -204,9 +212,13 @@ fun MainMenuScreen(
             } else {
                 ch
             }
+            pendingOutgoingTargetIds[ch.challengeId]?.let { tid ->
+                challengedPlayerIds = com.chessvoice.core.data.LiveSpectatorPolicy.rollbackPlayerChallenged(challengedPlayerIds, tid)
+            }
             consumedChallengeIds = consumedChallengeIds + ch.challengeId
             pendingOutgoingIds = pendingOutgoingIds - ch.challengeId
             pendingOutgoingTargetNames = pendingOutgoingTargetNames - ch.challengeId
+            pendingOutgoingTargetIds = pendingOutgoingTargetIds - ch.challengeId
             outgoingChallengeState = com.chessvoice.core.data.LiveSpectatorPolicy.cancelOutgoingChallengeUi()
             incomingChallenges = incomingChallenges.filterNot { it.challengeId == ch.challengeId }
             if (incomingChallenge?.challengeId == ch.challengeId) incomingChallenge = null
@@ -305,8 +317,13 @@ fun MainMenuScreen(
                     if (rejected != null) {
                         val rivalName = pendingOutgoingTargetNames[rejected.challengeId]
                             ?: outgoingChallengeState.targetName
+                        pendingOutgoingTargetIds[rejected.challengeId]?.let { tid ->
+                            challengedPlayerIds = com.chessvoice.core.data.LiveSpectatorPolicy
+                                .rollbackPlayerChallenged(challengedPlayerIds, tid)
+                        }
                         pendingOutgoingIds = pendingOutgoingIds - rejected.challengeId
                         pendingOutgoingTargetNames = pendingOutgoingTargetNames - rejected.challengeId
+                        pendingOutgoingTargetIds = pendingOutgoingTargetIds - rejected.challengeId
                         outgoingChallengeState = com.chessvoice.core.data.LiveSpectatorPolicy
                             .resolveOutgoingChallengeUiFromStatus(
                                 current = outgoingChallengeState.copy(targetName = rivalName.ifBlank { "Rival" }),
@@ -369,6 +386,7 @@ fun MainMenuScreen(
                 spectatorTarget = entry
             },
             outgoingChallengeState = outgoingChallengeState,
+            challengedPlayerIds = challengedPlayerIds,
             onCancelOutgoing = cancelOutgoingChallenge,
             onDismissOutgoing = {
                 outgoingChallengeState = com.chessvoice.core.data.LiveSpectatorPolicy.cancelOutgoingChallengeUi()
@@ -411,8 +429,12 @@ fun MainMenuScreen(
                         val rivalShort = com.chessvoice.core.data.LivePresencePolicy
                             .formatPlayerShortName(target.displayName)
                             .ifBlank { target.displayName }
+                        // Optimista instantáneo en el mismo frame (antes del HTTP, AUT-93)
+                        challengedPlayerIds = com.chessvoice.core.data.LiveSpectatorPolicy
+                            .markPlayerChallengedOptimistic(challengedPlayerIds, toId)
                         pendingOutgoingIds = pendingOutgoingIds + ch.challengeId
                         pendingOutgoingTargetNames = pendingOutgoingTargetNames + (ch.challengeId to rivalShort)
+                        pendingOutgoingTargetIds = pendingOutgoingTargetIds + (ch.challengeId to toId)
                         outgoingChallengeState = com.chessvoice.core.data.LiveSpectatorPolicy
                             .startOutgoingChallengeUi(ch.challengeId, rivalShort)
                         presenceScope.launch {
@@ -420,8 +442,11 @@ fun MainMenuScreen(
                                 com.chessvoice.app.core.tactics.LiveMatchBroadcastClient.shared.sendChallenge(ch)
                             }.getOrDefault(false)
                             if (!sent && ch.challengeId in pendingOutgoingIds) {
+                                challengedPlayerIds = com.chessvoice.core.data.LiveSpectatorPolicy
+                                    .rollbackPlayerChallenged(challengedPlayerIds, toId)
                                 pendingOutgoingIds = pendingOutgoingIds - ch.challengeId
                                 pendingOutgoingTargetNames = pendingOutgoingTargetNames - ch.challengeId
+                                pendingOutgoingTargetIds = pendingOutgoingTargetIds - ch.challengeId
                                 outgoingChallengeState = com.chessvoice.core.data.LiveSpectatorPolicy
                                     .resolveOutgoingChallengeSendError(rivalShort)
                             }

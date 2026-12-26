@@ -53,17 +53,17 @@ class BackgroundMusicManager(
 
         @RawRes
         fun rawResForTrack(rawName: String): Int = when (rawName) {
-            "bg_v90_01_rock_champion" -> R.raw.bg_v90_01_rock_champion
-            "bg_v90_02_steel_tower" -> R.raw.bg_v90_02_steel_tower
-            "bg_v90_03_golden_pulse" -> R.raw.bg_v90_03_golden_pulse
-            "bg_v90_04_neon_64" -> R.raw.bg_v90_04_neon_64
-            "bg_v90_05_lightning_dnb" -> R.raw.bg_v90_05_lightning_dnb
-            "bg_v90_06_gambit_funk" -> R.raw.bg_v90_06_gambit_funk
-            "bg_v90_07_urban_check" -> R.raw.bg_v90_07_urban_check
-            "bg_v90_08_turbo_knight" -> R.raw.bg_v90_08_turbo_knight
-            "bg_v90_09_flow_house" -> R.raw.bg_v90_09_flow_house
-            "bg_v90_10_legend_finale" -> R.raw.bg_v90_10_legend_finale
-            else -> R.raw.bg_v90_01_rock_champion
+            "bg_v93_01_battle_chess" -> R.raw.bg_v93_01_battle_chess
+            "bg_v93_02_power_rock" -> R.raw.bg_v93_02_power_rock
+            "bg_v93_03_neon_synth" -> R.raw.bg_v93_03_neon_synth
+            "bg_v93_04_edm_rush" -> R.raw.bg_v93_04_edm_rush
+            "bg_v93_05_turbo_dnb" -> R.raw.bg_v93_05_turbo_dnb
+            "bg_v93_06_electro_funk" -> R.raw.bg_v93_06_electro_funk
+            "bg_v93_07_urban_trap" -> R.raw.bg_v93_07_urban_trap
+            "bg_v93_08_arcade_game" -> R.raw.bg_v93_08_arcade_game
+            "bg_v93_09_hero_cinema" -> R.raw.bg_v93_09_hero_cinema
+            "bg_v93_10_house_focus" -> R.raw.bg_v93_10_house_focus
+            else -> R.raw.bg_v93_01_battle_chess
         }
     }
 

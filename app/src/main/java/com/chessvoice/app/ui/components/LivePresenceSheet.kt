@@ -166,6 +166,7 @@ fun AcademyLivePresenceDialog(
     onChallengeRemote: (CombinedPresenceEntry) -> Unit = {},
     onWatchLive: (CombinedPresenceEntry) -> Unit = {},
     outgoingChallengeState: com.chessvoice.core.data.OutgoingChallengeUiState = com.chessvoice.core.data.OutgoingChallengeUiState(),
+    challengedPlayerIds: Set<String> = emptySet(),
     onCancelOutgoing: () -> Unit = {},
     onDismissOutgoing: () -> Unit = {}
 ) {
@@ -359,17 +360,26 @@ fun AcademyLivePresenceDialog(
                                                 )
                                             }
                                         } else if (isOnline && lanPeer == null) {
+                                            val rawTargetId = entry.id.removePrefix("rem:").removePrefix("lan:")
+                                            val alreadyChallenged = rawTargetId in challengedPlayerIds
                                             Button(
-                                                onClick = rememberBubbleClick { onChallengeRemote(entry) },
-                                                colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
+                                                onClick = rememberBubbleClick {
+                                                    if (!alreadyChallenged) onChallengeRemote(entry)
+                                                },
+                                                enabled = !alreadyChallenged,
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = if (alreadyChallenged) ChessVoiceColors.AccentGoldSoft else ChessVoiceColors.AccentEmerald,
+                                                    disabledContainerColor = ChessVoiceColors.AccentGoldSoft,
+                                                    disabledContentColor = ChessVoiceColors.AccentGold
+                                                ),
                                                 shape = RoundedCornerShape(8.dp),
                                                 contentPadding = PaddingValues(horizontal = 9.dp, vertical = 2.dp),
                                                 modifier = Modifier.height(30.dp)
                                             ) {
                                                 Text(
-                                                    text = "Desafiar",
+                                                    text = if (alreadyChallenged) "✓ Desafiado" else "Desafiar",
                                                     fontSize = 10.sp,
-                                                    color = ChessVoiceColors.OnEmerald,
+                                                    color = if (alreadyChallenged) ChessVoiceColors.AccentGold else ChessVoiceColors.OnEmerald,
                                                     fontWeight = FontWeight.Bold,
                                                     maxLines = 1
                                                 )
