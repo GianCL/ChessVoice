@@ -1651,6 +1651,18 @@ ${fairPlayLocked ? `<p>🔒 Fair play: mejores jugadas disponibles al finalizar 
       });
     }
 
+    // === AUT-79: Política de versión mínima y actualización obligatoria ===
+    if (request.method === "GET" && url.pathname === "/api/app/version-policy") {
+      return json({
+        latestVersionCode: 66,
+        latestVersionName: "1.4",
+        minSupportedVersionCode: 1,
+        forceUpdate: false,
+        updateUrl: "https://github.com/GianCL/ChessVoice/releases/latest",
+        message: "",
+      });
+    }
+
     return json({ error: "Ruta no encontrada" }, 404);
   },
 };

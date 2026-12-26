@@ -138,3 +138,10 @@
 -keep class com.chessvoice.app.core.tactics.LiveMatchBroadcastClient { *; }
 -keep class com.chessvoice.app.ui.components.LiveSpectatorDialogKt { *; }
 -keep class com.chessvoice.app.ui.components.BoardFramePolicy { *; }
+-keep class com.chessvoice.app.core.updater.AppVersionPolicy { *; }
+-keep class com.chessvoice.app.core.updater.SmartUpdatePhase { *; }
+-keep class com.chessvoice.app.core.updater.VersionPolicyDecision { *; }
+-keep class com.chessvoice.app.core.updater.SmartUpdateState { *; }
+-keep class com.chessvoice.app.core.updater.SmartUpdatePolicy { *; }
+-keep class com.chessvoice.app.core.updater.SmartBackgroundUpdater { *; }
+-keep class com.chessvoice.app.ui.components.SmartUpdateComponentsKt { *; }

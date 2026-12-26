@@ -134,6 +134,8 @@ fun MainMenuScreen(
     usageLastSeenMs: Map<String, Long> = emptyMap(),
     playerProfile: PlayerProfileState = PlayerProfileState(),
     cloudSyncStatus: CloudSyncStatus = CloudSyncStatus(),
+    smartUpdateState: com.chessvoice.app.core.updater.SmartUpdateState = com.chessvoice.app.core.updater.SmartUpdateState(),
+    onInstallReadyUpdate: () -> Unit = {},
     onOpenAccountSettings: () -> Unit = {},
     onOpenGoogleSignIn: () -> Unit = {},
     onSelectAppTheme: (String) -> Unit = {},
@@ -480,6 +482,17 @@ fun MainMenuScreen(
                             )
                         }
                     }
+                }
+
+                // 1B. Aviso discreto de actualización lista descargada en segundo plano (AUT-79)
+                if (smartUpdateState.isReadyToInstall) {
+                    val verName = smartUpdateState.releaseInfo?.versionName
+                        ?: smartUpdateState.policy?.latestVersionName
+                        ?: "nueva"
+                    com.chessvoice.app.ui.components.SmartUpdateReadyBanner(
+                        versionName = verName,
+                        onInstallClick = onInstallReadyUpdate
+                    )
                 }
 
                 // 2. Tarjeta de saludo compacta con foto Google y píldora verde de sincronización

@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.chessvoice.app.core.voice.VoiceMatchForegroundService
@@ -188,6 +189,22 @@ class MainActivity : ComponentActivity() {
                     com.chessvoice.app.ui.components.LocalBoardBackdropPalette provides boardBackdrop
                 ) {
                 val screen by controller.screen.collectAsState()
+                val smartUpdater = remember(applicationContext) {
+                    com.chessvoice.app.core.updater.SmartBackgroundUpdater(applicationContext)
+                }
+                val smartUpdateState by smartUpdater.state.collectAsState()
+                val mainLifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+                androidx.compose.runtime.LaunchedEffect(mainLifecycleOwner, smartUpdater) {
+                    mainLifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+                        smartUpdater.checkAndDownloadSilently()
+                    }
+                }
+                if (smartUpdateState.isForceUpdateRequired) {
+                    com.chessvoice.app.ui.components.ForceUpdateRequiredDialog(
+                        state = smartUpdateState,
+                        onUpdateNow = { smartUpdater.installReadyUpdate() }
+                    )
+                }
                 val puzzlePackManager = remember(applicationContext) {
                     com.chessvoice.core.engine.PuzzlePackManager(
                         java.io.File(applicationContext.filesDir, "puzzle_packs")
@@ -418,6 +435,8 @@ class MainActivity : ComponentActivity() {
                                     usageLastSeenMs = preferences.usageLastSeenMs,
                                     playerProfile = homeProfile,
                                     cloudSyncStatus = homeSync,
+                                    smartUpdateState = smartUpdateState,
+                                    onInstallReadyUpdate = { smartUpdater.installReadyUpdate() },
                                     onOpenAccountSettings = { controller.navigateTo(AppScreen.SETTINGS) },
                                     onOpenGoogleSignIn = { controller.openPlayerProfileEditor() },
                                     onSelectAppTheme = { id ->
