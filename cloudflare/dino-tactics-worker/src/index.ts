@@ -952,7 +952,7 @@ export default {
       });
     }
 
-    if (request.method === "GET" && url.pathname.startsWith("/api/live/")) {
+    if (request.method === "GET" && url.pathname.startsWith("/api/live/") && url.pathname !== "/api/live/state") {
       const tail = url.pathname.slice("/api/live/".length);
       const isBestMoves = tail.endsWith("/best-moves");
       const cleanTail = isBestMoves ? tail.slice(0, -"/best-moves".length) : tail;
