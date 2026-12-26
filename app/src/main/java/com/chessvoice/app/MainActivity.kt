@@ -503,6 +503,29 @@ class MainActivity : ComponentActivity() {
                                         )
                                         controller.navigateTo(AppScreen.TWO_PLAYER_MATCH)
                                     },
+                                    onLaunchAcceptedChallenge = { ch ->
+                                        com.chessvoice.app.ui.components.AcceptedChallengeLaunchState.setAccepted(ch)
+                                        com.chessvoice.app.ui.screens.LiveMirrorSessionConfigState.selectEntryMode(
+                                            com.chessvoice.core.data.TwoPlayerEntryMode.ONLINE_TWO_DEVICES
+                                        )
+                                        com.chessvoice.app.ui.components.AcceptedChallengeLaunchState
+                                            .parseTimeControlPreset(ch.timeControl)
+                                            ?.let { preset ->
+                                                com.chessvoice.app.ui.screens.LiveMirrorSessionConfigState
+                                                    .selectTimeControl(preset, isLocked = false)
+                                            }
+                                        when (ch.gameMode) {
+                                            com.chessvoice.core.data.ChallengeGameMode.DINO_TACTICS_DUEL -> {
+                                                controller.openDinoTacticsHub()
+                                            }
+                                            com.chessvoice.core.data.ChallengeGameMode.TWO_PLAYER_BLINDFOLD -> {
+                                                controller.openMatchSetup(physicalBoardMode = false, blindfoldMode = true)
+                                            }
+                                            else -> {
+                                                controller.navigateTo(AppScreen.TWO_PLAYER_MATCH)
+                                            }
+                                        }
+                                    },
                                     onOpenOtbCameraLab = { controller.navigateTo(AppScreen.OTB_CAMERA_LAB) },
                                     onOpenAcademy = { controller.navigateTo(AppScreen.LEARN) },
                                     onOpenSettings = { controller.navigateTo(AppScreen.SETTINGS) },

@@ -87,6 +87,7 @@ import com.chessvoice.app.ui.theme.toBoardPalette
 import com.chessvoice.core.chess.Move
 import com.chessvoice.core.chess.Square
 import com.chessvoice.core.data.AppPreferences
+import com.chessvoice.core.data.BlindfoldIllegalLossPolicy
 import com.chessvoice.core.data.BlindfoldLeaderboard
 import com.chessvoice.core.data.BlindfoldOutcome
 import com.chessvoice.core.data.BlindfoldSessionState
@@ -167,8 +168,9 @@ fun BlindfoldGameScreen(
         if (gameState.sessionChessErrors > lastObservedIllegals) {
             lastObservedIllegals = gameState.sessionChessErrors
             triggerBlindfoldHaptic(context, illegal = true)
-            val reason = gameState.feedbackBanner.ifBlank { "Ilegal #${gameState.sessionChessErrors}" }
-            blindSession = blindSession.onIllegalMove(reason, plyAtOccurrence = gameState.moveHistorySan.size)
+            val eval = BlindfoldIllegalLossPolicy.evaluate(blindSession.illegalMovesCount, blindSession.maxIllegalMoves)
+            blindTapError = eval.messageEs
+            blindSession = blindSession.onIllegalMove(eval.messageEs, plyAtOccurrence = gameState.moveHistorySan.size)
         }
         if (gameState.isGameOver && !blindSession.finished) {
             val st = gameState.status
@@ -575,43 +577,64 @@ fun BlindfoldGameScreen(
                 )
             }
 
-            // Controles compactos: tiempo recomendado, límite ilegales (3/5) y política de visibilidad
-            Row(
+            // Controles compactos: tiempos recomendados (incluye 1+0 y 2+1) y límite de ilegales (2 por defecto / 3 / 5)
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                BlindfoldSessionState.RECOMMENDED_TIME_CONTROLS.forEach { tc ->
-                    val sel = blindSession.timeControlLabel == tc
-                    Surface(
-                        color = if (sel) ChessVoiceColors.AccentBlue else ChessVoiceColors.SurfaceElevated,
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.clickable { blindSession = blindSession.selectTimeControl(tc) }
-                    ) {
-                        Text(
-                            text = tc,
-                            fontSize = 11.sp,
-                            fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
-                            color = if (sel) Color.White else ChessVoiceColors.TextSecondary,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
-                        )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    BlindfoldSessionState.RECOMMENDED_TIME_CONTROLS.forEach { tc ->
+                        val sel = blindSession.timeControlLabel == tc
+                        Surface(
+                            color = if (sel) ChessVoiceColors.AccentBlue else ChessVoiceColors.SurfaceElevated,
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { blindSession = blindSession.selectTimeControl(tc) }
+                        ) {
+                            Text(
+                                text = tc,
+                                fontSize = 11.sp,
+                                fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
+                                color = if (sel) Color.White else ChessVoiceColors.TextSecondary,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 5.dp)
+                            )
+                        }
                     }
                 }
-                Spacer(modifier = Modifier.weight(1f))
-                listOf(3, 5).forEach { limit ->
-                    val sel = blindSession.maxIllegalMoves == limit
-                    Surface(
-                        color = if (sel) ChessVoiceColors.AccentGold else ChessVoiceColors.SurfaceElevated,
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.clickable { blindSession = blindSession.selectMaxIllegalMoves(limit) }
-                    ) {
-                        Text(
-                            text = "Máx $limit",
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (sel) Color(0xFF1A1E20) else ChessVoiceColors.TextSecondary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-                        )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Límite ilegales",
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = ChessVoiceColors.TextSecondary
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
+                    listOf(2, 3, 5).forEach { limit ->
+                        val sel = blindSession.maxIllegalMoves == limit
+                        Surface(
+                            color = if (sel) ChessVoiceColors.AccentGold else ChessVoiceColors.SurfaceElevated,
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.clickable { blindSession = blindSession.selectMaxIllegalMoves(limit) }
+                        ) {
+                            Text(
+                                text = "Máx $limit",
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (sel) Color(0xFF1A1E20) else ChessVoiceColors.TextSecondary,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -819,9 +842,10 @@ fun BlindfoldGameScreen(
                                 }
                                 is BlindfoldTapResolution.IllegalAttempt -> {
                                     blindSelectedSquare = null
-                                    blindTapError = res.reasonEs
+                                    val eval = BlindfoldIllegalLossPolicy.evaluate(blindSession.illegalMovesCount, blindSession.maxIllegalMoves)
+                                    blindTapError = "${res.reasonEs} · ${eval.messageEs}"
                                     triggerBlindfoldHaptic(context, illegal = true)
-                                    blindSession = blindSession.onIllegalMove(res.reasonEs, plyAtOccurrence = gameState.moveHistorySan.size)
+                                    blindSession = blindSession.onIllegalMove(eval.messageEs, plyAtOccurrence = gameState.moveHistorySan.size)
                                 }
                             }
                         },

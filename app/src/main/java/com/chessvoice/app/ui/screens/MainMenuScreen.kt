@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.MusicOff
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SmartToy
@@ -59,6 +61,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -155,6 +158,7 @@ fun MainMenuScreen(
     onOpenTwoPlayerMatch: () -> Unit = {},
     onOpenTwoPlayerOnline: () -> Unit = onOpenTwoPlayerMatch,
     onOpenTwoPlayerOffline: () -> Unit = onOpenTwoPlayerMatch,
+    onLaunchAcceptedChallenge: ((com.chessvoice.core.data.LiveChallengePayload) -> Unit)? = null,
     onOpenOtbCameraLab: () -> Unit = {},
     onOpenAcademy: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
@@ -170,9 +174,30 @@ fun MainMenuScreen(
     var showMusicPickerDialog by remember { mutableStateOf(false) }
     var showTwoPlayerEntryDialog by remember { mutableStateOf(false) }
     var showAcademyPresenceDialog by remember { mutableStateOf(false) }
+    var showNotificationsSheet by remember { mutableStateOf(false) }
     var spectatorTarget by remember { mutableStateOf<com.chessvoice.core.data.CombinedPresenceEntry?>(null) }
     var challengeTarget by remember { mutableStateOf<com.chessvoice.core.data.CombinedPresenceEntry?>(null) }
     var incomingChallenge by remember { mutableStateOf<com.chessvoice.core.data.LiveChallengePayload?>(null) }
+    var incomingChallenges by remember { mutableStateOf<List<com.chessvoice.core.data.LiveChallengePayload>>(emptyList()) }
+    var consumedChallengeIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val launchChallengeIfNew: (com.chessvoice.core.data.LiveChallengePayload) -> Unit = { ch ->
+        if (com.chessvoice.core.data.LiveSpectatorPolicy.shouldAutoLaunchAccepted(ch, consumedChallengeIds)) {
+            consumedChallengeIds = consumedChallengeIds + ch.challengeId
+            incomingChallenges = incomingChallenges.filterNot { it.challengeId == ch.challengeId }
+            if (incomingChallenge?.challengeId == ch.challengeId) incomingChallenge = null
+            showNotificationsSheet = false
+            showAcademyPresenceDialog = false
+            if (onLaunchAcceptedChallenge != null) {
+                onLaunchAcceptedChallenge(ch)
+            } else {
+                when (ch.gameMode) {
+                    com.chessvoice.core.data.ChallengeGameMode.DINO_TACTICS_DUEL -> onOpenDinoTactics()
+                    com.chessvoice.core.data.ChallengeGameMode.TWO_PLAYER_BLINDFOLD -> onOpenBlindfoldSetup()
+                    else -> onOpenTwoPlayerOnline()
+                }
+            }
+        }
+    }
     var presenceFilter by remember { mutableStateOf(com.chessvoice.core.data.PresenceListFilter.ALL) }
     var remotePresenceUsers by remember { mutableStateOf<List<com.chessvoice.core.data.PresenceUser>>(emptyList()) }
     var presenceLoaded by remember { mutableStateOf(false) }
@@ -200,8 +225,23 @@ fun MainMenuScreen(
         }
         localPresenceIdentity?.let { id ->
             val inbox = com.chessvoice.app.core.tactics.LiveMatchBroadcastClient.shared.fetchChallengeInbox(id.playerId)
-            if (!inbox.isNullOrEmpty() && incomingChallenge == null) {
-                incomingChallenge = inbox.first()
+            if (inbox != null) {
+                val acceptedReady = inbox.firstOrNull {
+                    com.chessvoice.core.data.LiveSpectatorPolicy.shouldAutoLaunchAccepted(it, consumedChallengeIds)
+                }
+                if (acceptedReady != null) {
+                    launchChallengeIfNew(acceptedReady)
+                }
+                val pending = inbox.filter {
+                    it.status == com.chessvoice.core.data.LiveChallengeStatus.PENDING &&
+                        it.challengeId !in consumedChallengeIds
+                }
+                incomingChallenges = pending
+                if (pending.isNotEmpty() && incomingChallenge == null && !showNotificationsSheet) {
+                    incomingChallenge = pending.first()
+                } else if (pending.isEmpty()) {
+                    incomingChallenge = null
+                }
             }
         }
         presenceLoaded = true
@@ -310,13 +350,36 @@ fun MainMenuScreen(
         )
     }
 
-    incomingChallenge?.let { ch ->
-        com.chessvoice.app.ui.components.IncomingChallengeBannerDialog(
-            challenge = ch,
-            onRespond = { status ->
+    if (showNotificationsSheet) {
+        val readyVer = if (smartUpdateState.isReadyToInstall) {
+            smartUpdateState.releaseInfo?.versionName
+                ?: smartUpdateState.policy?.latestVersionName
+                ?: "nueva"
+        } else {
+            null
+        }
+        com.chessvoice.app.ui.components.NotificationsBellSheet(
+            incomingChallenges = incomingChallenges,
+            readyUpdateVersionName = readyVer,
+            onRespondChallenge = { ch, status ->
                 val me = localPresenceIdentity
-                incomingChallenge = null
-                if (me != null) {
+                incomingChallenges = incomingChallenges.filterNot { it.challengeId == ch.challengeId }
+                if (incomingChallenge?.challengeId == ch.challengeId) incomingChallenge = null
+                if (status == com.chessvoice.core.data.LiveChallengeStatus.ACCEPTED) {
+                    val optimistic = com.chessvoice.core.data.LiveSpectatorPolicy.applyChallengeResponse(ch, status)
+                    if (me != null) {
+                        presenceScope.launch {
+                            val serverUpdated = com.chessvoice.app.core.tactics.LiveMatchBroadcastClient.shared.respondToChallenge(
+                                challengeId = ch.challengeId,
+                                playerId = me.playerId,
+                                status = status
+                            )
+                            launchChallengeIfNew(serverUpdated ?: optimistic)
+                        }
+                    } else {
+                        launchChallengeIfNew(optimistic)
+                    }
+                } else if (me != null) {
                     presenceScope.launch {
                         com.chessvoice.app.core.tactics.LiveMatchBroadcastClient.shared.respondToChallenge(
                             challengeId = ch.challengeId,
@@ -325,12 +388,48 @@ fun MainMenuScreen(
                         )
                     }
                 }
+            },
+            onInstallReadyUpdate = {
+                showNotificationsSheet = false
+                onInstallReadyUpdate()
+            },
+            onOpenPlayersList = {
+                showNotificationsSheet = false
+                showAcademyPresenceDialog = true
+                presenceScope.launch { refreshPresenceOnce() }
+            },
+            onDismiss = { showNotificationsSheet = false }
+        )
+    }
+
+    incomingChallenge?.let { ch ->
+        com.chessvoice.app.ui.components.IncomingChallengeBannerDialog(
+            challenge = ch,
+            onRespond = { status ->
+                val me = localPresenceIdentity
+                incomingChallenge = null
+                incomingChallenges = incomingChallenges.filterNot { it.challengeId == ch.challengeId }
                 if (status == com.chessvoice.core.data.LiveChallengeStatus.ACCEPTED) {
-                    showAcademyPresenceDialog = false
-                    if (ch.gameMode == com.chessvoice.core.data.ChallengeGameMode.DINO_TACTICS_DUEL) {
-                        onOpenDinoTactics()
+                    val optimistic = com.chessvoice.core.data.LiveSpectatorPolicy.applyChallengeResponse(ch, status)
+                    if (me != null) {
+                        presenceScope.launch {
+                            val serverUpdated = com.chessvoice.app.core.tactics.LiveMatchBroadcastClient.shared.respondToChallenge(
+                                challengeId = ch.challengeId,
+                                playerId = me.playerId,
+                                status = status
+                            )
+                            launchChallengeIfNew(serverUpdated ?: optimistic)
+                        }
                     } else {
-                        onOpenTwoPlayerOnline()
+                        launchChallengeIfNew(optimistic)
+                    }
+                } else if (me != null) {
+                    presenceScope.launch {
+                        com.chessvoice.app.core.tactics.LiveMatchBroadcastClient.shared.respondToChallenge(
+                            challengeId = ch.challengeId,
+                            playerId = me.playerId,
+                            status = status
+                        )
                     }
                 }
             },
@@ -406,6 +505,52 @@ fun MainMenuScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val bellBadgeCount = incomingChallenges.size + if (smartUpdateState.isReadyToInstall) 1 else 0
+                        Box(modifier = Modifier.size(40.dp)) {
+                            Surface(
+                                color = if (bellBadgeCount > 0) ChessVoiceColors.AccentGoldSoft else ChessVoiceColors.Surface,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .border(
+                                        width = 1.dp,
+                                        color = if (bellBadgeCount > 0) ChessVoiceColors.AccentGold else ChessVoiceColors.Divider,
+                                        shape = RoundedCornerShape(12.dp)
+                                    )
+                                    .clickable {
+                                        bubblePlayer?.playBubble()
+                                        showNotificationsSheet = true
+                                        presenceScope.launch { refreshPresenceOnce() }
+                                    }
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Notifications,
+                                        contentDescription = "Notificaciones y desafíos",
+                                        tint = if (bellBadgeCount > 0) ChessVoiceColors.AccentGold else ChessVoiceColors.TextSecondary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                            if (bellBadgeCount > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .size(16.dp)
+                                        .clip(CircleShape)
+                                        .background(ChessVoiceColors.ErrorCoral),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = if (bellBadgeCount > 9) "9+" else bellBadgeCount.toString(),
+                                        color = Color.White,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
                         Surface(
                             color = if (backgroundMusicEnabled) ChessVoiceColors.AccentEmeraldSoft else ChessVoiceColors.Surface,
                             shape = RoundedCornerShape(12.dp),
@@ -455,7 +600,7 @@ fun MainMenuScreen(
                     Row(
                         modifier = Modifier
                             .align(Alignment.CenterStart)
-                            .padding(end = 94.dp),
+                            .padding(end = 140.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         ChessVoiceLogoMark(size = 42.dp)

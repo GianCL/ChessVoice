@@ -87,7 +87,21 @@ object LiveSpectatorPolicy {
     const val POLL_INTERVAL_MS: Long = 3_000L
     const val DEFAULT_STARTING_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 
-    val DEFAULT_TIME_CONTROLS: List<String> = listOf("3+2", "5+0", "10+0", "15+10")
+    val DEFAULT_TIME_CONTROLS: List<String> = listOf("1+0", "2+1", "3+2", "5+0", "10+0", "15+10")
+
+    /**
+     * Guarda para evitar abrir dos veces la misma partida al aceptar o detectar por sondeo
+     * un desafío en estado `ACCEPTED` con `activeMatchId != null` (`AUT-83`).
+     */
+    fun shouldAutoLaunchAccepted(
+        challenge: LiveChallengePayload,
+        consumedChallengeIds: Set<String>
+    ): Boolean {
+        if (challenge.status != LiveChallengeStatus.ACCEPTED) return false
+        val cid = challenge.challengeId.trim()
+        if (cid.isEmpty() || cid in consumedChallengeIds) return false
+        return LivePresencePolicy.sanitizeMatchId(challenge.activeMatchId) != null
+    }
 
     fun resolveHidePiecesForSpectator(@Suppress("UNUSED_PARAMETER") mode: String): Boolean = false
 

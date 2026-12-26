@@ -59,6 +59,7 @@ import com.chessvoice.core.data.ChallengeSideOption
 import com.chessvoice.core.data.LiveChallengePayload
 import com.chessvoice.core.data.LiveChallengeStatus
 import com.chessvoice.core.data.LiveMatchSnapshot
+import com.chessvoice.core.data.LivePresencePolicy
 import com.chessvoice.core.data.LiveSpectatorPolicy
 import com.chessvoice.core.data.PieceSetId
 import kotlinx.coroutines.delay
@@ -84,12 +85,15 @@ fun ChallengeGamePickerDialog(
     var selectedSide by remember { mutableStateOf(ChallengeSideOption.RANDOM) }
     var taskIdInput by remember { mutableStateOf("") }
 
+    val shortTargetName = remember(targetPlayerName) {
+        LivePresencePolicy.formatPlayerShortName(targetPlayerName).ifBlank { targetPlayerName }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = ChessVoiceColors.Surface,
         title = {
             Text(
-                text = "Desafiar a $targetPlayerName",
+                text = "Desafiar a $shortTargetName",
                 color = ChessVoiceColors.TextPrimary,
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
@@ -127,24 +131,28 @@ fun ChallengeGamePickerDialog(
                 }
 
                 Text("Control de tiempo", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = ChessVoiceColors.TextSecondary)
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    LiveSpectatorPolicy.DEFAULT_TIME_CONTROLS.forEach { tc ->
-                        val active = selectedTime == tc
-                        Surface(
-                            color = if (active) ChessVoiceColors.AccentBlue else ChessVoiceColors.SurfaceElevated,
-                            shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickableWithBubble { selectedTime = tc }
-                        ) {
-                            Text(
-                                text = tc,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (active) MaterialTheme.colorScheme.onPrimary else ChessVoiceColors.TextPrimary,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                modifier = Modifier.padding(vertical = 7.dp)
-                            )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    LiveSpectatorPolicy.DEFAULT_TIME_CONTROLS.chunked(3).forEach { rowItems ->
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            rowItems.forEach { tc ->
+                                val active = selectedTime == tc
+                                Surface(
+                                    color = if (active) ChessVoiceColors.AccentBlue else ChessVoiceColors.SurfaceElevated,
+                                    shape = RoundedCornerShape(8.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickableWithBubble { selectedTime = tc }
+                                ) {
+                                    Text(
+                                        text = tc,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (active) MaterialTheme.colorScheme.onPrimary else ChessVoiceColors.TextPrimary,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                        modifier = Modifier.padding(vertical = 7.dp)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -221,12 +229,15 @@ fun IncomingChallengeBannerDialog(
     onRespond: (LiveChallengeStatus) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val shortFrom = remember(challenge.fromName) {
+        LivePresencePolicy.formatPlayerShortName(challenge.fromName).ifBlank { challenge.fromName }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = ChessVoiceColors.Surface,
         title = {
             Text(
-                text = "Desafío de ${challenge.fromName}",
+                text = "Desafío de $shortFrom",
                 color = ChessVoiceColors.TextPrimary,
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp
@@ -339,8 +350,11 @@ fun LiveSpectatorDialog(
                             .clip(CircleShape)
                             .background(if (offlineError) Color(0xFF7B8794) else ChessVoiceColors.ErrorCoral)
                     )
+                    val shortTitle = remember(fallbackTitle) {
+                        LivePresencePolicy.formatPlayerShortName(fallbackTitle).ifBlank { "Ver en vivo" }
+                    }
                     Text(
-                        text = fallbackTitle.ifBlank { "Ver en vivo" },
+                        text = shortTitle,
                         color = ChessVoiceColors.TextPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
@@ -397,7 +411,9 @@ fun LiveSpectatorDialog(
 
                 Text(
                     text = if (current != null) {
-                        "♔ ${current.whiteName}  vs  ♚ ${current.blackName}"
+                        val w = LivePresencePolicy.formatPlayerShortName(current.whiteName).ifBlank { current.whiteName }
+                        val b = LivePresencePolicy.formatPlayerShortName(current.blackName).ifBlank { current.blackName }
+                        "♔ $w  vs  ♚ $b"
                     } else if (offlineError) {
                         "Transmisión no disponible en este momento."
                     } else {
@@ -442,4 +458,193 @@ fun LiveSpectatorDialog(
             }
         }
     )
+}
+
+/**
+ * Panel estilo Lichess abierto desde la campanita del encabezado (`AUT-83`):
+ * muestra desafíos entrantes (**Aceptar / Rechazar / Ocupado**), aviso de actualización
+ * lista (si existe) y acceso rápido a **Jugadores en vivo**.
+ */
+@Composable
+fun NotificationsBellSheet(
+    incomingChallenges: List<LiveChallengePayload>,
+    readyUpdateVersionName: String?,
+    onRespondChallenge: (LiveChallengePayload, LiveChallengeStatus) -> Unit,
+    onInstallReadyUpdate: () -> Unit,
+    onOpenPlayersList: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = ChessVoiceColors.Surface,
+        title = {
+            Text(
+                text = "Notificaciones",
+                color = ChessVoiceColors.TextPrimary,
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (readyUpdateVersionName != null) {
+                    Surface(
+                        color = ChessVoiceColors.AccentEmeraldSoft,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, ChessVoiceColors.AccentEmerald, RoundedCornerShape(10.dp))
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "Versión $readyUpdateVersionName lista",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = ChessVoiceColors.AccentEmerald,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Button(
+                                onClick = rememberBubbleClick(onInstallReadyUpdate),
+                                colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                                modifier = Modifier.height(30.dp)
+                            ) {
+                                Text("Instalar", fontSize = 11.sp, color = ChessVoiceColors.OnEmerald, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+
+                if (incomingChallenges.isEmpty() && readyUpdateVersionName == null) {
+                    Surface(
+                        color = ChessVoiceColors.SurfaceElevated,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "Sin desafíos pendientes por ahora.",
+                            fontSize = 12.sp,
+                            color = ChessVoiceColors.TextSecondary,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                } else {
+                    incomingChallenges.forEach { ch ->
+                        val shortFrom = LivePresencePolicy.formatPlayerShortName(ch.fromName).ifBlank { ch.fromName }
+                        Surface(
+                            color = ChessVoiceColors.SurfaceElevated,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .border(1.dp, ChessVoiceColors.Divider, RoundedCornerShape(10.dp))
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = "$shortFrom te desafía",
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ChessVoiceColors.TextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "${ch.gameMode.labelEs} · ${ch.timeControl} · ${ch.suggestedSide.labelEs}",
+                                    fontSize = 11.sp,
+                                    color = ChessVoiceColors.TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Button(
+                                        onClick = rememberBubbleClick { onRespondChallenge(ch, LiveChallengeStatus.ACCEPTED) },
+                                        colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
+                                        shape = RoundedCornerShape(8.dp),
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                        modifier = Modifier.height(30.dp)
+                                    ) {
+                                        Text("Aceptar", fontSize = 10.5.sp, color = ChessVoiceColors.OnEmerald, fontWeight = FontWeight.Bold)
+                                    }
+                                    TextButton(
+                                        onClick = rememberBubbleClick { onRespondChallenge(ch, LiveChallengeStatus.BUSY) },
+                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                                        modifier = Modifier.height(30.dp)
+                                    ) {
+                                        Text("Ocupado", fontSize = 10.5.sp, color = ChessVoiceColors.AccentGold)
+                                    }
+                                    TextButton(
+                                        onClick = rememberBubbleClick { onRespondChallenge(ch, LiveChallengeStatus.DECLINED) },
+                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                                        modifier = Modifier.height(30.dp)
+                                    ) {
+                                        Text("Rechazar", fontSize = 10.5.sp, color = ChessVoiceColors.ErrorCoral)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                OutlinedButton(
+                    onClick = rememberBubbleClick(onOpenPlayersList),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Ver jugadores en vivo",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ChessVoiceColors.AccentBlue
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = rememberBubbleClick(onDismiss)) {
+                Text("Cerrar", color = ChessVoiceColors.AccentBlue, fontWeight = FontWeight.Bold)
+            }
+        }
+    )
+}
+
+/**
+ * Estado liviano fuera de `TwoPlayerMatchDialogs` / `TwoPlayerMatchScreen` para pasar
+ * el desafío aceptado (`activeMatchId`, tiempo, bando) sin elevar registros Dalvik (`AUT-83`).
+ */
+object AcceptedChallengeLaunchState {
+    var activeChallenge by mutableStateOf<LiveChallengePayload?>(null)
+        private set
+
+    fun setAccepted(challenge: LiveChallengePayload) {
+        activeChallenge = challenge
+    }
+
+    fun clear() {
+        activeChallenge = null
+    }
+
+    fun parseTimeControlPreset(raw: String): com.chessvoice.core.data.TimeControlPreset? {
+        val parts = raw.trim().split('+')
+        val mins = parts.getOrNull(0)?.toIntOrNull() ?: return null
+        val inc = parts.getOrNull(1)?.toIntOrNull() ?: 0
+        if (mins <= 0) return null
+        return com.chessvoice.core.data.TimeControlPreset(
+            baseMinutes = mins,
+            incrementSeconds = inc,
+            isUnlimited = false
+        )
+    }
 }

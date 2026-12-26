@@ -136,6 +136,28 @@ object LivePresencePolicy {
             .trim()
             .take(40)
 
+    /**
+     * Formatea nombre visible con **hasta 2 apellidos abreviados** (`AUT-83`), sin exponer PII:
+     * - `"Mateo Gómez Rojas"` → `"Mateo G. R."`
+     * - `"Ana Pérez"` → `"Ana P."`
+     * - `"Diego"` → `"Diego"`
+     */
+    fun formatPlayerShortName(fullName: String): String {
+        val cleaned = sanitizeDisplayName(fullName)
+        if (cleaned.isEmpty()) return ""
+        val parts = cleaned.split(' ').filter { it.isNotBlank() }
+        if (parts.isEmpty()) return ""
+        val first = parts[0]
+        if (parts.size == 1) return first
+        val s1 = parts[1].first().uppercaseChar()
+        return if (parts.size >= 3) {
+            val s2 = parts[2].first().uppercaseChar()
+            "$first $s1. $s2."
+        } else {
+            "$first $s1."
+        }
+    }
+
     fun sanitizeActivityLabel(raw: String): String =
         raw
             .replace(EMAIL_REGEX, "")

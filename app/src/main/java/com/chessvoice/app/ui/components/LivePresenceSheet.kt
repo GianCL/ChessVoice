@@ -66,11 +66,11 @@ fun AcademyPresenceSummaryCard(
         else -> ChessVoiceColors.AccentBlue
     }
     val subtitle = when {
-        summary == null -> "Toca para ver alumnos"
+        summary == null -> "Toca para ver jugadores"
         summary.onlineCount > 0 || summary.activeTodayCount > 0 ->
-            "${summary.onlineCount} en línea · ${summary.activeTodayCount} vistos hoy"
-        isOffline -> "Toca para ver alumnos"
-        else -> "0 en línea · Toca para ver alumnos"
+            "${summary.onlineCount} en línea · ${summary.activeTodayCount} hoy"
+        isOffline -> "Sin conexión · Ver jugadores"
+        else -> "0 en línea · Ver jugadores"
     }
     Surface(
         color = ChessVoiceColors.Surface.copy(alpha = 0.94f),
@@ -101,7 +101,7 @@ fun AcademyPresenceSummaryCard(
             ) {
                 Icon(
                     imageVector = Icons.Default.Groups,
-                    contentDescription = "Academia en vivo",
+                    contentDescription = "Jugadores en vivo",
                     tint = if (hasOnline) ChessVoiceColors.AccentEmerald else ChessVoiceColors.AccentBlue,
                     modifier = Modifier.size(20.dp)
                 )
@@ -111,7 +111,7 @@ fun AcademyPresenceSummaryCard(
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
-                    text = "Alumnos en vivo",
+                    text = "Jugadores en vivo",
                     fontSize = 13.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = ChessVoiceColors.TextPrimary,
@@ -177,7 +177,7 @@ fun AcademyLivePresenceDialog(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Alumnos y jugadores",
+                    text = "Jugadores",
                     color = ChessVoiceColors.TextPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
@@ -235,10 +235,10 @@ fun AcademyLivePresenceDialog(
                     ) {
                         Text(
                             text = when {
-                                isRefreshing -> "Actualizando lista de alumnos…"
-                                isOffline -> "Sin conexión por el momento. Intenta actualizar más tarde."
-                                filter == PresenceListFilter.ONLINE -> "No hay alumnos conectados en este momento."
-                                else -> "Aún no hay alumnos registrados recientemente."
+                                isRefreshing -> "Actualizando jugadores…"
+                                isOffline -> "Sin conexión. Intenta más tarde."
+                                filter == PresenceListFilter.ONLINE -> "Sin jugadores en línea."
+                                else -> "Sin jugadores recientes."
                             },
                             fontSize = 11.5.sp,
                             color = ChessVoiceColors.TextSecondary,
@@ -291,8 +291,10 @@ fun AcademyLivePresenceDialog(
                                                 .background(dotColor)
                                         )
                                         Column(modifier = Modifier.weight(1f)) {
+                                            val shortName = LivePresencePolicy.formatPlayerShortName(entry.displayName)
+                                                .ifBlank { entry.displayName }
                                             Text(
-                                                text = if (flag.isNotEmpty()) "$flag ${entry.displayName}" else entry.displayName,
+                                                text = if (flag.isNotEmpty()) "$flag $shortName" else shortName,
                                                 fontSize = 12.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = ChessVoiceColors.TextPrimary,

@@ -150,4 +150,7 @@
 -keep class com.chessvoice.app.core.updater.SmartUpdatePolicy { *; }
 -keep class com.chessvoice.app.core.updater.SmartBackgroundUpdater { *; }
 -keep class com.chessvoice.app.ui.components.SmartUpdateComponentsKt { *; }
+-keep class com.chessvoice.core.data.BlindfoldIllegalLossPolicy { *; }
+-keep class com.chessvoice.core.data.BlindfoldIllegalResolution { *; }
+-keep class com.chessvoice.app.ui.components.AcceptedChallengeLaunchState { *; }
 -dontwarn org.tensorflow.lite.**

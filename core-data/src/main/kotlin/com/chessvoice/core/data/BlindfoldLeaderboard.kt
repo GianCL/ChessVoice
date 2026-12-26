@@ -97,7 +97,7 @@ data class BlindfoldSessionState(
         copy(timeControlLabel = if (label in RECOMMENDED_TIME_CONTROLS) label else DEFAULT_TIME_CONTROL)
 
     fun selectMaxIllegalMoves(max: Int): BlindfoldSessionState =
-        copy(maxIllegalMoves = if (max == 5) 5 else DEFAULT_MAX_ILLEGALS)
+        copy(maxIllegalMoves = if (max == 3 || max == 5) max else DEFAULT_MAX_ILLEGALS)
 
     fun selectVisibilityMode(mode: BlindfoldVisibilityMode): BlindfoldSessionState =
         copy(
@@ -189,10 +189,43 @@ data class BlindfoldSessionState(
 
     companion object {
         const val DEFAULT_TIME_CONTROL = "10+0"
-        const val DEFAULT_MAX_ILLEGALS = 3
+        const val DEFAULT_MAX_ILLEGALS = 2
         const val DEFAULT_MAX_PEEKS = 2
         const val DEFAULT_EVERY_N_MOVES = 5
-        val RECOMMENDED_TIME_CONTROLS: List<String> = listOf("5+3", "10+0", "15+10")
+        val RECOMMENDED_TIME_CONTROLS: List<String> = listOf("1+0", "2+1", "5+3", "10+0", "15+10")
+    }
+}
+
+/**
+ * Política explícita de derrota por jugadas ilegales en modo *A ciegas* (`AUT-83`):
+ * - 1.ª ilegal: aviso (`Ilegales: 1/2`).
+ * - 2.ª ilegal: derrota (`2/2 — Pierdes por 2 jugadas ilegales`).
+ */
+data class BlindfoldIllegalResolution(
+    val illegalCount: Int,
+    val maxIllegals: Int,
+    val isDefeat: Boolean,
+    val messageEs: String
+)
+
+object BlindfoldIllegalLossPolicy {
+    const val MAX_ILLEGALS: Int = 2
+
+    fun evaluate(currentIllegals: Int, maxIllegals: Int = MAX_ILLEGALS): BlindfoldIllegalResolution {
+        val safeMax = maxIllegals.coerceAtLeast(1)
+        val next = (currentIllegals + 1).coerceAtLeast(1)
+        val defeat = next >= safeMax
+        val msg = if (defeat) {
+            "$next/$safeMax — Pierdes por $safeMax jugadas ilegales"
+        } else {
+            "Ilegales: $next/$safeMax"
+        }
+        return BlindfoldIllegalResolution(
+            illegalCount = next,
+            maxIllegals = safeMax,
+            isDefeat = defeat,
+            messageEs = msg
+        )
     }
 }
 
