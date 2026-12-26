@@ -118,6 +118,8 @@ fun MainMenuScreen(
     dinoBestTotal: Int = 50,
     dinoBestLives: Int = 3,
     showOtbCameraLab: Boolean = false,
+    usageCounts: Map<String, Int> = emptyMap(),
+    usageLastSeenMs: Map<String, Long> = emptyMap(),
     playerProfile: PlayerProfileState = PlayerProfileState(),
     cloudSyncStatus: CloudSyncStatus = CloudSyncStatus(),
     onOpenAccountSettings: () -> Unit = {},
@@ -615,62 +617,86 @@ fun MainMenuScreen(
                     }
                 }
 
-                // 5. Sección Entrenamiento (tarjetas amplias con icono 42 dp translúcido/pastel)
-                LichessSectionHeader(title = "Entrenamiento")
-                LichessListSection {
-                    LichessListRow(
+                // 5. Sección Entrenamiento (tarjetas ordenadas de lo más usado a lo menos usado, AUT-71)
+                data class HomeTrainingItem(
+                    val key: String,
+                    val title: String,
+                    val subtitle: String,
+                    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+                    val tint: Color,
+                    val onClick: () -> Unit
+                )
+                val trainingItems = listOf(
+                    HomeTrainingItem(
+                        key = AppScreen.MATCH_SETUP.name,
                         title = "Jugar contra la máquina",
                         subtitle = "30 niveles y dinosaurios · Reloj opcional",
                         icon = Icons.Default.SmartToy,
-                        iconTint = ChessVoiceColors.AccentBlue,
-                        showChevron = true,
+                        tint = ChessVoiceColors.AccentBlue,
                         onClick = onOpenPlaySetup
-                    )
-                    LichessInsetDivider()
-                    LichessListRow(
+                    ),
+                    HomeTrainingItem(
+                        key = AppScreen.PHYSICAL_BOARD.name,
                         title = "Modo tablero físico",
                         subtitle = "Entrena manos libres con voz en español",
                         icon = Icons.Default.GraphicEq,
-                        iconTint = ChessVoiceColors.AccentEmerald,
-                        showChevron = true,
+                        tint = ChessVoiceColors.AccentEmerald,
                         onClick = onOpenPhysicalBoardSetup
-                    )
-                    LichessInsetDivider()
-                    LichessListRow(
+                    ),
+                    HomeTrainingItem(
+                        key = AppScreen.TWO_PLAYER_MATCH.name,
                         title = "2 jugadores",
                         subtitle = "Online (2 celulares) o Offline (1 celular frente a frente)",
                         icon = Icons.Default.Timer,
-                        iconTint = ChessVoiceColors.AccentBlue,
-                        showChevron = true,
+                        tint = ChessVoiceColors.AccentBlue,
                         onClick = { showTwoPlayerEntryDialog = true }
-                    )
-                    LichessInsetDivider()
-                    LichessListRow(
+                    ),
+                    HomeTrainingItem(
+                        key = AppScreen.BLINDFOLD.name,
                         title = "Partida a ciegas",
                         subtitle = "Entrenamiento sin tablero, 100% por voz",
                         icon = Icons.Default.VisibilityOff,
-                        iconTint = ChessVoiceColors.AccentGold,
-                        showChevron = true,
+                        tint = ChessVoiceColors.AccentGold,
                         onClick = onOpenBlindfoldSetup
-                    )
-                    LichessInsetDivider()
-                    LichessListRow(
+                    ),
+                    HomeTrainingItem(
+                        key = AppScreen.DINO_TACTICS.name,
                         title = "Entrenamiento de tácticas",
                         subtitle = "Resueltos ${tacticsState.progress.solvedPuzzleIds.size}/20 · Racha ${tacticsState.progress.currentStreak}",
                         icon = Icons.Default.Extension,
-                        iconTint = ChessVoiceColors.AccentGold,
-                        showChevron = true,
+                        tint = ChessVoiceColors.AccentGold,
                         onClick = onOpenDinoTactics
-                    )
-                    LichessInsetDivider()
-                    LichessListRow(
+                    ),
+                    HomeTrainingItem(
+                        key = AppScreen.COORDINATES.name,
                         title = "Entrenar coordenadas",
                         subtitle = "Domina las casillas por tacto o voz",
                         icon = Icons.Default.GridOn,
-                        iconTint = ChessVoiceColors.AccentCyan,
-                        showChevron = true,
+                        tint = ChessVoiceColors.AccentCyan,
                         onClick = onOpenCoordinates
                     )
+                )
+                val orderedTrainingItems = remember(trainingItems, usageCounts, usageLastSeenMs) {
+                    com.chessvoice.core.data.SmartUsageOrder.sortByUsage(
+                        items = trainingItems,
+                        keySelector = { it.key },
+                        usageCounts = usageCounts,
+                        lastUsedMs = usageLastSeenMs
+                    )
+                }
+                LichessSectionHeader(title = "Entrenamiento")
+                LichessListSection {
+                    orderedTrainingItems.forEachIndexed { idx, item ->
+                        if (idx > 0) LichessInsetDivider()
+                        LichessListRow(
+                            title = item.title,
+                            subtitle = item.subtitle,
+                            icon = item.icon,
+                            iconTint = item.tint,
+                            showChevron = true,
+                            onClick = item.onClick
+                        )
+                    }
                 }
 
                 // 6. Sección Historial y análisis

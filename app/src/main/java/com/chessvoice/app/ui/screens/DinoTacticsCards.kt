@@ -120,13 +120,29 @@ internal fun resolveDinoMascotKey(totalStars: Int, completedTasks: Int): String 
 }
 
 /**
- * Elige la tarea destacada para "Continuar misión":
- * prioriza tareas `IN_PROGRESS` más recientes; si todas están completadas, la última jugada.
+ * Elige la tarea destacada para "Continuar":
+ * 1) Prioriza explícitamente `lastTaskId` (último tema abierto/jugado en AUT-71).
+ * 2) Si no hay `lastTaskId` válido, prioriza `IN_PROGRESS` más recientes y luego la última jugada.
  */
 internal fun resolveContinueDinoTask(
     tasks: List<DinoTaskIndexEntry>,
-    bestByTask: Map<String, DinoTaskRecord>
+    bestByTask: Map<String, DinoTaskRecord>,
+    lastTaskId: String = ""
 ): Pair<DinoTaskIndexEntry, DinoTaskRecord>? {
+    if (lastTaskId.isNotBlank()) {
+        val last = tasks.firstOrNull { it.id == lastTaskId }
+        if (last != null) {
+            val rec = bestByTask[last.id] ?: DinoTaskRecord(
+                taskId = last.id,
+                nickname = "",
+                completedCount = 0,
+                totalCount = last.exerciseCount,
+                livesLeft = 3,
+                elapsedMs = 0L
+            )
+            return last to rec
+        }
+    }
     return tasks.mapNotNull { task ->
         val record = bestByTask[task.id]
         if (record != null && record.completedCount > 0) task to record else null
@@ -350,7 +366,7 @@ internal fun DinoHeroMissionBanner(
                     }
 
                     Text(
-                        text = if (hasMission && cTask != null) cTask.title else "¡Hola, $playerName!",
+                        text = if (hasMission && cTask != null) "Continuar: ${cTask.title}" else "¡Hola, $playerName!",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.ExtraBold,
                         color = ChessVoiceColors.TextPrimary,

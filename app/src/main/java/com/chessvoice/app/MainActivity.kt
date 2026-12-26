@@ -400,6 +400,8 @@ class MainActivity : ComponentActivity() {
                                     dinoBestTotal = homeDinoProgress.bestByTask.values.maxOfOrNull { it.totalCount } ?: 50,
                                     dinoBestLives = homeDinoProgress.bestByTask.values.maxOfOrNull { it.livesLeft } ?: 3,
                                     showOtbCameraLab = BuildConfig.ENABLE_OTB_CAMERA_LAB,
+                                    usageCounts = preferences.usageCounts,
+                                    usageLastSeenMs = preferences.usageLastSeenMs,
                                     playerProfile = homeProfile,
                                     cloudSyncStatus = homeSync,
                                     onOpenAccountSettings = { controller.navigateTo(AppScreen.SETTINGS) },

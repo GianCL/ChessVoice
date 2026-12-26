@@ -182,8 +182,22 @@ data class AppPreferences(
      * AUT-CHESSVOICE-12I: motor ASR experimental seleccionado en el Laboratorio de voz.
      * Por defecto se mantiene `vosk_small_es` (referencia estable).
      */
-    val selectedAsrEngineKey: String = "vosk_small_es"
+    val selectedAsrEngineKey: String = "vosk_small_es",
+    /**
+     * AUT-71: contadores ligeros locales de uso por sección/modo para orden inteligente.
+     */
+    val usageCounts: Map<String, Int> = emptyMap(),
+    val usageLastSeenMs: Map<String, Long> = emptyMap()
 ) {
+    fun recordSectionUsage(sectionKey: String, nowMs: Long = System.currentTimeMillis()): AppPreferences {
+        if (sectionKey.isBlank()) return this
+        val prevCount = (usageCounts[sectionKey] ?: 0).coerceAtLeast(0)
+        return copy(
+            usageCounts = usageCounts + (sectionKey to (prevCount + 1)),
+            usageLastSeenMs = usageLastSeenMs + (sectionKey to nowMs)
+        )
+    }
+
     fun resolvedAppTheme(): AppThemeDefinition =
         AppThemeCatalog.resolve(selectedAppThemeId, themeMode)
 
@@ -285,6 +299,30 @@ data class AppPreferences(
         }
         return AppBackgroundCatalog.backgroundIdForBoardTheme(resolvedBoardTheme().id)
     }
+}
+
+/**
+ * Ordenamiento inteligente reutilizable (`AUT-71`):
+ * de lo más usado a lo menos usado, desempatando por recencia y orden original.
+ */
+object SmartUsageOrder {
+    fun <T> sortByUsage(
+        items: List<T>,
+        keySelector: (T) -> String,
+        usageCounts: Map<String, Int>,
+        lastUsedMs: Map<String, Long>
+    ): List<T> = items
+        .mapIndexed { index, item -> index to item }
+        .sortedWith(
+            compareByDescending<Pair<Int, T>> { (_, item) ->
+                (usageCounts[keySelector(item)] ?: 0).coerceAtLeast(0)
+            }
+                .thenByDescending { (_, item) ->
+                    (lastUsedMs[keySelector(item)] ?: 0L).coerceAtLeast(0L)
+                }
+                .thenBy { (index, _) -> index }
+        )
+        .map { it.second }
 }
 
 class FileAppPreferencesStore(

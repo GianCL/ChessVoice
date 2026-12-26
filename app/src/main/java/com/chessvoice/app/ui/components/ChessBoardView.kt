@@ -334,7 +334,7 @@ fun ChessBoardView(
         label = "checkGlowAlpha"
     )
 
-    LaunchedEffect(lastMove, compactPreview, slideDurationMs, hidePieces, animStyle) {
+    LaunchedEffect(lastMove, board, compactPreview, slideDurationMs, hidePieces, animStyle) {
         val prev = previousBoardSnapshot
         previousBoardSnapshot = board
         if (!animFlags.enableSlide || lastMove == null || slideDurationMs == 0) {
@@ -347,10 +347,14 @@ fun ChessBoardView(
             promotionProgress.snapTo(1f)
             return@LaunchedEffect
         }
-        val wasCapture = prev != null && (prev.pieceAt(lastMove.to) != null || lastMove.isEnPassant)
-        if (wasCapture && animFlags.enableCaptureParticles) {
-            capturedPieceFade = prev.pieceAt(lastMove.to)
-            captureSquare = lastMove.to
+        val captureEffect = if (animFlags.enableCaptureParticles) {
+            BoardAnimationPolicy.resolveCaptureEffect(prev, board, lastMove)
+        } else {
+            null
+        }
+        if (captureEffect != null) {
+            capturedPieceFade = captureEffect.piece
+            captureSquare = captureEffect.square
             captureProgress.snapTo(0f)
         } else {
             capturedPieceFade = null

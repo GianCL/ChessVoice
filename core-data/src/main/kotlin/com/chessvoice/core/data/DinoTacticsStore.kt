@@ -144,8 +144,23 @@ data class DinoTacticsProgressState(
     val pendingUploads: List<DinoTaskRecord> = emptyList(),
     val leaderboardCache: Map<String, List<DinoLeaderboardEntry>> = emptyMap(),
     val lastSubmitResultByTask: Map<String, DinoScoreSubmitResult> = emptyMap(),
-    val lastLeaderboardScopeName: String = DinoRankingScope.GLOBAL.name
+    val lastLeaderboardScopeName: String = DinoRankingScope.GLOBAL.name,
+    val lastTaskId: String = "",
+    val lastTaskTimestampMs: Long = 0L,
+    val taskUsageCounts: Map<String, Int> = emptyMap(),
+    val taskLastPlayedMs: Map<String, Long> = emptyMap()
 ) {
+    fun recordTaskOpened(taskId: String, nowMs: Long = System.currentTimeMillis()): DinoTacticsProgressState {
+        if (taskId.isBlank()) return this
+        val prevCount = (taskUsageCounts[taskId] ?: 0).coerceAtLeast(0)
+        return copy(
+            lastTaskId = taskId,
+            lastTaskTimestampMs = nowMs,
+            taskUsageCounts = taskUsageCounts + (taskId to (prevCount + 1)),
+            taskLastPlayedMs = taskLastPlayedMs + (taskId to nowMs)
+        )
+    }
+
     fun resolvedLeaderboardScope(): DinoRankingScope =
         DinoRankingScope.entries.firstOrNull { it.name.equals(lastLeaderboardScopeName, ignoreCase = true) }
             ?: DinoRankingScope.GLOBAL
@@ -255,4 +270,32 @@ class FileDinoTacticsStore(
             tmp.delete()
         }
     }
+}
+
+/**
+ * Helpers puros de continuidad y ordenamiento inteligente en Dino Tácticas (`AUT-71`).
+ */
+object DinoTaskNavigationPolicy {
+
+    /** Devuelve el siguiente tema disponible en la secuencia (envuelve al primero si es el último). */
+    fun resolveNextTask(
+        tasks: List<DinoTaskIndexEntry>,
+        currentTaskId: String
+    ): DinoTaskIndexEntry? {
+        if (tasks.size <= 1) return null
+        val idx = tasks.indexOfFirst { it.id == currentTaskId }
+        if (idx < 0) return tasks.firstOrNull()
+        return if (idx + 1 < tasks.size) tasks[idx + 1] else tasks.first()
+    }
+
+    /** Ordena temas de lo más jugado a lo menos jugado (desempate por recencia y orden original). */
+    fun sortTasksBySmartUsage(
+        tasks: List<DinoTaskIndexEntry>,
+        progress: DinoTacticsProgressState
+    ): List<DinoTaskIndexEntry> = SmartUsageOrder.sortByUsage(
+        items = tasks,
+        keySelector = { it.id },
+        usageCounts = progress.taskUsageCounts,
+        lastUsedMs = progress.taskLastPlayedMs
+    )
 }

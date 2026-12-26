@@ -107,6 +107,7 @@
 -keep class com.chessvoice.app.ui.components.BoardMoveAnimationsKt { *; }
 -keep class com.chessvoice.app.ui.components.BoardAnimationPolicy { *; }
 -keep class com.chessvoice.app.ui.components.BoardAnimationFlags { *; }
+-keep class com.chessvoice.app.ui.components.CaptureFadeEffect { *; }
 -keep class com.chessvoice.app.ui.components.BlindfoldTwoPlayerLastMoveBridge { *; }
 -keep class com.chessvoice.core.data.BlindfoldLastMovePolicy { *; }
 -keep class com.chessvoice.core.data.BlindfoldRenderMask { *; }

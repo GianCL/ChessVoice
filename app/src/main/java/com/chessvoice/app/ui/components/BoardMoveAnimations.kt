@@ -29,7 +29,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chessvoice.app.ui.theme.ChessVoiceColors
+import com.chessvoice.core.chess.ChessBoard
 import com.chessvoice.core.chess.Move
+import com.chessvoice.core.chess.Piece
+import com.chessvoice.core.chess.PieceType
 import com.chessvoice.core.chess.Square
 import com.chessvoice.core.data.BoardAnimationStyle
 import kotlin.math.PI
@@ -37,6 +40,11 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 val LocalBoardAnimationStyle = staticCompositionLocalOf { BoardAnimationStyle.PLAYFUL }
+
+data class CaptureFadeEffect(
+    val square: Square,
+    val piece: Piece
+)
 
 data class BoardAnimationFlags(
     val enableSlide: Boolean,
@@ -136,6 +144,40 @@ object BoardAnimationPolicy {
     fun computeErrorShakeOffsetDp(progress: Float): Float {
         val p = progress.coerceIn(0f, 1f)
         return sin(p * PI * 5.0).toFloat() * (1f - p) * 6f
+    }
+
+    /**
+     * Resuelve de forma estricta la pieza y casilla capturadas (`AUT-71`):
+     * - Valida que `prevBoard` transicione realmente a `currentBoard` mediante `move`
+     *   (evita fantasmas/peones obsoletos al cambiar de ejercicio, resetear o saltar en replay).
+     * - Para `en passant`, toma el peón rival de `(move.to.file, move.from.rank)`.
+     * - Nunca usa un peón hardcodeado: devuelve `null` si no hay pieza rival exacta verificable.
+     */
+    fun resolveCaptureEffect(
+        prevBoard: ChessBoard?,
+        currentBoard: ChessBoard,
+        move: Move?
+    ): CaptureFadeEffect? {
+        if (prevBoard == null || move == null) return null
+        val moverBefore = prevBoard.pieceAt(move.from) ?: return null
+        val moverAfter = currentBoard.pieceAt(move.to) ?: return null
+        if (moverBefore.color != moverAfter.color) return null
+        if (prevBoard.sideToMove != moverBefore.color || currentBoard.sideToMove == moverBefore.color) return null
+        val expectedType = move.promotion ?: moverBefore.type
+        if (moverAfter.type != expectedType) return null
+        if (currentBoard.pieceAt(move.from) != null) return null
+
+        return if (move.isEnPassant) {
+            val epSq = Square.of(move.to.file, move.from.rank)
+            val epVictim = prevBoard.pieceAt(epSq) ?: return null
+            if (epVictim.color == moverBefore.color || epVictim.type != PieceType.PAWN) return null
+            if (currentBoard.pieceAt(epSq) != null) return null
+            CaptureFadeEffect(square = epSq, piece = epVictim)
+        } else {
+            val victim = prevBoard.pieceAt(move.to) ?: return null
+            if (victim.color == moverBefore.color) return null
+            CaptureFadeEffect(square = move.to, piece = victim)
+        }
     }
 }
 

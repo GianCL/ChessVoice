@@ -161,12 +161,12 @@ internal fun DinoSolverHeaderCard(
         shape = RoundedCornerShape(20.dp),
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-            .border(1.dp, headerBorder, RoundedCornerShape(20.dp))
+            .padding(horizontal = 6.dp, vertical = 4.dp)
+            .border(1.dp, headerBorder, RoundedCornerShape(16.dp))
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             // Fila 1: Volver + Título/Modo + Acciones compactas
             Row(
@@ -174,7 +174,7 @@ internal fun DinoSolverHeaderCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) {
+                IconButton(onClick = onBack, modifier = Modifier.size(32.dp)) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Volver",
@@ -222,8 +222,8 @@ internal fun DinoSolverHeaderCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(ChessVoiceColors.SurfaceElevated, RoundedCornerShape(12.dp))
-                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                    .background(ChessVoiceColors.SurfaceElevated, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -326,15 +326,15 @@ private fun DinoSolverActionIcon(
         color = ChessVoiceColors.SurfaceElevated,
         shape = CircleShape,
         modifier = Modifier
-            .size(34.dp)
+            .size(30.dp)
             .border(1.dp, ChessVoiceColors.Divider, CircleShape)
     ) {
-        IconButton(onClick = onClick, modifier = Modifier.size(34.dp)) {
+        IconButton(onClick = onClick, modifier = Modifier.size(30.dp)) {
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 tint = tint,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(16.dp)
             )
         }
     }
@@ -363,22 +363,22 @@ internal fun DinoSolverTurnBanner(
         shape = RoundedCornerShape(16.dp),
         modifier = modifier
             .fillMaxWidth()
-            .border(1.2.dp, accent.copy(alpha = 0.65f), RoundedCornerShape(16.dp))
+            .border(1.2.dp, accent.copy(alpha = 0.65f), RoundedCornerShape(12.dp))
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(9.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
                 modifier = Modifier.weight(1f)
             ) {
                 // Ficha visual del bando en juego
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
+                        .size(24.dp)
                         .clip(CircleShape)
                         .background(if (isWhiteTurn) Color.White else Color(0xFF141820))
                         .border(
@@ -390,7 +390,7 @@ internal fun DinoSolverTurnBanner(
                 ) {
                     Text(
                         text = if (isWhiteTurn) "♔" else "♚",
-                        fontSize = 16.sp,
+                        fontSize = 14.sp,
                         color = if (isWhiteTurn) Color(0xFF111827) else Color.White
                     )
                 }
@@ -439,9 +439,8 @@ internal fun DinoSolverBoardFrame(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(ambientGlow.copy(alpha = (ambientGlow.alpha * 0.45f).coerceIn(0f, 0.22f)))
-            .padding(2.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(ambientGlow.copy(alpha = (ambientGlow.alpha * 0.35f).coerceIn(0f, 0.16f)))
     ) {
         content()
     }
@@ -492,8 +491,8 @@ internal fun DinoSolverStatusCard(
             .motionSizeTransition()
     ) {
         Column(
-            modifier = Modifier.padding(11.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             // Mini fila de métricas: Racha | Máx | Regla
             Row(
@@ -631,7 +630,9 @@ internal fun DinoSolverFinishedCard(
     onOpenLeaderboard: () -> Unit,
     onRestartTask: () -> Unit,
     modifier: Modifier = Modifier,
-    isGuestMode: Boolean = false
+    isGuestMode: Boolean = false,
+    onNextTask: (() -> Unit)? = null,
+    nextTaskTitle: String = ""
 ) {
     val isComp = session.mode == DinoTacticsMode.COMPETITIVE
     val outOfLives = session.livesLeft == 0
@@ -646,16 +647,16 @@ internal fun DinoSolverFinishedCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(18.dp))
             .background(
                 Brush.verticalGradient(
                     listOf(accent.copy(alpha = 0.18f), ChessVoiceColors.Surface)
                 )
             )
-            .border(1.5.dp, accent.copy(alpha = 0.72f), RoundedCornerShape(22.dp))
-            .padding(14.dp)
+            .border(1.5.dp, accent.copy(alpha = 0.72f), RoundedCornerShape(18.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -663,7 +664,7 @@ internal fun DinoSolverFinishedCard(
             ) {
                 Text(
                     text = if (outOfLives) "¡Buen intento!" else "¡Misión completada!",
-                    fontSize = 16.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = ChessVoiceColors.TextPrimary
                 )
@@ -673,7 +674,7 @@ internal fun DinoSolverFinishedCard(
                             imageVector = Icons.Default.Star,
                             contentDescription = null,
                             tint = if (i <= earnedStars) ChessVoiceColors.AccentGold else ChessVoiceColors.TextSecondary.copy(alpha = 0.3f),
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
@@ -682,7 +683,7 @@ internal fun DinoSolverFinishedCard(
             Text(
                 text = "Puntaje: ${session.completedCount}/${session.totalCount} · Vidas: ${session.livesLeft}/${DinoTacticsSessionState.MAX_LIVES} · Tiempo: $formattedElapsed",
                 fontFamily = FontFamily.Monospace,
-                fontSize = 11.5.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 color = ChessVoiceColors.TextSecondary
             )
@@ -690,32 +691,56 @@ internal fun DinoSolverFinishedCard(
             if (isComp) {
                 Text(
                     text = if (isGuestMode) {
-                        "Configura el nombre de tu cuenta para guardar tu progreso y entrar al ranking."
+                        "Configura tu cuenta para guardar progreso y entrar al ranking."
                     } else {
                         "Tu marca quedó guardada en tu ranking local."
                     },
-                    fontSize = 11.5.sp,
+                    fontSize = 10.5.sp,
                     color = if (isGuestMode) ChessVoiceColors.AccentGold else ChessVoiceColors.AccentBlue,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
+            }
+
+            if (onNextTask != null) {
+                Button(
+                    onClick = onNextTask,
+                    modifier = Modifier.fillMaxWidth().height(40.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentEmerald),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                ) {
+                    val label = if (nextTaskTitle.isNotBlank()) "Siguiente tema → $nextTaskTitle" else "Siguiente tema →"
+                    Text(
+                        text = label,
+                        color = ChessVoiceColors.OnEmerald,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 12.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = onOpenLeaderboard,
-                    modifier = Modifier.weight(1f).height(42.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.SurfaceElevated)
+                    modifier = Modifier.weight(1f).height(36.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.SurfaceElevated),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                 ) {
-                    Text("Ver ranking", color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp)
+                    Text("Ver ranking", color = ChessVoiceColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
                 }
                 Button(
                     onClick = onRestartTask,
-                    modifier = Modifier.weight(1f).height(42.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentBlue)
+                    modifier = Modifier.weight(1f).height(36.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = ChessVoiceColors.AccentBlue),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                 ) {
-                    Text("Volver a jugar", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp, maxLines = 1)
+                    Text("Volver a jugar", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
                 }
             }
         }

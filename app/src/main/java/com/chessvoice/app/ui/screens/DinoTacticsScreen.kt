@@ -130,6 +130,7 @@ fun DinoTacticsScreen(
             onHintClick = onHintClick,
             onSpeakClick = onSpeakClick,
             onRestartTask = onRestartTask,
+            onNextTask = { next -> onStartTask(next) },
             onOpenLeaderboard = { onOpenLeaderboard(activeTask) },
             onSelectBoardTheme = onSelectBoardTheme,
             onSelectPieceSet = onSelectPieceSet,
@@ -165,8 +166,9 @@ private fun DinoTaskBrowserView(
             .sortedBy { it.key }
             .map { it.key to it.value }
     }
-    val filtered = remember(state.tasks, selectedCategory) {
-        if (selectedCategory == null) state.tasks else state.tasks.filter { it.category == selectedCategory }
+    val filtered = remember(state.tasks, selectedCategory, progress.taskUsageCounts, progress.taskLastPlayedMs) {
+        val base = if (selectedCategory == null) state.tasks else state.tasks.filter { it.category == selectedCategory }
+        com.chessvoice.core.data.DinoTaskNavigationPolicy.sortTasksBySmartUsage(base, progress)
     }
     val completedTasks = remember(state.tasks, progress.bestByTask) {
         state.tasks.count { t ->
@@ -176,8 +178,8 @@ private fun DinoTaskBrowserView(
     val totalStars = remember(state.tasks, progress.bestByTask) {
         computeTotalDinoStars(state.tasks, progress.bestByTask)
     }
-    val continueEntry = remember(state.tasks, progress.bestByTask) {
-        resolveContinueDinoTask(state.tasks, progress.bestByTask)
+    val continueEntry = remember(state.tasks, progress.bestByTask, progress.lastTaskId) {
+        resolveContinueDinoTask(state.tasks, progress.bestByTask, progress.lastTaskId)
     }
 
     Column(
@@ -269,6 +271,7 @@ private fun DinoActiveTaskView(
     onHintClick: () -> Unit,
     onSpeakClick: () -> Unit,
     onRestartTask: () -> Unit,
+    onNextTask: (DinoTaskIndexEntry) -> Unit = {},
     onOpenLeaderboard: () -> Unit,
     onSelectBoardTheme: (String) -> Unit = {},
     onSelectPieceSet: (PieceSetId) -> Unit = {},
@@ -352,12 +355,15 @@ private fun DinoActiveTaskView(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             val isWhiteTurn = state.board.sideToMove == com.chessvoice.core.chess.Color.WHITE
             val shortGoal = remember(state.currentExercise?.title, task.category) {
                 extractShortPuzzleGoal(state.currentExercise?.title.orEmpty(), task.category)
+            }
+            val nextTask = remember(state.tasks, task.id) {
+                com.chessvoice.core.data.DinoTaskNavigationPolicy.resolveNextTask(state.tasks, task.id)
             }
             DinoSolverTurnBanner(
                 isWhiteTurn = isWhiteTurn,
@@ -378,6 +384,7 @@ private fun DinoActiveTaskView(
                     showCoordinates = preferences.showCoordinates,
                     showLegalHints = preferences.showLegalMoveHints,
                     enabled = !session.finished,
+                    edgeToEdge = true,
                     pendingPromotionMoves = state.pendingPromotionMoves,
                     onPromotionSelected = onPromotionSelected,
                     onDismissPromotion = onDismissPromotion,
@@ -392,7 +399,9 @@ private fun DinoActiveTaskView(
                     formattedElapsed = formatDinoTime(session.elapsedMs),
                     onOpenLeaderboard = onOpenLeaderboard,
                     onRestartTask = onRestartTask,
-                    isGuestMode = !isGoogleSignedIn
+                    isGuestMode = !isGoogleSignedIn,
+                    onNextTask = nextTask?.let { nt -> { onNextTask(nt) } },
+                    nextTaskTitle = nextTask?.title.orEmpty()
                 )
             } else {
                 DinoSolverStatusCard(
@@ -401,7 +410,7 @@ private fun DinoActiveTaskView(
                     onSpeakClick = onSpeakClick
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
         }
     }
 }

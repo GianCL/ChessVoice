@@ -790,6 +790,24 @@ class ChessVoiceController(
         }
 
         _screen.value = target
+        if (target in setOf(
+                AppScreen.MATCH_SETUP,
+                AppScreen.PHYSICAL_BOARD,
+                AppScreen.TWO_PLAYER_MATCH,
+                AppScreen.BLINDFOLD,
+                AppScreen.DINO_TACTICS,
+                AppScreen.TACTICS,
+                AppScreen.COORDINATES,
+                AppScreen.ACADEMY_LESSON,
+                AppScreen.HISTORY
+            )
+        ) {
+            val nextPrefs = _preferences.value.recordSectionUsage(target.name)
+            _preferences.value = nextPrefs
+            scope.launch(persistDispatcher) {
+                runCatching { prefsStore.save(nextPrefs) }
+            }
+        }
         val voiceScreenActive = target == AppScreen.GAME ||
             target == AppScreen.PHYSICAL_BOARD ||
             target == AppScreen.BLINDFOLD ||
@@ -1890,6 +1908,11 @@ class ChessVoiceController(
         dinoTimerJob?.cancel()
         dinoReplyJob?.cancel()
         dinoTimerPausedByDialog = false
+        val updatedProgress = _dinoTacticsProgress.value.recordTaskOpened(task.id)
+        _dinoTacticsProgress.value = updatedProgress
+        scope.launch(persistDispatcher) {
+            runCatching { dinoTacticsStore.save(updatedProgress) }
+        }
         val mode = _dinoTacticsState.value.selectedMode
         scope.launch {
             val exercises = withContext(Dispatchers.IO) {
