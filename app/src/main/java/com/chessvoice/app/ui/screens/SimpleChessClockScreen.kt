@@ -13,11 +13,15 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.view.HapticFeedbackConstants
 import android.view.View
-import androidx.compose.foundation.Canvas
+import android.view.WindowManager
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -31,22 +35,22 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -55,6 +59,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,48 +69,65 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.edit
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.chessvoice.app.ui.components.LedClockPalette
+import com.chessvoice.app.ui.components.LedSevenSegmentDisplay
 import com.chessvoice.app.ui.components.rememberChessClockSoundPlayer
 import com.chessvoice.core.chess.ChessClockState
 import com.chessvoice.core.chess.ClockPhase
-import com.chessvoice.core.chess.ClockPreset
 import com.chessvoice.core.chess.ClockSide
-import com.chessvoice.core.chess.ClockTimeSystem
+import com.chessvoice.core.data.ClockSystemType
+import com.chessvoice.core.data.ClockVibrationLevel
+import com.chessvoice.core.data.ProLedClockPrefsCodec
+import com.chessvoice.core.data.ProLedClockSettings
+import com.chessvoice.core.data.ProLedClockState
 import kotlinx.coroutines.delay
 
-// Paleta fiel a la captura de referencia (bloques oscuros + glow ámbar + 7 segmentos blanco puro)
-private val ClockBackdrop = Color(0xFF282F31)
-private val ClockPanelFill = Color(0xFF222729)
-private val ClockInactiveBorder = Color(0xFF4C5356)
-private val ClockAmber = Color(0xFFF5A623)
-private val ClockAmberGlow = Color(0xFFFFB02E)
-private val ClockWarningCoral = Color(0xFFE5534B)
-private val ClockMutedLabel = Color(0xFFD5DADB)
+private const val CLOCK_PREFS_NAME = "pro_led_clock_prefs"
+private const val CLOCK_PREFS_KEY_SETTINGS = "settings_json_v1"
+
+internal object ProLedClockPrefsStore {
+    fun load(context: Context): ProLedClockSettings {
+        val prefs = context.getSharedPreferences(CLOCK_PREFS_NAME, Context.MODE_PRIVATE)
+        return ProLedClockPrefsCodec.decode(prefs.getString(CLOCK_PREFS_KEY_SETTINGS, null))
+    }
+
+    fun save(context: Context, settings: ProLedClockSettings) {
+        val prefs = context.getSharedPreferences(CLOCK_PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit { putString(CLOCK_PREFS_KEY_SETTINGS, ProLedClockPrefsCodec.encode(settings)) }
+    }
+}
 
 /**
- * Reloj de torneo desacoplado con paridad visual a la captura de referencia:
- * - Dos paneles grandes oscuros en formato apaisado por defecto (toggle `Vertical display`).
- * - Borde ámbar brillante con glow suave en el turno activo y borde gris fino en el inactivo.
- * - Dígitos estilo 7-segmentos en `Canvas` (sin fuentes externas).
- * - Barra inferior compacta con `-` (o `+inc` Fischer) y `Total moves` en ámbar.
- * - Vibración fuerte (`70 ms`, `VibratorManager` / `VibrationEffect`), sonido opcional y ajustes compactos.
+ * Reloj de ajedrez gigante de torneo en pantalla completa inmersiva (`AUT-100-STANDALONE-PRO-LED-CLOCK`).
+ * - Display LED 7-segmentos nítido en `Canvas` con segmentos fantasma, glow y décimas `< 20 s`.
+ * - 4 temas LED (*Ámbar Torneo*, *OLED Puro*, *Verde Retro*, *Rojo Nocturno*).
+ * - Sistemas `Fischer`, `Delay simple`, `Bronstein`, `Byo-yomi`, `Reloj de arena`, `Ilimitado`,
+ *   tiempos asimétricos y ajuste arbitral en pausa (`±1 s`, `±10 s`, `±1 min`).
+ * - Respuesta instantánea en `pointer down` multi-touch, `FLAG_KEEP_SCREEN_ON` y barras ocultas.
+ * - Retrocompatible al 100 % con `externalClock` / `onExternalClockChange` / `OtbMiniClockStrip`.
  */
 @Composable
 fun SimpleChessClockScreen(
     externalClock: ChessClockState? = null,
     onExternalClockChange: ((ChessClockState) -> Unit)? = null,
     manageTickLoopInternally: Boolean = externalClock == null,
+    standaloneMode: Boolean = externalClock == null,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -117,18 +139,35 @@ fun SimpleChessClockScreen(
     }
     val clockSoundPlayer = rememberChessClockSoundPlayer()
 
-    var localClock by remember { mutableStateOf(ChessClockState()) }
-    val clock = externalClock ?: localClock
-    fun updateClock(next: ChessClockState) {
-        if (onExternalClockChange != null) {
-            onExternalClockChange(next)
+    var visualPrefs by remember { mutableStateOf(ProLedClockPrefsStore.load(context)) }
+    var standaloneClock by remember { mutableStateOf(ProLedClockState.fromSettings(visualPrefs)) }
+
+    // En modo OTB/2P sincroniza siempre con `externalClock`; en modo independiente usa estado propio completo.
+    val clock: ProLedClockState = if (externalClock != null && !standaloneMode) {
+        ProLedClockState.fromChessClockState(externalClock, visualPrefs)
+    } else {
+        standaloneClock
+    }
+    val palette = remember(clock.settings.visualTheme) {
+        LedClockPalette.forTheme(clock.settings.visualTheme)
+    }
+
+    fun applyClock(next: ProLedClockState) {
+        if (next.settings != visualPrefs) {
+            visualPrefs = next.settings
+            ProLedClockPrefsStore.save(context, next.settings)
+        }
+        if (onExternalClockChange != null && externalClock != null && !standaloneMode) {
+            onExternalClockChange(next.toChessClockState(externalClock))
         } else {
-            localClock = next
+            standaloneClock = next
         }
     }
-    var showSettings by remember { mutableStateOf(false) }
 
-    // Apaisado por defecto, con opción de pantalla vertical; restaura `portrait` al salir.
+    var showSettings by remember { mutableStateOf(false) }
+    var showResetConfirm by remember { mutableStateOf(false) }
+
+    // Orientación apaisada por defecto (vertical opcional) + restauración limpia al salir.
     DisposableEffect(activity, clock.settings.verticalDisplay) {
         val target = if (clock.settings.verticalDisplay) {
             ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
@@ -138,18 +177,46 @@ fun SimpleChessClockScreen(
         activity?.requestedOrientation = target
         onDispose { }
     }
-    DisposableEffect(activity) {
+
+    // Pantalla completa inmersiva (`systemBars` ocultas + `FLAG_KEEP_SCREEN_ON`) restaurada al salir.
+    DisposableEffect(activity, view) {
+        val window = activity?.window
+        if (window != null) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    window.attributes = window.attributes.apply {
+                        layoutInDisplayCutoutMode =
+                            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                    }
+                }
+                val controller = WindowCompat.getInsetsController(window, view)
+                controller.systemBarsBehavior =
+                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+            }
+        }
         onDispose {
             activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            if (window != null) {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                runCatching {
+                    WindowCompat.getInsetsController(window, view)
+                        .show(WindowInsetsCompat.Type.systemBars())
+                }
+            }
             runCatching { toneGenerator?.release() }
         }
     }
 
-    // Tick monotónico cada 100 ms solo cuando este composable gestiona el estado local
-    LaunchedEffect(clock.phase, manageTickLoopInternally) {
-        while (manageTickLoopInternally && clock.phase == ClockPhase.RUNNING) {
-            delay(100L)
-            updateClock(clock.tick(SystemClock.elapsedRealtime()))
+    // Tick monotónico: 50 ms cuando se muestran décimas `< 20 s`, 100 ms en tiempo normal.
+    val latestClock by rememberUpdatedState(clock)
+    val shouldRunInternalLoop = manageTickLoopInternally || standaloneMode
+    val anyLowTime = clock.activeSide?.let { clock.shouldShowTenths(it) } == true
+    LaunchedEffect(clock.phase, shouldRunInternalLoop, anyLowTime) {
+        while (shouldRunInternalLoop && latestClock.phase == ClockPhase.RUNNING) {
+            delay(if (anyLowTime) 50L else 100L)
+            applyClock(latestClock.tick(SystemClock.elapsedRealtime()))
         }
     }
 
@@ -157,7 +224,7 @@ fun SimpleChessClockScreen(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) {
-                updateClock(clock.pauseOnLifecycle(SystemClock.elapsedRealtime()))
+                applyClock(latestClock.pauseOnLifecycle(SystemClock.elapsedRealtime()))
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -165,137 +232,182 @@ fun SimpleChessClockScreen(
     }
 
     fun emitFeedback() {
-        triggerStrongClockVibration(
+        triggerClockVibration(
             context = context,
             view = view,
-            enabled = clock.settings.vibratorEnabled
+            level = clock.settings.vibrationLevel
         )
-        clockSoundPlayer.playClick(enabled = clock.settings.soundsEnabled && !clock.muted)
+        clockSoundPlayer.playClick(enabled = clock.settings.soundsEnabled)
     }
 
-    fun handleTap(side: ClockSide) {
+    fun handlePointerDown(side: ClockSide) {
+        if (clock.isFlagLocked || clock.arbiterPaused || clock.phase == ClockPhase.PAUSED) return
         val next = clock.tapSide(side, SystemClock.elapsedRealtime())
         if (next != clock) {
             emitFeedback()
-            updateClock(next)
+            applyClock(next)
         }
     }
 
-    if (showSettings) {
-        ClockSettingsDialog(
-            clock = clock,
-            onClockChange = { updateClock(it) },
-            onDismiss = { showSettings = false }
+    fun handlePrimaryAction() {
+        val now = SystemClock.elapsedRealtime()
+        applyClock(
+            when {
+                clock.phase == ClockPhase.READY -> clock.startIfReady(now)
+                clock.arbiterPaused -> clock.toggleArbiterPause(now)
+                clock.phase == ClockPhase.RUNNING || clock.phase == ClockPhase.PAUSED -> clock.togglePause(now)
+                else -> clock
+            }
         )
     }
 
-    val primaryActionLabel = when {
-        clock.phase == ClockPhase.READY -> "START"
-        clock.arbiterPaused -> "ARBITRO"
-        clock.phase == ClockPhase.RUNNING -> "PAUSE"
-        clock.phase == ClockPhase.PAUSED -> "RESUME"
-        else -> "FLAGGED"
+    fun handleResetRequest() {
+        if (clock.whiteMoves + clock.blackMoves > 0 && !clock.isFlagLocked) {
+            showResetConfirm = true
+        } else {
+            applyClock(clock.reset())
+        }
     }
 
-    // Alerta breve al entrar en los últimos 10 segundos del turno activo.
-    val activeInFinal10 = clock.phase == ClockPhase.RUNNING &&
+    // Alerta opcional al entrar en los últimos 10 s (apagada por defecto para torneo silencioso).
+    val activeCritical = clock.phase == ClockPhase.RUNNING &&
         clock.activeSide != null &&
-        clock.isInFinalCountdown(clock.activeSide!!)
-    LaunchedEffect(activeInFinal10) {
-        if (activeInFinal10) {
-            triggerStrongClockVibration(context, view, enabled = clock.settings.vibratorEnabled)
-            if (clock.settings.soundsEnabled) {
+        clock.isCriticalTime(clock.activeSide!!)
+    LaunchedEffect(activeCritical) {
+        if (activeCritical) {
+            triggerClockVibration(context, view, clock.settings.vibrationLevel)
+            if (clock.settings.final10sBeepEnabled && clock.settings.soundsEnabled) {
                 runCatching { toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP2, 120) }
             }
         }
     }
 
-    Column(
+    // Pulso suave de dos puntos (`:`) cada segundo cuando el reloj está corriendo.
+    val infiniteTransition = rememberInfiniteTransition(label = "ledColonPulse")
+    val colonPulse by infiniteTransition.animateFloat(
+        initialValue = 1.0f,
+        targetValue = 0.24f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 520),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "colonAlpha"
+    )
+
+    if (showSettings) {
+        ProLedClockSettingsDialog(
+            clock = clock,
+            palette = palette,
+            standaloneMode = standaloneMode,
+            onClockChange = { applyClock(it) },
+            onDismiss = { showSettings = false }
+        )
+    }
+
+    if (showResetConfirm) {
+        AlertDialog(
+            onDismissRequest = { showResetConfirm = false },
+            containerColor = palette.panelFill,
+            title = { Text("¿Reiniciar reloj?", color = Color.White, fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    "Se borrarán ${clock.whiteMoves + clock.blackMoves} jugadas contadas y se restaurará el tiempo inicial.",
+                    color = palette.mutedText,
+                    fontSize = 13.sp
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showResetConfirm = false
+                    applyClock(clock.reset())
+                }) {
+                    Text("Reiniciar", color = palette.criticalColor, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showResetConfirm = false }) {
+                    Text("Cancelar", color = palette.accentText)
+                }
+            }
+        )
+    }
+
+    val leftSide = if (clock.settings.sidesSwapped) ClockSide.BLACK else ClockSide.WHITE
+    val rightSide = leftSide.other()
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(ClockBackdrop)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+            .background(palette.backdrop)
+            .padding(horizontal = 8.dp, vertical = 6.dp)
     ) {
         if (clock.settings.verticalDisplay) {
-            // Modo vertical opcional (dos jugadores frente a frente)
-            ClockPanelWithBar(
-                side = ClockSide.BLACK,
-                clock = clock,
-                rotated = true,
-                onTap = { handleTap(ClockSide.BLACK) },
-                modifier = Modifier.weight(1f).fillMaxWidth()
-            )
-            CompactClockControlBar(
-                primaryLabel = primaryActionLabel,
-                phase = clock.phase,
-                arbiterPaused = clock.arbiterPaused,
-                flaggedSide = clock.flaggedSide,
-                onBack = onBack,
-                onPrimaryAction = {
-                    val now = SystemClock.elapsedRealtime()
-                    updateClock(
-                        when {
-                            clock.phase == ClockPhase.READY -> clock.startIfReady(now)
-                            clock.arbiterPaused -> clock
-                            clock.phase == ClockPhase.RUNNING || clock.phase == ClockPhase.PAUSED -> clock.togglePause(now)
-                            else -> clock
-                        }
-                    )
-                },
-                onArbiterPause = { updateClock(clock.toggleArbiterPause(SystemClock.elapsedRealtime())) },
-                onReset = { updateClock(clock.reset()) },
-                onOpenSettings = { showSettings = true }
-            )
-            ClockPanelWithBar(
-                side = ClockSide.WHITE,
-                clock = clock,
-                rotated = false,
-                onTap = { handleTap(ClockSide.WHITE) },
-                modifier = Modifier.weight(1f).fillMaxWidth()
-            )
-        } else {
-            // Layout apaisado fiel a la captura de referencia
-            CompactClockControlBar(
-                primaryLabel = primaryActionLabel,
-                phase = clock.phase,
-                arbiterPaused = clock.arbiterPaused,
-                flaggedSide = clock.flaggedSide,
-                onBack = onBack,
-                onPrimaryAction = {
-                    val now = SystemClock.elapsedRealtime()
-                    updateClock(
-                        when {
-                            clock.phase == ClockPhase.READY -> clock.startIfReady(now)
-                            clock.arbiterPaused -> clock
-                            clock.phase == ClockPhase.RUNNING || clock.phase == ClockPhase.PAUSED -> clock.togglePause(now)
-                            else -> clock
-                        }
-                    )
-                },
-                onArbiterPause = { updateClock(clock.toggleArbiterPause(SystemClock.elapsedRealtime())) },
-                onReset = { updateClock(clock.reset()) },
-                onOpenSettings = { showSettings = true }
-            )
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                ClockPanelWithBar(
-                    side = ClockSide.WHITE,
+                ProLedClockPanel(
+                    side = rightSide,
                     clock = clock,
+                    palette = palette,
+                    colonAlpha = if (clock.phase == ClockPhase.RUNNING && clock.activeSide == rightSide) colonPulse else 1f,
+                    rotated = true,
+                    onPointerDown = { handlePointerDown(rightSide) },
+                    modifier = Modifier.weight(1f).fillMaxWidth()
+                )
+                HorizontalCenterControlStrip(
+                    clock = clock,
+                    palette = palette,
+                    onBack = onBack,
+                    onPrimaryAction = { handlePrimaryAction() },
+                    onReset = { handleResetRequest() },
+                    onOpenSettings = { showSettings = true },
+                    onToggleSound = { applyClock(clock.updateSettings { it.copy(soundsEnabled = !it.soundsEnabled) }) },
+                    onSwapSides = { applyClock(clock.swapSides()) }
+                )
+                ProLedClockPanel(
+                    side = leftSide,
+                    clock = clock,
+                    palette = palette,
+                    colonAlpha = if (clock.phase == ClockPhase.RUNNING && clock.activeSide == leftSide) colonPulse else 1f,
                     rotated = false,
-                    onTap = { handleTap(ClockSide.WHITE) },
+                    onPointerDown = { handlePointerDown(leftSide) },
+                    modifier = Modifier.weight(1f).fillMaxWidth()
+                )
+            }
+        } else {
+            // Formato apaisado de torneo: 2 paneles LED gigantes + franja vertical delgada central
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ProLedClockPanel(
+                    side = leftSide,
+                    clock = clock,
+                    palette = palette,
+                    colonAlpha = if (clock.phase == ClockPhase.RUNNING && clock.activeSide == leftSide) colonPulse else 1f,
+                    rotated = false,
+                    onPointerDown = { handlePointerDown(leftSide) },
                     modifier = Modifier.weight(1f).fillMaxHeight()
                 )
-                ClockPanelWithBar(
-                    side = ClockSide.BLACK,
+                VerticalCenterControlStrip(
                     clock = clock,
+                    palette = palette,
+                    onBack = onBack,
+                    onPrimaryAction = { handlePrimaryAction() },
+                    onReset = { handleResetRequest() },
+                    onOpenSettings = { showSettings = true },
+                    onToggleSound = { applyClock(clock.updateSettings { it.copy(soundsEnabled = !it.soundsEnabled) }) },
+                    onSwapSides = { applyClock(clock.swapSides()) }
+                )
+                ProLedClockPanel(
+                    side = rightSide,
+                    clock = clock,
+                    palette = palette,
+                    colonAlpha = if (clock.phase == ClockPhase.RUNNING && clock.activeSide == rightSide) colonPulse else 1f,
                     rotated = false,
-                    onTap = { handleTap(ClockSide.BLACK) },
+                    onPointerDown = { handlePointerDown(rightSide) },
                     modifier = Modifier.weight(1f).fillMaxHeight()
                 )
             }
@@ -304,323 +416,414 @@ fun SimpleChessClockScreen(
 }
 
 @Composable
-private fun CompactClockControlBar(
-    primaryLabel: String,
-    phase: ClockPhase,
-    arbiterPaused: Boolean,
-    flaggedSide: ClockSide?,
+private fun VerticalCenterControlStrip(
+    clock: ProLedClockState,
+    palette: LedClockPalette,
     onBack: () -> Unit,
     onPrimaryAction: () -> Unit,
-    onArbiterPause: () -> Unit,
     onReset: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onToggleSound: () -> Unit,
+    onSwapSides: () -> Unit
 ) {
-    val isFlagLocked = phase == ClockPhase.FLAGGED
+    Column(
+        modifier = Modifier
+            .width(50.dp)
+            .fillMaxHeight()
+            .background(palette.controlSurface, RoundedCornerShape(14.dp))
+            .border(1.dp, palette.inactiveBorder, RoundedCornerShape(14.dp))
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Salir", tint = palette.mutedText, modifier = Modifier.size(20.dp))
+        }
+        Surface(
+            color = when {
+                clock.isFlagLocked -> palette.criticalColor.copy(alpha = 0.25f)
+                clock.phase == ClockPhase.RUNNING -> palette.panelFill
+                else -> palette.accentText
+            },
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier
+                .size(38.dp)
+                .border(
+                    width = 1.dp,
+                    color = if (clock.isFlagLocked) palette.criticalColor else palette.accentText,
+                    shape = RoundedCornerShape(10.dp)
+                )
+                .clickable(enabled = !clock.isFlagLocked, onClick = onPrimaryAction)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = when {
+                        clock.isFlagLocked -> Icons.Default.Flag
+                        clock.phase == ClockPhase.RUNNING -> Icons.Default.Pause
+                        else -> Icons.Default.PlayArrow
+                    },
+                    contentDescription = "Iniciar o pausar",
+                    tint = when {
+                        clock.isFlagLocked -> palette.criticalColor
+                        clock.phase == ClockPhase.RUNNING -> palette.accentText
+                        else -> Color(0xFF101314)
+                    },
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
+        IconButton(onClick = onReset, modifier = Modifier.size(36.dp)) {
+            Icon(Icons.Default.Refresh, contentDescription = "Reiniciar", tint = palette.mutedText, modifier = Modifier.size(20.dp))
+        }
+        IconButton(onClick = onOpenSettings, modifier = Modifier.size(36.dp)) {
+            Icon(Icons.Default.Settings, contentDescription = "Ajustes", tint = palette.accentText, modifier = Modifier.size(20.dp))
+        }
+        IconButton(onClick = onToggleSound, modifier = Modifier.size(36.dp)) {
+            Icon(
+                imageVector = if (clock.settings.soundsEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+                contentDescription = "Sonido",
+                tint = if (clock.settings.soundsEnabled) palette.accentText else palette.mutedText.copy(alpha = 0.55f),
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        IconButton(onClick = onSwapSides, modifier = Modifier.size(36.dp)) {
+            Icon(Icons.Default.SwapHoriz, contentDescription = "Intercambiar lados", tint = palette.mutedText, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+@Composable
+private fun HorizontalCenterControlStrip(
+    clock: ProLedClockState,
+    palette: LedClockPalette,
+    onBack: () -> Unit,
+    onPrimaryAction: () -> Unit,
+    onReset: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onToggleSound: () -> Unit,
+    onSwapSides: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(40.dp)
-            .padding(horizontal = 4.dp),
+            .height(48.dp)
+            .background(palette.controlSurface, RoundedCornerShape(14.dp))
+            .border(1.dp, palette.inactiveBorder, RoundedCornerShape(14.dp))
+            .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        IconButton(onClick = onBack, modifier = Modifier.size(34.dp)) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Volver",
-                tint = ClockMutedLabel,
-                modifier = Modifier.size(20.dp)
-            )
+        IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Salir", tint = palette.mutedText)
         }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        IconButton(onClick = onReset, modifier = Modifier.size(36.dp)) {
+            Icon(Icons.Default.Refresh, contentDescription = "Reiniciar", tint = palette.mutedText)
+        }
+        Surface(
+            color = when {
+                clock.isFlagLocked -> palette.criticalColor.copy(alpha = 0.25f)
+                clock.phase == ClockPhase.RUNNING -> palette.panelFill
+                else -> palette.accentText
+            },
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier
+                .height(34.dp)
+                .border(1.dp, if (clock.isFlagLocked) palette.criticalColor else palette.accentText, RoundedCornerShape(10.dp))
+                .clickable(enabled = !clock.isFlagLocked, onClick = onPrimaryAction)
         ) {
-            if (isFlagLocked) {
-                Surface(
-                    color = ClockWarningCoral.copy(alpha = 0.25f),
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.border(1.dp, ClockWarningCoral, RoundedCornerShape(8.dp))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(Icons.Default.Flag, contentDescription = null, tint = ClockWarningCoral, modifier = Modifier.size(14.dp))
-                        val sideName = if (flaggedSide == ClockSide.WHITE) "BLANCAS" else "NEGRAS"
-                        Text("BANDERA $sideName · BLOQUEADO", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFD8D6))
-                    }
-                }
-            } else {
-                Surface(
-                    color = when {
-                        arbiterPaused -> Color(0xFF2B3539)
-                        phase == ClockPhase.RUNNING -> Color(0xFF3A4245)
-                        else -> ClockAmber
-                    },
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.clickable(enabled = !arbiterPaused, onClick = onPrimaryAction)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (phase == ClockPhase.RUNNING) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            contentDescription = primaryLabel,
-                            tint = if (phase == ClockPhase.RUNNING || arbiterPaused) ClockAmber else Color(0xFF1A1E20),
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Text(
-                            text = primaryLabel,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.6.sp,
-                            color = if (phase == ClockPhase.RUNNING || arbiterPaused) ClockAmber else Color(0xFF1A1E20)
-                        )
-                    }
-                }
-                Surface(
-                    color = if (arbiterPaused) Color(0xFF1E4C7A) else ClockPanelFill,
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier
-                        .border(1.dp, if (arbiterPaused) Color(0xFF64B5F6) else ClockAmber.copy(alpha = 0.65f), RoundedCornerShape(8.dp))
-                        .clickable(enabled = phase == ClockPhase.RUNNING || phase == ClockPhase.PAUSED, onClick = onArbiterPause)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (arbiterPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
-                            contentDescription = "Pausa arbitral",
-                            tint = if (arbiterPaused) Color.White else ClockAmber,
-                            modifier = Modifier.size(13.dp)
-                        )
-                        Text(
-                            text = if (arbiterPaused) "Reanudar árbitro" else "Pausa arbitral",
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (arbiterPaused) Color.White else ClockAmber
-                        )
-                    }
-                }
-            }
-            Surface(
-                color = ClockPanelFill,
-                shape = RoundedCornerShape(8.dp),
-                modifier = Modifier
-                    .border(1.dp, ClockInactiveBorder, RoundedCornerShape(8.dp))
-                    .clickable(onClick = onReset)
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    Icon(Icons.Default.Refresh, contentDescription = "RESET", tint = ClockMutedLabel, modifier = Modifier.size(14.dp))
-                    Text("RESET", fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, color = ClockMutedLabel)
-                }
+                Icon(
+                    imageVector = when {
+                        clock.isFlagLocked -> Icons.Default.Flag
+                        clock.phase == ClockPhase.RUNNING -> Icons.Default.Pause
+                        else -> Icons.Default.PlayArrow
+                    },
+                    contentDescription = null,
+                    tint = when {
+                        clock.isFlagLocked -> palette.criticalColor
+                        clock.phase == ClockPhase.RUNNING -> palette.accentText
+                        else -> Color(0xFF101314)
+                    },
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = when {
+                        clock.isFlagLocked -> "BANDERA"
+                        clock.phase == ClockPhase.RUNNING -> "PAUSA"
+                        clock.phase == ClockPhase.PAUSED -> "SEGUIR"
+                        else -> "INICIAR"
+                    },
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = when {
+                        clock.isFlagLocked -> palette.criticalColor
+                        clock.phase == ClockPhase.RUNNING -> palette.accentText
+                        else -> Color(0xFF101314)
+                    }
+                )
             }
         }
-        IconButton(onClick = onOpenSettings, modifier = Modifier.size(34.dp)) {
+        IconButton(onClick = onToggleSound, modifier = Modifier.size(36.dp)) {
             Icon(
-                imageVector = Icons.Default.Settings,
-                contentDescription = "Ajustes de reloj",
-                tint = ClockAmber,
-                modifier = Modifier.size(20.dp)
+                imageVector = if (clock.settings.soundsEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+                contentDescription = "Sonido",
+                tint = if (clock.settings.soundsEnabled) palette.accentText else palette.mutedText.copy(alpha = 0.55f)
             )
+        }
+        IconButton(onClick = onSwapSides, modifier = Modifier.size(36.dp)) {
+            Icon(Icons.Default.SwapHoriz, contentDescription = "Intercambiar lados", tint = palette.mutedText)
+        }
+        IconButton(onClick = onOpenSettings, modifier = Modifier.size(36.dp)) {
+            Icon(Icons.Default.Settings, contentDescription = "Ajustes", tint = palette.accentText)
         }
     }
 }
 
 @Composable
-private fun ClockPanelWithBar(
+private fun ProLedClockPanel(
     side: ClockSide,
-    clock: ChessClockState,
+    clock: ProLedClockState,
+    palette: LedClockPalette,
+    colonAlpha: Float,
     rotated: Boolean,
-    onTap: () -> Unit,
+    onPointerDown: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val isActive = clock.phase == ClockPhase.RUNNING && clock.activeSide == side
     val isFlagged = clock.phase == ClockPhase.FLAGGED && clock.flaggedSide == side
-    val isWarning = clock.isInMainTimeWarning(side)
-    val isFinal10 = clock.isInFinalCountdown(side)
-    val accentColor = when {
-        isFlagged || (isActive && (isFinal10 || isWarning)) -> ClockWarningCoral
+    val isLow = clock.isLowTime(side)
+    val isCritical = clock.isCriticalTime(side)
+    val isUnlimited = clock.settings.system == ClockSystemType.UNLIMITED
+    val showTenths = clock.shouldShowTenths(side)
+    val delayFraction = clock.delayProgressFraction(side)
+
+    val borderColor = when {
+        isFlagged || (isActive && isCritical) -> palette.criticalColor
+        isActive && isLow -> palette.lowTimeColor
         clock.arbiterPaused -> Color(0xFF64B5F6)
-        isActive -> ClockAmber
-        else -> ClockInactiveBorder
+        isActive -> palette.activeBorder
+        else -> palette.inactiveBorder
     }
     val glowColor = when {
-        isFlagged || (isActive && (isFinal10 || isWarning)) -> ClockWarningCoral
-        clock.arbiterPaused -> Color(0xFF64B5F6)
-        isActive -> ClockAmberGlow
+        isFlagged || (isActive && isCritical) -> palette.criticalColor
+        isActive && isLow -> palette.lowTimeColor
+        isActive -> palette.activeGlow
         else -> Color.Transparent
     }
-    val leftTagValue = if (clock.effectiveIncrementMs > 0L) {
-        "+${clock.effectiveIncrementMs / 1_000L}s"
-    } else {
-        "-"
+    val digitColor = when {
+        isFlagged -> palette.criticalColor
+        isActive && isCritical -> palette.criticalColor
+        isActive && isLow -> palette.lowTimeColor
+        isActive -> palette.digitActive
+        else -> palette.digitInactive
     }
-    val leftTagHeader = if (clock.effectiveIncrementMs > 0L) "Fischer" else "-"
+    val panelBg = if (isFlagged) Color(0xFF2B0B0B) else palette.panelFill
+    val displayParts = ProLedClockState.formatClockParts(clock.remainingMs(side), showTenths)
+    val sideName = if (side == ClockSide.WHITE) "Blancas" else "Negras"
+
+    // Respuesta instantánea en `pointer down` multi-touch (no espera al `release`).
+    val touchModifier = Modifier.pointerInput(clock.phase, clock.activeSide, clock.settings.allowClicksEverywhere, clock.arbiterPaused, side) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent()
+                val pressed = event.changes.any { it.pressed && !it.previousPressed }
+                if (pressed) {
+                    event.changes.forEach { it.consume() }
+                    onPointerDown()
+                }
+            }
+        }
+    }
 
     Column(
         modifier = modifier
             .rotate(if (rotated) 180f else 0f)
-            .clickable(enabled = !clock.isFlagLocked && !clock.arbiterPaused, onClick = onTap),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .drawBehind {
+                val cr = CornerRadius(14.dp.toPx(), 14.dp.toPx())
+                if (isActive || isFlagged) {
+                    drawRoundRect(
+                        color = glowColor.copy(alpha = 0.14f),
+                        topLeft = Offset(-4.dp.toPx(), -4.dp.toPx()),
+                        size = Size(size.width + 8.dp.toPx(), size.height + 8.dp.toPx()),
+                        cornerRadius = cr,
+                        style = Stroke(width = 8.dp.toPx())
+                    )
+                    drawRoundRect(
+                        color = glowColor.copy(alpha = 0.30f),
+                        topLeft = Offset(-1.5.dp.toPx(), -1.5.dp.toPx()),
+                        size = Size(size.width + 3.dp.toPx(), size.height + 3.dp.toPx()),
+                        cornerRadius = cr,
+                        style = Stroke(width = 3.dp.toPx())
+                    )
+                }
+                drawRoundRect(color = panelBg, cornerRadius = cr)
+                drawRoundRect(
+                    color = borderColor,
+                    cornerRadius = cr,
+                    style = Stroke(width = if (isActive || isFlagged) 2.6.dp.toPx() else 1.2.dp.toPx())
+                )
+            }
+            .then(touchModifier)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
-        // Bloque principal oscuro con borde ámbar + halo glow cuando está activo
-        Box(
+        // Banda superior minimalista con aviso únicamente en bandera, apuro o Byo-yomi
+        Row(
+            modifier = Modifier.fillMaxWidth().height(20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = sideName.uppercase(),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp,
+                color = if (isActive) palette.accentText else palette.mutedText.copy(alpha = 0.72f)
+            )
+            when {
+                isFlagged -> Surface(color = palette.criticalColor, shape = RoundedCornerShape(6.dp)) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Icon(Icons.Default.Flag, contentDescription = "Bandera caída", tint = Color.White, modifier = Modifier.size(12.dp))
+                        Text("BANDERA", fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                    }
+                }
+                clock.isInByoYomi(side) -> Surface(
+                    color = palette.accentText.copy(alpha = 0.22f),
+                    shape = RoundedCornerShape(6.dp),
+                    modifier = Modifier.border(1.dp, palette.accentText, RoundedCornerShape(6.dp))
+                ) {
+                    Text(
+                        text = "BYO ${clock.periodsLeft(side)}×",
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = palette.accentText,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                    )
+                }
+                isActive && isCritical -> Surface(color = palette.criticalColor, shape = RoundedCornerShape(6.dp)) {
+                    Text(
+                        text = "APURO",
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                    )
+                }
+                clock.phase == ClockPhase.PAUSED && clock.activeSide == side -> Surface(
+                    color = Color(0xFF1E4C7A),
+                    shape = RoundedCornerShape(6.dp)
+                ) {
+                    Text(
+                        text = if (clock.arbiterPaused) "ÁRBITRO" else "PAUSA",
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                    )
+                }
+            }
+        }
+
+        // Display LED 7-segmentos ocupando casi todo el panel disponible
+        BoxWithConstraints(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .drawBehind {
-                    val cr = CornerRadius(3.dp.toPx(), 3.dp.toPx())
-                    if (isActive || isFlagged) {
-                        // Capas suaves de glow ámbar alrededor del borde activo
-                        drawRoundRect(
-                            color = glowColor.copy(alpha = 0.14f),
-                            topLeft = Offset(-7.dp.toPx(), -7.dp.toPx()),
-                            size = Size(size.width + 14.dp.toPx(), size.height + 14.dp.toPx()),
-                            cornerRadius = cr,
-                            style = Stroke(width = 10.dp.toPx())
-                        )
-                        drawRoundRect(
-                            color = glowColor.copy(alpha = 0.30f),
-                            topLeft = Offset(-3.dp.toPx(), -3.dp.toPx()),
-                            size = Size(size.width + 6.dp.toPx(), size.height + 6.dp.toPx()),
-                            cornerRadius = cr,
-                            style = Stroke(width = 4.dp.toPx())
-                        )
-                    }
-                    drawRoundRect(
-                        color = ClockPanelFill,
-                        cornerRadius = cr
-                    )
-                    drawRoundRect(
-                        color = accentColor,
-                        cornerRadius = cr,
-                        style = Stroke(width = if (isActive || isFlagged) 2.2.dp.toPx() else 1.2.dp.toPx())
-                    )
-                }
-                .padding(horizontal = 22.dp, vertical = 14.dp),
+                .padding(vertical = 4.dp),
             contentAlignment = Alignment.Center
         ) {
+            val flagIconSize = (maxHeight * 0.36f).coerceIn(38.dp, 78.dp)
             if (isFlagged) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxSize()
                 ) {
                     Icon(
                         imageVector = Icons.Default.Flag,
                         contentDescription = "Bandera caída",
-                        tint = ClockWarningCoral,
-                        modifier = Modifier.size(42.dp)
+                        tint = palette.criticalColor,
+                        modifier = Modifier.size(flagIconSize)
                     )
-                    SevenSegmentClockText(
-                        text = "0:00",
-                        color = Color.White,
-                        modifier = Modifier.weight(1f, fill = false).height(88.dp)
+                    LedSevenSegmentDisplay(
+                        display = ProLedClockState.formatClockParts(0L, showTenths = true),
+                        digitColor = digitColor,
+                        ghostColor = palette.ghostSegment,
+                        colonAlpha = 1f,
+                        slantEnabled = clock.settings.italicSlantEnabled,
+                        showGlow = true,
+                        modifier = Modifier.weight(1f).fillMaxHeight(0.88f)
                     )
                 }
             } else {
-                BoxWithConstraints(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    val displayText = ChessClockState.formatRemainingMs(clock.remainingMs(side))
-                    val targetH = (maxHeight * 0.50f).coerceIn(48.dp, 124.dp)
-                    SevenSegmentClockText(
-                        text = displayText,
-                        color = when {
-                            isFinal10 && isActive -> Color(0xFFFF6B63)
-                            isWarning && isActive -> Color(0xFFFFD8D6)
-                            else -> Color.White
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth(0.90f)
-                            .height(targetH)
-                    )
-                    if (isFinal10 && isActive) {
-                        Surface(
-                            color = ClockWarningCoral,
-                            shape = RoundedCornerShape(6.dp),
-                            modifier = Modifier.align(Alignment.TopEnd)
-                        ) {
-                            Text(
-                                text = "¡ÚLTIMOS 10 s!",
-                                color = Color.White,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                            )
-                        }
-                    } else if (clock.arbiterPaused && clock.activeSide == side) {
-                        Surface(
-                            color = Color(0xFF1E4C7A),
-                            shape = RoundedCornerShape(6.dp),
-                            modifier = Modifier.align(Alignment.TopEnd)
-                        ) {
-                            Text(
-                                text = "PAUSA ARBITRAL",
-                                color = Color.White,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-                }
+                LedSevenSegmentDisplay(
+                    display = displayParts,
+                    digitColor = digitColor,
+                    ghostColor = palette.ghostSegment,
+                    colonAlpha = colonAlpha,
+                    slantEnabled = clock.settings.italicSlantEnabled,
+                    showGlow = isActive || isLow,
+                    isUnlimited = isUnlimited,
+                    modifier = Modifier.fillMaxWidth(0.98f).fillMaxHeight(0.90f)
+                )
             }
         }
 
-        // Barra inferior compacta bajo cada bloque (`-` / `+inc` y `Total moves` en ámbar)
-        Box(
+        // Sub-barra inferior en español: regla activa (+ barra delay) | Jugadas
+        Column(
             modifier = Modifier
-                .fillMaxWidth(0.90f)
-                .height(48.dp)
-                .background(ClockPanelFill)
-                .border(1.dp, ClockInactiveBorder.copy(alpha = 0.75f))
-                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .fillMaxWidth()
+                .background(palette.subBarFill, RoundedCornerShape(9.dp))
+                .border(1.dp, palette.inactiveBorder.copy(alpha = 0.65f), RoundedCornerShape(9.dp))
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
+            if (delayFraction > 0f && (isActive || clock.phase == ClockPhase.READY)) {
+                LinearProgressIndicator(
+                    progress = { delayFraction },
+                    color = palette.accentText,
+                    trackColor = palette.inactiveBorder.copy(alpha = 0.35f),
+                    modifier = Modifier.fillMaxWidth().height(3.dp)
+                )
+            }
             Row(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
+                Text(
+                    text = clock.ruleLabelFor(side),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.mutedText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     Text(
-                        text = leftTagHeader,
-                        fontSize = 12.sp,
-                        color = ClockMutedLabel,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = leftTagValue,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = ClockAmber
-                    )
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Total moves",
-                        fontSize = 12.sp,
-                        color = ClockMutedLabel,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        text = "Jugadas",
+                        fontSize = 11.sp,
+                        color = palette.mutedText
                     )
                     Text(
                         text = clock.movesFor(side).toString(),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = ClockAmber
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = palette.accentText
                     )
                 }
             }
@@ -628,295 +831,12 @@ private fun ClockPanelWithBar(
     }
 }
 
-/**
- * Renderizador ligero de 7 segmentos en `Canvas` para dígitos `0-9` y `:` (sin fuentes externas).
- */
-@Composable
-private fun SevenSegmentClockText(
-    text: String,
-    color: Color,
-    modifier: Modifier = Modifier
-) {
-    Canvas(modifier = modifier) {
-        if (text.isEmpty()) return@Canvas
-        // Ancho relativo por carácter: dígitos = 1.0, ':' = 0.42, espacio = 0.24
-        val gapRatio = 0.24f
-        val units = text.sumOf { (if (it == ':') 0.42f else 1.0f).toDouble() }.toFloat() +
-            gapRatio * (text.length - 1).coerceAtLeast(0)
-        val digitAspect = 0.56f
-        val maxHByWidth = size.width / (units * digitAspect)
-        val digitH = minOf(size.height, maxHByWidth)
-        val digitW = digitH * digitAspect
-        val colonW = digitW * 0.42f
-        val gap = digitW * gapRatio
-        val totalW = text.sumOf { (if (it == ':') colonW else digitW).toDouble() }.toFloat() +
-            gap * (text.length - 1).coerceAtLeast(0)
-        var x = (size.width - totalW) * 0.5f
-        val y = (size.height - digitH) * 0.5f
-        val segT = (digitW * 0.17f).coerceAtLeast(2f)
-
-        text.forEach { ch ->
-            if (ch == ':') {
-                val dot = segT * 1.05f
-                val cx = x + (colonW - dot) * 0.5f
-                drawRect(color = color, topLeft = Offset(cx, y + digitH * 0.27f - dot * 0.5f), size = Size(dot, dot))
-                drawRect(color = color, topLeft = Offset(cx, y + digitH * 0.73f - dot * 0.5f), size = Size(dot, dot))
-                x += colonW + gap
-            } else {
-                drawSevenSegDigit(ch, x, y, digitW, digitH, segT, color)
-                x += digitW + gap
-            }
-        }
-    }
-}
-
-private fun DrawScope.drawSevenSegDigit(
-    ch: Char,
-    x: Float,
-    y: Float,
-    w: Float,
-    h: Float,
-    t: Float,
-    color: Color
-) {
-    // Máscara de segmentos: a(top), b(tr), c(br), d(bot), e(bl), f(tl), g(mid)
-    val mask = when (ch) {
-        '0' -> 0b1111110
-        '1' -> 0b0110000
-        '2' -> 0b1101101
-        '3' -> 0b1111001
-        '4' -> 0b0110011
-        '5' -> 0b1011011
-        '6' -> 0b1011111
-        '7' -> 0b1110000
-        '8' -> 0b1111111
-        '9' -> 0b1111011
-        else -> 0
-    }
-    val g = t * 0.16f // pequeña separación limpia entre segmentos
-    val midY = y + h * 0.5f
-    val ht = t * 0.5f
-
-    fun hSeg(sx: Float, sy: Float, len: Float) {
-        if (len <= t) return
-        val p = Path().apply {
-            moveTo(sx, sy)
-            lineTo(sx + ht, sy - ht)
-            lineTo(sx + len - ht, sy - ht)
-            lineTo(sx + len, sy)
-            lineTo(sx + len - ht, sy + ht)
-            lineTo(sx + ht, sy + ht)
-            close()
-        }
-        drawPath(p, color)
-    }
-
-    fun vSeg(sx: Float, sy: Float, len: Float) {
-        if (len <= t) return
-        val p = Path().apply {
-            moveTo(sx, sy)
-            lineTo(sx + ht, sy + ht)
-            lineTo(sx + ht, sy + len - ht)
-            lineTo(sx, sy + len)
-            lineTo(sx - ht, sy + len - ht)
-            lineTo(sx - ht, sy + ht)
-            close()
-        }
-        drawPath(p, color)
-    }
-
-    val hLen = w - t - g * 2f
-    val vLen = h * 0.5f - t * 0.5f - g * 2f
-    if ((mask and 0b1000000) != 0) hSeg(x + ht + g, y + ht, hLen)          // a
-    if ((mask and 0b0100000) != 0) vSeg(x + w - ht, y + ht + g, vLen)      // b
-    if ((mask and 0b0010000) != 0) vSeg(x + w - ht, midY + g, vLen)        // c
-    if ((mask and 0b0001000) != 0) hSeg(x + ht + g, y + h - ht, hLen)      // d
-    if ((mask and 0b0000100) != 0) vSeg(x + ht, midY + g, vLen)            // e
-    if ((mask and 0b0000010) != 0) vSeg(x + ht, y + ht + g, vLen)          // f
-    if ((mask and 0b0000001) != 0) hSeg(x + ht + g, midY, hLen)            // g
-}
-
-@Composable
-private fun ClockSettingsDialog(
-    clock: ChessClockState,
-    onClockChange: (ChessClockState) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val s = clock.settings
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = ClockPanelFill,
-        title = {
-            Text("Ajustes del reloj", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-        },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text("Sistema de tiempo", color = ClockAmber, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    ClockTimeSystem.entries.forEach { sys ->
-                        val selected = s.timeSystem == sys
-                        Box(
-                            modifier = Modifier
-                                .background(
-                                    color = if (selected) ClockAmber else ClockBackdrop,
-                                    shape = RoundedCornerShape(8.dp)
-                                )
-                                .border(
-                                    1.dp,
-                                    if (selected) ClockAmber else ClockInactiveBorder,
-                                    RoundedCornerShape(8.dp)
-                                )
-                                .clickable(enabled = sys.implemented) {
-                                    onClockChange(clock.selectTimeSystem(sys))
-                                }
-                                .padding(horizontal = 10.dp, vertical = 6.dp)
-                        ) {
-                            Text(
-                                text = if (sys.implemented) sys.displayName else "${sys.displayName} (Pronto)",
-                                fontSize = 11.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                color = when {
-                                    selected -> Color(0xFF1A1E20)
-                                    sys.implemented -> Color.White
-                                    else -> ClockMutedLabel.copy(alpha = 0.45f)
-                                }
-                            )
-                        }
-                    }
-                }
-
-                // Presets rápidos
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    ClockPreset.ALL.forEach { preset ->
-                        val selected = clock.preset.id == preset.id
-                        Box(
-                            modifier = Modifier
-                                .background(if (selected) ClockAmber.copy(alpha = 0.25f) else ClockBackdrop, RoundedCornerShape(8.dp))
-                                .border(1.dp, if (selected) ClockAmber else ClockInactiveBorder, RoundedCornerShape(8.dp))
-                                .clickable { onClockChange(clock.selectPreset(preset)) }
-                                .padding(horizontal = 10.dp, vertical = 5.dp)
-                        ) {
-                            Text(preset.label, fontSize = 11.5.sp, color = if (selected) ClockAmber else Color.White, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                }
-
-                // Steppers - / + de tiempo principal e incremento
-                StepperRow(
-                    label = "Tiempo principal",
-                    valueText = "${clock.preset.baseMs / 60_000L} min",
-                    onMinus = { onClockChange(clock.adjustMainMinutes(-1)) },
-                    onPlus = { onClockChange(clock.adjustMainMinutes(1)) }
-                )
-                StepperRow(
-                    label = "Incremento (Fischer)",
-                    valueText = "${clock.preset.incrementMs / 1_000L} s",
-                    onMinus = { onClockChange(clock.adjustIncrementSeconds(-1)) },
-                    onPlus = { onClockChange(clock.adjustIncrementSeconds(1)) }
-                )
-
-                ClockToggleRow("Sounds", s.soundsEnabled) { on ->
-                    onClockChange(clock.updateSettings { it.copy(soundsEnabled = on) })
-                }
-                ClockToggleRow("Vibrator", s.vibratorEnabled) { on ->
-                    onClockChange(clock.updateSettings { it.copy(vibratorEnabled = on) })
-                }
-                ClockToggleRow("Vertical display", s.verticalDisplay) { on ->
-                    onClockChange(clock.updateSettings { it.copy(verticalDisplay = on) })
-                }
-                ClockToggleRow("Main time warning (30 s)", s.mainTimeWarningEnabled) { on ->
-                    onClockChange(clock.updateSettings { it.copy(mainTimeWarningEnabled = on) })
-                }
-                ClockToggleRow("Allow clicks everywhere", s.allowClicksEverywhere) { on ->
-                    onClockChange(clock.updateSettings { it.copy(allowClicksEverywhere = on) })
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Listo", color = ClockAmber, fontWeight = FontWeight.Bold)
-            }
-        }
-    )
-}
-
-@Composable
-private fun StepperRow(
-    label: String,
-    valueText: String,
-    onMinus: () -> Unit,
-    onPlus: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(label, color = ClockMutedLabel, fontSize = 12.sp)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .background(ClockBackdrop, RoundedCornerShape(6.dp))
-                    .border(1.dp, ClockInactiveBorder, RoundedCornerShape(6.dp))
-                    .clickable(onClick = onMinus),
-                contentAlignment = Alignment.Center
-            ) { Text("-", color = ClockAmber, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
-            Text(valueText, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .background(ClockBackdrop, RoundedCornerShape(6.dp))
-                    .border(1.dp, ClockInactiveBorder, RoundedCornerShape(6.dp))
-                    .clickable(onClick = onPlus),
-                contentAlignment = Alignment.Center
-            ) { Text("+", color = ClockAmber, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
-        }
-    }
-}
-
-@Composable
-private fun ClockToggleRow(
-    title: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(title, color = Color.White, fontSize = 12.5.sp)
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color(0xFF1A1E20),
-                checkedTrackColor = ClockAmber
-            )
-        )
-    }
-}
-
-/**
- * Vibración fuerte (`70 ms`, `DEFAULT_AMPLITUDE`) al pulsar el reloj con `VibratorManager`
- * (API 31+), `Vibrator` (API 26–30) y respaldo háptico seguro.
- */
-private fun triggerStrongClockVibration(
+private fun triggerClockVibration(
     context: Context,
     view: View,
-    enabled: Boolean
+    level: ClockVibrationLevel
 ) {
-    if (!enabled) return
+    if (level == ClockVibrationLevel.OFF || level.durationMs <= 0L) return
     val vibrated = runCatching {
         val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
@@ -926,7 +846,8 @@ private fun triggerStrongClockVibration(
             context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
         }
         if (vibrator != null && vibrator.hasVibrator()) {
-            vibrator.vibrate(VibrationEffect.createOneShot(70L, VibrationEffect.DEFAULT_AMPLITUDE))
+            val amplitude = if (level == ClockVibrationLevel.SOFT) 110 else VibrationEffect.DEFAULT_AMPLITUDE
+            vibrator.vibrate(VibrationEffect.createOneShot(level.durationMs, amplitude))
             true
         } else {
             false
@@ -955,14 +876,15 @@ fun OtbMiniClockStrip(
     modifier: Modifier = Modifier,
     onSwitchTurn: (() -> Unit)? = null
 ) {
+    val palette = remember { LedClockPalette.forTheme(com.chessvoice.core.data.ClockVisualTheme.AMBER_PRO) }
     val whiteActive = clock.phase == ClockPhase.RUNNING && clock.activeSide == ClockSide.WHITE
     val blackActive = clock.phase == ClockPhase.RUNNING && clock.activeSide == ClockSide.BLACK
     Surface(
-        color = ClockPanelFill.copy(alpha = 0.94f),
+        color = palette.panelFill.copy(alpha = 0.94f),
         shape = RoundedCornerShape(10.dp),
         modifier = modifier
             .fillMaxWidth()
-            .border(1.dp, if (clock.phase == ClockPhase.RUNNING) ClockAmber.copy(alpha = 0.7f) else ClockInactiveBorder, RoundedCornerShape(10.dp))
+            .border(1.dp, if (clock.phase == ClockPhase.RUNNING) palette.activeBorder.copy(alpha = 0.7f) else palette.inactiveBorder, RoundedCornerShape(10.dp))
             .clickable(onClick = onOpenFullClock)
     ) {
         Row(
@@ -975,35 +897,35 @@ fun OtbMiniClockStrip(
                     text = "B ${ChessClockState.formatRemainingMs(clock.whiteRemainingMs)}",
                     fontSize = 12.5.sp,
                     fontWeight = if (whiteActive) FontWeight.Bold else FontWeight.Medium,
-                    color = if (whiteActive) ClockAmber else Color.White
+                    color = if (whiteActive) palette.accentText else Color.White
                 )
-                Text("·", color = ClockMutedLabel)
+                Text("·", color = palette.mutedText)
                 Text(
                     text = "N ${ChessClockState.formatRemainingMs(clock.blackRemainingMs)}",
                     fontSize = 12.5.sp,
                     fontWeight = if (blackActive) FontWeight.Bold else FontWeight.Medium,
-                    color = if (blackActive) ClockAmber else Color.White
+                    color = if (blackActive) palette.accentText else Color.White
                 )
                 Text(
                     text = "(${clock.preset.label})",
                     fontSize = 10.5.sp,
-                    color = ClockMutedLabel
+                    color = palette.mutedText
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (onSwitchTurn != null && (clock.phase == ClockPhase.RUNNING || clock.phase == ClockPhase.READY)) {
                     Surface(
-                        color = ClockAmber.copy(alpha = 0.22f),
+                        color = palette.accentText.copy(alpha = 0.22f),
                         shape = RoundedCornerShape(6.dp),
                         modifier = Modifier
-                            .border(1.dp, ClockAmber, RoundedCornerShape(6.dp))
+                            .border(1.dp, palette.accentText, RoundedCornerShape(6.dp))
                             .clickable(onClick = onSwitchTurn)
                     ) {
                         Text(
                             text = "Turno",
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = ClockAmber,
+                            color = palette.accentText,
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                         )
                     }
@@ -1012,7 +934,7 @@ fun OtbMiniClockStrip(
                     Icon(
                         imageVector = if (clock.phase == ClockPhase.RUNNING) Icons.Default.Pause else Icons.Default.PlayArrow,
                         contentDescription = if (clock.phase == ClockPhase.RUNNING) "Pausar reloj" else "Reanudar reloj",
-                        tint = ClockAmber,
+                        tint = palette.accentText,
                         modifier = Modifier
                             .size(20.dp)
                             .clickable(onClick = onTogglePause)
@@ -1022,7 +944,7 @@ fun OtbMiniClockStrip(
                     text = "Abrir reloj ›",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = ClockAmber
+                    color = palette.accentText
                 )
             }
         }

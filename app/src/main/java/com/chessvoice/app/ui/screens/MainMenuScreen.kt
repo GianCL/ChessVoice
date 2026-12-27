@@ -979,31 +979,38 @@ fun MainMenuScreen(
                             }
                         }
 
-                        // Accesos directos sin duplicados: Ejercicios PGN · OTB + Reloj · Ajustes/Nube
+                        // Accesos directos sin duplicados: Ejercicios · Reloj · Físico/OTB · Nube (`AUT-100`)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             HomeShortcutChip(
                                 label = "Ejercicios",
                                 icon = Icons.Default.Extension,
                                 tint = ChessVoiceColors.AccentGold,
                                 onClick = tapBubble(onOpenDinoTactics),
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1.18f)
                             )
                             HomeShortcutChip(
-                                label = if (showOtbCameraLab) "OTB + Reloj" else "Físico + Reloj",
+                                label = "Reloj",
                                 icon = Icons.Default.Timer,
-                                tint = ChessVoiceColors.AccentBlue,
+                                tint = Color(0xFFF5A623),
+                                onClick = tapBubble(onOpenClock),
+                                modifier = Modifier.weight(0.95f)
+                            )
+                            HomeShortcutChip(
+                                label = if (showOtbCameraLab) "OTB" else "Físico",
+                                icon = Icons.Default.GraphicEq,
+                                tint = ChessVoiceColors.AccentEmerald,
                                 onClick = tapBubble(if (showOtbCameraLab) onOpenOtbCameraLab else onOpenPhysicalBoardSetup),
-                                modifier = Modifier.weight(1.25f)
+                                modifier = Modifier.weight(0.95f)
                             )
                             HomeShortcutChip(
                                 label = "Nube",
                                 icon = Icons.Default.CloudDone,
                                 tint = ChessVoiceColors.AccentCyan,
                                 onClick = tapBubble(onOpenSettings),
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(0.92f)
                             )
                         }
                     }

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -56,6 +57,7 @@ fun MoreScreen(
     onOpenStats: () -> Unit,
     onOpenCoordinates: () -> Unit,
     onOpenPhysicalBoard: () -> Unit,
+    onOpenClock: () -> Unit = {},
     onOpenBlindfold: () -> Unit,
     onOpenOpponents: () -> Unit,
     onOpenOtbCameraLab: () -> Unit = {},
@@ -106,6 +108,15 @@ fun MoreScreen(
         ) {
             LichessSectionHeader(title = "Herramientas")
             LichessListSection {
+                LichessListRow(
+                    title = "Reloj de ajedrez",
+                    subtitle = "Reloj LED de torneo: Fischer, Delay, Bronstein, Byo-yomi y Arena",
+                    icon = Icons.Default.Timer,
+                    iconTint = androidx.compose.ui.graphics.Color(0xFFF5A623),
+                    showChevron = true,
+                    onClick = onOpenClock
+                )
+                LichessInsetDivider()
                 LichessListRow(
                     title = "Tablero de análisis e historial",
                     subtitle = "Revisa partidas guardadas, exporta PGN y evalúa con Stockfish",

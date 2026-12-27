@@ -345,10 +345,17 @@ class MainActivity : ComponentActivity() {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .safeDrawingPadding()
+                                .then(
+                                    if (screen == AppScreen.SIMPLE_CLOCK) {
+                                        Modifier
+                                    } else {
+                                        Modifier.safeDrawingPadding()
+                                    }
+                                )
                         ) {
                         var sharedOtbClock by remember { mutableStateOf(com.chessvoice.core.chess.ChessClockState()) }
-                        var clockReturnScreen by remember { mutableStateOf(AppScreen.PHYSICAL_BOARD) }
+                        var clockReturnScreen by remember { mutableStateOf(AppScreen.MENU) }
+                        var clockOpenedStandalone by remember { mutableStateOf(true) }
 
                         // Mantiene el reloj 7-segmentos corriendo sin pérdida al alternar entre OTB y reloj.
                         androidx.compose.runtime.LaunchedEffect(sharedOtbClock.phase) {
@@ -530,7 +537,11 @@ class MainActivity : ComponentActivity() {
                                     onResumeActiveGame = { controller.resumeActiveGame() },
                                     onOpenPlaySetup = { controller.openMatchSetup(physicalBoardMode = false, blindfoldMode = false) },
                                     onOpenDinoTactics = { controller.openDinoTacticsHub() },
-                                    onOpenClock = { controller.navigateTo(AppScreen.SIMPLE_CLOCK) },
+                                    onOpenClock = {
+                                        clockReturnScreen = AppScreen.MENU
+                                        clockOpenedStandalone = true
+                                        controller.navigateTo(AppScreen.SIMPLE_CLOCK)
+                                    },
                                     onOpenTwoPlayerMatch = {
                                         com.chessvoice.app.ui.screens.LiveMirrorSessionConfigState.selectEntryMode(
                                             com.chessvoice.core.data.TwoPlayerEntryMode.ONLINE_TWO_DEVICES
@@ -864,6 +875,7 @@ class MainActivity : ComponentActivity() {
                                     sharedClock = sharedOtbClock,
                                     onOpenFullClock = {
                                         clockReturnScreen = AppScreen.PHYSICAL_BOARD
+                                        clockOpenedStandalone = false
                                         controller.navigateTo(AppScreen.SIMPLE_CLOCK)
                                     },
                                     onToggleClockPause = {
@@ -937,6 +949,11 @@ class MainActivity : ComponentActivity() {
                                     onOpenStats = { controller.navigateTo(AppScreen.STATS) },
                                     onOpenCoordinates = { controller.navigateTo(AppScreen.COORDINATES) },
                                     onOpenPhysicalBoard = { controller.openMatchSetup(physicalBoardMode = true, blindfoldMode = false) },
+                                    onOpenClock = {
+                                        clockReturnScreen = AppScreen.MORE
+                                        clockOpenedStandalone = true
+                                        controller.navigateTo(AppScreen.SIMPLE_CLOCK)
+                                    },
                                     onOpenBlindfold = { controller.openMatchSetup(physicalBoardMode = false, blindfoldMode = true) },
                                     onOpenOpponents = { controller.navigateTo(AppScreen.OPPONENTS) },
                                     onOpenOtbCameraLab = { controller.navigateTo(AppScreen.OTB_CAMERA_LAB) },
@@ -999,6 +1016,7 @@ class MainActivity : ComponentActivity() {
                                         sharedClock = sharedOtbClock,
                                         onOpenFullClock = {
                                             clockReturnScreen = AppScreen.OTB_CAMERA_LAB
+                                            clockOpenedStandalone = false
                                             controller.navigateTo(AppScreen.SIMPLE_CLOCK)
                                         },
                                         onToggleClockPause = {
@@ -1016,9 +1034,10 @@ class MainActivity : ComponentActivity() {
 
                             AppScreen.SIMPLE_CLOCK -> {
                                 com.chessvoice.app.ui.screens.SimpleChessClockScreen(
-                                    externalClock = sharedOtbClock,
-                                    onExternalClockChange = { sharedOtbClock = it },
-                                    manageTickLoopInternally = false,
+                                    externalClock = if (clockOpenedStandalone) null else sharedOtbClock,
+                                    onExternalClockChange = if (clockOpenedStandalone) null else { next -> sharedOtbClock = next },
+                                    manageTickLoopInternally = clockOpenedStandalone,
+                                    standaloneMode = clockOpenedStandalone,
                                     onBack = { controller.navigateTo(clockReturnScreen) }
                                 )
                             }
@@ -1051,6 +1070,7 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onOpenFullClock = {
                                         clockReturnScreen = AppScreen.TWO_PLAYER_MATCH
+                                        clockOpenedStandalone = false
                                         controller.navigateTo(AppScreen.SIMPLE_CLOCK)
                                     },
                                     onSaveToLibrary = { controller.saveCustomRecordToLibrary(it) },

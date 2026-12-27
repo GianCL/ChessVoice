@@ -190,4 +190,8 @@
 -keep class com.chessvoice.core.data.ProgressionUnlockPolicy { *; }
 -keep class com.chessvoice.core.data.DinosaurMatchOutcome { *; }
 -keep class com.chessvoice.app.ui.components.ProgressionUnlockComponentsKt { *; }
+-keep class com.chessvoice.app.ui.components.LedSevenSegmentDisplayKt { *; }
+-keep class com.chessvoice.app.ui.components.LedClockPalette { *; }
+-keep class com.chessvoice.app.ui.screens.ProLedClockPrefsStore { *; }
+-keep class com.chessvoice.app.ui.screens.SimpleChessClockSettingsDialogKt { *; }
 -dontwarn org.tensorflow.lite.**
