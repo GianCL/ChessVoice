@@ -28,10 +28,12 @@ enum class ClockSystemType(
 }
 
 /**
- * 4 temas visuales LED para el reloj gigante de torneo (`AUT-100`).
+ * Temas visuales LED para el reloj gigante de torneo (`AUT-100` / `AUT-101`).
+ * `MATCH_APP_THEME` es el nuevo valor por defecto y deriva el color LED del tema elegido.
  */
 @Serializable
 enum class ClockVisualTheme(val labelEs: String) {
+    MATCH_APP_THEME("Tema de la app"),
     AMBER_PRO("Ámbar Torneo"),
     OLED_PURE("OLED Puro"),
     RETRO_GREEN("Verde Retro"),
@@ -99,7 +101,7 @@ data class ClockSideConfig(
 @Serializable
 data class ProLedClockSettings(
     val system: ClockSystemType = ClockSystemType.FISCHER,
-    val visualTheme: ClockVisualTheme = ClockVisualTheme.AMBER_PRO,
+    val visualTheme: ClockVisualTheme = ClockVisualTheme.MATCH_APP_THEME,
     val asymmetric: Boolean = false,
     val whiteConfig: ClockSideConfig = ClockSideConfig(baseMs = 5 * 60_000L, incrementOrDelayMs = 2_000L),
     val blackConfig: ClockSideConfig = ClockSideConfig(baseMs = 5 * 60_000L, incrementOrDelayMs = 2_000L),
@@ -110,10 +112,160 @@ data class ProLedClockSettings(
     val final10sBeepEnabled: Boolean = false,
     val vibrationLevel: ClockVibrationLevel = ClockVibrationLevel.STRONG,
     val allowClicksEverywhere: Boolean = false,
-    val sidesSwapped: Boolean = false
+    val sidesSwapped: Boolean = false,
+    val arbiterLockEnabled: Boolean = false
 ) {
     fun configFor(side: ClockSide): ClockSideConfig =
         if (!asymmetric || side == ClockSide.WHITE) whiteConfig else blackConfig
+}
+
+/**
+ * Instantánea de 1 paso para revertir el último ajuste arbitral (`AUT-101`).
+ */
+data class ProLedClockArbiterSnapshot(
+    val whiteRemainingMs: Long,
+    val blackRemainingMs: Long,
+    val whiteDelayRemainingMs: Long,
+    val blackDelayRemainingMs: Long,
+    val whiteMoves: Int,
+    val blackMoves: Int,
+    val whiteIllegalMoves: Int,
+    val blackIllegalMoves: Int,
+    val whitePeriodsLeft: Int,
+    val blackPeriodsLeft: Int,
+    val whiteInByoYomi: Boolean,
+    val blackInByoYomi: Boolean
+)
+
+/**
+ * Colores LED derivados en JVM puro con garantía de contraste WCAG AA (`>= 4.5:1`).
+ */
+data class DerivedLedThemeArgb(
+    val backdropArgb: Int,
+    val panelFillArgb: Int,
+    val subBarFillArgb: Int,
+    val controlSurfaceArgb: Int,
+    val inactiveBorderArgb: Int,
+    val activeBorderArgb: Int,
+    val activeGlowArgb: Int,
+    val digitActiveArgb: Int,
+    val digitInactiveArgb: Int,
+    val ghostSegmentArgb: Int,
+    val accentTextArgb: Int,
+    val onAccentArgb: Int,
+    val mutedTextArgb: Int
+)
+
+/**
+ * Derivador puro JVM que sincroniza los colores LED del reloj con el tema activo de la app/tablero,
+ * ajustando luminancia automáticamente para garantizar contraste WCAG `>= 4.5:1` sobre el panel oscuro.
+ */
+object LedThemeColorResolver {
+    private const val MIN_AA_CONTRAST = 4.5
+    private const val DIGIT_ACTIVE_CONTRAST = 7.8
+    private const val DIGIT_INACTIVE_CONTRAST = 5.2
+
+    fun derive(
+        accentArgb: Int,
+        boardDarkArgb: Int = 0xFF2B3640.toInt(),
+        isDarkAppTheme: Boolean = true
+    ): DerivedLedThemeArgb {
+        // Fondo hardware muy oscuro teñido sutilmente con el tono del tema
+        val tintBase = if (isDarkAppTheme) mixArgb(0xFF0A0D10.toInt(), boardDarkArgb, 0.16f)
+        else mixArgb(0xFF0B0F14.toInt(), accentArgb, 0.10f)
+        val panelFill = clampMaxLuminance(tintBase, maxLum = 0.016)
+        val backdrop = mixArgb(0xFF050709.toInt(), panelFill, 0.72f)
+        val subBarFill = mixArgb(panelFill, 0xFFFFFFFF.toInt(), 0.04f)
+        val controlSurface = mixArgb(panelFill, 0xFFFFFFFF.toInt(), 0.06f)
+        val inactiveBorder = ensureContrast(mixArgb(panelFill, accentArgb, 0.28f), panelFill, 1.9)
+
+        val activeAccent = ensureContrast(accentArgb, panelFill, MIN_AA_CONTRAST)
+        val activeGlow = mixArgb(activeAccent, 0xFFFFFFFF.toInt(), 0.24f)
+        val digitActive = ensureContrast(mixArgb(activeAccent, 0xFFFFFFFF.toInt(), 0.56f), panelFill, DIGIT_ACTIVE_CONTRAST)
+        val digitInactive = ensureContrast(mixArgb(activeAccent, 0xFFFFFFFF.toInt(), 0.22f), panelFill, DIGIT_INACTIVE_CONTRAST)
+        val ghostSegment = withAlpha(activeAccent, alpha = 18) // ~7 %
+        val mutedText = ensureContrast(0xFFC5CFD6.toInt(), panelFill, 6.5)
+
+        val darkOn = 0xFF0E1215.toInt()
+        val lightOn = 0xFFFFFFFF.toInt()
+        val onAccent = if (contrastRatio(darkOn, activeAccent) >= contrastRatio(lightOn, activeAccent)) {
+            darkOn
+        } else {
+            lightOn
+        }
+
+        return DerivedLedThemeArgb(
+            backdropArgb = backdrop,
+            panelFillArgb = panelFill,
+            subBarFillArgb = subBarFill,
+            controlSurfaceArgb = controlSurface,
+            inactiveBorderArgb = inactiveBorder,
+            activeBorderArgb = activeAccent,
+            activeGlowArgb = activeGlow,
+            digitActiveArgb = digitActive,
+            digitInactiveArgb = digitInactive,
+            ghostSegmentArgb = ghostSegment,
+            accentTextArgb = activeAccent,
+            onAccentArgb = onAccent,
+            mutedTextArgb = mutedText
+        )
+    }
+
+    fun relativeLuminance(argb: Int): Double {
+        fun channel(c: Int): Double {
+            val s = (c and 0xFF) / 255.0
+            return if (s <= 0.03928) s / 12.92 else Math.pow((s + 0.055) / 1.055, 2.4)
+        }
+        val r = channel((argb ushr 16) and 0xFF)
+        val g = channel((argb ushr 8) and 0xFF)
+        val b = channel(argb and 0xFF)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+
+    fun contrastRatio(fgArgb: Int, bgArgb: Int): Double {
+        val l1 = relativeLuminance(fgArgb)
+        val l2 = relativeLuminance(bgArgb)
+        val hi = maxOf(l1, l2)
+        val lo = minOf(l1, l2)
+        return (hi + 0.05) / (lo + 0.05)
+    }
+
+    private fun ensureContrast(colorArgb: Int, bgArgb: Int, minRatio: Double): Int {
+        var cur = colorArgb or (0xFF shl 24)
+        if (contrastRatio(cur, bgArgb) >= minRatio) return cur
+        for (step in 1..20) {
+            cur = mixArgb(colorArgb, 0xFFFFFFFF.toInt(), step * 0.05f)
+            if (contrastRatio(cur, bgArgb) >= minRatio) return cur
+        }
+        return 0xFFFFFFFF.toInt()
+    }
+
+    private fun clampMaxLuminance(argb: Int, maxLum: Double): Int {
+        var cur = argb or (0xFF shl 24)
+        if (relativeLuminance(cur) <= maxLum) return cur
+        for (step in 1..20) {
+            cur = mixArgb(argb, 0xFF000000.toInt(), step * 0.05f)
+            if (relativeLuminance(cur) <= maxLum) return cur
+        }
+        return 0xFF080A0C.toInt()
+    }
+
+    private fun mixArgb(a: Int, b: Int, t: Float): Int {
+        val f = t.coerceIn(0f, 1f)
+        val ar = (a ushr 16) and 0xFF
+        val ag = (a ushr 8) and 0xFF
+        val ab = a and 0xFF
+        val br = (b ushr 16) and 0xFF
+        val bg = (b ushr 8) and 0xFF
+        val bb = b and 0xFF
+        val r = (ar + (br - ar) * f).toInt().coerceIn(0, 255)
+        val g = (ag + (bg - ag) * f).toInt().coerceIn(0, 255)
+        val bl = (ab + (bb - ab) * f).toInt().coerceIn(0, 255)
+        return (0xFF shl 24) or (r shl 16) or (g shl 8) or bl
+    }
+
+    private fun withAlpha(argb: Int, alpha: Int): Int =
+        ((alpha.coerceIn(0, 255)) shl 24) or (argb and 0x00FFFFFF)
 }
 
 /**
@@ -149,16 +301,43 @@ data class ProLedClockState(
     val phase: ClockPhase = ClockPhase.READY,
     val whiteMoves: Int = 0,
     val blackMoves: Int = 0,
+    val whiteIllegalMoves: Int = 0,
+    val blackIllegalMoves: Int = 0,
     val flaggedSide: ClockSide? = null,
     val lastTickAtMs: Long? = null,
     val arbiterPaused: Boolean = false,
-    val arbiterPauseCount: Int = 0
+    val arbiterPauseCount: Int = 0,
+    val lastArbiterSnapshot: ProLedClockArbiterSnapshot? = null
 ) {
     val isFlagLocked: Boolean
         get() = phase == ClockPhase.FLAGGED && flaggedSide != null
 
     val canAdjustArbitral: Boolean
         get() = !isFlagLocked && (phase == ClockPhase.PAUSED || phase == ClockPhase.READY)
+
+    val hasUndoSnapshot: Boolean
+        get() = lastArbiterSnapshot != null
+
+    fun illegalMovesFor(side: ClockSide): Int =
+        if (side == ClockSide.WHITE) whiteIllegalMoves else blackIllegalMoves
+
+    fun hasReachedIllegalLimit(side: ClockSide): Boolean =
+        illegalMovesFor(side) >= MAX_LEGAL_WARNINGS
+
+    private fun captureSnapshot(): ProLedClockArbiterSnapshot = ProLedClockArbiterSnapshot(
+        whiteRemainingMs = whiteRemainingMs,
+        blackRemainingMs = blackRemainingMs,
+        whiteDelayRemainingMs = whiteDelayRemainingMs,
+        blackDelayRemainingMs = blackDelayRemainingMs,
+        whiteMoves = whiteMoves,
+        blackMoves = blackMoves,
+        whiteIllegalMoves = whiteIllegalMoves,
+        blackIllegalMoves = blackIllegalMoves,
+        whitePeriodsLeft = whitePeriodsLeft,
+        blackPeriodsLeft = blackPeriodsLeft,
+        whiteInByoYomi = whiteInByoYomi,
+        blackInByoYomi = blackInByoYomi
+    )
 
     fun remainingMs(side: ClockSide): Long =
         if (side == ClockSide.WHITE) whiteRemainingMs else blackRemainingMs
@@ -298,18 +477,118 @@ data class ProLedClockState(
         if (phase == ClockPhase.RUNNING) togglePause(nowMs) else this
 
     /**
-     * Ajuste arbitral de tiempo (`±1 s`, `±10 s`, `±1 min`).
+     * Ajuste arbitral de tiempo (`±1 s`, `±10 s`, `±30 s`, `±1 min`, `±2 min`).
      * Permitido exclusivamente en `PAUSED` o `READY` (bloqueado en `RUNNING` y `FLAGGED`).
      */
     fun adjustTime(side: ClockSide, deltaMs: Long): ProLedClockState {
         if (!canAdjustArbitral || settings.system == ClockSystemType.UNLIMITED || deltaMs == 0L) return this
         val current = remainingMs(side)
         val next = (current + deltaMs).coerceIn(MIN_ARBITRAL_MS, ClockSideConfig.MAX_BASE_MS)
+        val snap = captureSnapshot()
         return if (side == ClockSide.WHITE) {
-            copy(whiteRemainingMs = next)
+            copy(whiteRemainingMs = next, lastArbiterSnapshot = snap)
         } else {
-            copy(blackRemainingMs = next)
+            copy(blackRemainingMs = next, lastArbiterSnapshot = snap)
         }
+    }
+
+    /**
+     * Establece un tiempo exacto (`H:MM:SS` / `MM:SS`) en `PAUSED` o `READY`.
+     */
+    fun setExactTime(side: ClockSide, newMs: Long): ProLedClockState {
+        if (!canAdjustArbitral || settings.system == ClockSystemType.UNLIMITED) return this
+        val next = newMs.coerceIn(MIN_ARBITRAL_MS, ClockSideConfig.MAX_BASE_MS)
+        val snap = captureSnapshot()
+        return if (side == ClockSide.WHITE) {
+            copy(whiteRemainingMs = next, lastArbiterSnapshot = snap)
+        } else {
+            copy(blackRemainingMs = next, lastArbiterSnapshot = snap)
+        }
+    }
+
+    /**
+     * Ajusta manualmente el contador de jugadas en `PAUSED` o `READY`.
+     */
+    fun adjustMoves(side: ClockSide, delta: Int): ProLedClockState {
+        if (!canAdjustArbitral || delta == 0) return this
+        val snap = captureSnapshot()
+        return if (side == ClockSide.WHITE) {
+            copy(whiteMoves = (whiteMoves + delta).coerceAtLeast(0), lastArbiterSnapshot = snap)
+        } else {
+            copy(blackMoves = (blackMoves + delta).coerceAtLeast(0), lastArbiterSnapshot = snap)
+        }
+    }
+
+    /**
+     * Ajusta los períodos Byo-yomi restantes en `PAUSED` o `READY`.
+     */
+    fun adjustByoYomiPeriods(side: ClockSide, delta: Int): ProLedClockState {
+        if (!canAdjustArbitral || settings.system != ClockSystemType.BYO_YOMI || delta == 0) return this
+        val snap = captureSnapshot()
+        return if (side == ClockSide.WHITE) {
+            copy(whitePeriodsLeft = (whitePeriodsLeft + delta).coerceIn(1, 9), lastArbiterSnapshot = snap)
+        } else {
+            copy(blackPeriodsLeft = (blackPeriodsLeft + delta).coerceIn(1, 9), lastArbiterSnapshot = snap)
+        }
+    }
+
+    /**
+     * Penaliza una jugada ilegal del bando [offender]: suma [bonusMs] (`+2 min` estándar o
+     * `+1 min` blitz) al **rival** e incrementa el contador de ilegales del infractor sin cerrar
+     * la partida automáticamente (el árbitro decide al llegar a `2/2`).
+     */
+    fun applyIllegalMovePenalty(
+        offender: ClockSide,
+        bonusMs: Long = ILLEGAL_STANDARD_BONUS_MS
+    ): ProLedClockState {
+        if (!canAdjustArbitral) return this
+        val safeBonus = bonusMs.coerceAtLeast(0L)
+        val snap = captureSnapshot()
+        val applyBonus = settings.system != ClockSystemType.UNLIMITED
+        return if (offender == ClockSide.WHITE) {
+            copy(
+                whiteIllegalMoves = whiteIllegalMoves + 1,
+                blackRemainingMs = if (applyBonus) {
+                    (blackRemainingMs + safeBonus).coerceAtMost(ClockSideConfig.MAX_BASE_MS * 2L)
+                } else {
+                    blackRemainingMs
+                },
+                lastArbiterSnapshot = snap
+            )
+        } else {
+            copy(
+                blackIllegalMoves = blackIllegalMoves + 1,
+                whiteRemainingMs = if (applyBonus) {
+                    (whiteRemainingMs + safeBonus).coerceAtMost(ClockSideConfig.MAX_BASE_MS * 2L)
+                } else {
+                    whiteRemainingMs
+                },
+                lastArbiterSnapshot = snap
+            )
+        }
+    }
+
+    /**
+     * Revierte el último ajuste arbitral (`adjustTime`, `setExactTime`, `adjustMoves`,
+     * `adjustByoYomiPeriods` o `applyIllegalMovePenalty`).
+     */
+    fun undoLastArbiterEdit(): ProLedClockState {
+        val snap = lastArbiterSnapshot ?: return this
+        return copy(
+            whiteRemainingMs = snap.whiteRemainingMs,
+            blackRemainingMs = snap.blackRemainingMs,
+            whiteDelayRemainingMs = snap.whiteDelayRemainingMs,
+            blackDelayRemainingMs = snap.blackDelayRemainingMs,
+            whiteMoves = snap.whiteMoves,
+            blackMoves = snap.blackMoves,
+            whiteIllegalMoves = snap.whiteIllegalMoves,
+            blackIllegalMoves = snap.blackIllegalMoves,
+            whitePeriodsLeft = snap.whitePeriodsLeft,
+            blackPeriodsLeft = snap.blackPeriodsLeft,
+            whiteInByoYomi = snap.whiteInByoYomi,
+            blackInByoYomi = snap.blackInByoYomi,
+            lastArbiterSnapshot = null
+        )
     }
 
     fun reset(): ProLedClockState = fromSettings(settings)
@@ -583,6 +862,9 @@ data class ProLedClockState(
     companion object {
         const val LOW_TIME_MS: Long = 20_000L
         const val CRITICAL_TIME_MS: Long = 10_000L
+        const val ILLEGAL_STANDARD_BONUS_MS: Long = 120_000L
+        const val ILLEGAL_BLITZ_BONUS_MS: Long = 60_000L
+        const val MAX_LEGAL_WARNINGS: Int = 2
         private const val MIN_ARBITRAL_MS: Long = 1_000L
 
         private fun initialDelayFor(settings: ProLedClockSettings, side: ClockSide): Long =

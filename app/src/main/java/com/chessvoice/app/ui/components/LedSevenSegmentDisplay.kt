@@ -8,11 +8,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.toArgb
 import com.chessvoice.core.data.ClockVisualTheme
 import com.chessvoice.core.data.FormattedClockDisplay
+import com.chessvoice.core.data.LedThemeColorResolver
 
 /**
- * Paleta de color de los 4 temas visuales LED de torneo (`AUT-100`).
+ * Paleta de color de los temas visuales LED de torneo (`AUT-100` / `AUT-101`).
  */
 data class LedClockPalette(
     val backdrop: Color,
@@ -25,13 +27,43 @@ data class LedClockPalette(
     val ghostSegment: Color,
     val subBarFill: Color,
     val accentText: Color,
+    val onAccent: Color,
     val mutedText: Color,
     val lowTimeColor: Color,
     val criticalColor: Color,
     val controlSurface: Color
 ) {
     companion object {
-        fun forTheme(theme: ClockVisualTheme): LedClockPalette = when (theme) {
+        fun forTheme(
+            theme: ClockVisualTheme,
+            appAccentColor: Color = Color(0xFF6EA8E5),
+            boardDarkColor: Color = Color(0xFF2B3640),
+            isDarkAppTheme: Boolean = true
+        ): LedClockPalette = when (theme) {
+            ClockVisualTheme.MATCH_APP_THEME -> {
+                val d = LedThemeColorResolver.derive(
+                    accentArgb = appAccentColor.toArgb(),
+                    boardDarkArgb = boardDarkColor.toArgb(),
+                    isDarkAppTheme = isDarkAppTheme
+                )
+                LedClockPalette(
+                    backdrop = Color(d.backdropArgb),
+                    panelFill = Color(d.panelFillArgb),
+                    activeBorder = Color(d.activeBorderArgb),
+                    activeGlow = Color(d.activeGlowArgb),
+                    inactiveBorder = Color(d.inactiveBorderArgb),
+                    digitActive = Color(d.digitActiveArgb),
+                    digitInactive = Color(d.digitInactiveArgb),
+                    ghostSegment = Color(d.ghostSegmentArgb),
+                    subBarFill = Color(d.subBarFillArgb),
+                    accentText = Color(d.accentTextArgb),
+                    onAccent = Color(d.onAccentArgb),
+                    mutedText = Color(d.mutedTextArgb),
+                    lowTimeColor = Color(0xFFFFA726),
+                    criticalColor = Color(0xFFFF4D4D),
+                    controlSurface = Color(d.controlSurfaceArgb)
+                )
+            }
             ClockVisualTheme.AMBER_PRO -> LedClockPalette(
                 backdrop = Color(0xFF191E20),
                 panelFill = Color(0xFF111517),
@@ -43,6 +75,7 @@ data class LedClockPalette(
                 ghostSegment = Color(0xFFFFFFFF).copy(alpha = 0.055f),
                 subBarFill = Color(0xFF171C1F),
                 accentText = Color(0xFFF5A623),
+                onAccent = Color(0xFF101314),
                 mutedText = Color(0xFFC8D0D4),
                 lowTimeColor = Color(0xFFFFA726),
                 criticalColor = Color(0xFFFF4D4D),
@@ -59,6 +92,7 @@ data class LedClockPalette(
                 ghostSegment = Color(0xFFFFFFFF).copy(alpha = 0.045f),
                 subBarFill = Color(0xFF070707),
                 accentText = Color(0xFFF5A623),
+                onAccent = Color(0xFF101314),
                 mutedText = Color(0xFFB3B3B3),
                 lowTimeColor = Color(0xFFFFB300),
                 criticalColor = Color(0xFFFF453A),
@@ -75,6 +109,7 @@ data class LedClockPalette(
                 ghostSegment = Color(0xFF39FF14).copy(alpha = 0.06f),
                 subBarFill = Color(0xFF06130B),
                 accentText = Color(0xFF39FF14),
+                onAccent = Color(0xFF07140B),
                 mutedText = Color(0xFF8FD9A8),
                 lowTimeColor = Color(0xFFFACC15),
                 criticalColor = Color(0xFFFF4D4D),
@@ -91,6 +126,7 @@ data class LedClockPalette(
                 ghostSegment = Color(0xFFFF4D4D).copy(alpha = 0.06f),
                 subBarFill = Color(0xFF160808),
                 accentText = Color(0xFFFF6B6B),
+                onAccent = Color(0xFF1A0707),
                 mutedText = Color(0xFFD6A8A8),
                 lowTimeColor = Color(0xFFFF9800),
                 criticalColor = Color(0xFFFF2D55),

@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.AllInclusive
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,9 +48,17 @@ fun ClassicTimeControlPicker(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     compact: Boolean = false,
-    lockedNotice: String? = null
+    lockedNotice: String? = null,
+    accentColor: Color? = null,
+    onAccentColor: Color = Color.White
 ) {
-    val activeAccent = ChessVoiceColors.AccentBlue
+    val activeAccent = accentColor ?: ChessVoiceColors.AccentBlue
+    val activeSoft = if (accentColor != null) accentColor.copy(alpha = 0.20f) else ChessVoiceColors.AccentBlueSoft
+    val sliderColors = SliderDefaults.colors(
+        thumbColor = activeAccent,
+        activeTrackColor = activeAccent,
+        inactiveTrackColor = activeAccent.copy(alpha = 0.26f)
+    )
     val cellPadV = if (compact) 7.dp else 9.dp
     val cellFont = if (compact) 11.5.sp else 12.5.sp
 
@@ -92,7 +101,7 @@ fun ClassicTimeControlPicker(
                         Icon(
                             imageVector = if (m == TimeControlMode.UNLIMITED) Icons.Default.AllInclusive else Icons.Default.Timer,
                             contentDescription = null,
-                            tint = if (sel) Color.White else ChessVoiceColors.TextSecondary,
+                            tint = if (sel) onAccentColor else ChessVoiceColors.TextSecondary,
                             modifier = Modifier.size(if (compact) 14.dp else 16.dp)
                         )
                         Spacer(modifier = Modifier.width(5.dp))
@@ -100,7 +109,7 @@ fun ClassicTimeControlPicker(
                             text = m.labelEs,
                             fontSize = if (compact) 11.sp else 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (sel) Color.White else ChessVoiceColors.TextSecondary,
+                            color = if (sel) onAccentColor else ChessVoiceColors.TextSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -137,7 +146,7 @@ fun ClassicTimeControlPicker(
                             selected.safeMinutes == preset.safeMinutes &&
                             selected.safeIncrementSeconds == preset.safeIncrementSeconds
                         Surface(
-                            color = if (sel) ChessVoiceColors.AccentBlueSoft else ChessVoiceColors.SurfaceElevated,
+                            color = if (sel) activeSoft else ChessVoiceColors.SurfaceElevated,
                             shape = RoundedCornerShape(8.dp),
                             modifier = Modifier
                                 .weight(1f)
@@ -196,6 +205,7 @@ fun ClassicTimeControlPicker(
                         )
                     },
                     valueRange = TimeControlPreset.MIN_MINUTES.toFloat()..TimeControlPreset.MAX_MINUTES.toFloat(),
+                    colors = sliderColors,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -230,6 +240,7 @@ fun ClassicTimeControlPicker(
                         )
                     },
                     valueRange = TimeControlPreset.MIN_INCREMENT.toFloat()..TimeControlPreset.MAX_INCREMENT.toFloat(),
+                    colors = sliderColors,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
