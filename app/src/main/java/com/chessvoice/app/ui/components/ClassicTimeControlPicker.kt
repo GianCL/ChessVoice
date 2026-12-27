@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chessvoice.app.ui.theme.ChessVoiceColors
+import com.chessvoice.core.data.ProClockConfig
 import com.chessvoice.core.data.TimeControlMode
 import com.chessvoice.core.data.TimeControlPreset
 import kotlin.math.roundToInt
@@ -50,7 +51,10 @@ fun ClassicTimeControlPicker(
     compact: Boolean = false,
     lockedNotice: String? = null,
     accentColor: Color? = null,
-    onAccentColor: Color = Color.White
+    onAccentColor: Color = Color.White,
+    proConfig: ProClockConfig? = null,
+    onProConfigChange: ((ProClockConfig) -> Unit)? = null,
+    allowAdvancedSystems: Boolean = true
 ) {
     val activeAccent = accentColor ?: ChessVoiceColors.AccentBlue
     val activeSoft = if (accentColor != null) accentColor.copy(alpha = 0.20f) else ChessVoiceColors.AccentBlueSoft
@@ -244,6 +248,23 @@ fun ClassicTimeControlPicker(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
+        }
+
+        if (!selected.isUnlimited && proConfig != null && onProConfigChange != null) {
+            ProClockAdvancedConfigSection(
+                proConfig = proConfig,
+                onProConfigChange = onProConfigChange,
+                accentColor = activeAccent,
+                onAccentColor = onAccentColor,
+                allowAdvancedSystems = allowAdvancedSystems
+            )
+        } else if (!selected.isUnlimited && !allowAdvancedSystems) {
+            Text(
+                text = "En línea admite Tiempo real / Fischer e Ilimitado.",
+                fontSize = 10.sp,
+                color = ChessVoiceColors.TextSecondary,
+                modifier = Modifier.padding(top = 2.dp)
+            )
         }
 
         if (!enabled && !lockedNotice.isNullOrBlank()) {

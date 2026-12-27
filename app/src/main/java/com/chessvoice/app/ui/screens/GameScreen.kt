@@ -718,19 +718,13 @@ private fun IsolatedClockBadge(
 ) {
     val clockState by clockStateFlow.collectAsState()
     val clockMs = if (isWhite) clockState.whiteRemainingMs else clockState.blackRemainingMs
-    Surface(
-        color = if (isActiveTurn) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Surface,
-        shape = RoundedCornerShape(6.dp)
-    ) {
-        Text(
-            text = formatClockCompact(clockMs),
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
-            fontSize = 14.sp,
-            color = if (isActiveTurn) Color.White else ChessVoiceColors.TextPrimary,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-        )
-    }
+    com.chessvoice.app.ui.components.CompactLedClockChip(
+        remainingMs = clockMs,
+        isActive = isActiveTurn,
+        digitHeight = 16.dp,
+        horizontalPadding = 7.dp,
+        verticalPadding = 3.dp
+    )
 }
 
 @Composable

@@ -24,6 +24,7 @@ enum class ClockSystemType(
     BRONSTEIN("Bronstein", "Bronstein"),
     BYO_YOMI("Byo-yomi", "Byo-yomi"),
     HOURGLASS("Reloj de arena", "Arena"),
+    MOVE_TIME("Tiempo por jugada", "Por jugada"),
     UNLIMITED("Ilimitado", "Libre")
 }
 
@@ -60,6 +61,144 @@ enum class ClockVibrationLevel(
 }
 
 /**
+ * Etapa de un control de tiempo multi-etapa FIDE (hasta 3 etapas, `AUT-103`).
+ * Si `movesRequired == null`, es la etapa final hasta terminar la partida.
+ */
+@Serializable
+data class ClockStage(
+    val movesRequired: Int? = null,
+    val baseMs: Long = 5 * 60_000L,
+    val incrementMs: Long = 0L,
+    val delayMs: Long = 0L,
+    val incrementFromMove: Int = 1,
+    val systemType: ClockSystemType = ClockSystemType.FISCHER
+) {
+    val safeBaseMs: Long get() = baseMs.coerceIn(0L, ClockSideConfig.MAX_BASE_MS)
+    val safeIncrementMs: Long get() = incrementMs.coerceIn(0L, ClockSideConfig.MAX_INC_OR_DELAY_MS)
+    val safeDelayMs: Long get() = delayMs.coerceIn(0L, ClockSideConfig.MAX_INC_OR_DELAY_MS)
+    val safeIncrementFromMove: Int get() = incrementFromMove.coerceIn(1, 200)
+
+    fun summaryEs(): String {
+        val movesPart = movesRequired?.let { "$it jug. · " } ?: "Resto · "
+        val mins = safeBaseMs / 60_000L
+        val incPart = when {
+            systemType == ClockSystemType.SIMPLE_DELAY && safeDelayMs > 0L -> " d${safeDelayMs / 1_000L}s"
+            safeIncrementMs > 0L && safeIncrementFromMove > 1 -> " +${safeIncrementMs / 1_000L}s (j.$safeIncrementFromMove+)"
+            safeIncrementMs > 0L -> " +${safeIncrementMs / 1_000L}s"
+            else -> ""
+        }
+        return "$movesPart${mins}m$incPart"
+    }
+}
+
+/**
+ * Configuración avanzada reutilizable entre `ClassicTimeControlPicker`, `MatchSetupScreen`,
+ * `2 jugadores` y `Reloj Pro` (`AUT-103`).
+ */
+@Serializable
+data class ProClockConfig(
+    val system: ClockSystemType = ClockSystemType.FISCHER,
+    val asymmetric: Boolean = false,
+    val incrementFromMove: Int = 1,
+    val moveTimeSeconds: Int = 20,
+    val stages: List<ClockStage> = emptyList()
+) {
+    val safeIncrementFromMove: Int get() = incrementFromMove.coerceIn(1, 200)
+    val safeMoveTimeMs: Long get() = moveTimeSeconds.coerceIn(5, 300) * 1_000L
+    val safeStages: List<ClockStage> get() = stages.take(MAX_FIDE_STAGES)
+    val isMultiStage: Boolean get() = safeStages.isNotEmpty()
+
+    fun encodeCompact(): String {
+        val stagePart = safeStages.joinToString(",") { st ->
+            "${st.movesRequired ?: 0}:${st.safeBaseMs / 60_000L}:${st.safeIncrementMs / 1_000L}:${st.safeDelayMs / 1_000L}:${st.safeIncrementFromMove}:${st.systemType.name}"
+        }
+        return "P1;${system.name};${if (asymmetric) 1 else 0};$safeIncrementFromMove;$moveTimeSeconds;$stagePart"
+    }
+
+    companion object {
+        const val MAX_FIDE_STAGES = 3
+
+        val FIDE_CLASSIC_2_STAGE: List<ClockStage> = listOf(
+            ClockStage(movesRequired = 40, baseMs = 90 * 60_000L, incrementMs = 30_000L, incrementFromMove = 1, systemType = ClockSystemType.FISCHER),
+            ClockStage(movesRequired = null, baseMs = 30 * 60_000L, incrementMs = 30_000L, incrementFromMove = 1, systemType = ClockSystemType.FISCHER)
+        )
+
+        val FIDE_3_STAGE: List<ClockStage> = listOf(
+            ClockStage(movesRequired = 40, baseMs = 90 * 60_000L, incrementMs = 0L, incrementFromMove = 1, systemType = ClockSystemType.FISCHER),
+            ClockStage(movesRequired = 60, baseMs = 30 * 60_000L, incrementMs = 0L, incrementFromMove = 1, systemType = ClockSystemType.FISCHER),
+            ClockStage(movesRequired = null, baseMs = 15 * 60_000L, incrementMs = 30_000L, incrementFromMove = 61, systemType = ClockSystemType.FISCHER)
+        )
+
+        fun decodeCompact(raw: String?): ProClockConfig? {
+            if (raw.isNullOrBlank() || !raw.startsWith("P1;")) return null
+            val parts = raw.split(";")
+            if (parts.size < 5) return null
+            val sys = ClockSystemType.entries.firstOrNull { it.name == parts[1] } ?: return null
+            val asym = parts[2] == "1" || parts[2] == "true"
+            val incFrom = parts[3].toIntOrNull()?.coerceIn(1, 200) ?: 1
+            val mtSec = parts[4].toIntOrNull()?.coerceIn(5, 300) ?: 20
+            val stagesRaw = parts.getOrNull(5).orEmpty()
+            val decodedStages = if (stagesRaw.isBlank()) emptyList() else {
+                stagesRaw.split(",").mapNotNull { token ->
+                    val f = token.split(":")
+                    if (f.size < 6) return@mapNotNull null
+                    val req = f[0].toIntOrNull()?.takeIf { it > 0 }
+                    val baseM = f[1].toLongOrNull() ?: return@mapNotNull null
+                    val incS = f[2].toLongOrNull() ?: 0L
+                    val delS = f[3].toLongOrNull() ?: 0L
+                    val incFr = f[4].toIntOrNull() ?: 1
+                    val sType = ClockSystemType.entries.firstOrNull { it.name == f[5] } ?: ClockSystemType.FISCHER
+                    ClockStage(req, baseM * 60_000L, incS * 1_000L, delS * 1_000L, incFr, sType)
+                }.take(MAX_FIDE_STAGES)
+            }
+            return ProClockConfig(sys, asym, incFrom, mtSec, decodedStages)
+        }
+    }
+}
+
+/**
+ * Estadísticas ligeras de ritmo de partida (`AUT-103`).
+ */
+data class ClockPaceStats(
+    val count: Int,
+    val averageMs: Long,
+    val longestMoveNumber: Int,
+    val longestMoveMs: Long,
+    val lowTimeMovesCount: Int
+)
+
+/**
+ * Calculador puro JVM de métricas de ritmo a partir de `moveDurations*Ms`.
+ */
+object ClockPaceAnalyzer {
+    const val LOW_TIME_PACE_THRESHOLD_MS: Long = 20_000L
+
+    fun analyze(durationsMs: List<Long>, lowTimeThresholdMs: Long = LOW_TIME_PACE_THRESHOLD_MS): ClockPaceStats {
+        if (durationsMs.isEmpty()) return ClockPaceStats(0, 0L, 0, 0L, 0)
+        var sum = 0L
+        var longest = 0L
+        var longestIdx = 0
+        var lowCount = 0
+        durationsMs.forEachIndexed { idx, ms ->
+            val safe = ms.coerceAtLeast(0L)
+            sum += safe
+            if (safe > longest) {
+                longest = safe
+                longestIdx = idx + 1
+            }
+            if (safe >= lowTimeThresholdMs) lowCount++
+        }
+        return ClockPaceStats(
+            count = durationsMs.size,
+            averageMs = sum / durationsMs.size,
+            longestMoveNumber = longestIdx,
+            longestMoveMs = longest,
+            lowTimeMovesCount = lowCount
+        )
+    }
+}
+
+/**
  * Configuración independiente por lado (soporta tiempos asimétricos Blancas ≠ Negras).
  */
 @Serializable
@@ -67,25 +206,35 @@ data class ClockSideConfig(
     val baseMs: Long = 10 * 60_000L,
     val incrementOrDelayMs: Long = 0L,
     val byoYomiPeriodMs: Long = 30_000L,
-    val byoYomiPeriods: Int = 3
+    val byoYomiPeriods: Int = 3,
+    val incrementFromMove: Int = 1,
+    val moveTimeMs: Long = 20_000L
 ) {
     val safeBaseMs: Long get() = baseMs.coerceIn(0L, MAX_BASE_MS)
     val safeIncrementOrDelayMs: Long get() = incrementOrDelayMs.coerceIn(0L, MAX_INC_OR_DELAY_MS)
     val safeByoYomiPeriodMs: Long get() = byoYomiPeriodMs.coerceIn(5_000L, 5 * 60_000L)
     val safeByoYomiPeriods: Int get() = byoYomiPeriods.coerceIn(1, 9)
+    val safeIncrementFromMove: Int get() = incrementFromMove.coerceIn(1, 200)
+    val safeMoveTimeMs: Long get() = moveTimeMs.coerceIn(5_000L, 300_000L)
 
     val baseMinutes: Int get() = (safeBaseMs / 60_000L).toInt()
     val incrementOrDelaySeconds: Int get() = (safeIncrementOrDelayMs / 1_000L).toInt()
     val byoYomiPeriodSeconds: Int get() = (safeByoYomiPeriodMs / 1_000L).toInt()
+    val moveTimeSeconds: Int get() = (safeMoveTimeMs / 1_000L).toInt()
 
     fun presetLabel(): String = "${baseMinutes}+${incrementOrDelaySeconds}"
 
     fun ruleLabel(system: ClockSystemType): String = when (system) {
-        ClockSystemType.FISCHER -> if (safeIncrementOrDelayMs > 0L) "+${incrementOrDelaySeconds} s · Fischer" else "Muerte súbita"
+        ClockSystemType.FISCHER -> when {
+            safeIncrementOrDelayMs > 0L && safeIncrementFromMove > 1 -> "+${incrementOrDelaySeconds} s (j.$safeIncrementFromMove+)"
+            safeIncrementOrDelayMs > 0L -> "+${incrementOrDelaySeconds} s · Fischer"
+            else -> "Muerte súbita"
+        }
         ClockSystemType.SIMPLE_DELAY -> "Retardo ${incrementOrDelaySeconds} s"
         ClockSystemType.BRONSTEIN -> "Bronstein ${incrementOrDelaySeconds} s"
         ClockSystemType.BYO_YOMI -> "${safeByoYomiPeriods}×${byoYomiPeriodSeconds} s · Byo-yomi"
         ClockSystemType.HOURGLASS -> "Arena"
+        ClockSystemType.MOVE_TIME -> "${moveTimeSeconds} s / jug."
         ClockSystemType.UNLIMITED -> "∞ Libre"
     }
 
@@ -149,10 +298,22 @@ data class ProLedClockSettings(
     val arbiterLockEnabled: Boolean = false,
     val labelMode: ClockLabelMode = ClockLabelMode.WHITE_BLACK,
     val customWhiteLabel: String = "",
-    val customBlackLabel: String = ""
+    val customBlackLabel: String = "",
+    val stages: List<ClockStage> = emptyList()
 ) {
+    val safeStages: List<ClockStage> get() = stages.take(ProClockConfig.MAX_FIDE_STAGES)
+    val isMultiStage: Boolean get() = safeStages.isNotEmpty()
+
     fun configFor(side: ClockSide): ClockSideConfig =
         if (!asymmetric || side == ClockSide.WHITE) whiteConfig else blackConfig
+
+    fun toProClockConfig(): ProClockConfig = ProClockConfig(
+        system = system,
+        asymmetric = asymmetric,
+        incrementFromMove = whiteConfig.safeIncrementFromMove,
+        moveTimeSeconds = whiteConfig.moveTimeSeconds,
+        stages = safeStages
+    )
 
     fun displayLabelFor(side: ClockSide): String = when (labelMode) {
         ClockLabelMode.WHITE_BLACK -> if (side == ClockSide.WHITE) "BLANCAS" else "NEGRAS"
@@ -191,7 +352,11 @@ data class ProLedClockSavedGameSnapshot(
     val activeSideName: String? = null,
     val phaseName: String = ClockPhase.PAUSED.name,
     val flaggedSideName: String? = null,
-    val arbiterPaused: Boolean = false
+    val arbiterPaused: Boolean = false,
+    val whiteStageIndex: Int = 0,
+    val blackStageIndex: Int = 0,
+    val moveDurationsWhiteMs: List<Long> = emptyList(),
+    val moveDurationsBlackMs: List<Long> = emptyList()
 ) {
     val hasActiveProgress: Boolean
         get() = whiteMoves > 0 || blackMoves > 0 || whiteIllegalMoves > 0 || blackIllegalMoves > 0 ||
@@ -387,7 +552,12 @@ data class ProLedClockState(
     val lastTickAtMs: Long? = null,
     val arbiterPaused: Boolean = false,
     val arbiterPauseCount: Int = 0,
-    val lastArbiterSnapshot: ProLedClockArbiterSnapshot? = null
+    val lastArbiterSnapshot: ProLedClockArbiterSnapshot? = null,
+    val whiteStageIndex: Int = 0,
+    val blackStageIndex: Int = 0,
+    val moveDurationsWhiteMs: List<Long> = emptyList(),
+    val moveDurationsBlackMs: List<Long> = emptyList(),
+    val currentTurnElapsedMs: Long = 0L
 ) {
     val isFlagLocked: Boolean
         get() = phase == ClockPhase.FLAGGED && flaggedSide != null
@@ -397,6 +567,24 @@ data class ProLedClockState(
 
     val hasUndoSnapshot: Boolean
         get() = lastArbiterSnapshot != null
+
+    val totalRecordedMoves: Int
+        get() = moveDurationsWhiteMs.size + moveDurationsBlackMs.size
+
+    fun stageIndexFor(side: ClockSide): Int =
+        if (side == ClockSide.WHITE) whiteStageIndex else blackStageIndex
+
+    fun activeStageFor(side: ClockSide): ClockStage? {
+        val list = settings.safeStages
+        if (list.isEmpty()) return null
+        return list[stageIndexFor(side).coerceIn(0, list.lastIndex)]
+    }
+
+    fun effectiveSystemFor(side: ClockSide): ClockSystemType =
+        activeStageFor(side)?.systemType ?: settings.system
+
+    fun paceStatsFor(side: ClockSide): ClockPaceStats =
+        ClockPaceAnalyzer.analyze(if (side == ClockSide.WHITE) moveDurationsWhiteMs else moveDurationsBlackMs)
 
     fun illegalMovesFor(side: ClockSide): Int =
         if (side == ClockSide.WHITE) whiteIllegalMoves else blackIllegalMoves
@@ -451,10 +639,11 @@ data class ProLedClockState(
             remainingMs(side) in 0L until LOW_TIME_MS
 
     fun delayProgressFraction(side: ClockSide): Float {
-        if (settings.system != ClockSystemType.SIMPLE_DELAY && settings.system != ClockSystemType.BRONSTEIN) return 0f
-        val maxDelay = settings.configFor(side).safeIncrementOrDelayMs
+        val sys = effectiveSystemFor(side)
+        if (sys != ClockSystemType.SIMPLE_DELAY && sys != ClockSystemType.BRONSTEIN) return 0f
+        val maxDelay = activeStageFor(side)?.safeDelayMs ?: settings.configFor(side).safeIncrementOrDelayMs
         if (maxDelay <= 0L) return 0f
-        val remaining = when (settings.system) {
+        val remaining = when (sys) {
             ClockSystemType.SIMPLE_DELAY -> delayRemainingMs(side)
             ClockSystemType.BRONSTEIN -> {
                 val used = if (side == ClockSide.WHITE) whiteBronsteinUsedMs else blackBronsteinUsedMs
@@ -466,6 +655,11 @@ data class ProLedClockState(
     }
 
     fun ruleLabelFor(side: ClockSide): String {
+        val st = activeStageFor(side)
+        if (st != null) {
+            val idx = stageIndexFor(side) + 1
+            return "E$idx/${settings.safeStages.size} · ${st.summaryEs()}"
+        }
         val base = settings.configFor(side).ruleLabel(settings.system)
         return if (settings.asymmetric && settings.system != ClockSystemType.UNLIMITED) "$base · Asim." else base
     }
@@ -488,13 +682,14 @@ data class ProLedClockState(
         val delta = (nowMs - last).coerceAtLeast(0L)
         if (delta == 0L) return this
 
-        return when (settings.system) {
-            ClockSystemType.UNLIMITED -> copy(lastTickAtMs = nowMs)
-            ClockSystemType.FISCHER -> tickStandard(side, delta, nowMs)
-            ClockSystemType.SIMPLE_DELAY -> tickSimpleDelay(side, delta, nowMs)
-            ClockSystemType.BRONSTEIN -> tickBronstein(side, delta, nowMs)
-            ClockSystemType.BYO_YOMI -> tickByoYomi(side, delta, nowMs)
-            ClockSystemType.HOURGLASS -> tickHourglass(side, delta, nowMs)
+        val withElapsed = copy(currentTurnElapsedMs = currentTurnElapsedMs + delta)
+        return when (withElapsed.effectiveSystemFor(side)) {
+            ClockSystemType.UNLIMITED -> withElapsed.copy(lastTickAtMs = nowMs)
+            ClockSystemType.FISCHER, ClockSystemType.MOVE_TIME -> withElapsed.tickStandard(side, delta, nowMs)
+            ClockSystemType.SIMPLE_DELAY -> withElapsed.tickSimpleDelay(side, delta, nowMs)
+            ClockSystemType.BRONSTEIN -> withElapsed.tickBronstein(side, delta, nowMs)
+            ClockSystemType.BYO_YOMI -> withElapsed.tickByoYomi(side, delta, nowMs)
+            ClockSystemType.HOURGLASS -> withElapsed.tickHourglass(side, delta, nowMs)
         }
     }
 
@@ -669,7 +864,11 @@ data class ProLedClockState(
         activeSideName = activeSide?.name,
         phaseName = phase.name,
         flaggedSideName = flaggedSide?.name,
-        arbiterPaused = arbiterPaused
+        arbiterPaused = arbiterPaused,
+        whiteStageIndex = whiteStageIndex,
+        blackStageIndex = blackStageIndex,
+        moveDurationsWhiteMs = moveDurationsWhiteMs.takeLast(MAX_MOVE_DURATION_ENTRIES),
+        moveDurationsBlackMs = moveDurationsBlackMs.takeLast(MAX_MOVE_DURATION_ENTRIES)
     )
 
     /**
@@ -804,41 +1003,75 @@ data class ProLedClockState(
 
     private fun completeTurn(turnSide: ClockSide, nowMs: Long): ProLedClockState {
         val cfg = settings.configFor(turnSide)
+        val stageList = settings.safeStages
+        val curStageIdx = stageIndexFor(turnSide)
+        val curStage = activeStageFor(turnSide)
+        val curSys = curStage?.systemType ?: settings.system
+        val moveNumberCompleted = movesFor(turnSide) + 1
+        val recordedDuration = currentTurnElapsedMs.coerceAtLeast(0L)
+
+        // Incremento desde jugada X (en etapa actual o configuración simple)
+        val incFromMove = curStage?.safeIncrementFromMove ?: cfg.safeIncrementFromMove
+        val incMs = curStage?.safeIncrementMs ?: cfg.safeIncrementOrDelayMs
+        val eligibleForIncrement = moveNumberCompleted >= incFromMove
+
+        // Transición automática multi-etapa FIDE (hasta 3 etapas)
+        val shouldAdvanceStage = curStage != null &&
+            curStage.movesRequired != null &&
+            moveNumberCompleted >= curStage.movesRequired &&
+            curStageIdx + 1 < stageList.size
+        val nextStageIdx = if (shouldAdvanceStage) curStageIdx + 1 else curStageIdx
+        val stageBonusBaseMs = if (shouldAdvanceStage) stageList[nextStageIdx].safeBaseMs else 0L
+
         val nextSide = turnSide.other()
         val nextCfg = settings.configFor(nextSide)
-        val nextDelay = if (settings.system == ClockSystemType.SIMPLE_DELAY) nextCfg.safeIncrementOrDelayMs else 0L
+        val nextStage = activeStageFor(nextSide)
+        val nextSys = nextStage?.systemType ?: settings.system
+        val nextDelay = if (nextSys == ClockSystemType.SIMPLE_DELAY) {
+            nextStage?.safeDelayMs ?: nextCfg.safeIncrementOrDelayMs
+        } else {
+            0L
+        }
 
         return when (turnSide) {
             ClockSide.WHITE -> {
-                val nextW = when (settings.system) {
-                    ClockSystemType.FISCHER -> whiteRemainingMs + cfg.safeIncrementOrDelayMs
-                    ClockSystemType.BRONSTEIN -> whiteRemainingMs + minOf(whiteBronsteinUsedMs, cfg.safeIncrementOrDelayMs)
+                val baseAfterMove = when (curSys) {
+                    ClockSystemType.FISCHER -> whiteRemainingMs + if (eligibleForIncrement) incMs else 0L
+                    ClockSystemType.BRONSTEIN -> whiteRemainingMs + minOf(whiteBronsteinUsedMs, curStage?.safeDelayMs ?: cfg.safeIncrementOrDelayMs)
                     ClockSystemType.BYO_YOMI -> if (whiteInByoYomi && whitePeriodsLeft > 0) cfg.safeByoYomiPeriodMs else whiteRemainingMs
+                    ClockSystemType.MOVE_TIME -> cfg.safeMoveTimeMs
                     ClockSystemType.SIMPLE_DELAY, ClockSystemType.HOURGLASS, ClockSystemType.UNLIMITED -> whiteRemainingMs
                 }
                 copy(
-                    whiteRemainingMs = nextW,
+                    whiteRemainingMs = baseAfterMove + stageBonusBaseMs,
+                    whiteStageIndex = nextStageIdx,
                     whiteDelayRemainingMs = 0L,
                     blackDelayRemainingMs = nextDelay,
                     whiteBronsteinUsedMs = 0L,
-                    whiteMoves = whiteMoves + 1,
+                    whiteMoves = moveNumberCompleted,
+                    moveDurationsWhiteMs = (moveDurationsWhiteMs + recordedDuration).takeLast(MAX_MOVE_DURATION_ENTRIES),
+                    currentTurnElapsedMs = 0L,
                     activeSide = nextSide,
                     lastTickAtMs = nowMs
                 )
             }
             ClockSide.BLACK -> {
-                val nextB = when (settings.system) {
-                    ClockSystemType.FISCHER -> blackRemainingMs + cfg.safeIncrementOrDelayMs
-                    ClockSystemType.BRONSTEIN -> blackRemainingMs + minOf(blackBronsteinUsedMs, cfg.safeIncrementOrDelayMs)
+                val baseAfterMove = when (curSys) {
+                    ClockSystemType.FISCHER -> blackRemainingMs + if (eligibleForIncrement) incMs else 0L
+                    ClockSystemType.BRONSTEIN -> blackRemainingMs + minOf(blackBronsteinUsedMs, curStage?.safeDelayMs ?: cfg.safeIncrementOrDelayMs)
                     ClockSystemType.BYO_YOMI -> if (blackInByoYomi && blackPeriodsLeft > 0) cfg.safeByoYomiPeriodMs else blackRemainingMs
+                    ClockSystemType.MOVE_TIME -> cfg.safeMoveTimeMs
                     ClockSystemType.SIMPLE_DELAY, ClockSystemType.HOURGLASS, ClockSystemType.UNLIMITED -> blackRemainingMs
                 }
                 copy(
-                    blackRemainingMs = nextB,
+                    blackRemainingMs = baseAfterMove + stageBonusBaseMs,
+                    blackStageIndex = nextStageIdx,
                     blackDelayRemainingMs = 0L,
                     whiteDelayRemainingMs = nextDelay,
                     blackBronsteinUsedMs = 0L,
-                    blackMoves = blackMoves + 1,
+                    blackMoves = moveNumberCompleted,
+                    moveDurationsBlackMs = (moveDurationsBlackMs + recordedDuration).takeLast(MAX_MOVE_DURATION_ENTRIES),
+                    currentTurnElapsedMs = 0L,
                     activeSide = nextSide,
                     lastTickAtMs = nowMs
                 )
@@ -969,16 +1202,35 @@ data class ProLedClockState(
         const val ILLEGAL_STANDARD_BONUS_MS: Long = 120_000L
         const val ILLEGAL_BLITZ_BONUS_MS: Long = 60_000L
         const val MAX_LEGAL_WARNINGS: Int = 2
+        const val MAX_MOVE_DURATION_ENTRIES: Int = 300
         private const val MIN_ARBITRAL_MS: Long = 1_000L
 
-        private fun initialDelayFor(settings: ProLedClockSettings, side: ClockSide): Long =
-            if (settings.system == ClockSystemType.SIMPLE_DELAY) settings.configFor(side).safeIncrementOrDelayMs else 0L
+        private fun initialDelayFor(settings: ProLedClockSettings, side: ClockSide): Long {
+            val st = settings.safeStages.firstOrNull()
+            val sys = st?.systemType ?: settings.system
+            return if (sys == ClockSystemType.SIMPLE_DELAY) {
+                st?.safeDelayMs ?: settings.configFor(side).safeIncrementOrDelayMs
+            } else {
+                0L
+            }
+        }
 
         fun fromSettings(settings: ProLedClockSettings): ProLedClockState {
             val wCfg = settings.configFor(ClockSide.WHITE)
             val bCfg = settings.configFor(ClockSide.BLACK)
-            val wStart = if (settings.system == ClockSystemType.BYO_YOMI && wCfg.safeBaseMs == 0L) wCfg.safeByoYomiPeriodMs else wCfg.safeBaseMs
-            val bStart = if (settings.system == ClockSystemType.BYO_YOMI && bCfg.safeBaseMs == 0L) bCfg.safeByoYomiPeriodMs else bCfg.safeBaseMs
+            val firstStage = settings.safeStages.firstOrNull()
+            val wStart = when {
+                firstStage != null -> firstStage.safeBaseMs
+                settings.system == ClockSystemType.MOVE_TIME -> wCfg.safeMoveTimeMs
+                settings.system == ClockSystemType.BYO_YOMI && wCfg.safeBaseMs == 0L -> wCfg.safeByoYomiPeriodMs
+                else -> wCfg.safeBaseMs
+            }
+            val bStart = when {
+                firstStage != null -> firstStage.safeBaseMs
+                settings.system == ClockSystemType.MOVE_TIME -> bCfg.safeMoveTimeMs
+                settings.system == ClockSystemType.BYO_YOMI && bCfg.safeBaseMs == 0L -> bCfg.safeByoYomiPeriodMs
+                else -> bCfg.safeBaseMs
+            }
             return ProLedClockState(
                 settings = settings,
                 whiteRemainingMs = wStart,
@@ -1070,7 +1322,11 @@ data class ProLedClockState(
                 phase = restoredPhase,
                 flaggedSide = if (restoredPhase == ClockPhase.FLAGGED) flaggedSide else null,
                 lastTickAtMs = null,
-                arbiterPaused = if (restoredPhase == ClockPhase.PAUSED) snapshot.arbiterPaused else false
+                arbiterPaused = if (restoredPhase == ClockPhase.PAUSED) snapshot.arbiterPaused else false,
+                whiteStageIndex = snapshot.whiteStageIndex.coerceAtLeast(0),
+                blackStageIndex = snapshot.blackStageIndex.coerceAtLeast(0),
+                moveDurationsWhiteMs = snapshot.moveDurationsWhiteMs.takeLast(MAX_MOVE_DURATION_ENTRIES),
+                moveDurationsBlackMs = snapshot.moveDurationsBlackMs.takeLast(MAX_MOVE_DURATION_ENTRIES)
             )
         }
 

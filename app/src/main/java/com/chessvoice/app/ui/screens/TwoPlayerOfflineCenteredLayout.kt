@@ -282,13 +282,10 @@ internal fun TournamentFaceToFaceClockPanel(
                     }
                 }
             }
-            Text(
-                text = if (isUnlimited) "∞ Libre" else ChessClockState.formatRemainingMs(remainingMs),
-                fontSize = if (isUnlimited) 24.sp else 34.sp,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.ExtraBold,
-                color = clockColor,
-                maxLines = 1
+            com.chessvoice.app.ui.components.CompactLedClockBlock(
+                remainingMs = remainingMs,
+                isActive = activeGlow,
+                isUnlimited = isUnlimited
             )
         }
     }

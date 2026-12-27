@@ -195,4 +195,7 @@
 -keep class com.chessvoice.app.ui.screens.ProLedClockPrefsStore { *; }
 -keep class com.chessvoice.app.ui.screens.SimpleChessClockSettingsDialogKt { *; }
 -keep class com.chessvoice.app.ui.screens.ClockDialogTab { *; }
+-keep class com.chessvoice.app.ui.components.CompactLedClockDisplayKt { *; }
+-keep class com.chessvoice.app.ui.components.ClockPaceChartDialogKt { *; }
+-keep class com.chessvoice.app.ui.components.ProClockAdvancedConfigSectionKt { *; }
 -dontwarn org.tensorflow.lite.**

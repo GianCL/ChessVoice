@@ -1426,6 +1426,17 @@ data class TimeControlPreset(
     fun encode(): String =
         "TC:${if (isUnlimited) 1 else 0}|${safeMinutes}|${safeIncrementSeconds}"
 
+    /**
+     * Codificación aditiva retrocompatible (`AUT-103`): añade `|ADV:<payload>` al final para
+     * pares con soporte avanzado; los APKs previos siguen leyendo `parts[0..2]` sin error.
+     */
+    fun encodeWithAdvanced(proConfig: ProClockConfig?): String =
+        if (proConfig == null || (!proConfig.isMultiStage && proConfig.system == ClockSystemType.FISCHER && proConfig.safeIncrementFromMove == 1 && !proConfig.asymmetric)) {
+            encode()
+        } else {
+            "${encode()}|ADV:${proConfig.encodeCompact()}"
+        }
+
     companion object {
         const val MIN_MINUTES: Int = 1
         const val MAX_MINUTES: Int = 60
@@ -1458,6 +1469,12 @@ data class TimeControlPreset(
             val mins = parts[1].toIntOrNull() ?: return null
             val inc = parts[2].toIntOrNull() ?: return null
             return if (unlimited) UNLIMITED else TimeControlPreset(mins.coerceIn(MIN_MINUTES, MAX_MINUTES), inc.coerceIn(MIN_INCREMENT, MAX_INCREMENT), false)
+        }
+
+        fun decodeAdvanced(raw: String?): ProClockConfig? {
+            if (raw.isNullOrBlank() || !raw.contains("|ADV:")) return null
+            val advPayload = raw.substringAfter("|ADV:")
+            return ProClockConfig.decodeCompact(advPayload)
         }
     }
 }

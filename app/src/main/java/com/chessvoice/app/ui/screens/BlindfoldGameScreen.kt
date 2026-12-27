@@ -1051,18 +1051,11 @@ private fun IsolatedBlindfoldClockBadge(
     } else {
         clockState.blackRemainingMs
     }
-    val sec = (myMs / 1000L).coerceAtLeast(0L)
-    Surface(
-        color = ChessVoiceColors.SurfaceElevated,
-        shape = RoundedCornerShape(8.dp)
-    ) {
-        Text(
-            text = "%02d:%02d".format(sec / 60L, sec % 60L),
-            color = ChessVoiceColors.TextPrimary,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
-            fontSize = 13.sp,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-        )
-    }
+    com.chessvoice.app.ui.components.CompactLedClockChip(
+        remainingMs = myMs,
+        isActive = false,
+        digitHeight = 14.dp,
+        horizontalPadding = 6.dp,
+        verticalPadding = 3.dp
+    )
 }

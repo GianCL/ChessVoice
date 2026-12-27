@@ -35,6 +35,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -392,11 +396,19 @@ fun MatchSetupScreen(
                             color = ChessVoiceColors.AccentBlue
                         )
                     }
+                    var setupProConfig by remember { mutableStateOf(com.chessvoice.core.data.ProClockConfig()) }
                     ClassicTimeControlPicker(
                         selected = if (config.timeControlEnabled) {
                             TimeControlPreset(config.initialMinutes, config.incrementSeconds, isUnlimited = false)
                         } else {
                             TimeControlPreset.UNLIMITED
+                        },
+                        proConfig = setupProConfig,
+                        onProConfigChange = { nextCfg ->
+                            setupProConfig = nextCfg
+                            if (nextCfg.system == com.chessvoice.core.data.ClockSystemType.MOVE_TIME) {
+                                onUpdateConfig { it.copy(timeControlEnabled = true) }
+                            }
                         },
                         onSelect = { tc ->
                             if (tc.isUnlimited) {

@@ -43,6 +43,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Lock
@@ -92,6 +93,8 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.chessvoice.app.ui.components.ClockPaceChartDialog
+import com.chessvoice.app.ui.components.CompactLedClockChip
 import com.chessvoice.app.ui.components.LedClockPalette
 import com.chessvoice.app.ui.components.LedSevenSegmentDisplay
 import com.chessvoice.app.ui.components.rememberChessClockSoundPlayer
@@ -217,6 +220,7 @@ fun SimpleChessClockScreen(
     var dialogInitialTab by remember { mutableStateOf(ClockDialogTab.ARBITER) }
     var showResetConfirm by remember { mutableStateOf(false) }
     var showExitConfirm by remember { mutableStateOf(false) }
+    var showPaceChart by remember { mutableStateOf(false) }
     var lastFlashedSide by remember { mutableStateOf<ClockSide?>(null) }
 
     // Destello visual breve (~120 ms) en el panel recién tocado
@@ -386,7 +390,22 @@ fun SimpleChessClockScreen(
             standaloneMode = standaloneMode,
             initialTab = dialogInitialTab,
             onClockChange = { applyClock(it) },
+            onOpenPaceChart = {
+                showSettings = false
+                showPaceChart = true
+            },
             onDismiss = { showSettings = false }
+        )
+    }
+
+    if (showPaceChart) {
+        ClockPaceChartDialog(
+            whiteDurationsMs = clock.moveDurationsWhiteMs,
+            blackDurationsMs = clock.moveDurationsBlackMs,
+            whiteLabel = clock.settings.displayLabelFor(ClockSide.WHITE),
+            blackLabel = clock.settings.displayLabelFor(ClockSide.BLACK),
+            palette = palette,
+            onDismiss = { showPaceChart = false }
         )
     }
 
@@ -476,6 +495,7 @@ fun SimpleChessClockScreen(
                     onBack = { handleBackRequest() },
                     onPrimaryAction = { handlePrimaryAction() },
                     onOpenArbiter = { openDialogAutoPaused(ClockDialogTab.ARBITER) },
+                    onOpenPaceChart = { showPaceChart = true },
                     onReset = { handleResetRequest() },
                     onOpenSettings = { openDialogAutoPaused(ClockDialogTab.RHYTHM) },
                     onToggleSound = { applyClock(clock.updateSettings { it.copy(soundsEnabled = !it.soundsEnabled) }) },
@@ -521,6 +541,7 @@ fun SimpleChessClockScreen(
                     onBack = { handleBackRequest() },
                     onPrimaryAction = { handlePrimaryAction() },
                     onOpenArbiter = { openDialogAutoPaused(ClockDialogTab.ARBITER) },
+                    onOpenPaceChart = { showPaceChart = true },
                     onReset = { handleResetRequest() },
                     onOpenSettings = { openDialogAutoPaused(ClockDialogTab.RHYTHM) },
                     onToggleSound = { applyClock(clock.updateSettings { it.copy(soundsEnabled = !it.soundsEnabled) }) },
@@ -587,6 +608,7 @@ private fun VerticalCenterControlStrip(
     onBack: () -> Unit,
     onPrimaryAction: () -> Unit,
     onOpenArbiter: () -> Unit,
+    onOpenPaceChart: () -> Unit,
     onReset: () -> Unit,
     onOpenSettings: () -> Unit,
     onToggleSound: () -> Unit,
@@ -641,6 +663,11 @@ private fun VerticalCenterControlStrip(
                 Icon(Icons.Default.Edit, contentDescription = "Árbitro / editar tiempo", tint = palette.accentText.copy(alpha = dimAlpha), modifier = Modifier.size(18.dp))
             }
         }
+        if ((clock.phase == ClockPhase.PAUSED || clock.phase == ClockPhase.FLAGGED) && clock.totalRecordedMoves > 0) {
+            IconButton(onClick = onOpenPaceChart, modifier = Modifier.size(32.dp)) {
+                Icon(Icons.Default.BarChart, contentDescription = "Ver ritmo", tint = palette.accentText, modifier = Modifier.size(18.dp))
+            }
+        }
         IconButton(onClick = onReset, enabled = !locked, modifier = Modifier.size(34.dp)) {
             Icon(Icons.Default.Refresh, contentDescription = "Reiniciar", tint = palette.mutedText.copy(alpha = dimAlpha), modifier = Modifier.size(19.dp))
         }
@@ -670,6 +697,7 @@ private fun HorizontalCenterControlStrip(
     onBack: () -> Unit,
     onPrimaryAction: () -> Unit,
     onOpenArbiter: () -> Unit,
+    onOpenPaceChart: () -> Unit,
     onReset: () -> Unit,
     onOpenSettings: () -> Unit,
     onToggleSound: () -> Unit,
@@ -693,6 +721,11 @@ private fun HorizontalCenterControlStrip(
         if (clock.canAdjustArbitral) {
             IconButton(onClick = onOpenArbiter, enabled = !locked, modifier = Modifier.size(34.dp)) {
                 Icon(Icons.Default.Edit, contentDescription = "Árbitro / editar tiempo", tint = palette.accentText.copy(alpha = dimAlpha))
+            }
+        }
+        if ((clock.phase == ClockPhase.PAUSED || clock.phase == ClockPhase.FLAGGED) && clock.totalRecordedMoves > 0) {
+            IconButton(onClick = onOpenPaceChart, modifier = Modifier.size(32.dp)) {
+                Icon(Icons.Default.BarChart, contentDescription = "Ver ritmo", tint = palette.accentText)
             }
         }
         IconButton(onClick = onReset, enabled = !locked, modifier = Modifier.size(34.dp)) {
@@ -1154,24 +1187,24 @@ fun OtbMiniClockStrip(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "B ${ChessClockState.formatRemainingMs(clock.whiteRemainingMs)}",
-                    fontSize = 12.5.sp,
-                    fontWeight = if (whiteActive) FontWeight.Bold else FontWeight.Medium,
-                    color = if (whiteActive) palette.accentText else Color.White
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                CompactLedClockChip(
+                    remainingMs = clock.whiteRemainingMs,
+                    isActive = whiteActive,
+                    isUnlimited = clock.preset.baseMs == 0L && clock.effectiveIncrementMs == 0L,
+                    prefix = "B",
+                    digitHeight = 15.dp,
+                    horizontalPadding = 6.dp,
+                    verticalPadding = 3.dp
                 )
-                Text("·", color = palette.mutedText)
-                Text(
-                    text = "N ${ChessClockState.formatRemainingMs(clock.blackRemainingMs)}",
-                    fontSize = 12.5.sp,
-                    fontWeight = if (blackActive) FontWeight.Bold else FontWeight.Medium,
-                    color = if (blackActive) palette.accentText else Color.White
-                )
-                Text(
-                    text = "(${clock.preset.label})",
-                    fontSize = 10.5.sp,
-                    color = palette.mutedText
+                CompactLedClockChip(
+                    remainingMs = clock.blackRemainingMs,
+                    isActive = blackActive,
+                    isUnlimited = clock.preset.baseMs == 0L && clock.effectiveIncrementMs == 0L,
+                    prefix = "N",
+                    digitHeight = 15.dp,
+                    horizontalPadding = 6.dp,
+                    verticalPadding = 3.dp
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

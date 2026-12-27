@@ -2,6 +2,7 @@ package com.chessvoice.app.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -175,6 +176,10 @@ fun OnlineChallengeMatchScreen(
     }
     var whiteClockMs by remember { mutableLongStateOf(baseClockMs) }
     var blackClockMs by remember { mutableLongStateOf(baseClockMs) }
+    var localWhiteDurationsMs by remember(matchId) { mutableStateOf<List<Long>>(emptyList()) }
+    var localBlackDurationsMs by remember(matchId) { mutableStateOf<List<Long>>(emptyList()) }
+    var lastTurnStartMs by remember(matchId) { mutableLongStateOf(System.currentTimeMillis()) }
+    var showPaceDialog by remember { mutableStateOf(false) }
     var timedOutSide by remember { mutableStateOf<ChessColor?>(null) }
     var illegalCount by remember { mutableIntStateOf(0) }
     var wireEvent by remember { mutableStateOf(OnlineChallengeWireEvent(isBlindfold = isBlindfold)) }
@@ -287,6 +292,13 @@ fun OnlineChallengeMatchScreen(
             statusMessage = ""
             // Optimista hasta recibir el ACK autoritativo del Worker (~200 ms)
             val localNow = System.currentTimeMillis()
+            val spentLocal = (localNow - lastTurnStartMs).coerceAtLeast(0L)
+            if (mySide == ChessColor.WHITE) {
+                localWhiteDurationsMs = (localWhiteDurationsMs + spentLocal).takeLast(com.chessvoice.core.data.ProLedClockState.MAX_MOVE_DURATION_ENTRIES)
+            } else {
+                localBlackDurationsMs = (localBlackDurationsMs + spentLocal).takeLast(com.chessvoice.core.data.ProLedClockState.MAX_MOVE_DURATION_ENTRIES)
+            }
+            lastTurnStartMs = localNow
             val (curW, curB) = OnlineChallengePvpPolicy.computeDisplayClocks(clockSync, localNow)
             val nextW = if (mySide == ChessColor.WHITE) curW + incrementMs else curW
             val nextB = if (mySide == ChessColor.BLACK) curB + incrementMs else curB
@@ -703,12 +715,20 @@ fun OnlineChallengeMatchScreen(
             }
         }
 
+        if (showPaceDialog) {
+            com.chessvoice.app.ui.components.ClockPaceChartDialog(
+                whiteDurationsMs = localWhiteDurationsMs,
+                blackDurationsMs = localBlackDurationsMs,
+                onDismiss = { showPaceDialog = false }
+            )
+        }
         // Reloj del rival
         OnlinePlayerClockStrip(
             name = opponentShortName,
             sideLabel = if (opponentSide == ChessColor.WHITE) "Blancas" else "Negras",
             clockMs = rivalClockMs,
-            active = !isFinished && board.sideToMove == opponentSide
+            active = !isFinished && board.sideToMove == opponentSide,
+            onOpenPace = if (localWhiteDurationsMs.isNotEmpty() || localBlackDurationsMs.isNotEmpty()) ({ showPaceDialog = true }) else null
         )
 
         // Banner de turno o resultado
@@ -1051,10 +1071,9 @@ private fun OnlinePlayerClockStrip(
     name: String,
     sideLabel: String,
     clockMs: Long,
-    active: Boolean
+    active: Boolean,
+    onOpenPace: (() -> Unit)? = null
 ) {
-    val sec = (clockMs / 1000L).coerceAtLeast(0L)
-    val clockStr = "%02d:%02d".format(sec / 60L, sec % 60L)
     Surface(
         color = if (active) ChessVoiceColors.SurfaceElevated else ChessVoiceColors.Surface,
         shape = RoundedCornerShape(12.dp),
@@ -1069,7 +1088,7 @@ private fun OnlinePlayerClockStrip(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = 12.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -1082,25 +1101,33 @@ private fun OnlinePlayerClockStrip(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    text = sideLabel,
-                    fontSize = 10.5.sp,
-                    color = if (active) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = sideLabel,
+                        fontSize = 10.5.sp,
+                        color = if (active) ChessVoiceColors.AccentEmerald else ChessVoiceColors.TextSecondary
+                    )
+                    if (onOpenPace != null) {
+                        Text(
+                            text = "Ver ritmo",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ChessVoiceColors.AccentBlue,
+                            modifier = Modifier.clickable(onClick = onOpenPace)
+                        )
+                    }
+                }
             }
-            Surface(
-                color = if (active) ChessVoiceColors.AccentEmerald else ChessVoiceColors.SurfaceElevated,
-                shape = RoundedCornerShape(8.dp)
-            ) {
-                Text(
-                    text = clockStr,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 16.sp,
-                    color = if (active) ChessVoiceColors.OnEmerald else ChessVoiceColors.TextPrimary,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                )
-            }
+            com.chessvoice.app.ui.components.CompactLedClockChip(
+                remainingMs = clockMs,
+                isActive = active,
+                digitHeight = 16.dp,
+                horizontalPadding = 7.dp,
+                verticalPadding = 3.dp
+            )
         }
     }
 }

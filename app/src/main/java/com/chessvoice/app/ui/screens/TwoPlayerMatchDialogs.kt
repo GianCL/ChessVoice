@@ -1810,12 +1810,12 @@ internal fun FaceToFacePlayerClockBar(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Text(
-                text = com.chessvoice.core.chess.ChessClockState.formatRemainingMs(remainingMs),
-                fontSize = 16.sp,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-                color = if (isActiveClock) ChessVoiceColors.AccentGold else ChessVoiceColors.TextPrimary
+            com.chessvoice.app.ui.components.CompactLedClockChip(
+                remainingMs = remainingMs,
+                isActive = isActiveClock,
+                digitHeight = 16.dp,
+                horizontalPadding = 7.dp,
+                verticalPadding = 3.dp
             )
         }
     }

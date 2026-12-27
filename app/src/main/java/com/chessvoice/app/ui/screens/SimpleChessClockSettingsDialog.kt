@@ -62,6 +62,7 @@ import com.chessvoice.core.data.ClockSideConfig
 import com.chessvoice.core.data.ClockSystemType
 import com.chessvoice.core.data.ClockVibrationLevel
 import com.chessvoice.core.data.ClockVisualTheme
+import com.chessvoice.core.data.ProClockConfig
 import com.chessvoice.core.data.ProLedClockSettings
 import com.chessvoice.core.data.ProLedClockState
 
@@ -82,6 +83,7 @@ internal fun ProLedClockSettingsDialog(
     standaloneMode: Boolean,
     initialTab: ClockDialogTab = ClockDialogTab.ARBITER,
     onClockChange: (ProLedClockState) -> Unit,
+    onOpenPaceChart: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     var activeTab by remember(initialTab) { mutableStateOf(initialTab) }
@@ -197,34 +199,45 @@ internal fun ProLedClockSettingsDialog(
                     modifier = Modifier.padding(top = 6.dp, bottom = 4.dp)
                 )
 
-                // Footer fijo con estado/deshacer + botón Listo
+                // Footer fijo con estado/deshacer/ritmo + botón Listo
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    if (clock.hasUndoSnapshot) {
-                        TextButton(
-                            onClick = { onClockChange(clock.undoLastArbiterEdit()) },
-                            modifier = Modifier.height(34.dp)
-                        ) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.Undo,
-                                contentDescription = "Deshacer",
-                                tint = palette.accentText,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Deshacer último ajuste", color = palette.accentText, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (clock.hasUndoSnapshot) {
+                            TextButton(
+                                onClick = { onClockChange(clock.undoLastArbiterEdit()) },
+                                modifier = Modifier.height(34.dp)
+                            ) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.Undo,
+                                    contentDescription = "Deshacer",
+                                    tint = palette.accentText,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Deshacer", color = palette.accentText, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                            }
                         }
-                    } else {
-                        Text(
-                            text = if (clock.canAdjustArbitral) "Reloj en pausa · listo para editar" else "Bandera bloqueada · reinicia",
-                            color = palette.mutedText.copy(alpha = 0.8f),
-                            fontSize = 11.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        if (onOpenPaceChart != null && clock.totalRecordedMoves > 0) {
+                            TextButton(
+                                onClick = onOpenPaceChart,
+                                modifier = Modifier.height(34.dp)
+                            ) {
+                                Text("Ver ritmo", color = palette.accentText, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        if (!clock.hasUndoSnapshot && (onOpenPaceChart == null || clock.totalRecordedMoves == 0)) {
+                            Text(
+                                text = if (clock.canAdjustArbitral) "Reloj en pausa · listo para editar" else "Bandera bloqueada · reinicia",
+                                color = palette.mutedText.copy(alpha = 0.8f),
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                     Button(
                         onClick = onDismiss,
@@ -526,7 +539,27 @@ private fun RhythmTabContent(
             onSelect = { preset -> onClockChange(clock.applyTimeControlPreset(preset)) },
             compact = true,
             accentColor = palette.accentText,
-            onAccentColor = palette.onAccent
+            onAccentColor = palette.onAccent,
+            proConfig = if (standaloneMode) s.toProClockConfig() else null,
+            onProConfigChange = if (standaloneMode) { cfg ->
+                onClockChange(
+                    clock.updateSettings(resetTimes = true) { cur ->
+                        cur.copy(
+                            system = cfg.system,
+                            stages = cfg.safeStages,
+                            whiteConfig = cur.whiteConfig.copy(
+                                incrementFromMove = cfg.safeIncrementFromMove,
+                                moveTimeMs = cfg.safeMoveTimeMs
+                            ),
+                            blackConfig = cur.blackConfig.copy(
+                                incrementFromMove = cfg.safeIncrementFromMove,
+                                moveTimeMs = cfg.safeMoveTimeMs
+                            )
+                        )
+                    }
+                )
+            } else null,
+            allowAdvancedSystems = standaloneMode
         )
     } else if (s.system != ClockSystemType.UNLIMITED) {
         val sides = if (s.asymmetric) listOf(ClockSide.WHITE, ClockSide.BLACK) else listOf(ClockSide.WHITE)
@@ -800,6 +833,13 @@ private fun SideConfigSteppers(
                     onPlus = { onUpdate { it.copy(byoYomiPeriods = (it.safeByoYomiPeriods + 1).coerceAtMost(9)) } }
                 )
             }
+            ClockSystemType.MOVE_TIME -> ProStepperRow(
+                label = "${prefix}Segundos por jugada",
+                valueText = "${config.moveTimeSeconds} s",
+                palette = palette,
+                onMinus = { onUpdate { it.copy(moveTimeMs = (it.moveTimeSeconds - 5).coerceAtLeast(5) * 1_000L) } },
+                onPlus = { onUpdate { it.copy(moveTimeMs = (it.moveTimeSeconds + 5).coerceAtMost(300) * 1_000L) } }
+            )
             ClockSystemType.HOURGLASS, ClockSystemType.UNLIMITED -> Unit
         }
     }

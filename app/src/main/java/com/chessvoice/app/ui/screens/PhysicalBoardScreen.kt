@@ -586,16 +586,20 @@ private fun IsolatedPhysicalClockRow(clockStateFlow: StateFlow<ClockUiState>) {
 
 @Composable
 private fun PhysicalClockCard(label: String, ms: Long, modifier: Modifier = Modifier) {
-    val totalSec = (ms / 1000L).coerceAtLeast(0L)
-    val formatted = "%02d:%02d".format(totalSec / 60L, totalSec % 60L)
     Surface(color = ChessVoiceColors.Surface, shape = RoundedCornerShape(10.dp), modifier = modifier) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(label, style = MaterialTheme.typography.labelSmall, color = ChessVoiceColors.TextSecondary)
-            Text(formatted, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = ChessVoiceColors.TextPrimary)
+            com.chessvoice.app.ui.components.CompactLedClockChip(
+                remainingMs = ms,
+                isActive = false,
+                digitHeight = 15.dp,
+                horizontalPadding = 6.dp,
+                verticalPadding = 3.dp
+            )
         }
     }
 }
