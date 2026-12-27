@@ -28,6 +28,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -54,10 +56,13 @@ import androidx.compose.ui.window.DialogProperties
 import com.chessvoice.app.ui.components.ClassicTimeControlPicker
 import com.chessvoice.app.ui.components.LedClockPalette
 import com.chessvoice.core.chess.ClockSide
+import com.chessvoice.core.data.ClockClickToneProfile
+import com.chessvoice.core.data.ClockLabelMode
 import com.chessvoice.core.data.ClockSideConfig
 import com.chessvoice.core.data.ClockSystemType
 import com.chessvoice.core.data.ClockVibrationLevel
 import com.chessvoice.core.data.ClockVisualTheme
+import com.chessvoice.core.data.ProLedClockSettings
 import com.chessvoice.core.data.ProLedClockState
 
 internal enum class ClockDialogTab(val labelEs: String) {
@@ -571,6 +576,78 @@ private fun StyleTabContent(
                     onClick = { onClockChange(clock.updateSettings { it.copy(vibrationLevel = lvl) }) }
                 )
             }
+        }
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("Tono clic:", color = palette.mutedText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        ClockClickToneProfile.entries.forEach { tone ->
+            Box(modifier = Modifier.weight(1f)) {
+                ClockChip(
+                    label = tone.labelEs,
+                    selected = s.clickToneProfile == tone,
+                    palette = palette,
+                    fillMaxWidth = true,
+                    onClick = { onClockChange(clock.updateSettings { it.copy(clickToneProfile = tone) }) }
+                )
+            }
+        }
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("Etiquetas:", color = palette.mutedText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        ClockLabelMode.entries.forEach { mode ->
+            Box(modifier = Modifier.weight(1f)) {
+                ClockChip(
+                    label = when (mode) {
+                        ClockLabelMode.WHITE_BLACK -> "B / N"
+                        ClockLabelMode.NEUTRAL -> "Jug. 1 / 2"
+                        ClockLabelMode.CUSTOM -> "Nombres"
+                    },
+                    selected = s.labelMode == mode,
+                    palette = palette,
+                    fillMaxWidth = true,
+                    onClick = { onClockChange(clock.updateSettings { it.copy(labelMode = mode) }) }
+                )
+            }
+        }
+    }
+    if (s.labelMode == ClockLabelMode.CUSTOM) {
+        val tfColors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = Color.White,
+            unfocusedTextColor = Color.White,
+            focusedBorderColor = palette.accentText,
+            unfocusedBorderColor = palette.inactiveBorder,
+            focusedLabelColor = palette.accentText,
+            unfocusedLabelColor = palette.mutedText
+        )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedTextField(
+                value = s.customWhiteLabel,
+                onValueChange = { raw ->
+                    onClockChange(clock.updateSettings { it.copy(customWhiteLabel = raw.take(ProLedClockSettings.MAX_CUSTOM_LABEL_LEN)) })
+                },
+                label = { Text("Bando 1", fontSize = 10.sp) },
+                singleLine = true,
+                colors = tfColors,
+                modifier = Modifier.weight(1f)
+            )
+            OutlinedTextField(
+                value = s.customBlackLabel,
+                onValueChange = { raw ->
+                    onClockChange(clock.updateSettings { it.copy(customBlackLabel = raw.take(ProLedClockSettings.MAX_CUSTOM_LABEL_LEN)) })
+                },
+                label = { Text("Bando 2", fontSize = 10.sp) },
+                singleLine = true,
+                colors = tfColors,
+                modifier = Modifier.weight(1f)
+            )
         }
     }
     // Toggles en 2 columnas compactas para landscape sin scroll largo

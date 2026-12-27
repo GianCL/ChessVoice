@@ -109,6 +109,7 @@ import kotlinx.coroutines.delay
 
 private const val CLOCK_PREFS_NAME = "pro_led_clock_prefs"
 private const val CLOCK_PREFS_KEY_SETTINGS = "settings_json_v1"
+private const val CLOCK_PREFS_KEY_SNAPSHOT = "game_snapshot_v1"
 
 internal object ProLedClockPrefsStore {
     fun load(context: Context): ProLedClockSettings {
@@ -119,6 +120,21 @@ internal object ProLedClockPrefsStore {
     fun save(context: Context, settings: ProLedClockSettings) {
         val prefs = context.getSharedPreferences(CLOCK_PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit { putString(CLOCK_PREFS_KEY_SETTINGS, ProLedClockPrefsCodec.encode(settings)) }
+    }
+
+    fun loadSnapshot(context: Context): com.chessvoice.core.data.ProLedClockSavedGameSnapshot? {
+        val prefs = context.getSharedPreferences(CLOCK_PREFS_NAME, Context.MODE_PRIVATE)
+        return ProLedClockPrefsCodec.decodeSnapshot(prefs.getString(CLOCK_PREFS_KEY_SNAPSHOT, null))
+    }
+
+    fun saveSnapshot(context: Context, snapshot: com.chessvoice.core.data.ProLedClockSavedGameSnapshot) {
+        val prefs = context.getSharedPreferences(CLOCK_PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit { putString(CLOCK_PREFS_KEY_SNAPSHOT, ProLedClockPrefsCodec.encodeSnapshot(snapshot)) }
+    }
+
+    fun clearSnapshot(context: Context) {
+        val prefs = context.getSharedPreferences(CLOCK_PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit { remove(CLOCK_PREFS_KEY_SNAPSHOT) }
     }
 }
 
@@ -150,7 +166,17 @@ fun SimpleChessClockScreen(
     val boardPalette = LocalBoardPalette.current
 
     var visualPrefs by remember { mutableStateOf(ProLedClockPrefsStore.load(context)) }
-    var standaloneClock by remember { mutableStateOf(ProLedClockState.fromSettings(visualPrefs)) }
+    var standaloneClock by remember {
+        val loadedPrefs = ProLedClockPrefsStore.load(context)
+        val savedSnap = if (standaloneMode) ProLedClockPrefsStore.loadSnapshot(context) else null
+        mutableStateOf(
+            if (standaloneMode && savedSnap != null) {
+                ProLedClockState.restoreFromSnapshot(loadedPrefs, savedSnap)
+            } else {
+                ProLedClockState.fromSettings(loadedPrefs)
+            }
+        )
+    }
 
     val clock: ProLedClockState = if (externalClock != null && !standaloneMode) {
         ProLedClockState.fromChessClockState(externalClock, visualPrefs)
@@ -175,6 +201,15 @@ fun SimpleChessClockScreen(
             onExternalClockChange(next.toChessClockState(externalClock))
         } else {
             standaloneClock = next
+            val snap = next.toSavedSnapshot()
+            if (next.phase == ClockPhase.READY && next.whiteMoves == 0 && next.blackMoves == 0 &&
+                next.whiteIllegalMoves == 0 && next.blackIllegalMoves == 0
+            ) {
+                ProLedClockPrefsStore.clearSnapshot(context)
+            } else if (next.phase != ClockPhase.RUNNING || (next.whiteMoves + next.blackMoves) != (clock.whiteMoves + clock.blackMoves)) {
+                // Evita escribir a disco en cada tick de 50 ms; persiste en pausas, cambios de turno, bandera y onPause.
+                ProLedClockPrefsStore.saveSnapshot(context, snap)
+            }
         }
     }
 
@@ -245,16 +280,26 @@ fun SimpleChessClockScreen(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) {
-                applyClock(latestClock.pauseOnLifecycle(SystemClock.elapsedRealtime()))
+                val paused = latestClock.pauseOnLifecycle(SystemClock.elapsedRealtime())
+                if (standaloneMode && paused.toSavedSnapshot().hasActiveProgress) {
+                    ProLedClockPrefsStore.saveSnapshot(context, paused.toSavedSnapshot())
+                }
+                applyClock(paused)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    fun emitFeedback() {
+    fun emitFeedback(tappedSide: ClockSide? = null) {
         triggerClockVibration(context = context, view = view, level = clock.settings.vibrationLevel)
-        clockSoundPlayer.playClick(enabled = clock.settings.soundsEnabled)
+        val tone = clock.settings.clickToneProfile
+        val rate = tappedSide?.let { tone.rateFor(it) } ?: 1.0f
+        clockSoundPlayer.playClick(
+            enabled = clock.settings.soundsEnabled,
+            rate = rate,
+            volume = tone.volumeFor()
+        )
     }
 
     fun openDialogAutoPaused(tab: ClockDialogTab) {
@@ -276,7 +321,7 @@ fun SimpleChessClockScreen(
         val next = clock.tapSide(side, SystemClock.elapsedRealtime())
         if (next != clock) {
             lastFlashedSide = side
-            emitFeedback()
+            emitFeedback(tappedSide = side)
             applyClock(next)
         }
     }
@@ -415,6 +460,7 @@ fun SimpleChessClockScreen(
             Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ProLedClockPanel(
                     side = rightSide,
+                    isLeftPanel = false,
                     clock = clock,
                     palette = palette,
                     colonAlpha = if (clock.phase == ClockPhase.RUNNING && clock.activeSide == rightSide) colonPulse else 1f,
@@ -441,6 +487,7 @@ fun SimpleChessClockScreen(
                 )
                 ProLedClockPanel(
                     side = leftSide,
+                    isLeftPanel = true,
                     clock = clock,
                     palette = palette,
                     colonAlpha = if (clock.phase == ClockPhase.RUNNING && clock.activeSide == leftSide) colonPulse else 1f,
@@ -458,6 +505,7 @@ fun SimpleChessClockScreen(
             ) {
                 ProLedClockPanel(
                     side = leftSide,
+                    isLeftPanel = true,
                     clock = clock,
                     palette = palette,
                     colonAlpha = if (clock.phase == ClockPhase.RUNNING && clock.activeSide == leftSide) colonPulse else 1f,
@@ -484,6 +532,7 @@ fun SimpleChessClockScreen(
                 )
                 ProLedClockPanel(
                     side = rightSide,
+                    isLeftPanel = false,
                     clock = clock,
                     palette = palette,
                     colonAlpha = if (clock.phase == ClockPhase.RUNNING && clock.activeSide == rightSide) colonPulse else 1f,
@@ -717,6 +766,7 @@ private fun HorizontalCenterControlStrip(
 @Composable
 private fun ProLedClockPanel(
     side: ClockSide,
+    isLeftPanel: Boolean,
     clock: ProLedClockState,
     palette: LedClockPalette,
     colonAlpha: Float,
@@ -762,7 +812,7 @@ private fun ProLedClockPanel(
     }
     val panelBg = if (isFlagged) Color(0xFF2B0B0B) else palette.panelFill
     val displayParts = ProLedClockState.formatClockParts(clock.remainingMs(side), showTenths)
-    val sideName = if (side == ClockSide.WHITE) "BLANCAS" else "NEGRAS"
+    val sideName = clock.settings.displayLabelFor(side)
 
     val touchModifier = Modifier.pointerInput(clock.phase, clock.activeSide, clock.settings.allowClicksEverywhere, clock.arbiterPaused, clock.settings.arbiterLockEnabled, side) {
         awaitPointerEventScope {
@@ -812,85 +862,92 @@ private fun ProLedClockPanel(
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        // Píldora superior de alto contraste (`BLANCAS` / `NEGRAS` + círculo de bando) alejada del borde
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(24.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+        // Píldora superior centrada horizontalmente sobre el eje de dígitos (`AUT-102`)
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(24.dp)
         ) {
             Surface(
                 color = palette.subBarFill.copy(alpha = 0.94f),
                 shape = RoundedCornerShape(999.dp),
-                modifier = Modifier.border(
-                    width = 1.dp,
-                    color = if (isActive) palette.accentText else palette.inactiveBorder,
-                    shape = RoundedCornerShape(999.dp)
-                )
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .border(
+                        width = 1.dp,
+                        color = if (isActive) palette.accentText else palette.inactiveBorder,
+                        shape = RoundedCornerShape(999.dp)
+                    )
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .clip(CircleShape)
-                            .background(if (side == ClockSide.WHITE) Color(0xFFF8FAFC) else Color(0xFF1E2429))
-                            .border(
-                                width = 1.dp,
-                                color = if (side == ClockSide.WHITE) Color(0xFF475569) else Color(0xFFE2E8F0),
-                                shape = CircleShape
-                            )
-                    )
+                    if (clock.settings.labelMode == com.chessvoice.core.data.ClockLabelMode.WHITE_BLACK) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(if (side == ClockSide.WHITE) Color(0xFFF8FAFC) else Color(0xFF1E2429))
+                                .border(
+                                    width = 1.dp,
+                                    color = if (side == ClockSide.WHITE) Color(0xFF475569) else Color(0xFFE2E8F0),
+                                    shape = CircleShape
+                                )
+                        )
+                    }
                     Text(
                         text = sideName,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 0.8.sp,
-                        color = if (isActive) palette.accentText else Color(0xFFE8EEF2)
+                        color = if (isActive) palette.accentText else Color(0xFFE8EEF2),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
-            when {
-                isFlagged -> Surface(color = palette.criticalColor, shape = RoundedCornerShape(6.dp)) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Icon(Icons.Default.Flag, contentDescription = "Bandera caída", tint = Color.White, modifier = Modifier.size(12.dp))
-                        Text("BANDERA", fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+            val badgeAlign = if (isLeftPanel) Alignment.CenterEnd else Alignment.CenterStart
+            Box(modifier = Modifier.align(badgeAlign)) {
+                when {
+                    isFlagged -> Surface(color = palette.criticalColor, shape = RoundedCornerShape(6.dp)) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Icon(Icons.Default.Flag, contentDescription = "Bandera caída", tint = Color.White, modifier = Modifier.size(12.dp))
+                            Text("BANDERA", fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                        }
                     }
-                }
-                clock.isInByoYomi(side) -> Surface(
-                    color = palette.accentText.copy(alpha = 0.22f),
-                    shape = RoundedCornerShape(6.dp),
-                    modifier = Modifier.border(1.dp, palette.accentText, RoundedCornerShape(6.dp))
-                ) {
-                    Text(
-                        text = "BYO ${clock.periodsLeft(side)}×",
-                        fontSize = 9.5.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = palette.accentText,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
-                    )
-                }
-                isActive && isCritical -> Surface(color = palette.criticalColor, shape = RoundedCornerShape(6.dp)) {
-                    Text("APURO", fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp))
-                }
-                clock.phase == ClockPhase.PAUSED && clock.activeSide == side -> Surface(
-                    color = palette.accentText.copy(alpha = 0.20f),
-                    shape = RoundedCornerShape(6.dp),
-                    modifier = Modifier.border(1.dp, palette.accentText, RoundedCornerShape(6.dp))
-                ) {
-                    Text(
-                        text = if (clock.arbiterPaused) "ÁRBITRO" else "PAUSA · TOCA EDITAR",
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = palette.accentText,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
-                    )
+                    clock.isInByoYomi(side) -> Surface(
+                        color = palette.accentText.copy(alpha = 0.22f),
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier.border(1.dp, palette.accentText, RoundedCornerShape(6.dp))
+                    ) {
+                        Text(
+                            text = "BYO ${clock.periodsLeft(side)}×",
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = palette.accentText,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                        )
+                    }
+                    isActive && isCritical -> Surface(color = palette.criticalColor, shape = RoundedCornerShape(6.dp)) {
+                        Text("APURO", fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp))
+                    }
+                    clock.phase == ClockPhase.PAUSED && clock.activeSide == side -> Surface(
+                        color = palette.accentText.copy(alpha = 0.20f),
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier.border(1.dp, palette.accentText, RoundedCornerShape(6.dp))
+                    ) {
+                        Text(
+                            text = if (clock.arbiterPaused) "ÁRBITRO" else "PAUSA · EDITAR",
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = palette.accentText,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                        )
+                    }
                 }
             }
         }
@@ -932,7 +989,7 @@ private fun ProLedClockPanel(
             }
         }
 
-        // Sub-barra inferior en español: regla activa (+ badge Ilegal) | Jugadas
+        // Sub-barra inferior en espejo hacia la franja central (`AUT-102`)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -949,16 +1006,27 @@ private fun ProLedClockPanel(
                     modifier = Modifier.fillMaxWidth().height(3.dp)
                 )
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
+            val ruleAndIllegal: @Composable () -> Unit = {
                 Row(
-                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    if (!isLeftPanel && illegalCount > 0) {
+                        val badgeColor = if (illegalCount >= 2) palette.criticalColor else palette.lowTimeColor
+                        Surface(
+                            color = badgeColor.copy(alpha = 0.22f),
+                            shape = RoundedCornerShape(5.dp),
+                            modifier = Modifier.border(1.dp, badgeColor, RoundedCornerShape(5.dp))
+                        ) {
+                            Text(
+                                text = "Ilegal $illegalCount/2",
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = badgeColor,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                            )
+                        }
+                    }
                     Text(
                         text = clock.ruleLabelFor(side),
                         fontSize = 11.sp,
@@ -967,7 +1035,7 @@ private fun ProLedClockPanel(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    if (illegalCount > 0) {
+                    if (isLeftPanel && illegalCount > 0) {
                         val badgeColor = if (illegalCount >= 2) palette.criticalColor else palette.lowTimeColor
                         Surface(
                             color = badgeColor.copy(alpha = 0.22f),
@@ -984,7 +1052,8 @@ private fun ProLedClockPanel(
                         }
                     }
                 }
-                Spacer(modifier = Modifier.width(6.dp))
+            }
+            val movesBlock: @Composable () -> Unit = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(text = "Jugadas", fontSize = 11.sp, color = palette.mutedText)
                     Text(
@@ -994,6 +1063,21 @@ private fun ProLedClockPanel(
                         fontWeight = FontWeight.ExtraBold,
                         color = palette.accentText
                     )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                if (isLeftPanel) {
+                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { ruleAndIllegal() }
+                    Spacer(modifier = Modifier.width(6.dp))
+                    movesBlock()
+                } else {
+                    movesBlock()
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { ruleAndIllegal() }
                 }
             }
         }

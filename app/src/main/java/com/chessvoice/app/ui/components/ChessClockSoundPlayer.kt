@@ -40,10 +40,12 @@ class ChessClockSoundPlayer(context: Context) {
         }.getOrDefault(0)
     }
 
-    fun playClick(enabled: Boolean) {
+    fun playClick(enabled: Boolean, rate: Float = 1.0f, volume: Float = 1.0f) {
         if (!enabled || released.get() || !loaded.get() || clickSoundId == 0) return
+        val safeVol = volume.coerceIn(0f, 1f)
+        val safeRate = rate.coerceIn(0.5f, 2.0f)
         runCatching {
-            soundPool.play(clickSoundId, 1.0f, 1.0f, 1, 0, 1.0f)
+            soundPool.play(clickSoundId, safeVol, safeVol, 1, 0, safeRate)
         }
     }
 

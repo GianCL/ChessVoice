@@ -96,6 +96,38 @@ data class ClockSideConfig(
 }
 
 /**
+ * Modo de etiquetas superiores de bando (`AUT-102`).
+ */
+@Serializable
+enum class ClockLabelMode(val labelEs: String) {
+    WHITE_BLACK("Blancas / Negras"),
+    NEUTRAL("Jugador 1 / 2"),
+    CUSTOM("Personalizado")
+}
+
+/**
+ * Perfil opcional de tono/volumen para el clic físico del reloj (`AUT-102`).
+ */
+@Serializable
+enum class ClockClickToneProfile(val labelEs: String) {
+    SOFT("Suave"),
+    TOURNAMENT("Torneo"),
+    DISTINCT_BY_SIDE("Por bando");
+
+    fun volumeFor(): Float = when (this) {
+        SOFT -> 0.58f
+        TOURNAMENT -> 1.0f
+        DISTINCT_BY_SIDE -> 0.95f
+    }
+
+    fun rateFor(side: ClockSide): Float = when (this) {
+        SOFT -> 0.92f
+        TOURNAMENT -> 1.0f
+        DISTINCT_BY_SIDE -> if (side == ClockSide.WHITE) 1.12f else 0.86f
+    }
+}
+
+/**
  * Preferencias persistentes del Reloj Pro LED (independientes de `AppPreferences`).
  */
 @Serializable
@@ -109,14 +141,62 @@ data class ProLedClockSettings(
     val italicSlantEnabled: Boolean = true,
     val verticalDisplay: Boolean = false,
     val soundsEnabled: Boolean = true,
+    val clickToneProfile: ClockClickToneProfile = ClockClickToneProfile.TOURNAMENT,
     val final10sBeepEnabled: Boolean = false,
     val vibrationLevel: ClockVibrationLevel = ClockVibrationLevel.STRONG,
     val allowClicksEverywhere: Boolean = false,
     val sidesSwapped: Boolean = false,
-    val arbiterLockEnabled: Boolean = false
+    val arbiterLockEnabled: Boolean = false,
+    val labelMode: ClockLabelMode = ClockLabelMode.WHITE_BLACK,
+    val customWhiteLabel: String = "",
+    val customBlackLabel: String = ""
 ) {
     fun configFor(side: ClockSide): ClockSideConfig =
         if (!asymmetric || side == ClockSide.WHITE) whiteConfig else blackConfig
+
+    fun displayLabelFor(side: ClockSide): String = when (labelMode) {
+        ClockLabelMode.WHITE_BLACK -> if (side == ClockSide.WHITE) "BLANCAS" else "NEGRAS"
+        ClockLabelMode.NEUTRAL -> if (side == ClockSide.WHITE) "JUGADOR 1" else "JUGADOR 2"
+        ClockLabelMode.CUSTOM -> {
+            val raw = if (side == ClockSide.WHITE) customWhiteLabel else customBlackLabel
+            raw.trim().take(MAX_CUSTOM_LABEL_LEN).uppercase(Locale.getDefault())
+                .ifBlank { if (side == ClockSide.WHITE) "JUGADOR 1" else "JUGADOR 2" }
+        }
+    }
+
+    companion object {
+        const val MAX_CUSTOM_LABEL_LEN = 14
+    }
+}
+
+/**
+ * Snapshot persistible del último estado de partida para recuperación segura en `PAUSED` (`AUT-102`).
+ */
+@Serializable
+data class ProLedClockSavedGameSnapshot(
+    val whiteRemainingMs: Long,
+    val blackRemainingMs: Long,
+    val whiteDelayRemainingMs: Long = 0L,
+    val blackDelayRemainingMs: Long = 0L,
+    val whiteBronsteinUsedMs: Long = 0L,
+    val blackBronsteinUsedMs: Long = 0L,
+    val whiteMoves: Int = 0,
+    val blackMoves: Int = 0,
+    val whiteIllegalMoves: Int = 0,
+    val blackIllegalMoves: Int = 0,
+    val whitePeriodsLeft: Int = 3,
+    val blackPeriodsLeft: Int = 3,
+    val whiteInByoYomi: Boolean = false,
+    val blackInByoYomi: Boolean = false,
+    val activeSideName: String? = null,
+    val phaseName: String = ClockPhase.PAUSED.name,
+    val flaggedSideName: String? = null,
+    val arbiterPaused: Boolean = false
+) {
+    val hasActiveProgress: Boolean
+        get() = whiteMoves > 0 || blackMoves > 0 || whiteIllegalMoves > 0 || blackIllegalMoves > 0 ||
+            phaseName == ClockPhase.RUNNING.name || phaseName == ClockPhase.PAUSED.name ||
+            phaseName == ClockPhase.FLAGGED.name
 }
 
 /**
@@ -569,6 +649,30 @@ data class ProLedClockState(
     }
 
     /**
+     * Genera un snapshot persistible de la partida en curso (`AUT-102`).
+     */
+    fun toSavedSnapshot(): ProLedClockSavedGameSnapshot = ProLedClockSavedGameSnapshot(
+        whiteRemainingMs = whiteRemainingMs,
+        blackRemainingMs = blackRemainingMs,
+        whiteDelayRemainingMs = whiteDelayRemainingMs,
+        blackDelayRemainingMs = blackDelayRemainingMs,
+        whiteBronsteinUsedMs = whiteBronsteinUsedMs,
+        blackBronsteinUsedMs = blackBronsteinUsedMs,
+        whiteMoves = whiteMoves,
+        blackMoves = blackMoves,
+        whiteIllegalMoves = whiteIllegalMoves,
+        blackIllegalMoves = blackIllegalMoves,
+        whitePeriodsLeft = whitePeriodsLeft,
+        blackPeriodsLeft = blackPeriodsLeft,
+        whiteInByoYomi = whiteInByoYomi,
+        blackInByoYomi = blackInByoYomi,
+        activeSideName = activeSide?.name,
+        phaseName = phase.name,
+        flaggedSideName = flaggedSide?.name,
+        arbiterPaused = arbiterPaused
+    )
+
+    /**
      * Revierte el último ajuste arbitral (`adjustTime`, `setExactTime`, `adjustMoves`,
      * `adjustByoYomiPeriods` o `applyIllegalMovePenalty`).
      */
@@ -926,6 +1030,51 @@ data class ProLedClockState(
         }
 
         /**
+         * Restaura un snapshot guardado siempre en `PAUSED` (si estaba corriendo o pausado) para
+         * evitar perder un reloj de torneo en curso cuando Android cierra la app (`AUT-102`).
+         */
+        fun restoreFromSnapshot(
+            settings: ProLedClockSettings,
+            snapshot: ProLedClockSavedGameSnapshot?
+        ): ProLedClockState {
+            if (snapshot == null || !snapshot.hasActiveProgress) return fromSettings(settings)
+            val savedPhase = runCatching { ClockPhase.valueOf(snapshot.phaseName) }.getOrDefault(ClockPhase.PAUSED)
+            val restoredPhase = when (savedPhase) {
+                ClockPhase.RUNNING, ClockPhase.PAUSED -> ClockPhase.PAUSED
+                ClockPhase.FLAGGED -> ClockPhase.FLAGGED
+                ClockPhase.READY -> ClockPhase.READY
+            }
+            val activeSide = snapshot.activeSideName?.let { name ->
+                ClockSide.entries.firstOrNull { it.name == name }
+            }
+            val flaggedSide = snapshot.flaggedSideName?.let { name ->
+                ClockSide.entries.firstOrNull { it.name == name }
+            }
+            return ProLedClockState(
+                settings = settings,
+                whiteRemainingMs = snapshot.whiteRemainingMs.coerceIn(0L, ClockSideConfig.MAX_BASE_MS * 2L),
+                blackRemainingMs = snapshot.blackRemainingMs.coerceIn(0L, ClockSideConfig.MAX_BASE_MS * 2L),
+                whiteDelayRemainingMs = snapshot.whiteDelayRemainingMs.coerceAtLeast(0L),
+                blackDelayRemainingMs = snapshot.blackDelayRemainingMs.coerceAtLeast(0L),
+                whiteBronsteinUsedMs = snapshot.whiteBronsteinUsedMs.coerceAtLeast(0L),
+                blackBronsteinUsedMs = snapshot.blackBronsteinUsedMs.coerceAtLeast(0L),
+                whiteMoves = snapshot.whiteMoves.coerceAtLeast(0),
+                blackMoves = snapshot.blackMoves.coerceAtLeast(0),
+                whiteIllegalMoves = snapshot.whiteIllegalMoves.coerceAtLeast(0),
+                blackIllegalMoves = snapshot.blackIllegalMoves.coerceAtLeast(0),
+                whitePeriodsLeft = snapshot.whitePeriodsLeft.coerceIn(0, 9),
+                blackPeriodsLeft = snapshot.blackPeriodsLeft.coerceIn(0, 9),
+                whiteInByoYomi = snapshot.whiteInByoYomi,
+                blackInByoYomi = snapshot.blackInByoYomi,
+                activeSide = activeSide,
+                phase = restoredPhase,
+                flaggedSide = if (restoredPhase == ClockPhase.FLAGGED) flaggedSide else null,
+                lastTickAtMs = null,
+                arbiterPaused = if (restoredPhase == ClockPhase.PAUSED) snapshot.arbiterPaused else false
+            )
+        }
+
+        /**
          * Formato estructurado sin saltos de layout:
          * - `< 20 s` con `showTenths == true`: `SS.d` (ej. `19.9`, `05.2`, `00.0`).
          * - `>= 1 h`: `H:MM:SS`.
@@ -982,5 +1131,14 @@ object ProLedClockPrefsCodec {
         } else {
             runCatching { json.decodeFromString<ProLedClockSettings>(raw) }
                 .getOrDefault(ProLedClockSettings())
+        }
+
+    fun encodeSnapshot(snapshot: ProLedClockSavedGameSnapshot): String = json.encodeToString(snapshot)
+
+    fun decodeSnapshot(raw: String?): ProLedClockSavedGameSnapshot? =
+        if (raw.isNullOrBlank()) {
+            null
+        } else {
+            runCatching { json.decodeFromString<ProLedClockSavedGameSnapshot>(raw) }.getOrNull()
         }
 }
