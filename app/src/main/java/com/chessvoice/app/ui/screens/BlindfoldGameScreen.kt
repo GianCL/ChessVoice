@@ -1051,11 +1051,22 @@ private fun IsolatedBlindfoldClockBadge(
     } else {
         clockState.blackRemainingMs
     }
+    var showPace by remember { mutableStateOf(false) }
+    val holder = com.chessvoice.core.data.ActiveSessionProClockHolder
+    val hasPace = holder.activeGameWhiteDurationsMs.isNotEmpty() || holder.activeGameBlackDurationsMs.isNotEmpty()
+    if (showPace) {
+        com.chessvoice.app.ui.components.ClockPaceChartDialog(
+            whiteDurationsMs = holder.activeGameWhiteDurationsMs,
+            blackDurationsMs = holder.activeGameBlackDurationsMs,
+            onDismiss = { showPace = false }
+        )
+    }
     com.chessvoice.app.ui.components.CompactLedClockChip(
         remainingMs = myMs,
         isActive = false,
         digitHeight = 14.dp,
         horizontalPadding = 6.dp,
-        verticalPadding = 3.dp
+        verticalPadding = 3.dp,
+        modifier = if (hasPace) Modifier.clickable { showPace = true } else Modifier
     )
 }

@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Edit
@@ -39,6 +40,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -330,10 +332,16 @@ internal fun TwoPlayerTableOptionsDialog(
                     )
                 }
                 Text("Modo de cambio de reloj:", fontSize = 11.5.sp, color = ChessVoiceColors.TextSecondary)
+                var localProCfg by remember { mutableStateOf(com.chessvoice.core.data.ActiveSessionProClockHolder.twoPlayerProConfig) }
                 com.chessvoice.app.ui.components.ClassicTimeControlPicker(
                     selected = LiveMirrorSessionConfigState.selectedTimeControl,
                     enabled = !isModeLocked,
                     compact = true,
+                    proConfig = localProCfg,
+                    onProConfigChange = { nextCfg ->
+                        localProCfg = nextCfg
+                        com.chessvoice.core.data.ActiveSessionProClockHolder.twoPlayerProConfig = nextCfg
+                    },
                     lockedNotice = "Tiempo fijado durante la partida — aplica en Nueva partida o Revancha.",
                     onSelect = { tc ->
                         if (LiveMirrorSessionConfigState.selectTimeControl(tc, isModeLocked)) {
@@ -555,17 +563,20 @@ internal fun TwoPlayerMultiLinkDialog(
     var remotePresenceUsers by remember { mutableStateOf<List<PresenceUser>>(emptyList()) }
     var remotePresenceAvailable by remember { mutableStateOf(false) }
     var presenceNowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var presenceWindowMs by remember { mutableLongStateOf(LivePresencePolicy.ONLINE_WINDOW_MS) }
 
     LaunchedEffect(lifecycleOwner, localIdentity) {
         while (true) {
             if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                localIdentity?.let { LivePresenceClient.shared.sendPing(it) }
-                val fetched = LivePresenceClient.shared.fetchPresenceList(localIdentity?.playerId.orEmpty())
-                presenceNowMs = System.currentTimeMillis()
-                if (fetched != null) {
-                    remotePresenceUsers = fetched
+                // Heartbeat global gestionado por MainActivity (AUT-97); solo consultar snapshot con serverNowMs.
+                val snapshot = LivePresenceClient.shared.fetchPresenceSnapshot(localIdentity?.playerId.orEmpty())
+                if (snapshot != null) {
+                    remotePresenceUsers = snapshot.users
+                    presenceNowMs = snapshot.serverNowMs
+                    presenceWindowMs = snapshot.onlineWindowMs
                     remotePresenceAvailable = true
                 } else {
+                    presenceNowMs = System.currentTimeMillis()
                     remotePresenceAvailable = false
                 }
             }
@@ -573,23 +584,25 @@ internal fun TwoPlayerMultiLinkDialog(
         }
     }
 
-    val combinedEntries = remember(discoveredPeers, remotePresenceUsers, peerSearchQuery, presenceFilter, presenceNowMs, localIdentity) {
+    val combinedEntries = remember(discoveredPeers, remotePresenceUsers, peerSearchQuery, presenceFilter, presenceNowMs, presenceWindowMs, localIdentity) {
         LivePresencePolicy.mergeLanAndRemote(
             lanPeers = discoveredPeers,
             remoteUsers = remotePresenceUsers,
             nowMs = presenceNowMs,
             query = peerSearchQuery,
             filter = presenceFilter,
-            excludePlayerId = localIdentity?.playerId.orEmpty()
+            excludePlayerId = localIdentity?.playerId.orEmpty(),
+            windowMs = presenceWindowMs
         )
     }
-    val onlineCount = remember(discoveredPeers, remotePresenceUsers, presenceNowMs, localIdentity) {
+    val onlineCount = remember(discoveredPeers, remotePresenceUsers, presenceNowMs, presenceWindowMs, localIdentity) {
         LivePresencePolicy.mergeLanAndRemote(
             lanPeers = discoveredPeers,
             remoteUsers = remotePresenceUsers,
             nowMs = presenceNowMs,
             filter = PresenceListFilter.ONLINE,
-            excludePlayerId = localIdentity?.playerId.orEmpty()
+            excludePlayerId = localIdentity?.playerId.orEmpty(),
+            windowMs = presenceWindowMs
         ).size
     }
     val canUnlink = linkStatus != MatchActiveLinkStatus.LOCAL || lanPeerInput.isNotBlank() || pendingChallenge != null
@@ -1598,17 +1611,7 @@ internal fun TwoPlayerConnectionBadgeBar(
     onRequestUnlink: () -> Unit
 ) {
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val localIdentity = remember(context) { LivePresenceClient.loadLocalIdentity(context) }
-    LaunchedEffect(lifecycleOwner, localIdentity) {
-        val id = localIdentity ?: return@LaunchedEffect
-        while (true) {
-            if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                LivePresenceClient.shared.sendPing(id)
-            }
-            kotlinx.coroutines.delay(LivePresencePolicy.PING_INTERVAL_MS)
-        }
-    }
+    // Heartbeat global gestionado en MainActivity (AUT-97); sin sendPing redundante aquí.
     Surface(
         color = if (linkStatus == MatchActiveLinkStatus.WIFI_LAN || linkStatus == MatchActiveLinkStatus.RELAY_LIVE) {
             ChessVoiceColors.AccentEmeraldSoft
@@ -1775,6 +1778,14 @@ internal fun FaceToFacePlayerClockBar(
 ) {
     val borderColor = if (isActiveClock) ChessVoiceColors.AccentGold else if (isSideToMove) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider
     val bgColor = if (isActiveClock) Color(0xFF2B2412) else ChessVoiceColors.SurfaceElevated
+    var showPace by remember { mutableStateOf(false) }
+    if (showPace) {
+        com.chessvoice.app.ui.components.ClockPaceChartDialog(
+            whiteDurationsMs = com.chessvoice.core.data.ActiveSessionProClockHolder.twoPlayerWhiteDurationsMs,
+            blackDurationsMs = com.chessvoice.core.data.ActiveSessionProClockHolder.twoPlayerBlackDurationsMs,
+            onDismiss = { showPace = false }
+        )
+    }
     Surface(
         color = bgColor,
         shape = RoundedCornerShape(10.dp),
@@ -1810,13 +1821,27 @@ internal fun FaceToFacePlayerClockBar(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            com.chessvoice.app.ui.components.CompactLedClockChip(
-                remainingMs = remainingMs,
-                isActive = isActiveClock,
-                digitHeight = 16.dp,
-                horizontalPadding = 7.dp,
-                verticalPadding = 3.dp
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (com.chessvoice.core.data.ActiveSessionProClockHolder.twoPlayerWhiteDurationsMs.isNotEmpty() ||
+                    com.chessvoice.core.data.ActiveSessionProClockHolder.twoPlayerBlackDurationsMs.isNotEmpty()
+                ) {
+                    IconButton(onClick = { showPace = true }, modifier = Modifier.size(26.dp)) {
+                        Icon(
+                            imageVector = Icons.Default.Analytics,
+                            contentDescription = "Ver ritmo",
+                            tint = ChessVoiceColors.AccentBlue,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                }
+                com.chessvoice.app.ui.components.CompactLedClockChip(
+                    remainingMs = remainingMs,
+                    isActive = isActiveClock,
+                    digitHeight = 16.dp,
+                    horizontalPadding = 7.dp,
+                    verticalPadding = 3.dp
+                )
+            }
         }
     }
 }

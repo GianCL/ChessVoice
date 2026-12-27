@@ -718,12 +718,23 @@ private fun IsolatedClockBadge(
 ) {
     val clockState by clockStateFlow.collectAsState()
     val clockMs = if (isWhite) clockState.whiteRemainingMs else clockState.blackRemainingMs
+    var showPace by remember { mutableStateOf(false) }
+    val holder = com.chessvoice.core.data.ActiveSessionProClockHolder
+    val hasPace = holder.activeGameWhiteDurationsMs.isNotEmpty() || holder.activeGameBlackDurationsMs.isNotEmpty()
+    if (showPace) {
+        com.chessvoice.app.ui.components.ClockPaceChartDialog(
+            whiteDurationsMs = holder.activeGameWhiteDurationsMs,
+            blackDurationsMs = holder.activeGameBlackDurationsMs,
+            onDismiss = { showPace = false }
+        )
+    }
     com.chessvoice.app.ui.components.CompactLedClockChip(
         remainingMs = clockMs,
         isActive = isActiveTurn,
         digitHeight = 16.dp,
         horizontalPadding = 7.dp,
-        verticalPadding = 3.dp
+        verticalPadding = 3.dp,
+        modifier = if (hasPace) Modifier.clickable { showPace = true } else Modifier
     )
 }
 

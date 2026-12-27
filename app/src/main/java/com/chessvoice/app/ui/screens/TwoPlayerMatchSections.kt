@@ -78,7 +78,7 @@ internal fun createInitialTwoPlayerMatchState(): TwoPlayerMatchState = TwoPlayer
 
 /**
  * Holder de estado UI para `TwoPlayerMatchScreen` (`AUT-99`).
- * Agrupa 28 slots `remember` en una sola referencia para bajar `MAX_DEX_REGISTERS_2P`
+ * Agrupa 34 slots `remember` en una sola referencia para bajar `MAX_DEX_REGISTERS_2P`
  * ampliamente por debajo de `215` (límite ART `256`), manteniendo 100 % idéntica la lógica.
  */
 internal class TwoPlayerUiFlagsHolder(

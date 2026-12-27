@@ -396,7 +396,7 @@ fun MatchSetupScreen(
                             color = ChessVoiceColors.AccentBlue
                         )
                     }
-                    var setupProConfig by remember { mutableStateOf(com.chessvoice.core.data.ProClockConfig()) }
+                    var setupProConfig by remember { mutableStateOf(com.chessvoice.core.data.ActiveSessionProClockHolder.pendingSetupProConfig) }
                     ClassicTimeControlPicker(
                         selected = if (config.timeControlEnabled) {
                             TimeControlPreset(config.initialMinutes, config.incrementSeconds, isUnlimited = false)
@@ -406,7 +406,8 @@ fun MatchSetupScreen(
                         proConfig = setupProConfig,
                         onProConfigChange = { nextCfg ->
                             setupProConfig = nextCfg
-                            if (nextCfg.system == com.chessvoice.core.data.ClockSystemType.MOVE_TIME) {
+                            com.chessvoice.core.data.ActiveSessionProClockHolder.pendingSetupProConfig = nextCfg
+                            if (nextCfg.system == com.chessvoice.core.data.ClockSystemType.MOVE_TIME || nextCfg.isMultiStage) {
                                 onUpdateConfig { it.copy(timeControlEnabled = true) }
                             }
                         },

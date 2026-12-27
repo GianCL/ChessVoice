@@ -586,7 +586,21 @@ private fun IsolatedPhysicalClockRow(clockStateFlow: StateFlow<ClockUiState>) {
 
 @Composable
 private fun PhysicalClockCard(label: String, ms: Long, modifier: Modifier = Modifier) {
-    Surface(color = ChessVoiceColors.Surface, shape = RoundedCornerShape(10.dp), modifier = modifier) {
+    var showPace by remember { mutableStateOf(false) }
+    val holder = com.chessvoice.core.data.ActiveSessionProClockHolder
+    val hasPace = holder.activeGameWhiteDurationsMs.isNotEmpty() || holder.activeGameBlackDurationsMs.isNotEmpty()
+    if (showPace) {
+        com.chessvoice.app.ui.components.ClockPaceChartDialog(
+            whiteDurationsMs = holder.activeGameWhiteDurationsMs,
+            blackDurationsMs = holder.activeGameBlackDurationsMs,
+            onDismiss = { showPace = false }
+        )
+    }
+    Surface(
+        color = ChessVoiceColors.Surface,
+        shape = RoundedCornerShape(10.dp),
+        modifier = if (hasPace) modifier.clickable { showPace = true } else modifier
+    ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween,

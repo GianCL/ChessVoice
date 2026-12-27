@@ -1174,6 +1174,19 @@ fun OtbMiniClockStrip(
     }
     val whiteActive = clock.phase == ClockPhase.RUNNING && clock.activeSide == ClockSide.WHITE
     val blackActive = clock.phase == ClockPhase.RUNNING && clock.activeSide == ClockSide.BLACK
+    var showPace by remember { mutableStateOf(false) }
+    val holder = com.chessvoice.core.data.ActiveSessionProClockHolder
+    val hasPace = holder.activeGameWhiteDurationsMs.isNotEmpty() || holder.activeGameBlackDurationsMs.isNotEmpty() ||
+        holder.twoPlayerWhiteDurationsMs.isNotEmpty() || holder.twoPlayerBlackDurationsMs.isNotEmpty()
+    if (showPace) {
+        val wDur = if (holder.twoPlayerWhiteDurationsMs.isNotEmpty()) holder.twoPlayerWhiteDurationsMs else holder.activeGameWhiteDurationsMs
+        val bDur = if (holder.twoPlayerBlackDurationsMs.isNotEmpty()) holder.twoPlayerBlackDurationsMs else holder.activeGameBlackDurationsMs
+        ClockPaceChartDialog(
+            whiteDurationsMs = wDur,
+            blackDurationsMs = bDur,
+            onDismiss = { showPace = false }
+        )
+    }
     Surface(
         color = palette.panelFill.copy(alpha = 0.94f),
         shape = RoundedCornerShape(10.dp),
@@ -1224,6 +1237,16 @@ fun OtbMiniClockStrip(
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                         )
                     }
+                }
+                if (hasPace) {
+                    Icon(
+                        imageVector = Icons.Default.BarChart,
+                        contentDescription = "Ver ritmo",
+                        tint = palette.accentText,
+                        modifier = Modifier
+                            .size(19.dp)
+                            .clickable { showPace = true }
+                    )
                 }
                 if (clock.phase == ClockPhase.RUNNING || clock.phase == ClockPhase.PAUSED) {
                     Icon(

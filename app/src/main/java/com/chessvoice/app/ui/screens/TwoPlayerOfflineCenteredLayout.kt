@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Mic
@@ -45,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -318,6 +320,27 @@ internal fun TwoPlayerOfflineCenteredLayout(
 ) {
     OfflineCenteredUiController.syncForMatch(matchState.isFinished)
     val sheetState = OfflineCenteredUiController.sheetState
+    var showPaceDialog by remember { mutableStateOf(false) }
+    val holder = com.chessvoice.core.data.ActiveSessionProClockHolder
+    LaunchedEffect(matchState.moves.size) {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (matchState.moves.isEmpty()) {
+            holder.resetTwoPlayerPace(now)
+        } else {
+            // Quien acaba de mover es el opuesto a `sideToMove`
+            val mover = if (matchState.sideToMove == ChessColor.WHITE) ChessColor.BLACK else ChessColor.WHITE
+            holder.recordTwoPlayerMoveDuration(mover, now)
+        }
+    }
+    if (showPaceDialog) {
+        com.chessvoice.app.ui.components.ClockPaceChartDialog(
+            whiteDurationsMs = holder.twoPlayerWhiteDurationsMs,
+            blackDurationsMs = holder.twoPlayerBlackDurationsMs,
+            whiteLabel = matchState.whiteName.ifBlank { "Blancas" },
+            blackLabel = matchState.blackName.ifBlank { "Negras" },
+            onDismiss = { showPaceDialog = false }
+        )
+    }
     val displayPly = replayState.currentPly.coerceIn(0, matchState.moves.size)
     val curBoard = remember(matchState.moves, matchState.initialFen, displayPly) { matchState.boardAtPly(displayPly) }
     val curLastMove = remember(matchState.moves, matchState.initialFen, displayPly) { matchState.lastMoveAtPly(displayPly) }
@@ -363,6 +386,11 @@ internal fun TwoPlayerOfflineCenteredLayout(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+            if (matchState.moves.isNotEmpty()) {
+                IconButton(onClick = { showPaceDialog = true }, modifier = Modifier.size(34.dp)) {
+                    Icon(Icons.Default.BarChart, contentDescription = "Ver ritmo", tint = ChessVoiceColors.AccentBlue, modifier = Modifier.size(19.dp))
+                }
             }
             IconButton(onClick = { onAction(OfflineUiAction.FlipBoard) }, modifier = Modifier.size(34.dp)) {
                 Icon(Icons.Default.SwapVert, contentDescription = "Girar tablero", tint = ChessVoiceColors.AccentCyan, modifier = Modifier.size(19.dp))

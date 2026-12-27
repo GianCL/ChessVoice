@@ -1005,8 +1005,15 @@ class ChessVoiceController(
         val keepBgContinuity = _gameState.value.backgroundContinuityActive &&
             (modality == TrainingModality.PHYSICAL_BOARD_VOICE || modality == TrainingModality.BLINDFOLD_VOICE)
 
+        val activeProCfg = com.chessvoice.core.data.ActiveSessionProClockHolder.pendingSetupProConfig
+        val resolvedInitialMs = if (config.timeControlEnabled) {
+            com.chessvoice.core.data.SessionProClockBridge.resolveInitialBaseMs(initialMs, activeProCfg)
+        } else {
+            initialMs
+        }
+        com.chessvoice.core.data.ActiveSessionProClockHolder.resetActiveGame(activeProCfg, SystemClock.elapsedRealtime())
         _setupConfig.value = config.copy(selectedLevel = chosenTier.level)
-        val startClock = ClockUiState(initialMs, initialMs)
+        val startClock = ClockUiState(resolvedInitialMs, resolvedInitialMs)
         clockSnapshotsByPly[0] = startClock
         _clockState.value = startClock
         _gameState.value = GameUiState(
@@ -1029,8 +1036,8 @@ class ChessVoiceController(
             engineDisplayName = engineGateway.engineDisplayName,
             timeControlEnabled = config.timeControlEnabled,
             clockConfig = PersistedClockConfig(config.initialMinutes, config.incrementSeconds),
-            whiteRemainingMs = initialMs,
-            blackRemainingMs = initialMs,
+            whiteRemainingMs = resolvedInitialMs,
+            blackRemainingMs = resolvedInitialMs,
             timeoutWinner = null,
             modality = modality,
             hasActiveGame = true,
@@ -5354,8 +5361,30 @@ class ChessVoiceController(
 
         val incMs = if (st.timeControlEnabled) st.clockConfig.incrementSeconds * 1000L else 0L
         val curClock = _clockState.value
-        val nextWhiteMs = if (st.userColor == Color.WHITE) curClock.whiteRemainingMs + incMs else curClock.whiteRemainingMs
-        val nextBlackMs = if (st.userColor == Color.BLACK) curClock.blackRemainingMs + incMs else curClock.blackRemainingMs
+        val nowElapsedMs = SystemClock.elapsedRealtime()
+        val holder = com.chessvoice.core.data.ActiveSessionProClockHolder
+        val turnSpentMs = if (holder.activeGameLastTurnAtMs > 0L) (nowElapsedMs - holder.activeGameLastTurnAtMs).coerceAtLeast(0L) else 0L
+        val userMoveNum = (activeGame.history.size + 1) / 2
+        val tr = com.chessvoice.core.data.SessionProClockBridge.applyMoveTransition(
+            proConfig = holder.activeGameProConfig,
+            defaultIncrementMs = incMs,
+            mover = st.userColor,
+            moveNumberCompleted = userMoveNum,
+            turnElapsedMs = turnSpentMs,
+            whiteRemainingMs = curClock.whiteRemainingMs,
+            blackRemainingMs = curClock.blackRemainingMs,
+            whiteStageIndex = holder.activeGameWhiteStageIndex,
+            blackStageIndex = holder.activeGameBlackStageIndex,
+            whiteDurationsMs = holder.activeGameWhiteDurationsMs,
+            blackDurationsMs = holder.activeGameBlackDurationsMs
+        )
+        holder.activeGameWhiteStageIndex = tr.nextWhiteStageIndex
+        holder.activeGameBlackStageIndex = tr.nextBlackStageIndex
+        holder.activeGameWhiteDurationsMs = tr.whiteDurationsMs
+        holder.activeGameBlackDurationsMs = tr.blackDurationsMs
+        holder.activeGameLastTurnAtMs = nowElapsedMs
+        val nextWhiteMs = if (st.timeControlEnabled) tr.nextWhiteMs else curClock.whiteRemainingMs
+        val nextBlackMs = if (st.timeControlEnabled) tr.nextBlackMs else curClock.blackRemainingMs
         val nextClock = ClockUiState(nextWhiteMs, nextBlackMs)
         _clockState.value = nextClock
         clockSnapshotsByPly[activeGame.history.size] = nextClock
@@ -5495,8 +5524,31 @@ class ChessVoiceController(
             val statusAfter = activeGame.status()
             val incMs = if (cur.timeControlEnabled) cur.clockConfig.incrementSeconds * 1000L else 0L
             val curClock = _clockState.value
-            val nextWhiteMs = if (cur.userColor == Color.BLACK) curClock.whiteRemainingMs + incMs else curClock.whiteRemainingMs
-            val nextBlackMs = if (cur.userColor == Color.WHITE) curClock.blackRemainingMs + incMs else curClock.blackRemainingMs
+            val nowElapsedMs = SystemClock.elapsedRealtime()
+            val holder = com.chessvoice.core.data.ActiveSessionProClockHolder
+            val turnSpentMs = if (holder.activeGameLastTurnAtMs > 0L) (nowElapsedMs - holder.activeGameLastTurnAtMs).coerceAtLeast(0L) else 0L
+            val engMoveNum = (activeGame.history.size + 1) / 2
+            val engColor = if (cur.userColor == Color.WHITE) Color.BLACK else Color.WHITE
+            val tr = com.chessvoice.core.data.SessionProClockBridge.applyMoveTransition(
+                proConfig = holder.activeGameProConfig,
+                defaultIncrementMs = incMs,
+                mover = engColor,
+                moveNumberCompleted = engMoveNum,
+                turnElapsedMs = turnSpentMs,
+                whiteRemainingMs = curClock.whiteRemainingMs,
+                blackRemainingMs = curClock.blackRemainingMs,
+                whiteStageIndex = holder.activeGameWhiteStageIndex,
+                blackStageIndex = holder.activeGameBlackStageIndex,
+                whiteDurationsMs = holder.activeGameWhiteDurationsMs,
+                blackDurationsMs = holder.activeGameBlackDurationsMs
+            )
+            holder.activeGameWhiteStageIndex = tr.nextWhiteStageIndex
+            holder.activeGameBlackStageIndex = tr.nextBlackStageIndex
+            holder.activeGameWhiteDurationsMs = tr.whiteDurationsMs
+            holder.activeGameBlackDurationsMs = tr.blackDurationsMs
+            holder.activeGameLastTurnAtMs = nowElapsedMs
+            val nextWhiteMs = if (cur.timeControlEnabled) tr.nextWhiteMs else curClock.whiteRemainingMs
+            val nextBlackMs = if (cur.timeControlEnabled) tr.nextBlackMs else curClock.blackRemainingMs
             val nextClock = ClockUiState(nextWhiteMs, nextBlackMs)
             _clockState.value = nextClock
             clockSnapshotsByPly[activeGame.history.size] = nextClock
