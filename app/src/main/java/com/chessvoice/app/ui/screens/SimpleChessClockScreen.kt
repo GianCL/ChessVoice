@@ -952,8 +952,8 @@ fun OtbMiniClockStrip(
     clock: ChessClockState,
     onOpenFullClock: () -> Unit,
     onTogglePause: () -> Unit,
-    onSwitchTurn: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onSwitchTurn: (() -> Unit)? = null
 ) {
     val whiteActive = clock.phase == ClockPhase.RUNNING && clock.activeSide == ClockSide.WHITE
     val blackActive = clock.phase == ClockPhase.RUNNING && clock.activeSide == ClockSide.BLACK

@@ -120,14 +120,12 @@ class NnuePackManager(
             }
 
             if (existingBytes < expectedSizeBytes) {
-                val conn = (URI(downloadUrl).toURL().openConnection() as HttpURLConnection).apply {
-                    connectTimeout = connectTimeoutMs
-                    readTimeout = readTimeoutMs
-                    instanceFollowRedirects = true
-                    if (existingBytes > 0L) {
-                        setRequestProperty("Range", "bytes=$existingBytes-")
-                    }
-                }
+                val conn = openVerifiedRedirectConnection(
+                    initialUrl = downloadUrl,
+                    connectTimeoutMs = connectTimeoutMs,
+                    readTimeoutMs = readTimeoutMs,
+                    rangeStartBytes = existingBytes
+                )
                 try {
                     val code = conn.responseCode
                     val resuming = code == HttpURLConnection.HTTP_PARTIAL && existingBytes > 0L
@@ -223,13 +221,46 @@ class NnuePackManager(
         return ok
     }
 
-    private fun isAllowedUrl(rawUrl: String): Boolean {
-        val trimmed = rawUrl.trim()
-        if (trimmed.startsWith("https://", ignoreCase = true)) return true
-        return allowLoopbackHttpForTests &&
-            (trimmed.startsWith("http://127.0.0.1:", ignoreCase = true) ||
-                trimmed.startsWith("http://localhost:", ignoreCase = true))
+    private fun openVerifiedRedirectConnection(
+        initialUrl: String,
+        connectTimeoutMs: Int,
+        readTimeoutMs: Int,
+        rangeStartBytes: Long
+    ): HttpURLConnection {
+        var currentUrl = initialUrl.trim()
+        repeat(MAX_REDIRECTS + 1) { hop ->
+            if (!isAllowedDownloadUrl(currentUrl, allowLoopbackHttpForTests)) {
+                throw SecurityException("URL o redirección NNUE no permitida: $currentUrl")
+            }
+            val conn = (URI(currentUrl).toURL().openConnection() as HttpURLConnection).apply {
+                connectTimeout = connectTimeoutMs
+                readTimeout = readTimeoutMs
+                instanceFollowRedirects = false
+                if (rangeStartBytes > 0L) {
+                    setRequestProperty("Range", "bytes=$rangeStartBytes-")
+                }
+            }
+            val code = conn.responseCode
+            if (code in REDIRECT_CODES) {
+                val location = conn.getHeaderField("Location")
+                conn.disconnect()
+                if (hop >= MAX_REDIRECTS) {
+                    throw SecurityException("Demasiadas redirecciones al descargar la red NNUE (máx. $MAX_REDIRECTS).")
+                }
+                currentUrl = resolveValidatedRedirectTarget(
+                    currentUrl = currentUrl,
+                    locationHeader = location,
+                    allowLoopbackHttpForTests = allowLoopbackHttpForTests
+                )
+            } else {
+                return conn
+            }
+        }
+        throw SecurityException("Demasiadas redirecciones al descargar la red NNUE.")
     }
+
+    private fun isAllowedUrl(rawUrl: String): Boolean =
+        isAllowedDownloadUrl(rawUrl, allowLoopbackHttpForTests)
 
     companion object {
         const val DEFAULT_FILE_NAME = "nn-1a298aa575a0.nnue"
@@ -237,6 +268,57 @@ class NnuePackManager(
         const val DEFAULT_SHA256_HEX = "1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2"
         const val DEFAULT_DOWNLOAD_URL =
             "https://github.com/GianCL/ChessVoice/releases/download/engine-nnue-v1/nn-1a298aa575a0.nnue"
+        const val MAX_REDIRECTS = 5
+
+        private val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
+        private val ALLOWED_GITHUB_HOSTS = setOf(
+            "github.com",
+            "api.github.com",
+            "objects.githubusercontent.com",
+            "release-assets.githubusercontent.com",
+            "github-releases.githubusercontent.com",
+            "raw.githubusercontent.com"
+        )
+
+        /**
+         * Valida estrictamente esquema HTTPS y lista blanca de hosts GitHub Releases (`AUT-99`),
+         * alineada con `UpdateSecurityValidator.isAllowedGitHubHttpsUrl`.
+         */
+        fun isAllowedDownloadUrl(rawUrl: String, allowLoopbackHttpForTests: Boolean = false): Boolean {
+            val trimmed = rawUrl.trim()
+            if (trimmed.isEmpty()) return false
+            val uri = runCatching { URI(trimmed) }.getOrNull() ?: return false
+            val scheme = uri.scheme?.lowercase(Locale.ROOT).orEmpty()
+            val host = uri.host?.lowercase(Locale.ROOT).orEmpty()
+            if (host.isEmpty()) return false
+            if (scheme == "http") {
+                return allowLoopbackHttpForTests && (host == "127.0.0.1" || host == "localhost")
+            }
+            if (scheme != "https") return false
+            if (allowLoopbackHttpForTests && (host == "127.0.0.1" || host == "localhost")) return true
+            return host in ALLOWED_GITHUB_HOSTS || host.endsWith(".githubusercontent.com")
+        }
+
+        /**
+         * Resuelve `Location` y bloquea degradaciones a `http://` o dominios ajenos (`AUT-99`).
+         */
+        fun resolveValidatedRedirectTarget(
+            currentUrl: String,
+            locationHeader: String?,
+            allowLoopbackHttpForTests: Boolean = false
+        ): String {
+            val loc = locationHeader?.trim().orEmpty()
+            if (loc.isEmpty()) {
+                throw SecurityException("Redirección HTTPS sin cabecera Location.")
+            }
+            val resolved = runCatching { URI(currentUrl.trim()).resolve(loc).toString() }.getOrElse {
+                throw SecurityException("Cabecera Location inválida en redirección NNUE.")
+            }
+            if (!isAllowedDownloadUrl(resolved, allowLoopbackHttpForTests)) {
+                throw SecurityException("Redirección rechazada (requiere HTTPS y host GitHub permitido): $resolved")
+            }
+            return resolved
+        }
 
         fun sha256Hex(file: File): String {
             val md = MessageDigest.getInstance("SHA-256")

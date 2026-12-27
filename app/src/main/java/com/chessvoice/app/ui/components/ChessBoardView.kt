@@ -251,6 +251,7 @@ private fun offsetToSquare(pos: Offset, boardPx: Float, flipped: Boolean): Squar
 fun ChessBoardView(
     board: ChessBoard,
     palette: BoardPalette,
+    modifier: Modifier = Modifier,
     pieceSet: PieceSetId = PieceSetId.CBURNETT,
     flipped: Boolean,
     selectedSquare: Square?,
@@ -275,7 +276,6 @@ fun ChessBoardView(
     onDismissPromotion: (() -> Unit)? = null,
     onMoveDrag: ((from: Square, to: Square) -> Unit)? = null,
     onSquareClick: (Square) -> Unit,
-    modifier: Modifier = Modifier,
     tacticSuccessBurstKey: Int = 0,
     tacticErrorShakeKey: Int = 0,
     highlightLastMoveBorder: Boolean = false,

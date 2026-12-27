@@ -32,8 +32,8 @@ fun ProfileAvatarImage(
     localAvatarPath: String,
     initials: String,
     isGoogleSignedIn: Boolean,
-    size: Dp = 34.dp,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    size: Dp = 34.dp
 ) {
     val bitmap = remember(localAvatarPath, isGoogleSignedIn) {
         if (!isGoogleSignedIn || localAvatarPath.isBlank()) {

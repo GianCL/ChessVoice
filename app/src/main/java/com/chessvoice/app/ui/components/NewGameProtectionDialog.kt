@@ -154,10 +154,10 @@ fun BackgroundContinuityCard(
     gameOver: Boolean,
     isBatteryUnrestricted: Boolean,
     oemBatteryGuidance: String,
-    runtimeDiagnosticsFlow: StateFlow<VoiceRuntimeDiagnostics>? = null,
     onToggle: (Boolean) -> Unit,
     onOpenBatterySettings: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    runtimeDiagnosticsFlow: StateFlow<VoiceRuntimeDiagnostics>? = null
 ) {
     val borderColor = if (enabled) ChessVoiceColors.AccentEmerald else ChessVoiceColors.Divider
     var showDiagnostics by remember { mutableStateOf(false) }
